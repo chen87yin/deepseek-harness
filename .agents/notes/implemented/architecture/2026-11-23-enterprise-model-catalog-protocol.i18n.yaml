@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for 2026-11-23-enterprise-model-catalog-protocol.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.md
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend:
+  en: 775435db51501e41
+  zh: c5cccd91bd0c0ff9
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/problem:
+  en: 90efc24ca69e2b43
+  zh: 783c5ef2cd2632f2
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/decision:
+  en: 2902914657fa1f81
+  zh: 53038c87e981db21
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/endpoint:
+  en: 2787415496392654
+  zh: 575701036776a9ac
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/success-response:
+  en: b7aabc310f0b0c01
+  zh: d05e8a353bb33c0a
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/model-policy:
+  en: 9fabbfeddb87e3e5
+  zh: 99030f7135cd2e67
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/catalog-lifecycle:
+  en: 44ba87fbca44b0b0
+  zh: 40c0305192f64979
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/failure-responses:
+  en: bea71c81be949edc
+  zh: 139efad75259330e
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/client-behavior:
+  en: 44f0566951adeac5
+  zh: 220661054a157acd
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/compatibility-with-legacy-model-discovery:
+  en: 6727b35eff5555c5
+  zh: 1f9871325a324bc3
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/alternatives-considered:
+  en: da267dd5f10efbbd
+  zh: 768e6a66cebd3a2e
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/verification:
+  en: f9303b95393d3064
+  zh: 5a2a534051565ef7
+/agent-note-enterprise-model-catalog-protocol-for-the-java-backend/consequences:
+  en: c86d0527a0255b20
+  zh: 1dc304948e2661f3

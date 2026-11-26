@@ -387,6 +387,9 @@ importers:
       '@deepseek-ai/dsh-deepseek-chat-import':
         specifier: workspace:*
         version: link:../../packages/experimental/deepseek-chat-import
+      '@deepseek-ai/dsh-enterprise-auth-bundle':
+        specifier: workspace:*
+        version: link:../../packages/downstream/enterprise-auth-bundle
       '@deepseek-ai/dsh-experimental-auto-review':
         specifier: workspace:*
         version: link:../../packages/experimental/auto-review
@@ -775,6 +778,9 @@ importers:
       '@deepseek-ai/dsh-api-gateway':
         specifier: workspace:*
         version: link:../../packages/api/gateway
+      '@deepseek-ai/dsh-enterprise-account':
+        specifier: workspace:*
+        version: link:../../packages/downstream/enterprise-account
       '@deepseek-ai/dsh-error':
         specifier: workspace:*
         version: link:../../packages/util/error
@@ -1103,6 +1109,9 @@ importers:
       '@deepseek-ai/dsh-cmdline':
         specifier: workspace:*
         version: link:../../packages/boot/cmdline
+      '@deepseek-ai/dsh-enterprise-media':
+        specifier: workspace:*
+        version: link:../../packages/downstream/enterprise-media
       '@deepseek-ai/dsh-experimental-auto-review':
         specifier: workspace:*
         version: link:../../packages/experimental/auto-review

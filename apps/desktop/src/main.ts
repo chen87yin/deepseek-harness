@@ -51,6 +51,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
 import { openWelcomeWindow } from './welcome-window.ts'
 import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
 import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
+import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
 import { DesktopUpdateJournal } from './update-journal.ts'
 import { DesktopUpdatePreparationError } from './update-error.ts'
 import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
@@ -386,6 +387,22 @@ async function main(): Promise<void> {
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
+  const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
+  const packagedManifest: unknown = development || environmentIssuer !== undefined
+    ? {}
+    : JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
+  const packagedIssuer = typeof packagedManifest === 'object' && packagedManifest !== null
+    && 'dshEnterpriseIssuer' in packagedManifest && typeof packagedManifest.dshEnterpriseIssuer === 'string'
+    ? packagedManifest.dshEnterpriseIssuer
+    : undefined
+  const testRuntime = process.env.NODE_ENV === 'test'
+  const enterpriseAuthRequired = process.env.DSH_ENTERPRISE_AUTH === '1' || (!development && !testRuntime)
+  const enterpriseIssuer = environmentIssuer ?? packagedIssuer
+  if (!development && !testRuntime && enterpriseIssuer === undefined) {
+    throw new Error('desktop enterprise authentication: DSH_ENTERPRISE_ISSUER is not configured')
+  }
+  if (enterpriseAuthRequired) process.env.DSH_ENTERPRISE_AUTH = '1'
+  if (enterpriseIssuer !== undefined) process.env.DSH_ENTERPRISE_ISSUER = enterpriseIssuer
   const primaryRuntime = development
     ? developmentPrimaryRuntime()
     : join(process.resourcesPath, 'runtime', 'primary-runtime')
@@ -402,7 +419,15 @@ async function main(): Promise<void> {
     return result.environment
   })
   let hostEnvironment: NodeJS.ProcessEnv = process.env
-  const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
+  let activeAccountScope = process.env.DSH_ACCOUNT_SCOPE
+  const prepareHostEnvironment = async (): Promise<void> => {
+    hostEnvironment = {
+      ...(await loginShell),
+      ...(enterpriseAuthRequired ? { DSH_ENTERPRISE_AUTH: '1' } : {}),
+      ...(enterpriseIssuer === undefined ? {} : { DSH_ENTERPRISE_ISSUER: enterpriseIssuer }),
+      ...(activeAccountScope === undefined ? {} : { DSH_ACCOUNT_SCOPE: activeAccountScope }),
+    }
+  }
   let quitting = false
   let startup: Promise<void> | undefined
   let workspaceRecovery: Promise<void> | undefined
@@ -505,6 +530,30 @@ async function main(): Promise<void> {
   let returnedAttempt: string | undefined
   let pendingWelcomeNotice: WelcomeNotice | undefined
   let previousAccountStatus: string | undefined
+  const handleAccountState = (state: AccountView): void => {
+    if (quitting) return
+    if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
+    const attempt = state.attempt
+    if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl !== undefined && openedAttempt !== attempt.id) {
+      openedAttempt = attempt.id
+      void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
+    }
+    if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
+      returnedAttempt = attempt.id
+      focusPrimaryWindow()
+    }
+    if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
+      void readWelcomeState().then(async (value) => {
+        if (needsWelcome({ ...value, enterpriseRequired: enterpriseAuthRequired }) && !quitting) {
+          enteredWorkspace = false
+          await showWelcome()
+          if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
+        }
+        return undefined
+      }).catch(() => undefined)
+    }
+    previousAccountStatus = state.status
+  }
   const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
     assertDesktopSender(event, ['app'])
     if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
@@ -557,38 +606,11 @@ async function main(): Promise<void> {
         if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
         stopAccount?.()
         const accountBackend = welcomeBackend.account
-        stopAccount = accountBackend.watch((state) => {
-          if (quitting) return
-          if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
-          const attempt = state.attempt
-          if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl !== undefined && openedAttempt !== attempt.id) {
-            openedAttempt = attempt.id
-            void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
-          }
-          if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
-            returnedAttempt = attempt.id
-            focusPrimaryWindow()
-          }
-          if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
-          if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
-            void readWelcomeState().then(async (value) => {
-              if (needsWelcome(value) && !quitting) {
-                if (enteredWorkspace) {
-                  enteredWorkspace = false
-                  refreshApplicationMenu()
-                }
-                await showWelcome()
-                if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
-              }
-              return undefined
-            }).catch(() => undefined)
-          }
-          previousAccountStatus = state.status
-        }, () => {
+        stopAccount = accountBackend.watch(handleAccountState, () => {
           // The stream reconnects; a transport failure does not change account state.
         }, () => {
           void readWelcomeState().then(async (value) => {
-            if (!needsWelcome(value) || quitting) return
+            if (!needsWelcome({ ...value, enterpriseRequired: enterpriseAuthRequired }) || quitting) return
             pendingWelcomeNotice = 'session-expired'
             if (enteredWorkspace) {
               enteredWorkspace = false
@@ -618,6 +640,18 @@ async function main(): Promise<void> {
     if (state.phase === 'error') reportFatal(state.failure, 'host')
     else if (!shuttingDown) backendReady = state.phase === 'ready'
   })
+  const switchAccountScope = async (scope: string | null): Promise<boolean> => {
+    if (scope === null || scope === activeAccountScope) return false
+    await backend.stop()
+    activeAccountScope = scope
+    hostEnvironment = { ...hostEnvironment, DSH_ACCOUNT_SCOPE: scope }
+    await backend.start(prepareHostEnvironment)
+    // A replacement Host has a new port, cookie, and page injections. Reload
+    // the existing document instead of resuming its stale transport generation.
+    navigation = undefined
+    await navigateMain(applicationUrl)
+    return true
+  }
 
   const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
   const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
@@ -1164,7 +1198,7 @@ async function main(): Promise<void> {
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
     : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: 'DeepSeek Harness',
+    applicationName: '十禾经智 harness',
     applicationVersion: app.getVersion(),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',
@@ -1213,9 +1247,6 @@ async function main(): Promise<void> {
       ? { label: currentDesktopLocale().messages.aboutMenu,
         click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
       : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
-    { type: 'separator' },
-    shortcuts.settingsMenuItem(currentDesktopLocale().messages.settingsMenu,
-      enteredWorkspace && !isMandatory(), () => { focusPrimaryWindow() }),
     { type: 'separator' },
     { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
     ...process.platform === 'darwin' || process.platform === 'win32'
@@ -1376,9 +1407,13 @@ async function main(): Promise<void> {
     })
     return window
   }
-  const enterWorkspace = async ({ activate = true }: { activate?: boolean } = {}): Promise<void> => {
+  const enterWorkspace = async ({ activate = true, reload = false }: {
+    activate?: boolean
+    reload?: boolean
+  } = {}): Promise<void> => {
     if (quitting) return
     const window = mainWindow ?? createMainWindow()
+    if (reload) navigation = undefined
     await navigateMain(applicationUrl)
     if (isQuitting() || recovery.active || window.isDestroyed()) return
     if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
@@ -1412,6 +1447,7 @@ async function main(): Promise<void> {
     }
     openingWelcome ??= (async () => {
       welcomeWindow = await openWelcomeWindow(locale, {
+        authRequired: enterpriseAuthRequired,
         analytics: track,
         analyticsEnabled: () => Promise.resolve(analyticsEnabled),
         takeNotice: () => {
@@ -1421,7 +1457,27 @@ async function main(): Promise<void> {
         },
         startSignIn: async () => {
           if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
-          return welcomeBackend.account.start(desktopClientMetadata(locale.id))
+          const accountBackend = welcomeBackend.account
+          const initial = await welcomeBackend.account.start(desktopClientMetadata(locale.id))
+          handleAccountState(initial)
+          void (async () => {
+            for (let attempt = 0; attempt < 1200; attempt++) {
+              if (quitting) break
+              await new Promise(resolve => setTimeout(resolve, 500))
+              const state = await accountBackend.state()
+              handleAccountState(state)
+              const phase = state.attempt?.phase
+              if (state.status === 'credential-stored' && phase === 'succeeded') {
+                const switched = await switchAccountScope(await accountBackend.scope())
+                await enterWorkspace({ activate: false, reload: !switched })
+                break
+              }
+              if (phase === 'failed' || phase === 'expired' || phase === 'cancelled') break
+            }
+          })().catch((error: unknown) => {
+            console.error('desktop welcome: sign-in progress polling failed', error)
+          })
+          return initial
         },
         cancelSignIn: async (id) => {
           if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -1472,11 +1528,13 @@ async function main(): Promise<void> {
     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
     windowsLanguage = locale.id
     refreshApplicationMenu()
-    if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
+    if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey,
+      enterpriseRequired: enterpriseAuthRequired })) {
       // A later login must retain its own activation policy instead of replaying startup focus.
       raiseAfterUpdate = false
       await showWelcome()
     } else {
+      await switchAccountScope(state.accountScope)
       await enterWorkspace()
     }
   }

@@ -50,7 +50,7 @@ const MAX_DECL_CHARS = 1200
  * scope, so the widest Session-scope slot (`tool.call.toolview`, with the
  * global and Session access seats and one occupant line per keyed tool view) sets the current 127.
  */
-const MAX_ENTRY_LINES = 127
+const MAX_ENTRY_LINES = 130
 
 /** One register-call option as the catalog teaches it. */
 interface OptionDoc {

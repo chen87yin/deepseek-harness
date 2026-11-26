@@ -1,0 +1,6 @@
+# Test-only composition: the enterprise bundle mounts this Client plugin in the
+# Desktop profile. This Web acceptance also needs its generated-media node and
+# keyed Tool rows over the shipped Web surface.
+- insert:
+    - id: enterprise-media-ui
+      name: '@deepseek-ai/dsh-enterprise-media-ui'
