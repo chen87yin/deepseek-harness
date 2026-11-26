@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-11-26-downstream-isolation-and-auditable-upstream-patches.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
+/agent-note-downstream-isolation-and-auditable-upstream-patches:
+  en: 7a61b64f560bf289
+  zh: 7deeda1a2865f566
+/agent-note-downstream-isolation-and-auditable-upstream-patches/problem:
+  en: 574c34a2dc0e167d
+  zh: e73fa2bd2a1040d6
+/agent-note-downstream-isolation-and-auditable-upstream-patches/proposal:
+  en: 9c3df4c3c9ac77e0
+  zh: 67a60cbc7797c8a2
+/agent-note-downstream-isolation-and-auditable-upstream-patches/acceptance-criteria:
+  en: 8aea6e08ddd1d70d
+  zh: 7117286f34f4abd5
+/agent-note-downstream-isolation-and-auditable-upstream-patches/alternatives-considered:
+  en: c23909226997a186
+  zh: 6416e2a9c287ad3f
+/agent-note-downstream-isolation-and-auditable-upstream-patches/risks:
+  en: 40f2368f0c74b476
+  zh: 02e23a43b59fb212
