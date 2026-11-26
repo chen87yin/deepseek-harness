@@ -1,9 +1,22 @@
 /** Startup synchronization for an enterprise model provider. */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-app-boot'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+
+/** Services whose readiness this startup row synchronizes. */
+export const inject = ['enterpriseModelGateway', 'llm']
+
+/**
+ * Start one bounded enterprise model-provider synchronization after profile services mount.
+ * @param ctx - Host application context.
+ */
+export function apply(ctx: Context): void {
+  const projectDir = ctx.dshHomePath?.('profiles', 'desktop')
+  void awaitEnterpriseModelCatalog(ctx, projectDir === undefined ? {} : { projectDir })
+}
 
 interface ModelGatewayStartup {
   refresh(): Promise<void>

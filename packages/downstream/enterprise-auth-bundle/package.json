@@ -43,6 +43,7 @@
     "@deepseek-ai/dsh-enterprise-media": "workspace:*",
     "@deepseek-ai/dsh-enterprise-media-ui": "workspace:*",
     "@deepseek-ai/dsh-enterprise-model-gateway": "workspace:*",
+    "@deepseek-ai/dsh-enterprise-model-startup": "workspace:*",
     "@deepseek-ai/dsh-tool-enterprise-media": "workspace:*",
     "@deepseek-ai/dsh-credentials-keyring": "workspace:*"
   },

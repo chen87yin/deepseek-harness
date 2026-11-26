@@ -67,6 +67,9 @@
       config:
         apiBaseUrl: !!js process.env.DSH_ENTERPRISE_ISSUER
 
+    - id: enterprise-model-startup
+      name: '@deepseek-ai/dsh-enterprise-model-startup'
+
     - id: enterprise-media
       name: '@deepseek-ai/dsh-enterprise-media'
       config:

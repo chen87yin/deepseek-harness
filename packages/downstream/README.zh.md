@@ -31,6 +31,7 @@ kind: "package-group"
 | [`enterprise-media/`](enterprise-media/README.zh.md) | 通过认证流式返回生成视频附件 |
 | [`enterprise-media-ui/`](enterprise-media-ui/README.zh.md) | 生成图片与视频的 Conversation 呈现 |
 | [`enterprise-model-gateway/`](enterprise-model-gateway/README.zh.md) | 账号级模型网关启动配置与 pi-ai 路由 |
+| [`enterprise-model-startup/`](enterprise-model-startup/README.zh.md) | profile 启动期间有界同步企业模型提供方 |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.zh.md) | 面向模型的企业图片与视频生成及持久附件 |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.zh.md) | 可安装的 Desktop 认证 profile 层 |
 

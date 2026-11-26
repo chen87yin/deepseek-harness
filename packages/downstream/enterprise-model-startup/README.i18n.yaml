@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/enterprise-model-startup/README.md
+/:
+  en: a049cc85de13b0ee
+  zh: b89e9a1197e05ea4
+/deepseek-ai-dsh-enterprise-model-startup:
+  en: 92c430c847b95b91
+  zh: 01cdfce0afaf9b2a
+/deepseek-ai-dsh-enterprise-model-startup/summary:
+  en: d1ff4702bfe9a6a4
+  zh: 1a196bd00bcbb4e7
+/deepseek-ai-dsh-enterprise-model-startup/table-of-contents:
+  en: 134c9b5c374e0e8e
+  zh: a6f853547b5892f7
+/deepseek-ai-dsh-enterprise-model-startup/use-this-package:
+  en: 48396d65d47cfd60
+  zh: 522a41f0989eceb1
+/deepseek-ai-dsh-enterprise-model-startup/dev-note:
+  en: 12a57148550a0b82
+  zh: a26753179727f779
+/deepseek-ai-dsh-enterprise-model-startup/model-experience:
+  en: 4b2590e1ccff6052
+  zh: d14c0e6599e87532
+/deepseek-ai-dsh-enterprise-model-startup/model-experience/kv-cache-effect:
+  en: 0bede94d0e9ba5d2
+  zh: 952b89410a4aa326
+/deepseek-ai-dsh-enterprise-model-startup/known-limitations-and-deferred-work:
+  en: 214c4af5f7e80b52
+  zh: 2ade49c9e5ca94df

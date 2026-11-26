@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { awaitEnterpriseModelCatalog } from '../src/model-startup.ts'
+import { awaitEnterpriseModelCatalog } from '../src/index.ts'
 
 describe('Desktop Host model startup', () => {
   it('waits for a mounted enterprise gateway to register its provider', async () => {

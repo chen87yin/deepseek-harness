@@ -39,6 +39,10 @@ describe('enterprise profile patch', () => {
       id: 'enterprise-media-ui',
       name: '@deepseek-ai/dsh-enterprise-media-ui',
     }))
+    expect(inserted).toContainEqual(expect.objectContaining({
+      id: 'enterprise-model-startup',
+      name: '@deepseek-ai/dsh-enterprise-model-startup',
+    }))
   })
 
   it('declares the downstream package as a bundle dependency', () => {
@@ -47,6 +51,7 @@ describe('enterprise profile patch', () => {
       dependencies: {
         '@deepseek-ai/dsh-enterprise-brand': 'workspace:*',
         '@deepseek-ai/dsh-enterprise-media-ui': 'workspace:*',
+        '@deepseek-ai/dsh-enterprise-model-startup': 'workspace:*',
       },
     })
   })
