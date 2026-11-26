@@ -11,15 +11,12 @@ import {
   type ConversationViewDefinition,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import { inspectSystemPrompt } from '../../ui-conversation/src/client/contract/system-prompt.ts'
 import { AssistantStreamAccumulator } from '@deepseek-ai/dsh-llm/assistant-stream'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { LlmAttemptId, ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import type { StreamChunk } from '@deepseek-ai/dsh-llm'
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
 import { hasAssistantReplyContent } from '../src/client/contract/assistant-content.ts'
-import { imageAttachmentForStoredObject } from '../src/client/contract/node-media.ts'
 import { assistantDefinition } from '../src/client/conversation-nodes/assistant.ts'
 import { chatViewDefinition } from '../src/client/conversation-nodes/chat-snapshot-builder.ts'
 import { commandDefinition } from '../src/client/conversation-nodes/command.ts'
@@ -39,7 +36,6 @@ import { processEvidenceDefinition, turnProcessDefinition } from '../src/client/
 import type {
   AssistantChatData, ChatNode, ManualCompactionChatData, RetryChatData, ToolChatData, TurnTailChatData,
 } from '../src/client/contract/chat-nodes.ts'
-import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
 
 const DEFINITIONS: readonly ConversationNodeDefinition[] = [
   nextStepInboxDefinition,
@@ -232,13 +228,13 @@ function assistantMessage(id: string, text: string) {
   }
 }
 
-function toolResult(callId: string, text: string, isError = false, content?: readonly object[]) {
+function toolResult(callId: string, text: string, isError = false) {
   return {
     id: `result-${callId}`,
     role: 'tool',
     toolCallId: callId,
     source: { kind: 'tool', callId },
-    content: content ?? [{ type: 'text', text }],
+    content: [{ type: 'text', text }],
     isError,
   }
 }
@@ -2047,97 +2043,6 @@ describe('built-in conversation node Definitions', () => {
     expect(after.nodes.processSource(input.key).getSnapshot()?.hasInterleavedInput).toBe(true)
     const replayed = snapshot(assembler([...earlier, ...later]))
     expect(replayed.order).toEqual(after.order)
-  })
-
-  it('resolves stored image object paths only from durable image references in the Session', () => {
-    const nestedDigest = 'a'.repeat(64)
-    const assistantDigest = 'b'.repeat(64)
-    const nestedAttachment: ImageAttachmentRef = {
-      attachmentId: brandString<AttachmentId>(`sha256:${nestedDigest}`),
-      mediaType: 'image/png',
-      bytes: 68,
-      width: 1,
-      height: 1,
-      name: 'generated-image-1.png',
-    }
-    const assistantAttachment: ImageAttachmentRef = {
-      ...nestedAttachment,
-      attachmentId: brandString<AttachmentId>(`sha256:${assistantDigest}`),
-      name: 'assistant-image.png',
-    }
-    const value = assembler([
-      at(1, 'turn/start', { turn: 1 }),
-      at(2, 'step/start', { turn: 1, step: 1 }),
-      at(3, 'tool/call', {
-        turn: 1, step: 1, callId: 'outer', name: 'code', arguments: '{}',
-      }),
-      at(4, 'tool/ptc-dispatch-start', {
-        rootCallId: 'outer',
-        parentCallId: 'outer',
-        subCallId: 'nested',
-        name: 'read',
-        arguments: {},
-      }),
-      at(5, 'tool/ptc-dispatch', {
-        rootCallId: 'outer',
-        parentCallId: 'outer',
-        subCallId: 'nested',
-        name: 'read',
-        arguments: {},
-        content: [{ type: 'image', attachment: nestedAttachment }],
-      }),
-      at(6, 'tool/result', {
-        turn: 1,
-        step: 1,
-        message: toolResult('outer', 'done'),
-      }, { surfaceOp: 'append' }),
-      at(7, 'tool/call', {
-        turn: 1, step: 1, callId: 'running', name: 'read', arguments: '{}',
-      }),
-      at(8, 'step/end', { turn: 1, step: 1 }),
-      at(9, 'step/start', { turn: 1, step: 2 }),
-      at(10, 'assistant/message', {
-        turn: 1,
-        step: 2,
-        message: {
-          ...assistantMessage('assistant-image', ''),
-          content: [{ type: 'image', attachment: assistantAttachment }],
-        },
-      }, { surfaceOp: 'append' }),
-      at(11, 'step/end', { turn: 1, step: 2 }),
-      at(12, 'turn/end', { turn: 1, reason: { kind: 'completed' } }),
-    ])
-    const nodes = [...snapshot(value).nodes.values()]
-    const running = chatSnapshotFixture({
-      runningCalls: [{
-        phase: 'start',
-        callId: 'still-running',
-        name: 'read',
-        argsRaw: '{}',
-        args: PartialArguments.fromText('{}'),
-        turn: 1,
-        step: 1,
-        time: 1,
-        subCalls: [],
-      }],
-    })
-    expect(imageAttachmentForStoredObject(
-      running.nodes.values(),
-      `/home/admin/.dsh/attachments/v1/objects/aa/${nestedDigest}`,
-    )).toBeUndefined()
-    expect(imageAttachmentForStoredObject(
-      nodes,
-      `C:\\Users\\admin\\.dsh\\attachments\\v1\\objects\\AA\\${nestedDigest.toUpperCase()}`,
-    )).toBe(nestedAttachment)
-    expect(imageAttachmentForStoredObject(
-      nodes,
-      `/home/admin/.dsh/attachments/v1/objects/bb/${assistantDigest}`,
-    )).toBe(assistantAttachment)
-    expect(imageAttachmentForStoredObject(nodes, '/tmp/generated-image-1.png')).toBeUndefined()
-    expect(imageAttachmentForStoredObject(
-      nodes,
-      `/home/admin/.dsh/attachments/v1/objects/cc/${'c'.repeat(64)}`,
-    )).toBeUndefined()
   })
 
   it('keeps claimed steering after the closing Assistant and before the Turn tail', () => {

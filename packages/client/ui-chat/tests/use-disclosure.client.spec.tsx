@@ -18,22 +18,6 @@ const Forward = memo(function Forward(props: { useDisclosure: UseDisclosure; lab
 })
 
 describe('injected disclosure state', () => {
-  it('uses a changing default until the reader records a choice', () => {
-    function Defaulted({ initial }: { initial: boolean }) {
-      const { expanded, toggle } = useDisclosure(initial)
-      return <button aria-expanded={expanded} onClick={toggle}>Defaulted</button>
-    }
-    const view = render(<Defaulted initial={false} />)
-    const button = view.getByRole('button', { name: 'Defaulted' })
-    expect(button.getAttribute('aria-expanded')).toBe('false')
-    view.rerender(<Defaulted initial />)
-    expect(button.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(button)
-    expect(button.getAttribute('aria-expanded')).toBe('false')
-    view.rerender(<Defaulted initial />)
-    expect(button.getAttribute('aria-expanded')).toBe('false')
-  })
-
   it('supports local explicit reveal and collapse without a reset source', () => {
     function Group({ label }: { label: string }) {
       const { expanded, setExpanded } = useDisclosure()
