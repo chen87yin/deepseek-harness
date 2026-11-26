@@ -193,10 +193,15 @@ describe('enterprise gateway video generation', () => {
 
   it('reports a polling deadline as a stable timeout', async () => {
     vi.useFakeTimers()
-    const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ id: 'task', status: 'queued' }))
-    const pending = fetchGatewayVideo(input({ timeoutMs: 5, pollIntervalMs: 5 }), fetchMock)
-    await vi.advanceTimersByTimeAsync(6)
-    await expect(pending).rejects.toMatchObject({ code: 'MEDIA_TIMEOUT' })
+    try {
+      const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ id: 'task', status: 'queued' }))
+      const pending = fetchGatewayVideo(input({ timeoutMs: 5, pollIntervalMs: 5 }), fetchMock)
+      const observed = expect(pending).rejects.toMatchObject({ code: 'MEDIA_TIMEOUT' })
+      await vi.advanceTimersByTimeAsync(6)
+      await observed
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('preserves caller cancellation before and during polling', async () => {

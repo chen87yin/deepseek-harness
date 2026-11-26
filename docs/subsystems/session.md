@@ -991,13 +991,6 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('attachment') attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue>
 
 /**
- * Read one generated file from the attachment store after gateway authorization.
- * @param request - file reference and gateway permission scope; Session existence is not checked.
- * @returns the durable file reference and base64-encoded bytes.
- */
-@Remote('fileAttachment') fileAttachment(request: SessionFileAttachmentRequest): Promise<SessionFileAttachmentValue>
-
-/**
  * Mutate one still-pending queue occurrence, resuming a cold Agent first.
  * @param request - Session, queue item, and requested mutation.
  * @returns acknowledgement that the queue mutation was applied.

@@ -14,7 +14,7 @@ import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-
 import type { MessageImageLoader } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import type { ToolTreeProps } from '@deepseek-ai/dsh-client-ui-tool/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { dictionaries } from '../src/client/locale.ts'
 import { generatedVideoCardModel, generatedVideoResult } from '../src/client/tool/models/generated-video-card-model.ts'
 import { GeneratedVideoRow, generatedVideoToolview } from '../src/client/tool/toolviews/generated-video-row.tsx'
@@ -22,7 +22,7 @@ import { GeneratedVideoRow, generatedVideoToolview } from '../src/client/tool/to
 afterEach(cleanup)
 
 const SID = 'generated-video-session' as SessionId
-const t: ToolTreeProps['t'] = makeTranslate(dictionaries.zh, commonZh)
+const t: PropsLocale<'enterprise.media'>['t'] = makeTranslate(dictionaries.zh, commonZh)
 const video: VideoAttachmentRef = {
   attachmentId: brandString<AttachmentId>(`sha256:${'c'.repeat(64)}`),
   mediaType: 'video/mp4',

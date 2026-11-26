@@ -38,13 +38,14 @@ None.
 <a id="model-experience"></a>
 ## Model Experience
 
-None; the package renders durable Tool results and does not add prompt or request content.
+None, as the package renders durable Tool results without changing model input.
 
 #### KV Cache effect
 
 None; presentation changes do not alter model requests.
 
-<a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
 
 - **Generated image drag** — generated image cards currently support preview and retry but not the upstream attachment drag action.

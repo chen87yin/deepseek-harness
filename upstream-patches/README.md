@@ -4,6 +4,8 @@ English | [中文](README.zh.md)
 
 This directory stores the unavoidable edits to upstream files as ordered, independently reviewable patches. `manifest.json` is the authority for patch order, concern, ownership, reason, verification, file coverage, and generated outputs that must not be patched.
 
+The immutable `custom-upstream-base-0.2.2-rc.3` tag names the official commit the patches target. Push the tag with the custom branch so a fresh clone can verify and apply the patch set.
+
 Apply the complete set after checking out or merging the baseline:
 
 ```sh

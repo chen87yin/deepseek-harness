@@ -4,16 +4,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { IconPlayOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import { ToolRow, type ToolRowProps } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/components/ToolRow.tsx'
-import { parsedToolCall } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/raw-tool-call.ts'
-import { toolRowModel } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/tool-call-model.ts'
+import { GeneratedMediaToolRow } from '../generated-media-tool-row.tsx'
 import { NS } from '../../locale.ts'
 
-type GeneratedVideoRowProps = ToolCallViewProps & { t: PropsLocale<'enterprise.media'>['t'] }
-
-function toolRowTranslate(t: GeneratedVideoRowProps['t']): ToolRowProps['t'] {
-  return (key, params) => t(key, params)
-}
+type GeneratedVideoRowProps = ToolCallViewProps & PropsLocale<'enterprise.media'>
 
 /**
  * Render one generate_video execution through the shared Tool row.
@@ -21,23 +15,13 @@ function toolRowTranslate(t: GeneratedVideoRowProps['t']): ToolRowProps['t'] {
  * @returns the Tool execution row; the generated video is a separate content node.
  */
 export function GeneratedVideoRow(props: GeneratedVideoRowProps) {
-  const { toolName, block, cwd, home, useDisclosure, t } = props
-  const model = toolRowModel(toolName, block, cwd, home)
-  const prompt = parsedToolCall(block)?.args.prompt
+  const { t } = props
   return (
-    <ToolRow
-      useDisclosure={useDisclosure}
-      t={toolRowTranslate(t)}
-      variant="others"
-      toolName={toolName}
+    <GeneratedMediaToolRow
+      {...props}
       icon={<IconPlayOutlineRegular size={14} />}
       title={t('tool.title.generateVideo')}
-      summary={typeof prompt === 'string' && prompt.trim() !== '' ? prompt.trim() : model.summary}
-      bodyRaw={model.bodyRaw}
-      output={model.output}
-      errorSummary={model.errorSummary}
-      state={model.state}
-      inspect={props.inspect}
+      t={t}
     />
   )
 }

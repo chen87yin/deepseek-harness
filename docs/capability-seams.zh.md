@@ -16,6 +16,9 @@ flowchart LR
   svc_enterpriseModelGateway["ctx.enterpriseModelGateway<br/>Enterprise model-gateway bridge"]
   pkg_tool_enterprise_media["tool-enterprise-media"]
   pkg_llm_pi_ai["llm-pi-ai"]
+  pkg_enterprise_media["enterprise-media"]
+  svc_enterpriseMedia["ctx.enterpriseMedia<br/>Enterprise generated-media file route"]
+  pkg_enterprise_media_ui["enterprise-media-ui"]
   pkg_action_cards["action-cards"]
   svc_actionCards["ctx.actionCards<br/>Optional action cards"]
   pkg_creation_recommendations["creation-recommendations"]
@@ -382,6 +385,7 @@ flowchart LR
   pkg_deepseek_chat_import --> svc_deepseekChatImport
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_enterprise_account --> svc_enterpriseAccount
+  pkg_enterprise_media --> svc_enterpriseMedia
   pkg_enterprise_model_gateway --> svc_enterpriseModelGateway
   pkg_experimental_api_speech_to_text --> svc_speechController
   pkg_experimental_browser_use_chrome_devtools_mcp --> svc_browserUse
@@ -548,6 +552,7 @@ flowchart LR
   svc_dynamicCordisRunner --> pkg_tool_cordis
   svc_enterpriseAccount --> pkg_enterprise_account_ui
   svc_enterpriseAccount --> pkg_enterprise_model_gateway
+  svc_enterpriseMedia --> pkg_enterprise_media_ui
   svc_enterpriseModelGateway --> pkg_llm_pi_ai
   svc_enterpriseModelGateway --> pkg_tool_enterprise_media
   svc_fileReferences --> pkg_api_session_controller
@@ -685,6 +690,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.enterpriseAccount` | `service` | [`enterprise-account`](../packages/downstream/enterprise-account) | - | [`enterprise-account-ui`](../packages/downstream/enterprise-account-ui), [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway) | - | 管理浏览器授权、仅 Host 可见的 access grant、安全账号状态和单一企业 issuer 的确定性会话过期。 |
 | `ctx.enterpriseModelGateway` | `service` | [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway) | - | [`tool-enterprise-media`](../packages/downstream/tool-enterprise-media), [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | 使用企业账号 grant，将聊天模型投影到 pi-ai，并使用平台目录模型生成图片。 |
+| `ctx.enterpriseMedia` | `service` | [`enterprise-media`](../packages/downstream/enterprise-media) | - | [`enterprise-media-ui`](../packages/downstream/enterprise-media-ui) | - | 从持久附件存储中提供带认证的生成视频字节和字节范围。 |
 | `ctx.actionCards` | `service` | [`action-cards`](../packages/experimental/action-cards) | - | [`creation-recommendations`](../packages/experimental/creation-recommendations), [`client-ui-action-cards`](../packages/experimental/client-ui-action-cards) | - | 负责卡片工具、卡片状态、用户操作和状态通知；各卡片种类注册自己的动作和处理器。 |
 | `ctx.pluginRecommendations` | `service` | [`plugin-recommendations`](../packages/experimental/plugin-recommendations) | - | [`client-ui-plugin-recommendations`](../packages/experimental/client-ui-plugin-recommendations) | - | 读取官方插件卡片的当前目录文本，并在用户点击后通过配置插件管理器启用该插件。 |
 | `ctx.deepseekChatImport` | `service` | [`deepseek-chat-import`](../packages/experimental/deepseek-chat-import) | - | - | - | 提供仅 owner 可用的上传路由，把 DeepSeek 会话导出的每个对话导入为一个会话，并提供浏览器先行检查的上传上限。 |
@@ -737,7 +743,7 @@ flowchart LR
 | `ctx.configEditor` | `core` | [`config-editor`](../packages/boot/config-editor) | - | [`settings`](../packages/settings/settings), [`agent-default-model`](../packages/core/agent-default-model) | - | Persists profile config patches under the application file lock and HMR queue, then reconciles Loader entries. |
 | `ctx.settings` | `core` | [`settings`](../packages/settings/settings) | - | [`api-settings-controller`](../packages/api/settings-controller) | - | Forms project volatile Config fields from active profile entries and delegate validated edits to config-editor. Plugins consume their own Config references. |
 | `ctx.subagentModelSelection` | `core` | [`tool-subagent`](../packages/subagent/tool-subagent) | - | [`tool-subagent`](../packages/subagent/tool-subagent) | - | 拥有默认关闭的设置命名空间；Agent 作用域的委派工具会在组合新顶层 Session 时读取它。 |
-| `ctx.credentials` | `seam` | [`credentials`](../packages/credentials/credentials) | [`credentials-local`](../packages/credentials/credentials-local), [`credentials-keyring`](../packages/credentials/credentials-keyring) | [`api-settings-controller`](../packages/api/settings-controller), [`llm-deepseek`](../packages/llm/llm-deepseek), [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | 配置携带对机密信息的引用；提供方拥有实际值。消费方按操作解析，因此轮换后的凭据会在紧接着的下一次请求中生效；settings controller 提供不含实际值的视图和只写存储。 |
+| `ctx.credentials` | `seam` | [`credentials`](../packages/credentials/credentials) | [`credentials-local`](../packages/credentials/credentials-local), [`credentials-keyring`](../packages/downstream/credentials-keyring) | [`api-settings-controller`](../packages/api/settings-controller), [`llm-deepseek`](../packages/llm/llm-deepseek), [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | 配置携带对机密信息的引用；提供方拥有实际值。消费方按操作解析，因此轮换后的凭据会在紧接着的下一次请求中生效；settings controller 提供不含实际值的视图和只写存储。 |
 | `ctx.deepseekAccount` | `service` | [`deepseek-account`](../packages/credentials/deepseek-account) | - | [`llm-deepseek`](../packages/llm/llm-deepseek) | - | Host 负责浏览器授权和本地凭证；UI 使用方只接收不含 token 的状态。 |
 | `ctx.authorization` | `seam` | [`authorization`](../packages/credentials/authorization) | - | [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | flow 由知道如何取得某份凭据的插件注册，并以其写入的记录为键；seam 拥有这段对话与"每个键同时只跑一次尝试"的生命周期，而非协议本身。 |
 | `ctx.productAnalytics` | `service` | [`client-product-analytics`](../packages/client/product-analytics) | - | - | - | 根据 Host 动态采集策略接收指定桌面事件、补充可用登录身份并监听实时压缩。 |

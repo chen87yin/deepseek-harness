@@ -5,6 +5,66 @@
 # Reason: Generators enumerate package groups and product labels from source; without these inputs regenerated catalogs omit downstream services and tools.
 # Replaces: Generated catalogs, graphs, help, notices, and snapshots
 # Verify: pnpm run doc-sync
+diff --git a/scripts/browser-bundled-externals.ts b/scripts/browser-bundled-externals.ts
+index 398f229cb49bee27ea448568eb0dc97f4626803d..a98dde2b6da0c39f2ee25e7297dff2708b4fd74e 100644
+--- a/scripts/browser-bundled-externals.ts
++++ b/scripts/browser-bundled-externals.ts
+@@ -80,6 +80,15 @@ export function browserSourceAliases(root: string): { find: RegExp; replacement:
+   })
+ }
+ 
++function absoluteClientEntry(
++  entry: string | readonly string[] | Readonly<Record<string, string>>,
++  directory: string,
++): string | string[] | Record<string, string> {
++  if (typeof entry === 'string') return resolve(directory, entry)
++  if (Array.isArray(entry)) return entry.map(item => resolve(directory, item))
++  return Object.fromEntries(Object.entries(entry).map(([name, value]) => [name, resolve(directory, value)]))
++}
++
+ async function collectClientBundles(
+   root: string,
+   manifests: ReadonlyMap<string, Manifest>,
+@@ -97,17 +106,29 @@ async function collectClientBundles(
+     if (client === undefined) throw new Error(`browser notices: ${manifest.name} has no browser build config`)
+     if (typeof client.inputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved input options`)
+     if (typeof client.outputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved output options`)
+-    const bundle = await Rolldown.rolldown({
+-      ...client.inputOptions,
+-      cwd: dir,
+-      input: client.entry as Rolldown.InputOption,
+-      platform: 'browser',
+-      transform: client.define === undefined ? {} : { define: client.define },
+-      plugins: [recorder(seen, workspaceNames), client.plugins ?? []] as NonNullable<Rolldown.InputOptions['plugins']>,
+-      tsconfig: resolve(root, 'tsconfig.base.client.json'),
+-    })
++    let bundle
++    try {
++      bundle = await Rolldown.rolldown({
++        ...client.inputOptions,
++        cwd: dir,
++        input: absoluteClientEntry(
++          client.entry as string | readonly string[] | Readonly<Record<string, string>>,
++          dir,
++        ) as Rolldown.InputOption,
++        platform: 'browser',
++        transform: client.define === undefined ? {} : { define: client.define },
++        plugins: [recorder(seen, workspaceNames), client.plugins ?? []] as NonNullable<Rolldown.InputOptions['plugins']>,
++        tsconfig: resolve(root, 'tsconfig.base.client.json'),
++      })
++    } catch (error) {
++      throw new Error(`browser notices: failed to build Client bundle for ${String(manifest.name)}`, { cause: error })
++    }
+     try {
+-      await bundle.generate({ format: 'cjs', ...client.outputOptions, sourcemap: false })
++      try {
++        await bundle.generate({ format: 'cjs', ...client.outputOptions, sourcemap: false })
++      } catch (error) {
++        throw new Error(`browser notices: failed to generate Client bundle for ${String(manifest.name)}`, { cause: error })
++      }
+     } finally {
+       await bundle.close()
+     }
 diff --git a/scripts/client-build-environment.client.spec.ts b/scripts/client-build-environment.client.spec.ts
 index 4348284834920bf70bb757cf29963d5eadaa440c..e73dac4facad1092bdf04003ebe236d802f81cde 100644
 --- a/scripts/client-build-environment.client.spec.ts
@@ -160,20 +220,34 @@ index 207257153dd16bae1c8813926be69061b5bc61db..eba6f29b3e94b2ccbe11e54b22f7f879
    // Aggregate callers allocate this leaf's children separately from the other running gates.
    const reader = prefetchHelp(async (args, signal) => {
      // Each invocation boots against its own empty Harness and agents homes.
+diff --git a/scripts/gen-client-catalog.ts b/scripts/gen-client-catalog.ts
+index 6e992a3edabbc9da7dab50841901dda0b295ebc9..117c9588fbece8398cdd48d7b41c4a1e11f92319 100644
+--- a/scripts/gen-client-catalog.ts
++++ b/scripts/gen-client-catalog.ts
+@@ -50,7 +50,7 @@ const MAX_DECL_CHARS = 1200
+  * scope, so the widest Session-scope slot (`tool.call.toolview`, with the
+  * global and Session access seats and one occupant line per keyed tool view) sets the current 127.
+  */
+-const MAX_ENTRY_LINES = 127
++const MAX_ENTRY_LINES = 130
+ 
+ /** One register-call option as the catalog teaches it. */
+ interface OptionDoc {
 diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
-index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..94d53051816bada0f0a527d17a158d17df1d706b 100644
+index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..6ec262ee3e5da720bf72fe2173568296ce228a4e 100644
 --- a/scripts/gen-cordis-catalog.ts
 +++ b/scripts/gen-cordis-catalog.ts
-@@ -90,6 +90,8 @@ export const SERVICE_PAGE: Record<string, string> = {
+@@ -90,6 +90,9 @@ export const SERVICE_PAGE: Record<string, string> = {
    cordisInspect: 'extensions.md',
    authorization: 'credentials.md',
    deepseekAccount: 'credentials.md',
 +  enterpriseAccount: 'enterprise-desktop.md',
++  enterpriseMedia: 'enterprise-desktop.md',
 +  enterpriseModelGateway: 'enterprise-desktop.md',
    credentials: 'credentials.md',
    credentialsController: 'credentials.md',
    settingsController: 'settings.md',
-@@ -257,6 +259,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
+@@ -257,6 +260,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
    'authorization': 'credentials.md',
    'credentials': 'credentials.md',
    'deepseek-account': 'credentials.md',
@@ -181,7 +255,7 @@ index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..94d53051816bada0f0a527d17a158d17
    'domain': 'storage.md',
    'forge': 'forge.md',
    'fs': 'filesystem.md',
-@@ -534,6 +537,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -534,6 +538,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    SessionReferenceInput: 'session-reference.md',
    SessionAttachmentRequest: 'session.md',
    SessionAttachmentValue: 'session.md',
@@ -190,7 +264,7 @@ index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..94d53051816bada0f0a527d17a158d17
    SessionCancelRequest: 'session.md',
    SessionCancelValue: 'session.md',
    SessionControlFrame: 'session.md',
-@@ -917,6 +922,25 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -917,6 +923,25 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    AccountUpdate: 'credentials.md',
    AccountDetails: 'credentials.md',
    AccountClientMetadata: 'credentials.md',
@@ -217,10 +291,17 @@ index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..94d53051816bada0f0a527d17a158d17
    AccountNotificationId: 'credentials.md',
    AccountNotification: 'credentials.md',
 diff --git a/scripts/gen-doc-graphs.ts b/scripts/gen-doc-graphs.ts
-index 72ac2825b686c2bb2c07a31e53e44b364b909159..9ae88da80cd9278bece1b1f43a3da5be5b5270cb 100644
+index 72ac2825b686c2bb2c07a31e53e44b364b909159..67e270d8b2192218f7e22be6ba1abae72c53c526 100644
 --- a/scripts/gen-doc-graphs.ts
 +++ b/scripts/gen-doc-graphs.ts
-@@ -107,6 +107,22 @@ const GROUP_ORDER = [
+@@ -101,12 +101,37 @@ const GROUP_ORDER = [
+   'telemetry',
+   'storage',
+   'workspace',
++  'downstream',
+   'support',
+   'acp',
+   'ui',
  ]
  
  const SERVICE_ROLES: ServiceRole[] = [
@@ -240,10 +321,18 @@ index 72ac2825b686c2bb2c07a31e53e44b364b909159..9ae88da80cd9278bece1b1f43a3da5be
 +    consumers: ['tool-enterprise-media', 'llm-pi-ai'],
 +    note: 'Consumes enterprise account grants, projects chat models into pi-ai, and generates images from platform catalog models.',
 +  },
++  {
++    key: 'enterpriseMedia',
++    pkg: 'enterprise-media',
++    title: 'Enterprise generated-media file route',
++    mode: 'service',
++    consumers: ['enterprise-media-ui'],
++    note: 'Serves authenticated generated-video bytes and byte ranges from the durable attachment store.',
++  },
    {
      key: 'actionCards',
      pkg: 'action-cards',
-@@ -514,7 +530,7 @@ const SERVICE_ROLES: ServiceRole[] = [
+@@ -514,7 +539,7 @@ const SERVICE_ROLES: ServiceRole[] = [
      pkg: 'credentials',
      title: 'Credential seam',
      mode: 'seam',

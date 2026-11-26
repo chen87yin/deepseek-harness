@@ -260,6 +260,18 @@ flowchart TD
     pkg_office_kit["office-kit"]
     pkg_tool_office["tool-office"]
   end
+  subgraph group_downstream["packages/downstream"]
+    pkg_credentials_keyring["credentials-keyring"]
+    pkg_enterprise_account["enterprise-account"]
+    pkg_enterprise_account_ui["enterprise-account-ui"]
+    pkg_enterprise_auth_bundle["enterprise-auth-bundle"]
+    pkg_enterprise_brand["enterprise-brand"]
+    pkg_enterprise_media["enterprise-media"]
+    pkg_enterprise_media_ui["enterprise-media-ui"]
+    pkg_enterprise_model_gateway["enterprise-model-gateway"]
+    pkg_enterprise_model_startup["enterprise-model-startup"]
+    pkg_tool_enterprise_media["tool-enterprise-media"]
+  end
   subgraph group_experimental["packages/experimental"]
     pkg_action_cards["action-cards"]
     pkg_client_ui_action_cards["client-ui-action-cards"]
@@ -503,6 +515,9 @@ flowchart TD
   pkg_app_boot --> pkg_home_paths
   pkg_app_boot --> pkg_launch_environment
   pkg_client_connection --> pkg_scope
+  pkg_credentials_keyring --> pkg_credentials
+  pkg_enterprise_model_gateway --> pkg_credentials
+  pkg_enterprise_model_gateway --> pkg_error
   pkg_experimental_computer_use_cua_driver_mcp --> pkg_computer_use
   pkg_anonymous_user_id --> pkg_brand
   pkg_anonymous_user_id --> pkg_home_paths
@@ -534,6 +549,9 @@ flowchart TD
   pkg_credentials_local --> pkg_credentials
   pkg_credentials_local --> pkg_home_paths
   pkg_credentials_local --> pkg_launch_environment
+  pkg_enterprise_model_startup --> pkg_app_boot
+  pkg_enterprise_model_startup --> pkg_enterprise_model_gateway
+  pkg_enterprise_model_startup --> pkg_llm
   pkg_cua_mcp --> pkg_app_boot
   pkg_cua_mcp --> pkg_attachment
   pkg_experimental_forge_github --> pkg_experimental_forge
@@ -948,6 +966,11 @@ flowchart TD
   pkg_workspace_changes --> pkg_session
   pkg_workspace_changes --> pkg_subprocess
   pkg_workspace_changes --> pkg_tools
+  pkg_tool_enterprise_media --> pkg_attachment
+  pkg_tool_enterprise_media --> pkg_brand
+  pkg_tool_enterprise_media --> pkg_enterprise_media
+  pkg_tool_enterprise_media --> pkg_enterprise_model_gateway
+  pkg_tool_enterprise_media --> pkg_tools
   pkg_action_cards --> pkg_llm
   pkg_action_cards --> pkg_session
   pkg_action_cards --> pkg_tools
@@ -1687,6 +1710,12 @@ flowchart TD
 | [`computer-use`](../packages/computer-use/computer-use) | `computer-use` | — |
 | [`credentials`](../packages/credentials/credentials) | `credentials` | — |
 | [`office-kit`](../packages/document/office-kit) | `document` | — |
+| [`enterprise-account`](../packages/downstream/enterprise-account) | `downstream` | — |
+| [`enterprise-account-ui`](../packages/downstream/enterprise-account-ui) | `downstream` | — |
+| [`enterprise-auth-bundle`](../packages/downstream/enterprise-auth-bundle) | `downstream` | — |
+| [`enterprise-brand`](../packages/downstream/enterprise-brand) | `downstream` | — |
+| [`enterprise-media`](../packages/downstream/enterprise-media) | `downstream` | — |
+| [`enterprise-media-ui`](../packages/downstream/enterprise-media-ui) | `downstream` | — |
 | [`client-ui-action-cards`](../packages/experimental/client-ui-action-cards) | `experimental` | — |
 | [`client-ui-creation-recommendations`](../packages/experimental/client-ui-creation-recommendations) | `experimental` | — |
 | [`client-ui-plugin-recommendations`](../packages/experimental/client-ui-plugin-recommendations) | `experimental` | — |
@@ -1735,6 +1764,8 @@ flowchart TD
 | [`attachment`](../packages/attachment/attachment) | `attachment` | [`error`](../packages/util/error) |
 | [`app-boot`](../packages/boot/app-boot) | `boot` | [`home-paths`](../packages/util/home-paths), [`launch-environment`](../packages/util/launch-environment) |
 | [`client-connection`](../packages/client/connection) | `client` | [`scope`](../packages/core/scope) |
+| [`credentials-keyring`](../packages/downstream/credentials-keyring) | `downstream` | [`credentials`](../packages/credentials/credentials) |
+| [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway) | `downstream` | [`credentials`](../packages/credentials/credentials), [`error`](../packages/util/error) |
 | [`experimental-computer-use-cua-driver-mcp`](../packages/experimental/computer-use-cua-driver-mcp) | `experimental` | [`computer-use`](../packages/computer-use/computer-use) |
 | [`anonymous-user-id`](../packages/identity/anonymous-user-id) | `identity` | [`brand`](../packages/util/brand), [`home-paths`](../packages/util/home-paths) |
 | [`storage-domain`](../packages/storage/storage-domain) | `storage` | [`storage`](../packages/storage/storage) |
@@ -1754,6 +1785,7 @@ flowchart TD
 | [`hmr`](../packages/boot/hmr) | `boot` | [`app-boot`](../packages/boot/app-boot), [`cmdline`](../packages/boot/cmdline) |
 | [`authorization`](../packages/credentials/authorization) | `credentials` | [`credentials`](../packages/credentials/credentials), [`llm`](../packages/llm/llm) |
 | [`credentials-local`](../packages/credentials/credentials-local) | `credentials` | [`atomic-write`](../packages/util/atomic-write), [`credentials`](../packages/credentials/credentials), [`home-paths`](../packages/util/home-paths), [`launch-environment`](../packages/util/launch-environment) |
+| [`enterprise-model-startup`](../packages/downstream/enterprise-model-startup) | `downstream` | [`app-boot`](../packages/boot/app-boot), [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway), [`llm`](../packages/llm/llm) |
 | [`cua-mcp`](../packages/experimental/cua-mcp) | `experimental` | [`app-boot`](../packages/boot/app-boot), [`attachment`](../packages/attachment/attachment) |
 | [`experimental-forge-github`](../packages/experimental/forge-github) | `experimental` | [`experimental-forge`](../packages/experimental/forge), [`subprocess`](../packages/subprocess/subprocess) |
 | [`experimental-webworker-runtime`](../packages/experimental/webworker-runtime) | `experimental` | [`client-connection`](../packages/client/connection), [`client-modules`](../packages/client/modules), [`host-webserver`](../packages/host/webserver) |
@@ -1862,6 +1894,7 @@ flowchart TD
 | [`file-reference-local`](../packages/context/file-reference-local) | `context` | [`agent`](../packages/core/agent), [`file-reference`](../packages/context/file-reference), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`working-directory`](../packages/session/working-directory) |
 | [`tool-present`](../packages/deliverables/tool-present) | `deliverables` | [`agent`](../packages/core/agent), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`tools`](../packages/core/tools), [`working-directory`](../packages/session/working-directory) |
 | [`workspace-changes`](../packages/deliverables/workspace-changes) | `deliverables` | [`agent`](../packages/core/agent), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`subprocess`](../packages/subprocess/subprocess), [`tools`](../packages/core/tools) |
+| [`tool-enterprise-media`](../packages/downstream/tool-enterprise-media) | `downstream` | [`attachment`](../packages/attachment/attachment), [`brand`](../packages/util/brand), [`enterprise-media`](../packages/downstream/enterprise-media), [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway), [`tools`](../packages/core/tools) |
 | [`action-cards`](../packages/experimental/action-cards) | `experimental` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol) |
 | [`creation-recommendations`](../packages/experimental/creation-recommendations) | `experimental` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`skill`](../packages/skill/skill), [`tools`](../packages/core/tools) |
 | [`cua-macos`](../packages/experimental/cua-macos) | `experimental` | [`agent`](../packages/core/agent), [`computer-use`](../packages/computer-use/computer-use), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-questions`](../packages/interaction/user-questions) |

@@ -92,8 +92,8 @@ export function parseManifest(value: unknown): UpstreamPatchManifest {
   if (!record(value) || value.schemaVersion !== 1) {
     throw new Error('upstream patches: unsupported manifest schema')
   }
-  if (typeof value.baseline !== 'string' || !/^[a-f0-9]{7,40}$/u.test(value.baseline)) {
-    throw new Error('upstream patches: baseline must be a Git commit id')
+  if (typeof value.baseline !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/u.test(value.baseline)) {
+    throw new Error('upstream patches: baseline must be a Git revision or tag')
   }
   if (!Array.isArray(value.patches) || value.patches.length === 0) {
     throw new Error('upstream patches: manifest must list at least one patch')
@@ -180,11 +180,15 @@ export function loadManifest(root: string): UpstreamPatchManifest {
  * @returns repository-relative paths.
  */
 export function changedFiles(root: string, manifest: UpstreamPatchManifest): string[] {
-  const output = execFileSync('git', ['diff', '--name-only', `${manifest.baseline}..HEAD`], {
+  const tracked = execFileSync('git', ['diff', '--name-only', manifest.baseline], {
     cwd: root,
     encoding: 'utf8',
-  })
-  return output.split(/\r?\n/u).filter(line => line !== '')
+  }).split(/\r?\n/u).filter(line => line !== '')
+  const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).split(/\r?\n/u).filter(line => line !== '')
+  return [...new Set([...tracked, ...untracked])].sort()
 }
 
 function filesForPatch(
@@ -218,6 +222,14 @@ export function generatePatches(
   for (const patch of manifest.patches) {
     const files = filesForPatch(changed, manifest, patch)
     if (files.length === 0) throw new Error(`upstream patches: ${patch.id} matches no changed files`)
+    const untracked = new Set(execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).split(/\r?\n/u).filter(line => line !== ''))
+    const intent = files.filter(file => untracked.has(file))
+    for (let index = 0; index < intent.length; index += 80) {
+      execFileSync('git', ['add', '-N', '--', ...intent.slice(index, index + 80)], { cwd: root })
+    }
     const diff = execFileSync('git', [
       'diff', '--binary', '--no-ext-diff', '--full-index', manifest.baseline, '--', ...files,
     ], { cwd: root, maxBuffer: 128 * 1024 * 1024 })

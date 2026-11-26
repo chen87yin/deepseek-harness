@@ -262,7 +262,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-session-controller`
 
 - `inject`: `agentDefaultModel` · `agents` · `attachments` · `fileUploads` · `fs` · `llm` · `remoteAccess` · `sessions` · `sessionProjections` · `sessionQuery` · `typert` · `typertGateway` · `workspaceRegistry`
-- `source`: [`packages/api/session-controller/src/index.ts:113`](../packages/api/session-controller/src/index.ts)
+- `source`: [`packages/api/session-controller/src/index.ts:111`](../packages/api/session-controller/src/index.ts)
 
 ```ts config-catalog
 /** Session Controller deployment policy. */
@@ -868,7 +868,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-credentials-keyring`
 
-- `source`: [`packages/credentials/credentials-keyring/src/index.ts:28`](../packages/credentials/credentials-keyring/src/index.ts)
+- `source`: [`packages/downstream/credentials-keyring/src/index.ts:28`](../packages/downstream/credentials-keyring/src/index.ts)
 
 ```ts config-catalog
 /** Deployment settings for the OS credential manager. */
@@ -1078,6 +1078,23 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-enterprise-account -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-enterprise-media -->
+<a id="deepseek-aidsh-enterprise-media"></a>
+
+## `@deepseek-ai/dsh-enterprise-media`
+
+- `inject`: `attachments`
+- `source`: [`packages/downstream/enterprise-media/src/index.ts:13`](../packages/downstream/enterprise-media/src/index.ts)
+
+```ts config-catalog
+/** Maximum bytes returned by the spike service. */
+export interface Config {
+  /** Largest generated video the authenticated route will serve, in bytes. */
+  maxBytes: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-enterprise-media -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-enterprise-model-gateway -->
 <a id="deepseek-aidsh-enterprise-model-gateway"></a>
@@ -5357,6 +5374,9 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-deepseek-llm-api-extensions` | — | [`packages/llm/deepseek-llm-api-extensions/src/index.ts`](../packages/llm/deepseek-llm-api-extensions/src/index.ts) |
 | `@deepseek-ai/dsh-deliverable-file-references` | `systemPrompt` | [`packages/deliverables/deliverable-file-references/src/index.ts`](../packages/deliverables/deliverable-file-references/src/index.ts) |
 | `@deepseek-ai/dsh-enterprise-account-ui` | — | [`packages/downstream/enterprise-account-ui/src/index.ts`](../packages/downstream/enterprise-account-ui/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-brand` | — | [`packages/downstream/enterprise-brand/src/index.ts`](../packages/downstream/enterprise-brand/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-media-ui` | — | [`packages/downstream/enterprise-media-ui/src/index.ts`](../packages/downstream/enterprise-media-ui/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-model-startup` | `enterpriseModelGateway` · `llm` | [`packages/downstream/enterprise-model-startup/src/index.ts`](../packages/downstream/enterprise-model-startup/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-stats` | — | [`packages/experimental/client-ui-stats/src/index.ts`](../packages/experimental/client-ui-stats/src/index.ts) |

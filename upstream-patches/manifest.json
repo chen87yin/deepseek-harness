@@ -1,8 +1,16 @@
 {
   "schemaVersion": 1,
-  "baseline": "39163dd30f",
+  "baseline": "custom-upstream-base-0.2.2-rc.3",
   "tooling": [
-    ".gitattributes"
+    ".gitattributes",
+    ".gitignore",
+    ".superpowers/**",
+    ".superpowers-client-bundle.log",
+    "desktop-applied-video.png",
+    "HANDOFF.md",
+    "docs/superpowers/**",
+    "scripts/tmp-gateway-check.mjs",
+    "scripts/tmp-oidc-proxy.mjs"
   ],
   "patches": [
     {
@@ -189,9 +197,11 @@
       "replaces": "Generated catalogs, graphs, help, notices, and snapshots",
       "verify": "pnpm run doc-sync",
       "include": [
+        "scripts/browser-bundled-externals.ts",
         "scripts/client-build-environment.ts",
         "scripts/client-build-environment.client.spec.ts",
         "scripts/dev-web.spec.ts",
+        "scripts/gen-client-catalog.ts",
         "scripts/gen-cli-help.ts",
         "scripts/gen-cli-help.spec.ts",
         "scripts/gen-cordis-catalog.ts",
@@ -253,6 +263,7 @@
     }
   ],
   "generated": [
+    "THIRD_PARTY_NOTICES.md",
     "docs/capability-seams.md",
     "docs/capability-seams.zh.md",
     "docs/capability-seams.i18n.yaml",
@@ -260,6 +271,11 @@
     "docs/config-catalog.zh.md",
     "docs/event-producer-consumer.md",
     "docs/event-producer-consumer.zh.md",
+    "docs/experimental-persistence-catalog.md",
+    "docs/experimental-persistence-catalog.zh.md",
+    "docs/experimental-persistence-catalog.i18n.yaml",
+    "docs/module-graph.md",
+    "docs/module-graph.zh.md",
     "docs/persistence-catalog.md",
     "docs/persistence-catalog.zh.md",
     "docs/persistence-catalog.i18n.yaml",
@@ -272,6 +288,11 @@
     "pnpm-lock.yaml",
     "scripts/snapshots/**",
     "scripts/type-equiv.manifest.json",
-    "snapshots/**"
+    "snapshots/**",
+    "packages/core/session/src/known-event-types.ts",
+    "packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+    "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+    "packages/extensions/tool-cordis/src/api-catalog.ts",
+    "packages/session/session-format-catalog/src/generated.ts"
   ]
 }

@@ -12,7 +12,7 @@ import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import type { ToolTreeProps } from '@deepseek-ai/dsh-client-ui-tool/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { dictionaries } from '../src/client/locale.ts'
 import { generatedImageCardModel, generatedImageResult } from '../src/client/tool/models/generated-image-card-model.ts'
 import { GeneratedImageRow, generatedImageToolview } from '../src/client/tool/toolviews/generated-image-row.tsx'
@@ -20,7 +20,7 @@ import { GeneratedImageRow, generatedImageToolview } from '../src/client/tool/to
 afterEach(cleanup)
 
 const SID = 'generated-session' as SessionId
-const t: ToolTreeProps['t'] = makeTranslate(dictionaries.zh, commonZh)
+const t: PropsLocale<'enterprise.media'>['t'] = makeTranslate(dictionaries.zh, commonZh)
 const image: ImageAttachmentRef = {
   attachmentId: brandString<AttachmentId>('generated-image'),
   mediaType: 'image/png',

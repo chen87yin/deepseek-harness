@@ -714,6 +714,129 @@ index 0000000000000000000000000000000000000000..2074123830839d4536b370bf7455c1ae
 +附件数据会短暂同时存在于两个 Chat 节点中。Tool 行不渲染这些附件，节点数据仍受结果中已有媒体 metadata 的大小限制。
 +
 +其他需要内容型结果面的 Tool 可以沿用同一切分：执行信息留在 Tool 节点，完成内容由该展示域发布为目标级内容节点。
+diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..10a343b2d0f6ad8c529189b48fa3677167a40860
+--- /dev/null
++++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
+@@ -0,0 +1,25 @@
++# Bilingual-pair consistency record for 2026-11-26-downstream-isolation-and-auditable-upstream-patches.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
++/agent-note-downstream-isolation-and-auditable-upstream-patches:
++  en: 8d352a3c225e3553
++  zh: 8ee2c29b1a96b4bb
++/agent-note-downstream-isolation-and-auditable-upstream-patches/problem:
++  en: 47f5276c33dbf500
++  zh: 4d024f9661c10972
++/agent-note-downstream-isolation-and-auditable-upstream-patches/decision:
++  en: 3183799cb3b6e251
++  zh: 6a8c73ad4341405f
++/agent-note-downstream-isolation-and-auditable-upstream-patches/verified-workflow:
++  en: d9e696e0f2bc9cc0
++  zh: 7077a18e76a56fe5
++/agent-note-downstream-isolation-and-auditable-upstream-patches/alternatives-considered:
++  en: 71761ff7d829b087
++  zh: 03e5ce6a2ac4f3d9
++/agent-note-downstream-isolation-and-auditable-upstream-patches/verification:
++  en: 922f0aac47a5888d
++  zh: 484c4e468b674926
++/agent-note-downstream-isolation-and-auditable-upstream-patches/consequences:
++  en: aba4e5e723210fc7
++  zh: 58037d25dd599843
+diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed089828552aadb426fab23960dc355e0695557c
+--- /dev/null
++++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
+@@ -0,0 +1,40 @@
++# Agent Note: Downstream isolation and auditable upstream patches
++
++Status: implemented
++
++English | [中文](2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md)
++
++## Problem
++
++The enterprise fork changed hundreds of official paths. Every upstream release reopened conflicts in desktop branding, chat rendering, model settings, authentication, and generated catalogs. The enterprise capability was mixed into the upstream tree, so reviewers could not isolate downstream ownership from unavoidable upstream edits.
++
++## Decision
++
++Downstream runtime code lives under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around that tree but never edit it directly. Each downstream package owns its configuration, README, tests, and snapshots.
++
++Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.2.2-rc.3` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, or non-applying ownership.
++
++The extraction moved the OS keyring provider, enterprise brand, generated-media UI, and enterprise model startup into downstream packages. The authenticated `/api/enterprise-media` route streams `ctx.attachments.readFileStream` bytes with Range support, so the retired `session-controller.fileAttachment`, `UiConversation.videoUrl`, and base64 video transport are not patched.
++
++Generated catalogs, graphs, lockfiles, documentation projections, and acceptance snapshots are regenerated after patches apply. They are never hand-edited into a patch or carried as upstream source edits.
++
++## Verified workflow
++
++The accepted update sequence is: check out the tagged official baseline, merge the official update, apply patches in manifest order, regenerate all owned artifacts, and run the focused checks. A patch that no longer applies becomes one named adaptation task. A capability that upstream now exposes through an extension point is removed from patches and moved into `packages/downstream`.
++
++## Alternatives considered
++
++- **Keep the fork and merge per feature.** This preserves old commits, but every release pays conflict cost proportional to the mixed upstream surface.
++- **Move enterprise code into a separate repository that depends on published DSH packages.** The code changes Electron admission, message rendering, and public interfaces that published packages do not expose.
++- **Store Git patches without a downstream package boundary.** Patches reduce merge noise, but the capability would keep growing inside upstream packages and the patch set would become the product definition.
++- **Wait for upstream to add every required extension point.** This blocks releases on an unbounded upstream schedule.
++
++## Verification
++
++The isolated applied worktree passed 202 downstream tests, 21 documentation gates, typecheck, artifact build, `build:check`, dependency-policy verification, and patch coverage. A live Desktop run loaded an actual generated `video/mp4`, returned `200` for the complete 2,760,557-byte body, returned `206` for `bytes=0-31`, and decoded a 1440×1440, 2.02-second video to `readyState=4`.
++
++## Consequences
++
++Patch context can rot when upstream changes surrounding files. The manifest and ordered apply sequence make that failure explicit, but each affected patch still needs adaptation. Binary assets retain their purpose and regeneration source in the patch review so an upstream path or downstream asset can replace them.
++
++Desktop branding, installer assets, the desktop authentication shell, and `hiddenProviderTagIds` still require patches because no complete extension point exists. Changes outside patched files can also break behavior, so targeted tests and live acceptance remain mandatory after every upstream merge.
+diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b3eff8d45ebe2b5e066aabff8359605a29d0ed7
+--- /dev/null
++++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
+@@ -0,0 +1,40 @@
++# Agent Note: 下游隔离与可审计的上游补丁
++
++Status: implemented
++
++[English](2026-11-26-downstream-isolation-and-auditable-upstream-patches.md) | 中文
++
++## 问题
++
++企业 fork 修改了数百个官方路径。每次上游发版都会在桌面品牌、聊天渲染、模型设置、认证和生成目录上重新出现冲突。企业能力与上游代码树混在一起，因此评审者无法区分下游所有权和不可避免的上游修改。
++
++## 决定
++
++下游运行时代码位于 `packages/downstream`，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在该目录旁增加文件，但不能直接编辑它。每个下游包拥有自己的配置、README、测试和快照。
++
++不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.2-rc.3` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复或无法应用的归属。
++
++抽离把操作系统 Keyring 提供方、企业品牌、生成媒体 UI 和企业模型启动移入下游包。认证的 `/api/enterprise-media` 路由流式读取 `ctx.attachments.readFileStream` 字节并支持 Range，因此已退役的 `session-controller.fileAttachment`、`UiConversation.videoUrl` 和 base64 视频传输都不再进入补丁。
++
++生成的目录、图、锁文件、文档投影和验收快照会在应用补丁后重新生成。它们绝不手工编辑进补丁，也不作为上游源码修改保留。
++
++## 已验证流程
++
++已验收的更新顺序是：检出带标签的官方基线，合并官方更新，按清单顺序应用补丁，重新生成所有受拥有产物，并运行聚焦检查。不再适用的补丁各自成为一个有名称的适配任务。上游已经通过扩展点提供的能力会从补丁中删除，并移入 `packages/downstream`。
++
++## 考虑过的替代方案
++
++- **保留 fork 并按功能合并。** 这能保留旧提交，但每次发版的冲突成本与混入上游的界面面积成正比。
++- **把企业代码移到依赖已发布 DSH 包的独立仓库。** 这段代码修改了 Electron 准入、消息渲染和已发布包不暴露的公开接口。
++- **只保留 Git 补丁，不建立下游包边界。** 补丁会减少合并噪音，但能力会继续在上游包内增长，补丁集本身会成为产品定义。
++- **等待上游补齐所有必需扩展点。** 这会把发布阻塞在不受控制的上游进度上。
++
++## 验证
++
++隔离的应用工作树通过 202 项下游测试、21 项文档门禁、类型检查、产物构建、`build:check`、依赖策略验证和补丁覆盖检查。实机 Desktop 运行加载了实际生成的 `video/mp4`，完整 2,760,557 字节响应返回 `200`，`bytes=0-31` 返回 `206`，并解码出 1440×1440、2.02 秒且 `readyState=4` 的视频。
++
++## 影响
++
++上游改变周围文件时补丁上下文会失效。清单和按序应用流程让失败显式暴露，但每个受影响补丁仍需适配。二进制资源在补丁评审中保留用途和重新生成来源，以便一旦存在上游路径或下游资源就进行替换。
++
++桌面品牌、安装器资源、桌面认证外壳和 `hiddenProviderTagIds` 仍需要补丁，因为不存在完整扩展点。补丁之外的变化也可能破坏行为，因此每次上游合并后仍必须运行聚焦测试和实机验收。
 diff --git a/.agents/notes/proposed/architecture/2026-11-17-enterprise-oidc-desktop-authentication.i18n.yaml b/.agents/notes/proposed/architecture/2026-11-17-enterprise-oidc-desktop-authentication.i18n.yaml
 new file mode 100644
 index 0000000000000000000000000000000000000000..28442ae4bf3ab7242c499d4a8834b349a8456962
@@ -1615,148 +1738,6 @@ index 0000000000000000000000000000000000000000..f6166d7574dd4ec049abde7a37e4d11c
 +签名密钥退役不得早于该密钥签发的所有 access token 和 ID Token 过期。错误的密钥退役会破坏仍缓存 token 的所有消费方。
 +
 +`tenant_id` 缺失、格式错误、未知、未激活或与账户不一致时，租户授权明确失败。把缺失租户视为默认租户会跨越必需的数据边界。
-diff --git a/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml b/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
-new file mode 100644
-index 0000000000000000000000000000000000000000..5b63f5d12effe7d5bb969ff7da4326c8275eab37
---- /dev/null
-+++ b/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
-@@ -0,0 +1,22 @@
-+# Bilingual-pair consistency record for 2026-11-26-downstream-isolation-and-auditable-upstream-patches.md (docs/i18n/README.md): per heading
-+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
-+# After editing either side, bring the other along and re-record with:
-+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
-+/agent-note-downstream-isolation-and-auditable-upstream-patches:
-+  en: 7a61b64f560bf289
-+  zh: 7deeda1a2865f566
-+/agent-note-downstream-isolation-and-auditable-upstream-patches/problem:
-+  en: 574c34a2dc0e167d
-+  zh: e73fa2bd2a1040d6
-+/agent-note-downstream-isolation-and-auditable-upstream-patches/proposal:
-+  en: de684e23387328d2
-+  zh: 4277775627fb1a8c
-+/agent-note-downstream-isolation-and-auditable-upstream-patches/acceptance-criteria:
-+  en: 7814cbb778f0d648
-+  zh: 623424ee53b6bbf0
-+/agent-note-downstream-isolation-and-auditable-upstream-patches/alternatives-considered:
-+  en: c23909226997a186
-+  zh: 6416e2a9c287ad3f
-+/agent-note-downstream-isolation-and-auditable-upstream-patches/risks:
-+  en: bc72b707c8531f03
-+  zh: 3405bbdcb1b4de4b
-diff --git a/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md b/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..ac9960aa25d7f52e0f5f56a5435264c011e5fd40
---- /dev/null
-+++ b/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
-@@ -0,0 +1,51 @@
-+# Agent Note: Downstream isolation and auditable upstream patches
-+
-+Status: proposed
-+
-+English | [中文](2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md)
-+
-+## Problem
-+
-+The enterprise fork commits 424 changed paths against the `0.2.2-rc.3` baseline. Of those, 290 modify upstream files and only 56 are new files under `packages/downstream`. Every upstream release reopens conflicts in desktop branding, chat rendering, model settings, and generated catalogs. The enterprise capability is not separated from the upstream tree, and the unavoidable upstream edits are not individually visible or independently verifiable.
-+
-+## Proposal
-+
-+Split the fork into two layers and make the boundary mechanically checkable.
-+
-+Downstream code lives only under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around it, but never edit it. A downstream package owns its configuration, README, tests, and snapshots.
-+
-+Prefer an existing extension point before patching an upstream file. Branding, generated-media node registration, and generated tool views already have public slots and registries, so they move into downstream packages instead of becoming patches.
-+
-+Every unavoidable edit to an upstream file lives as one numbered patch under `upstream-patches/`, sorted by concern. Each patch carries a header naming its stable id, the reason, the upstream extension point it replaces or requests, the verification command, and the files it touches. One patch changes one concern. A patch never edits `vendor/` or a generated catalog.
-+
-+Video playback no longer requires the fork-added `ui-conversation.videoUrl` or `session-controller.fileAttachment`. A downstream package registers `GET|HEAD /api/enterprise-media` through `ctx.connection.fetch`, streams `ctx.attachments.readFileStream`, and serves browser byte ranges. The implemented route replaces both methods, so neither enters `upstream-patches/`.
-+
-+Generated documentation, catalogs, graphs, lockfiles, and type lists are regenerated after an upstream merge. They are never hand-edited or patched.
-+
-+The upstream update sequence is: fast-forward or merge the official baseline, run the owning generators, apply the numbered patches in order, run the focused checks, and record each patch that no longer applies as a separate adapt task. A patch that upstream can now serve through an extension point is deleted and its capability moved into `packages/downstream`.
-+
-+## Acceptance criteria
-+
-+- The extraction leaves no upstream modification outside `upstream-patches/`, `packages/downstream`, and generated artifacts.
-+- Every patch has a stable id, reason, owner, verification command, and at most one concern.
-+- A downstream authenticated route serves complete and ranged generated-video responses, and the Desktop client loads an actual generated video through that route.
-+- Reapplying every patch to the then-current upstream baseline succeeds after the documented generator sequence.
-+- A test merge against the latest upstream release reports no unexpected conflicting upstream file.
-+- Every downstream package has a README and test coverage; a model-visible change also has a keyless recorded-session snapshot.
-+
-+## Alternatives considered
-+
-+- **Keep the fork and merge per feature.** This preserves the current work, but the 290 upstream edits make every release merge cost proportional to the upstream churn.
-+- **Move enterprise code into a separate repository that depends on published DSH packages.** The code changes Electron admission, message rendering, and public interfaces that published packages do not expose, so the separate repository would still carry a parallel fork of the upstream surface.
-+- **Store only Git patches with no downstream package boundary.** Patches reduce merge noise, but without a boundary the enterprise capability keeps growing inside upstream packages and the patch set becomes the product definition.
-+- **Wait for upstream to add every required extension point before extracting.** This blocks the enterprise release on an unbounded upstream schedule, while the current conflicts continue.
-+
-+## Risks
-+
-+Patch context can rot when upstream changes the surrounding file. The manifest and ordered apply sequence make that failure explicit, but they do not remove the need to adapt each patch.
-+
-+Desktop branding, installer assets, and the `hiddenProviderTagIds` setting have no complete extension point and remain in `upstream-patches/`. Generated-media node and tool-view registrations already have upstream slots. Video playback is provided by the downstream authenticated file route; an upstream change to attachment streaming or the connection fetch registry becomes one named adaptation task.
-+
-+Binary assets cannot diff like text. The manifest records their purpose and the source that regenerates them, so a binary patch is replaced by an upstream path or a downstream asset as soon as one exists.
-+
-+An upstream change can alter behavior without touching a patched file, for example by changing an authentication provider that an enterprise patch assumes. The update sequence therefore keeps the existing targeted tests and snapshots, not only the patch-apply result.
-diff --git a/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md b/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..edb03ef52cb97e01ff289f31c55823c3c3dc6d21
---- /dev/null
-+++ b/.agents/notes/proposed/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
-@@ -0,0 +1,51 @@
-+# Agent Note: 下游隔离与可审计的上游补丁
-+
-+Status: proposed
-+
-+[English](2026-11-26-downstream-isolation-and-auditable-upstream-patches.md) | 中文
-+
-+## 问题
-+
-+企业 fork 相对 `0.2.2-rc.3` 基线提交了 424 个变更路径。其中 290 个修改了上游文件，只有 56 个是 `packages/downstream` 下的新文件。每次上游发版都会在桌面品牌、聊天渲染、模型设置和生成目录上重新出现冲突。企业能力没有与上游代码树分离，不可避免的上游修改也无法单独查看或单独验证。
-+
-+## 提案
-+
-+把 fork 拆成两层，并让边界可以被机械检查。
-+
-+下游代码只放在 `packages/downstream` 下，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在它旁边增加文件，但不能编辑它。每个下游包都拥有自己的配置、README、测试和快照。
-+
-+在给上游文件打补丁前，先优先使用现有扩展点。品牌、生成媒体节点注册和生成工具视图已经有公开的 slot 和注册表，因此要迁入下游包，而不是变成补丁。
-+
-+每一处不可避免的上游文件修改都作为 `upstream-patches/` 下的一个编号补丁存在，并按关注点排序。每个补丁带一个头部，标明稳定 id、原因、它替代或请求的上游扩展点、验证命令和涉及文件。一个补丁只改一个关注点。补丁绝不编辑 `vendor/` 或生成目录。
-+
-+视频播放不再依赖 fork 自加的 `ui-conversation.videoUrl` 或 `session-controller.fileAttachment`。下游包通过 `ctx.connection.fetch` 注册 `GET|HEAD /api/enterprise-media`，流式读取 `ctx.attachments.readFileStream`，并提供浏览器字节范围响应。已经实现的路由替代了这两个方法，因此两者都不进入 `upstream-patches/`。
-+
-+生成的文档、目录、图、锁文件和类型清单在上游合并后重新生成，绝不手工编辑或打补丁。
-+
-+上游更新顺序是：快进或合并官方基线，运行拥有这些产物的生成器，按编号应用补丁，运行聚焦检查，并把每个不再适用的补丁单独记为适配任务。上游已经能通过扩展点提供的能力，删除对应补丁并把该能力移入 `packages/downstream`。
-+
-+## 接受标准
-+
-+- 抽离后，除 `upstream-patches/`、`packages/downstream` 和生成产物外，不再有上游修改。
-+- 每个补丁都有稳定 id、原因、负责人、验证命令，并且至多包含一个关注点。
-+- 下游认证路由返回完整的生成视频响应和字节范围响应，并且桌面客户端通过该路由加载一个实际生成的视频。
-+- 按记录的生成顺序把所有补丁重新应用到当时最新的上游基线后能够成功。
-+- 对最新上游版本做一次试合并，不会报告任何意外的上游文件冲突。
-+- 每个下游包都有 README 和测试覆盖；模型可见的变更同时有免密钥录制的 Session 快照。
-+
-+## 考虑过的替代方案
-+
-+- **保留 fork 并按功能合并。** 这能保留当前工作，但 290 个上游修改让每次发版合并的成本随上游变动而增长。
-+- **把企业代码移到依赖已发布 DSH 包的独立仓库。** 这段代码修改了 Electron 准入、消息渲染和已发布包不暴露的公开接口，因此独立仓库仍会维护一个并行的上游界面副本。
-+- **只保留 Git 补丁，不建立下游包边界。** 补丁会减少合并噪音，但没有边界，企业能力会继续在上游包内增长，补丁集合本身会成为产品定义。
-+- **等上游补齐所有必需扩展点再抽离。** 这会把企业版本阻塞在不受控制的上游进度上，而当前冲突仍会持续。
-+
-+## 风险
-+
-+上游改动周围文件时，补丁上下文会失效。清单和按序应用流程能让这种失败显式暴露，但不能免除逐补丁适配的工作。
-+
-+桌面品牌、安装器资源和 `hiddenProviderTagIds` 设置目前没有完整的扩展点，继续保留在 `upstream-patches/` 里。生成媒体节点和工具视图注册已经有上游 slot。视频播放在下游认证文件路由中提供；如果上游改变附件流式读取或 connection fetch 注册表，就把它作为一个有名称的适配任务处理。
-+
-+二进制资源不能像文本一样做差异比较。清单会记录其用途和重新生成它的来源，以便一旦存在上游路径或下游资源，就用它替换二进制补丁。
-+
-+上游改动可能不触碰补丁文件却改变行为，例如改变企业补丁所依赖的认证 Provider。因此更新顺序不仅保留补丁应用结果，还保留现有聚焦测试和快照。
 diff --git a/.agents/notes/rejected/architecture/2026-11-20-enterprise-model-gateway-config-protocol.i18n.yaml b/.agents/notes/rejected/architecture/2026-11-20-enterprise-model-gateway-config-protocol.i18n.yaml
 new file mode 100644
 index 0000000000000000000000000000000000000000..b2cbfd11003d35bb1e4dda3134d149490832c069
@@ -3080,10 +3061,10 @@ index 0000000000000000000000000000000000000000..4d0b5876a83a315dc84a3937741a3e2a
 +  zh: 8fd9d33b19a24fb2
 diff --git a/docs/subsystems/enterprise-desktop.md b/docs/subsystems/enterprise-desktop.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..47842a1da8d3a546a4a107547c0df767242feeda
+index 0000000000000000000000000000000000000000..000521cd9a014e7b762577f90339ea51f771f12b
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.md
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,325 @@
 +# Enterprise desktop identity
 +
 +English | [中文](enterprise-desktop.zh.md)
@@ -3302,6 +3283,14 @@ index 0000000000000000000000000000000000000000..47842a1da8d3a546a4a107547c0df767
 +
 +Source: [`packages/downstream/enterprise-account/src/index.ts`](../../packages/downstream/enterprise-account/src/index.ts)
 +
++<a id="ctxenterprisemedia--enterprisemedia"></a>
++
++### `ctx.enterpriseMedia` — `EnterpriseMedia`
++
++Host-side generated-media file server.
++
++Source: [`packages/downstream/enterprise-media/src/index.ts`](../../packages/downstream/enterprise-media/src/index.ts)
++
 +<a id="ctxenterprisemodelgateway--enterprisemodelgateway"></a>
 +
 +### `ctx.enterpriseModelGateway` — `EnterpriseModelGateway`
@@ -3403,10 +3392,10 @@ index 0000000000000000000000000000000000000000..47842a1da8d3a546a4a107547c0df767
 +<!-- END GENERATED cordis-surface -->
 diff --git a/docs/subsystems/enterprise-desktop.zh.md b/docs/subsystems/enterprise-desktop.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..18971873f67ab10cd8d6f181cc902339d9c2195d
+index 0000000000000000000000000000000000000000..881f03979a6b650982ab63d5ba6eedee6a62fdaa
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.zh.md
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,325 @@
 +# 企业桌面身份
 +
 +[English](enterprise-desktop.md) | 中文
@@ -3624,6 +3613,14 @@ index 0000000000000000000000000000000000000000..18971873f67ab10cd8d6f181cc902339
 +Types: [AccountClientMetadata](credentials.zh.md) · [SignInAttemptId](credentials.zh.md)
 +
 +Source: [`packages/downstream/enterprise-account/src/index.ts`](../../packages/downstream/enterprise-account/src/index.ts)
++
++<a id="ctxenterprisemedia--enterprisemedia"></a>
++
++### `ctx.enterpriseMedia` — `EnterpriseMedia`
++
++Host-side generated-media file server.
++
++Source: [`packages/downstream/enterprise-media/src/index.ts`](../../packages/downstream/enterprise-media/src/index.ts)
 +
 +<a id="ctxenterprisemodelgateway--enterprisemodelgateway"></a>
 +

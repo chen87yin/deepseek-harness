@@ -38,13 +38,14 @@ None.
 <a id="model-experience"></a>
 ## Model Experience
 
-None; the package only occupies visual brand slots.
+None, as the package only occupies visual brand slots.
 
 #### KV Cache effect
 
 None; the brand does not modify model requests.
 
-<a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
 
 - **The complete product name remains shell-owned** — Desktop metadata and the welcome page set the full name outside this package.

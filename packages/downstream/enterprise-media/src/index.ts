@@ -11,6 +11,7 @@ export type { VideoAttachmentRef, VideoMediaType } from './types.ts'
 
 /** Maximum bytes returned by the spike service. */
 export interface Config {
+  /** Largest generated video the authenticated route will serve, in bytes. */
   maxBytes: number
 }
 

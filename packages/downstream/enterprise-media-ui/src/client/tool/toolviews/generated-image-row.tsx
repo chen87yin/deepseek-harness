@@ -4,15 +4,21 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { IconSparkleRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import { ToolRow, type ToolRowProps } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/components/ToolRow.tsx'
-import { parsedToolCall } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/raw-tool-call.ts'
-import { toolRowModel } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/tool-call-model.ts'
+import { GeneratedMediaToolRow } from '../generated-media-tool-row.tsx'
 import { NS } from '../../locale.ts'
 
-type GeneratedImageRowProps = ToolCallViewProps & { t: PropsLocale<'enterprise.media'>['t'] }
+type GeneratedImageRowProps = ToolCallViewProps & PropsLocale<'enterprise.media'>
 
-function toolRowTranslate(t: GeneratedImageRowProps['t']): ToolRowProps['t'] {
-  return (key, params) => t(key, params)
+function editsImage(block: ToolCallViewProps['block']): boolean {
+  if (!('kind' in block) && block.phase === 'preparing') return false
+  const call = 'kind' in block ? block.call : block
+  if (call === null) return false
+  try {
+    const value: unknown = JSON.parse(call.argsRaw)
+    return typeof value === 'object' && value !== null && 'sourcePosition' in value
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -21,24 +27,13 @@ function toolRowTranslate(t: GeneratedImageRowProps['t']): ToolRowProps['t'] {
  * @returns the Tool execution row; the generated image is a separate content node.
  */
 export function GeneratedImageRow(props: GeneratedImageRowProps) {
-  const { toolName, block, cwd, home, useDisclosure, t } = props
-  const model = toolRowModel(toolName, block, cwd, home)
-  const args = parsedToolCall(block)?.args
-  const prompt = args?.prompt
+  const { block, t } = props
   return (
-    <ToolRow
-      useDisclosure={useDisclosure}
-      t={toolRowTranslate(t)}
-      variant="others"
-      toolName={toolName}
+    <GeneratedMediaToolRow
+      {...props}
       icon={<IconSparkleRegular size={14} />}
-      title={t(args?.sourcePosition === undefined ? 'tool.title.generateImage' : 'tool.title.editImage')}
-      summary={typeof prompt === 'string' && prompt.trim() !== '' ? prompt.trim() : model.summary}
-      bodyRaw={model.bodyRaw}
-      output={model.output}
-      errorSummary={model.errorSummary}
-      state={model.state}
-      inspect={props.inspect}
+      title={t(editsImage(block) ? 'tool.title.editImage' : 'tool.title.generateImage')}
+      t={t}
     />
   )
 }

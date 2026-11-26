@@ -38,13 +38,14 @@ None.
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, by making the signed-in enterprise provider and catalog available before the first model selection.
+Indirectly, through provider and catalog synchronization before the first model selection.
 
 #### KV Cache effect
 
 None; the plugin does not modify prompt or request content.
 
-<a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
 
 - **Diagnostics are process-local** — the JSONL file records one startup run and does not aggregate failures across Host generations.
