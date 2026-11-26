@@ -72,5 +72,8 @@
       config:
         maxBytes: 536870912
 
+    - id: enterprise-media-ui
+      name: '@deepseek-ai/dsh-enterprise-media-ui'
+
     - id: tool-enterprise-media
       name: '@deepseek-ai/dsh-tool-enterprise-media'

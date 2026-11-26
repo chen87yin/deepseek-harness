@@ -1,15 +1,15 @@
 /** Generated-video player driven by the owning Tool row's authorized loader. */
 import { useCallback, useEffect, useState } from 'react'
-import type { VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { MessageVideoLoader } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
+import type { GeneratedVideoLoader } from './contract.ts'
 import css from './MessageVideos.module.css'
 
-type MessageVideosProps = PropsRuntime<'tool.call.generated-videos'> & PropsLocale<'conversation'>
+type MessageVideosProps = PropsRuntime<'tool.call.generated-videos'> & PropsLocale<'enterprise.media'>
 
 function VideoItem({ video, loadVideo, t }: {
   video: VideoAttachmentRef
-  loadVideo: MessageVideoLoader
+  loadVideo: GeneratedVideoLoader
   t: MessageVideosProps['t']
 }) {
   const [source, setSource] = useState<string | null>(() => loadVideo.peek?.(video) ?? null)

@@ -1,10 +1,13 @@
 /** Downstream Host service for reading durable generated-media files. */
 import { Context, Service } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
-import type { AttachmentId, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { readFileResponse, videoResponseHeaders, type ByteRange } from './file-response.ts'
+import type { VideoAttachmentRef } from './types.ts'
+
+export type { VideoAttachmentRef, VideoMediaType } from './types.ts'
 
 /** Maximum bytes returned by the spike service. */
 export interface Config {

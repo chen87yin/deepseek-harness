@@ -9,9 +9,6 @@ const PLAN_NEXT_ACTION_EN = 'describe your task to generate plan'
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
-  'video.loading': '视频加载中',
-  'video.loadFailed': '视频加载失败，点击重试',
-  'tool.title.generateVideo': '生成视频',
   'quote.remove': '移除引用',
   'shortcut.newline': '换行',
   'shortcut.complementary': '使用互补的 Queue／Steer 方式',
@@ -346,8 +343,6 @@ export const zh = {
   'tool.title.removeCordis': '移除 Cordis 插件',
   'tool.title.pwsh': '运行命令',
   'tool.title.readImage': '读取图片',
-  'tool.title.generateImage': '生成图片',
-  'tool.title.editImage': '编辑图片',
   'tool.title.officeRender': '渲染文档',
   'tool.title.officeConvert': '转换文档',
   'tool.title.officeRecalculate': '重算工作簿',
@@ -420,9 +415,6 @@ export type ConversationKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
-  'video.loading': 'Loading video…',
-  'video.loadFailed': 'Video failed to load; click to retry',
-  'tool.title.generateVideo': 'Generate video',
   'quote.remove': 'Remove quote',
   'shortcut.newline': 'New line',
   'shortcut.complementary': 'Use the complementary Queue / Steer action',
@@ -757,8 +749,6 @@ export const en = {
   'tool.title.removeCordis': 'Remove Cordis Plugin',
   'tool.title.pwsh': 'Pwsh',
   'tool.title.readImage': 'Read image',
-  'tool.title.generateImage': 'Generate image',
-  'tool.title.editImage': 'Edit image',
   'tool.title.officeRender': 'Render document',
   'tool.title.officeConvert': 'Convert document',
   'tool.title.officeRecalculate': 'Recalculate workbook',
@@ -830,9 +820,6 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-  'video.loading': '動画を読み込み中…',
-  'video.loadFailed': '動画を読み込めませんでした。クリックで再試行',
-  'tool.title.generateVideo': '動画を生成',
   'quote.remove': '引用を削除',
   'shortcut.newline': '改行',
   'shortcut.complementary': '補助のキュー / 実行中の指示変更を使用',
@@ -1167,8 +1154,6 @@ export const ja = {
   'tool.title.removeCordis': 'Cordis プラグインを削除',
   'tool.title.pwsh': 'Pwsh',
   'tool.title.readImage': '画像を読み取り',
-  'tool.title.generateImage': '画像を生成',
-  'tool.title.editImage': '画像を編集',
   'tool.title.officeRender': '文書を描画',
   'tool.title.officeConvert': '文書を変換',
   'tool.title.officeRecalculate': 'ブックを再計算',
@@ -1238,9 +1223,6 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-  'video.loading': 'Cargando vídeo…',
-  'video.loadFailed': 'El vídeo no se pudo cargar; haga clic para volver a intentar',
-  'tool.title.generateVideo': 'Generar vídeo',
   'quote.remove': 'Eliminar cotización',
   'shortcut.newline': 'Nueva linea',
   'shortcut.complementary': 'Usar la acción alternativa de poner en cola o redirigir',
@@ -1570,8 +1552,6 @@ export const es = {
   'tool.title.removeCordis': 'Eliminar el complemento Cordis',
   'tool.title.pwsh': 'Pwsh',
   'tool.title.readImage': 'Leer imagen',
-  'tool.title.generateImage': 'Generar imagen',
-  'tool.title.editImage': 'Editar imagen',
   'tool.title.officeRender': 'Representar documento',
   'tool.title.officeConvert': 'Convertir documento',
   'tool.title.officeRecalculate': 'Recalcular libro',
@@ -1648,9 +1628,6 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
-  'video.loading': 'Chargement de la vidéo…',
-  'video.loadFailed': 'La vidéo n’a pas pu être chargée ; cliquez pour réessayer',
-  'tool.title.generateVideo': 'Générer une vidéo',
   'quote.remove': 'Supprimer le devis',
   'shortcut.newline': 'Nouvelle ligne',
   'shortcut.complementary': 'Utiliser l’action alternative de mise en attente ou de guidage',
@@ -1980,8 +1957,6 @@ export const fr = {
   'tool.title.removeCordis': 'Supprimer le plug-in Cordis',
   'tool.title.pwsh': 'Pwsh',
   'tool.title.readImage': "Lire l'image",
-  'tool.title.generateImage': 'Générer une image',
-  'tool.title.editImage': 'Modifier l’image',
   'tool.title.officeRender': 'Afficher le document',
   'tool.title.officeConvert': 'Convertir le document',
   'tool.title.officeRecalculate': 'Recalculer le classeur',
@@ -2058,9 +2033,6 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
-  'video.loading': 'Video wird geladen…',
-  'video.loadFailed': 'Video konnte nicht geladen werden; klicken Sie, um es erneut zu versuchen',
-  'tool.title.generateVideo': 'Video generieren',
   'quote.remove': 'Zitat entfernen',
   'shortcut.newline': 'Neue Zeile',
   'shortcut.complementary': 'Die alternative Aktion zum Vormerken oder Lenken verwenden',
@@ -2390,8 +2362,6 @@ export const de = {
   'tool.title.removeCordis': 'Entfernen Sie das Cordis-Plugin',
   'tool.title.pwsh': 'Pwsh',
   'tool.title.readImage': 'Bild lesen',
-  'tool.title.generateImage': 'Bild generieren',
-  'tool.title.editImage': 'Bild bearbeiten',
   'tool.title.officeRender': 'Dokument rendern',
   'tool.title.officeConvert': 'Dokument konvertieren',
   'tool.title.officeRecalculate': 'Arbeitsmappe neu berechnen',
@@ -2468,9 +2438,6 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-  'video.loading': 'Загрузка видео…',
-  'video.loadFailed': 'Видео не удалось загрузить; нажмите, чтобы повторить попытку',
-  'tool.title.generateVideo': 'Создать видео',
   'quote.remove': 'Удалить цитату',
   'shortcut.newline': 'Новая линия',
   'shortcut.complementary': 'Использовать альтернативное действие: поставить в очередь или направить',
@@ -2800,8 +2767,6 @@ export const ru = {
   'tool.title.removeCordis': 'Удалить плагин Cordis',
   'tool.title.pwsh': 'Пшш',
   'tool.title.readImage': 'Читать изображение',
-  'tool.title.generateImage': 'Создать изображение',
-  'tool.title.editImage': 'Редактировать изображение',
   'tool.title.officeRender': 'Отрисовать документ',
   'tool.title.officeConvert': 'Преобразовать документ',
   'tool.title.officeRecalculate': 'Пересчитать книгу',
@@ -2878,9 +2843,6 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
-  'video.loading': 'Carregando vídeo…',
-  'video.loadFailed': 'O vídeo não foi carregado; clique para tentar novamente',
-  'tool.title.generateVideo': 'Gerar vídeo',
   'quote.remove': 'Remover cotação',
   'shortcut.newline': 'Nova linha',
   'shortcut.complementary': 'Usar a ação alternativa de enfileirar ou orientar',
@@ -3210,8 +3172,6 @@ export const pt = {
   'tool.title.removeCordis': 'Remover plug-in Cordis',
   'tool.title.pwsh': 'Pwsh',
   'tool.title.readImage': 'Ler imagem',
-  'tool.title.generateImage': 'Gerar imagem',
-  'tool.title.editImage': 'Editar imagem',
   'tool.title.officeRender': 'Renderizar documento',
   'tool.title.officeConvert': 'Converter documento',
   'tool.title.officeRecalculate': 'Recalcular pasta de trabalho',

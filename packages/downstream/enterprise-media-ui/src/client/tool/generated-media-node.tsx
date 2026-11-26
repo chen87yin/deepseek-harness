@@ -1,9 +1,7 @@
 /** Generated media shown as conversation content after its Tool call settles. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type {
-  ConversationNodeDefinition, MessageVideoLoader,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type { ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {
   ChatNodeViewProps, ToolResultNode,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
@@ -11,7 +9,9 @@ import type {
   InjectFace, PropsLocale, PropsRenderSlots, SessionProviderComponent,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface'
-import { CONVERSATION_NS as NS } from '../locale.ts'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
+import type { GeneratedVideoLoader } from '../contract.ts'
+import { NS } from '../locale.ts'
 import {
   generatedImageResult, type GeneratedImageCardModel,
 } from './models/generated-image-card-model.ts'
@@ -105,8 +105,8 @@ export const generatedMediaDefinition: ConversationNodeDefinition<GeneratedMedia
 export type GeneratedMediaResultProps =
   Pick<ChatNodeViewProps<'generated-media'>, 'node' | 'loadImage'>
   & PropsRenderSlots<'tool.call.generated-images' | 'tool.call.generated-videos'>
-  & PropsLocale<'conversation'>
-  & InjectFace<{ readonly loadVideo: MessageVideoLoader }>
+  & PropsLocale<'enterprise.media'>
+  & InjectFace<{ readonly loadVideo: GeneratedVideoLoader }>
   & { readonly SessionProvider: SessionProviderComponent }
 
 function caption(data: GeneratedMediaResultData): string {

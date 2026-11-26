@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import type { AttachmentId, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
+import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionFace } from '@deepseek-ai/dsh-api-session-controller/client'
 import { RemoteError, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
@@ -95,37 +95,6 @@ describe('HistoricalImageCache', () => {
       await runtime.dispose()
     } finally {
       revoked.mockRestore()
-    }
-  })
-
-  it('resolves durable generated videos through the authorized file reader', async () => {
-    const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:video')
-    try {
-      const runtime = await SlotTestRuntime.create()
-      const read = vi.fn(async (attachment: VideoAttachmentRef) => ({
-        ok: true as const,
-        value: { attachment, data: Uint8Array.of(1, 2, 3) },
-      }))
-      const sessionId = await runtime.sessions.add({
-        id: 's-video',
-        session: { readFileAttachment: read },
-      })
-      const reference = runtime.sessions.retain(sessionId)
-      await reference.ready
-      const cache = new HistoricalImageCache(runtime.ctx, runtime.ctx.sessions)
-      const attachment: VideoAttachmentRef = {
-        attachmentId: brandString<AttachmentId>('video-1'),
-        mediaType: 'video/mp4',
-        bytes: 3,
-        name: 'generated-video-1.mp4',
-      }
-      await expect(cache.resolveVideo(sessionId, attachment)).resolves.toBe('blob:video')
-      expect(read).toHaveBeenCalledExactlyOnceWith(attachment)
-      expect(cache.peekVideo(sessionId, attachment)).toBe('blob:video')
-      reference.release()
-      await runtime.dispose()
-    } finally {
-      created.mockRestore()
     }
   })
 

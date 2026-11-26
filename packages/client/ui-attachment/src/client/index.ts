@@ -9,8 +9,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
 import type {} from '@deepseek-ai/dsh-client-ui-trajectory/client'
 import type {} from '@deepseek-ai/dsh-client-ui-file-drag/client'
 import { ComposerAttachments, type ComposerAttachmentsInjected } from './ComposerAttachments.tsx'
-import { GeneratedMessageImages, MessageImages, MessageImagesContent } from './MessageImages.tsx'
-import { MessageVideos } from './MessageVideos.tsx'
+import { MessageImages, MessageImagesContent } from './MessageImages.tsx'
 
 type MessageImagesInjected = SlotFactoryMap['conversation.images.content']['inject']
 
@@ -45,10 +44,4 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('tool.call.images', () => ctx.slots.register({
     name: 'tool.call.images', priority: 100,
   }, MessageImages))
-  ctx.slots.inject('tool.call.generated-images', () => ctx.slots.register({
-    name: 'tool.call.generated-images', priority: 100,
-  }, GeneratedMessageImages))
-  ctx.slots.inject('tool.call.generated-videos', () => ctx.slots.register({
-    name: 'tool.call.generated-videos', priority: 100, locale: 'conversation',
-  }, MessageVideos))
 }

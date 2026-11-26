@@ -12,15 +12,15 @@ import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import type { ToolTreeProps } from '../src/client/contract/slots.ts'
+import type { ToolTreeProps } from '@deepseek-ai/dsh-client-ui-tool/client'
+import { dictionaries } from '../src/client/locale.ts'
 import { generatedImageCardModel, generatedImageResult } from '../src/client/tool/models/generated-image-card-model.ts'
 import { GeneratedImageRow, generatedImageToolview } from '../src/client/tool/toolviews/generated-image-row.tsx'
 
 afterEach(cleanup)
 
 const SID = 'generated-session' as SessionId
-const t: ToolTreeProps['t'] = makeTranslate(zh, commonZh)
+const t: ToolTreeProps['t'] = makeTranslate(dictionaries.zh, commonZh)
 const image: ImageAttachmentRef = {
   attachmentId: brandString<AttachmentId>('generated-image'),
   mediaType: 'image/png',
@@ -165,7 +165,7 @@ describe('GeneratedImageRow', () => {
     expect(registered).toEqual([{
       name: 'tool.call.toolview',
       key: 'generate_image',
-      locale: 'conversation',
+      locale: 'enterprise.media',
     }])
   })
 

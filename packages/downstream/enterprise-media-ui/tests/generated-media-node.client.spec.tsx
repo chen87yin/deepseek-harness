@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import type { AttachmentId, ImageAttachmentRef, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import type { ChatNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { ConversationMatch, ConversationNodeContext } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
@@ -12,7 +13,7 @@ import {
 } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import { SessionSeq } from '@deepseek-ai/dsh-session/types'
-import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
+import { dictionaries } from '../src/client/locale.ts'
 import {
   GeneratedMediaResult, generatedMediaDefinition, generatedVideoUrl, type GeneratedMediaResultData,
 } from '../src/client/tool/generated-media-node.tsx'
@@ -136,7 +137,7 @@ describe('generatedMediaDefinition', () => {
 })
 
 describe('GeneratedMediaResult', () => {
-  const t = makeTranslate(zh, commonZh)
+  const t = makeTranslate(dictionaries.zh, commonZh)
   const renderSlot = vi.fn((name: string) => <div data-slot={name} />)
   const loadImage = vi.fn(async () => 'blob:image')
   const loadVideo = vi.fn(async () => 'blob:video')

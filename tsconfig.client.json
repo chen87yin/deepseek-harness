@@ -152,6 +152,7 @@
     { "path": "./packages/client/ui-settings-shell" },
     { "path": "./packages/downstream/enterprise-account-ui/tsconfig.client.json" },
     { "path": "./packages/downstream/enterprise-brand" },
+    { "path": "./packages/downstream/enterprise-media-ui" },
     { "path": "./packages/client/ui-settings-agent-loop" },
     { "path": "./packages/experimental/cua/tsconfig.client.json" },
     { "path": "./packages/experimental/timeline/tsconfig.client.json" },

@@ -3,9 +3,10 @@ import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {
-  AttachmentId, FileAttachmentRef, ImageAttachmentRef, SaveFileAttachment, SaveImageAttachment, VideoAttachmentRef,
+  AttachmentId, FileAttachmentRef, ImageAttachmentRef, SaveFileAttachment, SaveImageAttachment,
 } from '@deepseek-ai/dsh-attachment'
 import type { EnterpriseModelGateway } from '@deepseek-ai/dsh-enterprise-model-gateway'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 

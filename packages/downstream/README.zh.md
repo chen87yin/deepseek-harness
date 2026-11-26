@@ -29,6 +29,7 @@ kind: "package-group"
 | [`enterprise-account-ui/`](enterprise-account-ui/README.zh.md) | 侧栏企业身份和退出登录 UI |
 | [`enterprise-brand/`](enterprise-brand/README.zh.md) | 企业侧栏与空白首页产品身份 |
 | [`enterprise-media/`](enterprise-media/README.zh.md) | 通过认证流式返回生成视频附件 |
+| [`enterprise-media-ui/`](enterprise-media-ui/README.zh.md) | 生成图片与视频的 Conversation 呈现 |
 | [`enterprise-model-gateway/`](enterprise-model-gateway/README.zh.md) | 账号级模型网关启动配置与 pi-ai 路由 |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.zh.md) | 面向模型的企业图片与视频生成及持久附件 |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.zh.md) | 可安装的 Desktop 认证 profile 层 |

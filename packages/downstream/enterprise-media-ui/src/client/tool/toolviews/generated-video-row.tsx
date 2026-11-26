@@ -1,13 +1,19 @@
 /** generate_video row: request summary plus a replayable generated-video player. */
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { IconPlayOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { ToolCallViewProps } from '../../contract/slots.ts'
-import { CONVERSATION_NS as NS } from '../../locale.ts'
-import { ToolRow, type ToolRowProps } from '../components/ToolRow.tsx'
-import { parsedToolCall } from '../models/raw-tool-call.ts'
-import { toolRowModel } from '../models/tool-call-model.ts'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
+import { ToolRow, type ToolRowProps } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/components/ToolRow.tsx'
+import { parsedToolCall } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/raw-tool-call.ts'
+import { toolRowModel } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/tool-call-model.ts'
+import { NS } from '../../locale.ts'
 
-type GeneratedVideoRowProps = ToolCallViewProps & { t: ToolRowProps['t'] }
+type GeneratedVideoRowProps = ToolCallViewProps & { t: PropsLocale<'enterprise.media'>['t'] }
+
+function toolRowTranslate(t: GeneratedVideoRowProps['t']): ToolRowProps['t'] {
+  return (key, params) => t(key, params)
+}
 
 /**
  * Render one generate_video execution through the shared Tool row.
@@ -21,7 +27,7 @@ export function GeneratedVideoRow(props: GeneratedVideoRowProps) {
   return (
     <ToolRow
       useDisclosure={useDisclosure}
-      t={t}
+      t={toolRowTranslate(t)}
       variant="others"
       toolName={toolName}
       icon={<IconPlayOutlineRegular size={14} />}

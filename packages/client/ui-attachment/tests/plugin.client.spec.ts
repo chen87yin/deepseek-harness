@@ -6,12 +6,11 @@ import { TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply as applyHost } from '../src/index.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { ComposerAttachments } from '../src/client/ComposerAttachments.tsx'
-import { GeneratedMessageImages, MessageImages, MessageImagesContent } from '../src/client/MessageImages.tsx'
-import { MessageVideos } from '../src/client/MessageVideos.tsx'
+import { MessageImages, MessageImagesContent } from '../src/client/MessageImages.tsx'
 
 const IMAGE_SLOTS = [
   'conversation.chat.message.images', 'conversation.chat.user.images',
-  'conversation.trajectory.images', 'tool.call.images', 'tool.call.generated-images',
+  'conversation.trajectory.images', 'tool.call.images',
 ] as const
 
 async function bench() {
@@ -33,8 +32,6 @@ async function bench() {
       'conversation.chat.user.images': { kind: 'single', scope: 'session' },
       'conversation.trajectory.images': { kind: 'single', scope: 'session' },
       'tool.call.images': { kind: 'single', scope: 'session' },
-      'tool.call.generated-images': { kind: 'single', scope: 'session' },
-      'tool.call.generated-videos': { kind: 'single', scope: 'session' },
     },
   } as never, () => null)
   const readFileDrag = vi.fn(() => undefined)
@@ -68,18 +65,11 @@ describe('attachment plugin', () => {
     injectComposer().readFileDrag()
     expect(readFileDrag).toHaveBeenCalledOnce()
     for (const name of IMAGE_SLOTS) {
-      expect(ctx.slots.entries(name)).toMatchObject([{
-        component: name === 'tool.call.generated-images' ? GeneratedMessageImages : MessageImages,
-        options: { priority: 100 },
-      }])
+      expect(ctx.slots.entries(name)).toMatchObject([{ component: MessageImages, options: { priority: 100 } }])
     }
-    expect(ctx.slots.entries('tool.call.generated-videos')).toMatchObject([{
-      component: MessageVideos, locale: 'conversation', options: { priority: 100 },
-    }])
     await fiber.dispose()
     expect(ctx.slots.entries('conversation.input.attachments')).toHaveLength(0)
     for (const name of IMAGE_SLOTS) expect(ctx.slots.entries(name)).toHaveLength(0)
-    expect(ctx.slots.entries('tool.call.generated-videos')).toHaveLength(0)
     expect(ctx.slots.snapshot('factory:conversation.images.content')).toHaveLength(0)
   })
 })

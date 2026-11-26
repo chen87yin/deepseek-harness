@@ -1,8 +1,9 @@
 /** Pure generated-video card derivation from persisted result metadata. */
-import type { AttachmentId, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ToolCallBlock } from './tool-call-model.ts'
+import type { ToolCallBlock } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/tool-call-model.ts'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 
 /** One settled generate_video result rendered with its request facts. */
 export interface GeneratedVideoCardModel {

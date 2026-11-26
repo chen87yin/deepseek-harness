@@ -78,6 +78,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/downstream/enterprise-auth-bundle': { kind: 'none', reason: 'The bundle changes Desktop authentication composition without contributing model input.' },
   'packages/downstream/enterprise-account-ui': { kind: 'none', reason: 'The account launcher presents identity and sign-out controls without contributing model input.' },
   'packages/downstream/enterprise-brand': { kind: 'none', reason: 'The brand plugin occupies visual slots without contributing model input.' },
+  'packages/downstream/enterprise-media-ui': { kind: 'none', reason: 'The media presentation renders durable Tool results without contributing model input.' },
   'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
   'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
   'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },

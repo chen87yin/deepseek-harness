@@ -1,8 +1,7 @@
 /** Pure generated-image card derivation from persisted result metadata and image blocks. */
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { ImageAttachmentRef, ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ToolCallBlock } from './tool-call-model.ts'
-import { imageReferences } from './image-card-model.ts'
+import type { ToolCallBlock } from '@deepseek-ai/dsh-client-ui-tool/src/client/tool/models/tool-call-model.ts'
 
 /** One settled generate_image result rendered as a gallery with its request facts. */
 export interface GeneratedImageCardModel {
@@ -16,6 +15,49 @@ interface GeneratedImageMeta {
   readonly model: string
   readonly prompt: string
   readonly size?: string
+}
+
+const IMAGE_MEDIA_TYPES: ReadonlySet<ImageMediaType> = new Set([
+  'image/png', 'image/jpeg', 'image/webp', 'image/gif',
+])
+
+function positiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+}
+
+function imageReferences(content: readonly unknown[]): ImageAttachmentRef[] | null {
+  const refs: ImageAttachmentRef[] = []
+  for (const part of content) {
+    if (typeof part !== 'object' || part === null) continue
+    const { type, attachment } = part as { type?: unknown; attachment?: unknown }
+    if (type !== 'image') continue
+    if (typeof attachment !== 'object' || attachment === null || Array.isArray(attachment)) return null
+    const {
+      attachmentId, mediaType, bytes, width, height, name, originalDimensions,
+    } = attachment as Record<string, unknown>
+    if (typeof attachmentId !== 'string' || attachmentId === '') return null
+    if (typeof mediaType !== 'string' || !IMAGE_MEDIA_TYPES.has(mediaType as ImageMediaType)) return null
+    if (!positiveInteger(bytes) || !positiveInteger(width) || !positiveInteger(height)) return null
+    if (name !== undefined && typeof name !== 'string') return null
+    let inputDimensions: ImageAttachmentRef['originalDimensions']
+    if (originalDimensions !== undefined) {
+      if (typeof originalDimensions !== 'object' || originalDimensions === null
+        || Array.isArray(originalDimensions)) return null
+      const { width: inputWidth, height: inputHeight } = originalDimensions as Record<string, unknown>
+      if (!positiveInteger(inputWidth) || !positiveInteger(inputHeight)) return null
+      inputDimensions = { width: inputWidth, height: inputHeight }
+    }
+    refs.push({
+      attachmentId: attachmentId as ImageAttachmentRef['attachmentId'],
+      mediaType: mediaType as ImageMediaType,
+      bytes,
+      width,
+      height,
+      ...name === undefined ? {} : { name },
+      ...inputDimensions === undefined ? {} : { originalDimensions: inputDimensions },
+    })
+  }
+  return refs.length > 0 ? refs : null
 }
 
 function generatedImageMeta(value: unknown): GeneratedImageMeta | null {

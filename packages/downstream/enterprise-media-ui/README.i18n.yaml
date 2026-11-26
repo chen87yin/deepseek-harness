@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/enterprise-media-ui/README.md
+/:
+  en: b3e79362a95e32a6
+  zh: 78ce7ecf3741b982
+/deepseek-ai-dsh-enterprise-media-ui:
+  en: d0cda803104a2440
+  zh: 4c6f7a2bfb6b21c4
+/deepseek-ai-dsh-enterprise-media-ui/summary:
+  en: 280bab77bb9292cb
+  zh: 2d23bb86cc181fc3
+/deepseek-ai-dsh-enterprise-media-ui/table-of-contents:
+  en: 134c9b5c374e0e8e
+  zh: a6f853547b5892f7
+/deepseek-ai-dsh-enterprise-media-ui/use-this-package:
+  en: 8b3c2bc3d1f0f671
+  zh: 93dfc3599263d6d4
+/deepseek-ai-dsh-enterprise-media-ui/dev-note:
+  en: 12a57148550a0b82
+  zh: a26753179727f779
+/deepseek-ai-dsh-enterprise-media-ui/model-experience:
+  en: ede0b8acbed4d736
+  zh: aa4af46e0f63a8b8
+/deepseek-ai-dsh-enterprise-media-ui/model-experience/kv-cache-effect:
+  en: 04ce358b18916a3b
+  zh: 52416666e7f366d8
+/deepseek-ai-dsh-enterprise-media-ui/known-limitations-and-deferred-work:
+  en: f948247eaca138b1
+  zh: ef0c0d5a03b03f7c

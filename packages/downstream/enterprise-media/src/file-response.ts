@@ -1,5 +1,6 @@
 /** Authenticated streaming response for one generated video attachment. */
-import type { AttachmentStore, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentStore } from '@deepseek-ai/dsh-attachment'
+import type { VideoAttachmentRef } from './types.ts'
 
 /** Inclusive byte range within one stored video. */
 export interface ByteRange {

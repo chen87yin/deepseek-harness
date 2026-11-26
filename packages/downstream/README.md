@@ -29,6 +29,7 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 | [`enterprise-account-ui/`](enterprise-account-ui/README.md) | Sidebar enterprise identity and sign-out UI |
 | [`enterprise-brand/`](enterprise-brand/README.md) | Enterprise sidebar and blank-home product identity |
 | [`enterprise-media/`](enterprise-media/README.md) | Authenticated streaming of generated video attachments |
+| [`enterprise-media-ui/`](enterprise-media-ui/README.md) | Generated image and video Conversation presentation |
 | [`enterprise-model-gateway/`](enterprise-model-gateway/README.md) | Account-scoped model-gateway bootstrap and pi-ai route |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.md) | Model-facing enterprise image and video generation with durable attachments |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.md) | Installable Desktop authentication profile layer |

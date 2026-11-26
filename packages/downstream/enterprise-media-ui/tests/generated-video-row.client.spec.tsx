@@ -2,8 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import type { Context } from '@deepseek-ai/cordis'
-import type { AttachmentId, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
@@ -13,15 +14,15 @@ import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-
 import type { MessageImageLoader } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import type { ToolTreeProps } from '../src/client/contract/slots.ts'
+import type { ToolTreeProps } from '@deepseek-ai/dsh-client-ui-tool/client'
+import { dictionaries } from '../src/client/locale.ts'
 import { generatedVideoCardModel, generatedVideoResult } from '../src/client/tool/models/generated-video-card-model.ts'
 import { GeneratedVideoRow, generatedVideoToolview } from '../src/client/tool/toolviews/generated-video-row.tsx'
 
 afterEach(cleanup)
 
 const SID = 'generated-video-session' as SessionId
-const t: ToolTreeProps['t'] = makeTranslate(zh, commonZh)
+const t: ToolTreeProps['t'] = makeTranslate(dictionaries.zh, commonZh)
 const video: VideoAttachmentRef = {
   attachmentId: brandString<AttachmentId>(`sha256:${'c'.repeat(64)}`),
   mediaType: 'video/mp4',
@@ -174,7 +175,7 @@ describe('GeneratedVideoRow', () => {
     expect(registered).toEqual([{
       name: 'tool.call.toolview',
       key: 'generate_video',
-      locale: 'conversation',
+      locale: 'enterprise.media',
     }])
   })
 })

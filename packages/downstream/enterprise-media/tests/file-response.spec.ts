@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { AttachmentStore, type AttachmentId, type ImageAttachmentRef, type StoredImageAttachment, type VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import { AttachmentStore, type AttachmentId, type ImageAttachmentRef, type StoredImageAttachment } from '@deepseek-ai/dsh-attachment'
+import type { VideoAttachmentRef } from '../src/types.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { readFileResponse } from '../src/file-response.ts'
 

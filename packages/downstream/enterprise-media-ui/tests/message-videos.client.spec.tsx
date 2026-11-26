@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { AttachmentId, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { MessageVideoLoader } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { en, zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
+import type { GeneratedVideoLoader } from '../src/client/contract.ts'
 import * as attachmentPlugin from '../src/client/index.ts'
 
 afterEach(cleanup)
@@ -19,7 +19,7 @@ const video: VideoAttachmentRef = {
   bytes: 12,
 }
 
-async function bench(loadVideo: MessageVideoLoader) {
+async function bench(loadVideo: GeneratedVideoLoader) {
   const runtime = await SlotTestRuntime.create()
   onTestFinished(() => runtime.dispose())
   runtime.ctx.provide('fileDrag', {
@@ -27,11 +27,10 @@ async function bench(loadVideo: MessageVideoLoader) {
     read: vi.fn(() => undefined),
   })
   const locale = new LocaleRuntime(runtime.ctx)
-  locale.register('conversation', { en, zh })
-  locale.setLocale('en')
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
   await runtime.mount(attachmentPlugin)
+  locale.setLocale('en')
   await runtime.sessions.add({ id: 'video-session' })
   const session = runtime.sessions.retainFor(runtime.ctx, brandString<SessionId>('video-session'))
   const owner = { videos: [video], loadVideo, align: 'start' as const }

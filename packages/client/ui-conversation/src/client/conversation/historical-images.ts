@@ -1,6 +1,6 @@
 /** Session-scoped durable image URL cache shared by Conversation targets. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { ImageAttachmentRef, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { ISessions, SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { bytesToBase64 } from '@deepseek-ai/dsh-util-crypto'
@@ -10,12 +10,6 @@ interface ImageUrlEntry {
   readonly binding: SessionBinding
   current?: string
   pending: Promise<string>
-}
-
-type CachedAttachment = ImageAttachmentRef | VideoAttachmentRef
-
-function isVideoAttachment(attachment: CachedAttachment): attachment is VideoAttachmentRef {
-  return attachment.mediaType === 'video/mp4' || attachment.mediaType === 'video/webm'
 }
 
 /** Resolve durable Conversation images and release their browser URLs with Session scope. */
@@ -40,27 +34,13 @@ export class HistoricalImageCache {
    * @returns browser URL valid until the Session binding is released.
    */
   resolve(sessionId: SessionId, attachment: ImageAttachmentRef): Promise<string> {
-    return this.resolveMedia(sessionId, attachment)
-  }
-
-  /**
-   * Resolve and cache one durable generated-video URL.
-   * @param sessionId - Session binding that owns the cached URL lifetime.
-   * @param attachment - Durable video reference.
-   * @returns browser URL valid until the Session binding is released.
-   */
-  resolveVideo(sessionId: SessionId, attachment: VideoAttachmentRef): Promise<string> {
-    return this.resolveMedia(sessionId, attachment)
-  }
-
-  private resolveMedia(sessionId: SessionId, attachment: CachedAttachment): Promise<string> {
     if (this.disposed) return Promise.reject(new Error('ui-conversation image cache is disposed'))
     const binding = this.sessions.binding(sessionId)
     if (binding === undefined) {
       return Promise.reject(new Error(`ui-conversation: unknown session "${sessionId}"`))
     }
     const entries = this.bindScope(binding)
-    const key = `${attachment.attachmentId}:${attachment.mediaType}`
+    const key = attachment.attachmentId
     const cached = entries.get(key)
     if (cached !== undefined) return cached.pending
     const entry: ImageUrlEntry = {
@@ -79,24 +59,8 @@ export class HistoricalImageCache {
    * @returns current preview or canonical URL when cached.
    */
   peek(sessionId: SessionId, attachment: ImageAttachmentRef): string | undefined {
-    return this.peekMedia(sessionId, attachment)
-  }
-
-  /**
-   * Return an already-displayable generated-video URL without starting a read.
-   * @param sessionId - Session binding that owns the cached URL lifetime.
-   * @param attachment - Durable video reference.
-   * @returns cached browser URL when available.
-   */
-  peekVideo(sessionId: SessionId, attachment: VideoAttachmentRef): string | undefined {
-    return this.peekMedia(sessionId, attachment)
-  }
-
-  private peekMedia(sessionId: SessionId, attachment: CachedAttachment): string | undefined {
     const binding = this.sessions.binding(sessionId)
-    return binding === undefined
-      ? undefined
-      : this.entries.get(binding)?.get(`${attachment.attachmentId}:${attachment.mediaType}`)?.current
+    return binding === undefined ? undefined : this.entries.get(binding)?.get(attachment.attachmentId)?.current
   }
 
   /**
@@ -113,7 +77,7 @@ export class HistoricalImageCache {
     const binding = this.sessions.binding(sessionId)
     if (binding === undefined) return false
     const entries = this.bindScope(binding)
-    const key = `${attachment.attachmentId}:${attachment.mediaType}`
+    const key = attachment.attachmentId
     if (entries.has(key)) return false
     const entry: ImageUrlEntry = {
       binding,
@@ -139,42 +103,31 @@ export class HistoricalImageCache {
   private loadCanonical(
     key: string,
     entry: ImageUrlEntry,
-    attachment: CachedAttachment,
+    attachment: ImageAttachmentRef,
   ): Promise<string> {
-    const read = isVideoAttachment(attachment)
-      ? entry.binding.session.readFileAttachment(attachment)
-      : entry.binding.session.readAttachment(attachment)
-    return read
-      .then(result => this.finishUrl(key, entry, result, attachment.mediaType))
+    return entry.binding.session.readAttachment(attachment)
+      .then((result) => {
+        if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+        this.assertLive(key, entry)
+        let url: string
+        if (typeof URL.createObjectURL !== 'function') {
+          url = `data:${result.value.attachment.mediaType};base64,${bytesToBase64(result.value.data)}`
+        } else {
+          const bytes = Uint8Array.from(result.value.data)
+          url = URL.createObjectURL(new Blob([bytes.buffer], { type: result.value.attachment.mediaType }))
+        }
+        this.assertLive(key, entry)
+        this.urls.add(url)
+        const previous = entry.current
+        entry.current = url
+        if (previous !== undefined && previous !== url) this.releaseUrl(previous)
+        return url
+      })
       .catch((error: unknown) => {
         const entries = this.entries.get(entry.binding)
         if (entries?.get(key) === entry && entry.current === undefined) entries.delete(key)
         throw error
       })
-  }
-
-  private finishUrl(
-    key: string,
-    entry: ImageUrlEntry,
-    result: { readonly ok: true; readonly value: { readonly data: Uint8Array } }
-      | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } },
-    mediaType: string,
-  ): string {
-    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
-    this.assertLive(key, entry)
-    let url: string
-    if (typeof URL.createObjectURL !== 'function') {
-      url = `data:${mediaType};base64,${bytesToBase64(result.value.data)}`
-    } else {
-      const bytes = Uint8Array.from(result.value.data)
-      url = URL.createObjectURL(new Blob([bytes.buffer], { type: mediaType }))
-    }
-    this.assertLive(key, entry)
-    this.urls.add(url)
-    const previous = entry.current
-    entry.current = url
-    if (previous !== undefined && previous !== url) this.releaseUrl(previous)
-    return url
   }
 
   private assertLive(key: string, entry: ImageUrlEntry): void {
