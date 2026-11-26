@@ -57,7 +57,6 @@ import * as ToolPwshPersistent from '@deepseek-ai/dsh-tool-pwsh-persistent'
 import CordisHostRunner from '@deepseek-ai/dsh-cordis-host-runner'
 import * as ToolCordis from '@deepseek-ai/dsh-tool-cordis'
 import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
-import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
 import * as ToolOffice from '@deepseek-ai/dsh-tool-office'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
 import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
@@ -347,22 +346,6 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolOffice)
     },
     note: 'Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service\'s unavailable error when LibreOffice Kit is not installed.',
-  },
-  {
-    pkg: '@deepseek-ai/dsh-tool-enterprise-media',
-    dir: 'tool-enterprise-media',
-    source: 'packages/downstream/tool-enterprise-media/src/index.ts',
-    requires: ['ctx.tools', 'ctx.attachments', 'ctx.enterpriseModelGateway'],
-    writes: ['tool/call', 'tool/result with generated media attachments'],
-    async mount(ctx) {
-      // Schema harvest never asks the enterprise gateway to generate an image.
-      ctx.provide('enterpriseModelGateway', {
-        generateImage: () => Promise.reject(new Error('tool-catalog: image generation is unavailable during schema harvest')),
-      } as never)
-      await ctx.plugin(CatalogAttachmentStore)
-      await ctx.plugin(ToolEnterpriseMedia)
-    },
-    note: 'Available to authenticated enterprise Desktop sessions after the platform model catalog loads.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-present',

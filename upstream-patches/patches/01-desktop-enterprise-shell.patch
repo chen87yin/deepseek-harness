@@ -1,0 +1,1530 @@
+# Upstream patch: 01-desktop-enterprise-shell
+# Title: Desktop enterprise authentication shell
+# Concern: Enterprise admission, OIDC welcome flow, account-scoped Host restarts, and profile upgrade
+# Owner: apps/desktop
+# Reason: The Electron shell owns native login, account-scoped Host lifecycle, and platform URLs; the published Desktop package exposes no replacement service for these responsibilities.
+# Replaces: Enterprise profile bundle plus downstream account and startup plugins
+# Verify: pnpm --filter @deepseek-ai/dsh-desktop test
+diff --git a/apps/cli/package.json b/apps/cli/package.json
+index 54aaf4de0d32a02e56bbc56a22b336cde5dcb2ed..2b929e383232d091a34f08cc7a0478de08215178 100644
+--- a/apps/cli/package.json
++++ b/apps/cli/package.json
+@@ -105,6 +105,7 @@
+     "@deepseek-ai/dsh-atomic-write": "workspace:*",
+     "@deepseek-ai/dsh-agent-preset": "workspace:*",
+     "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
++    "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
+     "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",
+     "@deepseek-ai/dsh-experimental-cot-translation-bundle": "workspace:*",
+     "@deepseek-ai/dsh-experimental-badge-skill-bundle": "workspace:*",
+diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
+index 7d2336d546f2ce50e01a6bb6f1bdd1cc5302a2c9..7f975c629aa691c542f983b8d15e26f8046eb995 100644
+--- a/apps/desktop/.env.macos.example
++++ b/apps/desktop/.env.macos.example
+@@ -2,6 +2,7 @@
+ # Copy to .env.macos (Git ignored). Use UTF-8 and quote secrets containing # or spaces.
+ # Paths may be absolute or relative to apps/desktop. Values are not shell-expanded.
+ DSH_DESKTOP_APP_ID=com.deepseek.dsh
++DSH_ENTERPRISE_ISSUER=https://auth.example.com
+ DSH_DESKTOP_AUTO_UPDATE_ENV=test
+ DOWNLOAD_TEST_ORIGIN=
+ # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
+diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
+index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..063bb8936edb79dcc9656c5e79e4e0f6a2ab794b 100644
+--- a/apps/desktop/.env.windows.example
++++ b/apps/desktop/.env.windows.example
+@@ -1,6 +1,7 @@
+ # Copy to .env.windows (Git ignored). Use UTF-8 and quote secrets containing # or spaces.
+ # Credential file paths may be absolute or relative to apps/desktop. Values are not shell-expanded.
+ DSH_DESKTOP_APP_ID=com.deepseek.dsh
++DSH_ENTERPRISE_ISSUER=https://auth.example.com
+ DSH_DESKTOP_AUTO_UPDATE_ENV=test
+ DOWNLOAD_TEST_ORIGIN=
+ # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
+diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+index dbec79d559792c83b65cd7e115498dacc4798bdc..9602a00a3b9531ebafd23b32bcf56cb75ec7e428 100644
+--- a/apps/desktop/package.json
++++ b/apps/desktop/package.json
+@@ -52,6 +52,7 @@
+     "semver": "^7.8.5",
+     "ws": "^8.21.3",
+     "@deepseek-ai/dsh-api-gateway": "workspace:*",
++    "@deepseek-ai/dsh-enterprise-account": "workspace:*",
+     "@deepseek-ai/dsh-error": "workspace:*",
+     "@deepseek-ai/cordis": "workspace:~"
+   },
+diff --git a/apps/desktop/src/account-backend.ts b/apps/desktop/src/account-backend.ts
+index 7150655c484f471b426d895aee2c848a77db401b..ba12daed93647f85c49f7ae869ee9f28cb2ee473 100644
+--- a/apps/desktop/src/account-backend.ts
++++ b/apps/desktop/src/account-backend.ts
+@@ -8,7 +8,7 @@ import type { AccountClientMetadata, AccountView, SignInAttemptId } from '@deeps
+ export type AccountInvoke = (request: { namespace: string; method: string; args: Record<string, unknown> }) => Promise<unknown>
+ 
+ /** Decode the UI-safe state received across HTTP or WebSocket. @param value - wire value. @returns account projection. */
+-export function accountView(value: unknown): AccountView {
++export function accountView(value: unknown, allowedHttpOrigin?: string): AccountView {
+   if (typeof value !== 'object' || value === null || !('status' in value)
+     || !['signed-out', 'credential-stored'].includes(String(value.status)) || !('attempt' in value)) {
+     throw new Error('desktop account: invalid state')
+@@ -18,8 +18,8 @@ export function accountView(value: unknown): AccountView {
+     || !('topUpUrl' in value.links) || typeof value.links.topUpUrl !== 'string') {
+     throw new Error('desktop account: invalid platform links')
+   }
+-  validateBrowserDestination(value.links.usageUrl)
+-  validateBrowserDestination(value.links.topUpUrl)
++  validateBrowserDestination(value.links.usageUrl, allowedHttpOrigin)
++  validateBrowserDestination(value.links.topUpUrl, allowedHttpOrigin)
+   const attempt = value.attempt
+   if (attempt !== null && (typeof attempt !== 'object' || !('id' in attempt) || typeof attempt.id !== 'string'
+     || !('phase' in attempt) || !['initializing', 'waiting-browser', 'exchanging', 'committing', 'succeeded', 'cancelled', 'expired', 'failed'].includes(String(attempt.phase))
+@@ -29,7 +29,7 @@ export function accountView(value: unknown): AccountView {
+     throw new Error('desktop account: invalid attempt')
+   }
+   if (attempt !== null && 'authorizeUrl' in attempt) {
+-    validateBrowserDestination(String(attempt.authorizeUrl))
++    validateBrowserDestination(String(attempt.authorizeUrl), allowedHttpOrigin)
+   }
+   const parsed = value as AccountView
+   return {
+@@ -45,10 +45,11 @@ export function accountView(value: unknown): AccountView {
+ }
+ 
+ /** Only HTTP loopback or HTTPS destinations can leave the native app. */
+-function validateBrowserDestination(value: string): void {
++function validateBrowserDestination(value: string, allowedHttpOrigin?: string): void {
+   const url = new URL(value)
+   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+-  if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:'))) {
++  const configuredHttp = url.protocol === 'http:' && url.origin === allowedHttpOrigin
++  if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:') || configuredHttp)) {
+     throw new Error('desktop account: invalid browser destination')
+   }
+ }
+@@ -57,6 +58,8 @@ function validateBrowserDestination(value: string): void {
+ export interface DesktopAccountBackend {
+   /** @returns current account snapshot. */
+   state(): Promise<AccountView>
++  /** @returns stable account-local storage scope, or null while signed out. */
++  scope(): Promise<string | null>
+   /** @param client - this window's identity and current language. @returns new or already-running login attempt. */
+   start(client: AccountClientMetadata): Promise<AccountView>
+   /** @param id - attempt to cancel. @returns cancellation or completed commit state. */
+@@ -83,11 +86,18 @@ export interface DesktopAccountBackend {
+  * @param cookie - Host authentication Cookie header for the account WebSocket.
+  * @returns account operations; watch callers own their subscriptions.
+  */
+-export function desktopAccountBackend(origin: string, invoke: AccountInvoke, cookie: string): DesktopAccountBackend {
++export function desktopAccountBackend(origin: string, invoke: AccountInvoke, cookie: string,
++  namespace = 'account', allowedHttpOrigin?: string): DesktopAccountBackend {
+   const call = async (method: string, args: Record<string, unknown> = {}): Promise<AccountView> =>
+-    accountView(await invoke({ namespace: 'account', method, args }))
++    accountView(await invoke({ namespace, method, args }), allowedHttpOrigin)
+   return {
+     state: () => call('getState'),
++    async scope() {
++      const value = await invoke({ namespace, method: 'getAccountScope', args: {} })
++      if (value === null) return null
++      if (typeof value !== 'string' || !/^[a-f0-9]{64}$/u.test(value)) throw new Error('desktop account: invalid local scope')
++      return value
++    },
+     start: client => call('startSignIn', { client, callbackOrigin: new URL(origin).origin, loginSource: 'desktop' }),
+     cancel: attemptId => call('cancelSignIn', { attemptId }), signOut: client => call('signOut', { client }),
+     watch(listener, failed, expired, onAnalyticsEnabledChanged) {
+@@ -103,8 +113,8 @@ export function desktopAccountBackend(origin: string, invoke: AccountInvoke, coo
+         socket = new WebSocket(url, { headers: { cookie, origin }, maxPayload: 65_536 })
+         socket.on('open', () => {
+           if (onAnalyticsEnabledChanged !== undefined) socket?.send(JSON.stringify({ type: 'open', streamId: analyticsPolicyStreamId, endpoint: 'productAnalytics/watchPolicy', payload: { args: {} } }))
+-          socket?.send(JSON.stringify({ type: 'open', streamId: expiryStreamId, endpoint: 'account/watchExpiry', payload: { args: {} } }))
+-          socket?.send(JSON.stringify({ type: 'open', streamId, endpoint: 'account/watch', payload: { args: {} } }))
++          socket?.send(JSON.stringify({ type: 'open', streamId: expiryStreamId, endpoint: `${namespace}/watchExpiry`, payload: { args: {} } }))
++          socket?.send(JSON.stringify({ type: 'open', streamId, endpoint: `${namespace}/watch`, payload: { args: {} } }))
+         })
+         socket.on('message', (data) => {
+           try {
+@@ -123,7 +133,7 @@ export function desktopAccountBackend(origin: string, invoke: AccountInvoke, coo
+                 || (update.type !== 'snapshot' && update.type !== 'credentials-changed') || !('state' in update)) {
+                 throw new Error('desktop account: invalid stream update')
+               }
+-              listener(accountView(update.state))
++              listener(accountView(update.state, allowedHttpOrigin))
+             }
+             else socket?.close()
+           } catch { socket?.close() }
+diff --git a/apps/desktop/src/client/WelcomePage.tsx b/apps/desktop/src/client/WelcomePage.tsx
+index b36706173230196c80c80b39fac21e0b9328bde7..da1f5e9b3cbcc0c1fd57169bad2109028d9347a5 100644
+--- a/apps/desktop/src/client/WelcomePage.tsx
++++ b/apps/desktop/src/client/WelcomePage.tsx
+@@ -170,12 +170,24 @@ export function Welcome({ api }: { api: WelcomeApi }) {
+     : waiting ? m.welcomeAuthWaiting : phase === 'expired' ? m.welcomeAuthExpired
+       : phase === 'failed' ? m.welcomeAuthFailed : m.welcomeAuthExchanging
+   const heading = page === 'entry' ? 'welcome-heading' : page === 'key' ? 'key-title' : 'auth-status'
++  const brandWords = m.welcomeBrand.split(/\s+/u)
++  const brandSuffix = brandWords.length > 1 ? brandWords.pop() : undefined
+ 
+   return <>
+     {expiryNotice && <Toast text={m.welcomeSessionExpired} onDone={() => { setExpiryNotice(false) }} />}
+     <div className="titlebar" aria-hidden="true" />
+     <main className="welcome" aria-labelledby={heading}>
+-      <img className="brand" src="assets/welcome-brand.svg" alt={m.welcomeBrand} width="472" height="40" />
++      <div className="brand">
++        <picture className="welcome-brand-mark">
++          <source media="(prefers-color-scheme: dark)" srcSet="assets/welcome-mark-dark.svg" />
++          <img src="assets/welcome-mark-light.svg" width="76" height="76" alt="" />
++        </picture>
++        <span className="welcome-brand-words">
++          <span>{brandWords.join(' ')}</span>
++          {' '}
++          {brandSuffix !== undefined && <span className="welcome-brand-suffix">{brandSuffix}</span>}
++        </span>
++      </div>
+       <div id="tagline" className="tagline" hidden={page !== 'entry'}>
+         <h1 id="welcome-heading"><span>{m.welcomeTaglineBefore}</span><em>{m.welcomeTaglineBrand}</em><span>{m.welcomeTaglineAfter}</span></h1>
+         <p id="welcome-description">{m.welcomeDescription}</p>
+@@ -203,18 +215,18 @@ export function Welcome({ api }: { api: WelcomeApi }) {
+           <StateDot state="ongoing" size={16} className="welcome-loading" />
+         </button>
+         <button id="auth-retry" className="primary" type="button" hidden={!failed} onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'sign_in' }); void start() }}>{m.welcomeAuthRetry}</button>
+-        <button id="auth-api-key" className="secondary" type="button" hidden={!failed} onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}>{m.welcomeApiKey}</button>
++        <button id="auth-api-key" className="secondary" type="button" hidden={!failed || api.authRequired} onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}>{m.welcomeApiKey}</button>
+         <button id="auth-cancel" className="secondary" type="button" hidden={failed}
+           disabled={cancelling || phase === 'committing' || phase === 'succeeded' || (phase === 'initializing' && !attempt?.id)}
+           onClick={() => { void cancel() }}>{m.welcomeAuthCancel}</button>
+       </div>
+       <div id="entry-actions" className="actions" hidden={page !== 'entry'}>
+         <button id="sign-in" className="primary" type="button" onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'sign_in' }); void start() }}>{m.welcomeSignIn}</button>
+-        <button ref={keyButton} id="api-key" className="secondary" type="button" onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}>{m.welcomeApiKey}</button>
++        {!api.authRequired && <button ref={keyButton} id="api-key" className="secondary" type="button" onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}>{m.welcomeApiKey}</button>}
+       </div>
+       <div id="key-actions" className="actions" hidden={page !== 'key'}>
+         <button id="save-key" className="primary" type="submit" form="key-form" disabled={busy || draft.trim() === ''}>{m.welcomeKeySave}</button>
+-        <button id="skip-key" className="secondary" type="button" disabled={busy} onClick={() => { void skip() }}>{m.welcomeKeyLater}</button>
++        {!api.authRequired && <button id="skip-key" className="secondary" type="button" disabled={busy} onClick={() => { void skip() }}>{m.welcomeKeyLater}</button>}
+         <button id="back-to-login" className="back" type="button" disabled={busy} onClick={() => {
+           if (busyRef.current) return
+           setDraft(''); setError(''); focusEntry.current = true; navigate('entry')
+diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
+index 3e2db64e2490706d4042da4644f430c3ad043903..8a2789abd523d49f03d187f03c2d9e0349bbe0d8 100644
+--- a/apps/desktop/src/locale.ts
++++ b/apps/desktop/src/locale.ts
+@@ -31,19 +31,19 @@ export const en = {
+   application: 'Application',
+   fileMenu: 'File',
+   closePage: 'Close Page or Window',
+-  aboutMenu: 'About DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: 'About 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'Version V{version}',
+-  hideApplication: 'Hide DeepSeek Harness',
++  hideApplication: 'Hide 十禾经智 harness',
+   hideOtherApplications: 'Hide Others',
+   showAllApplications: 'Show All',
+   substitutionsMenu: 'Substitutions',
+   speechMenu: 'Speech',
+-  quitApplication: 'Quit DeepSeek Harness',
+-  openApplication: 'Open DeepSeek Harness',
++  quitApplication: 'Quit 十禾经智 harness',
++  openApplication: 'Open 十禾经智 harness',
+   quit: 'Quit',
+   cancel: 'Cancel',
+-  quitTitle: 'Quit DeepSeek Harness?',
++  quitTitle: 'Quit 十禾经智 harness?',
+   quitActiveTasks: 'Running tasks will be interrupted.',
+   quitScheduledTasks: 'Scheduled tasks will not run while the app is closed.',
+   quitActiveAndScheduledTasks: 'Running tasks will be interrupted, and scheduled tasks will not run while the app is closed.',
+@@ -58,7 +58,7 @@ export const en = {
+   copy: 'Copy',
+   paste: 'Paste',
+   selectAll: 'Select All',
+-  startupFailed: 'DeepSeek Harness is unavailable',
++  startupFailed: '十禾经智 harness is unavailable',
+   fatalSummary: 'The application could not start or stopped unexpectedly.',
+   startupAddressInUse: 'Another DSH instance (such as dsh web or the desktop app) is running. They cannot start at the same time. Quit the other running DSH instance, then restart.',
+   diagnosticTruncated: '… Error details shortened.',
+@@ -73,10 +73,10 @@ export const en = {
+   restartApplication: 'Restart',
+   recoveryOperationFailed: 'The recovery operation failed',
+   disableThirdPartyPlugins: 'Disable third-party plugins, back up profile patch, and restart',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'Welcome to ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Build potential. Explore intelligence.',
+   welcomeAuthStarting: 'Opening sign in…',
+@@ -152,7 +152,7 @@ export const en = {
+   updateFullscreenTimeout: 'Could not exit fullscreen. Exit fullscreen, then retry the update.',
+   updateStopFailed: 'Could not safely stop the tasks. The update has not been installed. Please try again later.',
+   updateTechnicalDetails: 'View technical details',
+-  updateTitle: 'DeepSeek Harness Update',
++  updateTitle: '十禾经智 harness Update',
+   updateAvailable: 'New version available: {version}',
+   updateDetail: 'Once the download is complete, you can install the update and restart the app.',
+   installAndRestart: 'Install and Restart',
+@@ -226,19 +226,19 @@ export const zh = {
+   application: '应用',
+   fileMenu: '文件',
+   closePage: '关闭页面或窗口',
+-  aboutMenu: '关于 DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: '关于 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: '版本 V{version}',
+-  hideApplication: '隐藏 DeepSeek Harness',
++  hideApplication: '隐藏 十禾经智 harness',
+   hideOtherApplications: '隐藏其他',
+   showAllApplications: '显示全部',
+   substitutionsMenu: '替换',
+   speechMenu: '语音',
+-  quitApplication: '退出 DeepSeek Harness',
+-  openApplication: '打开 DeepSeek Harness',
++  quitApplication: '退出 十禾经智 harness',
++  openApplication: '打开 十禾经智 harness',
+   quit: '退出',
+   cancel: '取消',
+-  quitTitle: '退出 DeepSeek Harness？',
++  quitTitle: '退出 十禾经智 harness？',
+   quitActiveTasks: '当前正在运行的任务将会中断',
+   quitScheduledTasks: '应用关闭期间，定时任务不会运行',
+   quitActiveAndScheduledTasks: '当前正在运行的任务将会中断，且应用关闭期间，定时任务不会运行',
+@@ -253,7 +253,7 @@ export const zh = {
+   copy: '复制',
+   paste: '粘贴',
+   selectAll: '全选',
+-  startupFailed: 'DeepSeek Harness 无法使用',
++  startupFailed: '十禾经智 harness 无法使用',
+   fatalSummary: '应用无法启动或已意外停止。',
+   startupAddressInUse: '有其他正在运行的 DSH（如其他 dsh web、桌面端），无法同时启动，请退出其他正在运行的 DSH 后重启。',
+   diagnosticTruncated: '… 错误详情已截短。',
+@@ -268,10 +268,10 @@ export const zh = {
+   restartApplication: '重启',
+   recoveryOperationFailed: '恢复操作失败',
+   disableThirdPartyPlugins: '禁用第三方插件、备份 profile patch 并重启',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: '欢迎使用 ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: '组装无限可能，共探智能上限',
+   welcomeAuthStarting: '正在打开登录…',
+@@ -347,7 +347,7 @@ export const zh = {
+   updateFullscreenTimeout: '无法退出全屏，请退出全屏后重试更新',
+   updateStopFailed: '未能安全停止任务，更新尚未安装，请稍后重试。',
+   updateTechnicalDetails: '查看技术详情',
+-  updateTitle: 'DeepSeek Harness 更新',
++  updateTitle: '十禾经智 harness 更新',
+   updateAvailable: '发现新版本 {version}',
+   updateDetail: '下载完成后，可安装并重启应用。',
+   installAndRestart: '安装并重启',
+@@ -419,19 +419,19 @@ export const ja = {
+   application: 'アプリケーション',
+   fileMenu: 'ファイル',
+   closePage: 'ページまたはウィンドウを閉じる',
+-  aboutMenu: 'DeepSeek Harness について',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: '十禾经智 harness について',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'バージョン V{version}',
+-  hideApplication: 'DeepSeek Harness を隠す',
++  hideApplication: '十禾经智 harness を隠す',
+   hideOtherApplications: 'ほかを隠す',
+   showAllApplications: 'すべて表示',
+   substitutionsMenu: '自動置換',
+   speechMenu: 'スピーチ',
+-  quitApplication: 'DeepSeek Harness を終了',
+-  openApplication: 'DeepSeek Harness を開く',
++  quitApplication: '十禾经智 harness を終了',
++  openApplication: '十禾经智 harness を開く',
+   quit: '終了',
+   cancel: 'キャンセル',
+-  quitTitle: 'DeepSeek Harness を終了しますか？',
++  quitTitle: '十禾经智 harness を終了しますか？',
+   quitActiveTasks: '実行中のタスクは中断されます。',
+   quitScheduledTasks: 'アプリの終了中はスケジュールされたタスクが実行されません。',
+   quitActiveAndScheduledTasks: '実行中のタスクは中断され、アプリの終了中はスケジュールされたタスクが実行されません。',
+@@ -446,7 +446,7 @@ export const ja = {
+   copy: 'コピー',
+   paste: '貼り付け',
+   selectAll: 'すべて選択',
+-  startupFailed: 'DeepSeek Harness を利用できません',
++  startupFailed: '十禾经智 harness を利用できません',
+   fatalSummary: 'アプリケーションを起動できなかったか、予期せず停止しました。',
+   startupAddressInUse: '別の DSH インスタンス (dsh web やデスクトップアプリなど) が実行中です。同時に起動することはできません。実行中の他の DSH インスタンスを終了してから再起動してください。',
+   diagnosticTruncated: '… エラー詳細は省略されています。',
+@@ -461,10 +461,10 @@ export const ja = {
+   restartApplication: '再起動',
+   recoveryOperationFailed: '復旧操作に失敗しました',
+   disableThirdPartyPlugins: 'サードパーティのプラグインを無効化し、プロファイルパッチをバックアップして再起動',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'ようこそ ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: '可能性を築く。知能を探求する。',
+   welcomeAuthStarting: 'ログインを開いています…',
+@@ -540,7 +540,7 @@ export const ja = {
+   updateFullscreenTimeout: 'フルスクリーンを終了できませんでした。フルスクリーンを終了してからアップデートを再試行してください。',
+   updateStopFailed: 'タスクを安全に停止できませんでした。アップデートはインストールされていません。後でもう一度お試しください。',
+   updateTechnicalDetails: '技術的な詳細を表示',
+-  updateTitle: 'DeepSeek Harness アップデート',
++  updateTitle: '十禾经智 harness アップデート',
+   updateAvailable: '新しいバージョンがあります: {version}',
+   updateDetail: 'ダウンロードが完了したら、アップデートをインストールしてアプリを再起動できます。',
+   installAndRestart: 'インストールして再起動',
+@@ -612,19 +612,19 @@ export const es = {
+   application: 'Solicitud',
+   fileMenu: 'Archivo',
+   closePage: 'Cerrar página o ventana',
+-  aboutMenu: 'Acerca de DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: 'Acerca de 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'Versión V{version}',
+-  hideApplication: 'Ocultar DeepSeek Harness',
++  hideApplication: 'Ocultar 十禾经智 harness',
+   hideOtherApplications: 'Ocultar otros',
+   showAllApplications: 'Mostrar todo',
+   substitutionsMenu: 'Sustituciones',
+   speechMenu: 'Voz',
+-  quitApplication: 'Salir de DeepSeek Harness',
+-  openApplication: 'Abrir DeepSeek Harness',
++  quitApplication: 'Salir de 十禾经智 harness',
++  openApplication: 'Abrir 十禾经智 harness',
+   quit: 'Salir',
+   cancel: 'Cancelar',
+-  quitTitle: '¿Salir de DeepSeek Harness?',
++  quitTitle: '¿Salir de 十禾经智 harness?',
+   quitActiveTasks: 'Las tareas en ejecución se interrumpirán.',
+   quitScheduledTasks: 'Las tareas programadas no se ejecutarán mientras la aplicación esté cerrada.',
+   quitActiveAndScheduledTasks: 'Las tareas en ejecución se interrumpirán y las tareas programadas no se ejecutarán mientras la aplicación esté cerrada.',
+@@ -639,7 +639,7 @@ export const es = {
+   copy: 'Copiar',
+   paste: 'Pegar',
+   selectAll: 'Seleccionar todo',
+-  startupFailed: 'DeepSeek Harness no está disponible',
++  startupFailed: '十禾经智 harness no está disponible',
+   fatalSummary: 'La aplicación no pudo iniciarse o se detuvo inesperadamente.',
+   startupAddressInUse: 'Se está ejecutando otra instancia de DSH (como la web de dsh o la aplicación de escritorio). No pueden empezar al mismo tiempo. Salga de la otra instancia DSH en ejecución y luego reinicie.',
+   diagnosticTruncated: '… Detalles del error acortados.',
+@@ -654,10 +654,10 @@ export const es = {
+   restartApplication: 'Reiniciar',
+   recoveryOperationFailed: 'La operación de recuperación falló',
+   disableThirdPartyPlugins: 'Deshabilite los complementos de terceros, haga una copia de seguridad del parche del perfil y reinicie',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'Bienvenido a ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Desarrollar potencial. Explora la inteligencia.',
+   welcomeAuthStarting: 'Abriendo inicio de sesión…',
+@@ -733,7 +733,7 @@ export const es = {
+   updateFullscreenTimeout: 'No se pudo salir de la pantalla completa. Salga de la pantalla completa y luego vuelva a intentar la actualización.',
+   updateStopFailed: 'No se pudieron detener las tareas de forma segura. La actualización no se ha instalado. Inténtelo de nuevo más tarde.',
+   updateTechnicalDetails: 'Ver detalles técnicos',
+-  updateTitle: 'Actualización DeepSeek Harness',
++  updateTitle: 'Actualización 十禾经智 harness',
+   updateAvailable: 'Nueva versión disponible: {version}',
+   updateDetail: 'Una vez que se completa la descarga, puede instalar la actualización y reiniciar la aplicación.',
+   installAndRestart: 'Instalar y reiniciar',
+@@ -805,19 +805,19 @@ export const fr = {
+   application: 'Application',
+   fileMenu: 'Fichier',
+   closePage: 'Fermer la page ou la fenêtre',
+-  aboutMenu: 'À propos de DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: 'À propos de 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'VersionV{version}',
+-  hideApplication: 'Masquer DeepSeek Harness',
++  hideApplication: 'Masquer 十禾经智 harness',
+   hideOtherApplications: 'Masquer les autres',
+   showAllApplications: 'Afficher tout',
+   substitutionsMenu: 'Substitutions',
+   speechMenu: 'Parole',
+-  quitApplication: 'Quitter DeepSeek Harness',
+-  openApplication: 'Ouvrir DeepSeek Harness',
++  quitApplication: 'Quitter 十禾经智 harness',
++  openApplication: 'Ouvrir 十禾经智 harness',
+   quit: 'Quitter',
+   cancel: 'Annuler',
+-  quitTitle: 'Quitter DeepSeek Harness ?',
++  quitTitle: 'Quitter 十禾经智 harness ?',
+   quitActiveTasks: 'Les tâches en cours seront interrompues.',
+   quitScheduledTasks: "Les tâches planifiées ne s'exécuteront pas lorsque l'application est fermée.",
+   quitActiveAndScheduledTasks: "Les tâches en cours d'exécution seront interrompues et les tâches planifiées ne s'exécuteront pas tant que l'application sera fermée.",
+@@ -832,7 +832,7 @@ export const fr = {
+   copy: 'Copier',
+   paste: 'Coller',
+   selectAll: 'Sélectionner tout',
+-  startupFailed: "DeepSeek Harness n'est pas disponible",
++  startupFailed: "十禾经智 harness n'est pas disponible",
+   fatalSummary: "L'application n'a pas pu démarrer ou s'est arrêtée de manière inattendue.",
+   startupAddressInUse: "Une autre instance DSH (telle que le Web dsh ou l'application de bureau) est en cours d'exécution. Ils ne peuvent pas démarrer en même temps. Quittez l'autre instance DSH en cours d'exécution, puis redémarrez.",
+   diagnosticTruncated: '… Détails de l’erreur raccourcis.',
+@@ -847,10 +847,10 @@ export const fr = {
+   restartApplication: 'Redémarrer',
+   recoveryOperationFailed: "L'opération de récupération a échoué",
+   disableThirdPartyPlugins: 'Désactivez les plugins tiers, sauvegardez le correctif de profil et redémarrez',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'Bienvenue à ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: "Développer le potentiel. Explorez l'intelligence.",
+   welcomeAuthStarting: 'Ouverture de la connexion…',
+@@ -926,7 +926,7 @@ export const fr = {
+   updateFullscreenTimeout: 'Impossible de quitter le mode plein écran. Quittez le mode plein écran, puis réessayez la mise à jour.',
+   updateStopFailed: "Impossible d'arrêter les tâches en toute sécurité. La mise à jour n'a pas été installée. Veuillez réessayer plus tard.",
+   updateTechnicalDetails: 'Voir les détails techniques',
+-  updateTitle: 'Mise à jour DeepSeek Harness',
++  updateTitle: 'Mise à jour 十禾经智 harness',
+   updateAvailable: 'Nouvelle version disponible : {version}',
+   updateDetail: "Une fois le téléchargement terminé, vous pouvez installer la mise à jour et redémarrer l'application.",
+   installAndRestart: 'Installer et redémarrer',
+@@ -998,19 +998,19 @@ export const de = {
+   application: 'Anwendung',
+   fileMenu: 'Datei',
+   closePage: 'Seite oder Fenster schließen',
+-  aboutMenu: 'Über DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: 'Über 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'Version V{version}',
+-  hideApplication: 'DeepSeek Harness ausblenden',
++  hideApplication: '十禾经智 harness ausblenden',
+   hideOtherApplications: 'Andere ausblenden',
+   showAllApplications: 'Alle einblenden',
+   substitutionsMenu: 'Ersetzungen',
+   speechMenu: 'Sprachausgabe',
+-  quitApplication: 'DeepSeek Harness beenden',
+-  openApplication: 'DeepSeek Harness öffnen',
++  quitApplication: '十禾经智 harness beenden',
++  openApplication: '十禾经智 harness öffnen',
+   quit: 'Beenden',
+   cancel: 'Abbrechen',
+-  quitTitle: 'DeepSeek Harness beenden?',
++  quitTitle: '十禾经智 harness beenden?',
+   quitActiveTasks: 'Laufende Aufgaben werden unterbrochen.',
+   quitScheduledTasks: 'Geplante Aufgaben werden nicht ausgeführt, während die App geschlossen ist.',
+   quitActiveAndScheduledTasks: 'Laufende Aufgaben werden unterbrochen und geplante Aufgaben werden nicht ausgeführt, während die App geschlossen ist.',
+@@ -1025,7 +1025,7 @@ export const de = {
+   copy: 'Kopieren',
+   paste: 'Einfügen',
+   selectAll: 'Alles auswählen',
+-  startupFailed: 'DeepSeek Harness ist nicht verfügbar',
++  startupFailed: '十禾经智 harness ist nicht verfügbar',
+   fatalSummary: 'Die Anwendung konnte nicht gestartet werden oder wurde unerwartet gestoppt.',
+   startupAddressInUse: 'Eine andere DSH-Instanz (z. B. dsh Web oder die Desktop-App) wird ausgeführt. Sie können nicht gleichzeitig starten. Beenden Sie die andere laufende DSH-Instanz und starten Sie sie neu.',
+   diagnosticTruncated: '… Fehlerdetails gekürzt.',
+@@ -1040,10 +1040,10 @@ export const de = {
+   restartApplication: 'Neustart',
+   recoveryOperationFailed: 'Der Wiederherstellungsvorgang ist fehlgeschlagen',
+   disableThirdPartyPlugins: 'Deaktivieren Sie Plugins von Drittanbietern, sichern Sie den Profil-Patch und starten Sie neu',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'Willkommen bei ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Potenzial aufbauen. Entdecken Sie Intelligenz.',
+   welcomeAuthStarting: 'Anmeldung wird geöffnet…',
+@@ -1119,7 +1119,7 @@ export const de = {
+   updateFullscreenTimeout: 'Der Vollbildmodus konnte nicht beendet werden. Beenden Sie den Vollbildmodus und versuchen Sie dann erneut, das Update durchzuführen.',
+   updateStopFailed: 'Die Aufgaben konnten nicht sicher gestoppt werden. Das Update wurde nicht installiert. Bitte versuchen Sie es später noch einmal.',
+   updateTechnicalDetails: 'Technische Details anzeigen',
+-  updateTitle: 'DeepSeek Harness-Update',
++  updateTitle: '十禾经智 harness-Update',
+   updateAvailable: 'Neue Version verfügbar: {version}',
+   updateDetail: 'Sobald der Download abgeschlossen ist, können Sie das Update installieren und die App neu starten.',
+   installAndRestart: 'Installieren und neu starten',
+@@ -1191,19 +1191,19 @@ export const ru = {
+   application: 'Приложение',
+   fileMenu: 'Файл',
+   closePage: 'Закрыть страницу или окно',
+-  aboutMenu: 'О DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: 'О 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'Версия V{version}',
+-  hideApplication: 'Скрыть DeepSeek Harness',
++  hideApplication: 'Скрыть 十禾经智 harness',
+   hideOtherApplications: 'Скрыть других',
+   showAllApplications: 'Показать все',
+   substitutionsMenu: 'Замены',
+   speechMenu: 'Речь',
+-  quitApplication: 'Выйти из DeepSeek Harness',
+-  openApplication: 'Открыть DeepSeek Harness',
++  quitApplication: 'Выйти из 十禾经智 harness',
++  openApplication: 'Открыть 十禾经智 harness',
+   quit: 'Выйти',
+   cancel: 'Отмена',
+-  quitTitle: 'Выйти из DeepSeek Harness?',
++  quitTitle: 'Выйти из 十禾经智 harness?',
+   quitActiveTasks: 'Выполнение задач будет прервано.',
+   quitScheduledTasks: 'Запланированные задачи не будут выполняться, пока приложение закрыто.',
+   quitActiveAndScheduledTasks: 'Выполнение задач будет прервано, а запланированные задачи не будут выполняться, пока приложение закрыто.',
+@@ -1218,7 +1218,7 @@ export const ru = {
+   copy: 'Копировать',
+   paste: 'Вставить',
+   selectAll: 'Выбрать все',
+-  startupFailed: 'DeepSeek Harness недоступен.',
++  startupFailed: '十禾经智 harness недоступен.',
+   fatalSummary: 'Приложение не могло запуститься или неожиданно остановилось.',
+   startupAddressInUse: 'Другой экземпляр DSH (например, веб-приложение dsh или настольное приложение) запущен. Они не могут начаться одновременно. Закройте другой работающий экземпляр DSH, а затем перезапустите.',
+   diagnosticTruncated: '… Подробности об ошибках сокращены.',
+@@ -1233,10 +1233,10 @@ export const ru = {
+   restartApplication: 'Перезапустить',
+   recoveryOperationFailed: 'Операция восстановления не удалась',
+   disableThirdPartyPlugins: 'Отключите сторонние плагины, создайте резервную копию патча профиля и перезапустите.',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'Добро пожаловать в ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Развивайте потенциал. Исследуйте интеллект.',
+   welcomeAuthStarting: 'Открытие входа в систему…',
+@@ -1312,7 +1312,7 @@ export const ru = {
+   updateFullscreenTimeout: 'Не удалось выйти из полноэкранного режима. Выйдите из полноэкранного режима и повторите попытку обновления.',
+   updateStopFailed: 'Не удалось безопасно остановить задачи. Обновление не установлено. Пожалуйста, повторите попытку позже.',
+   updateTechnicalDetails: 'Посмотреть технические подробности',
+-  updateTitle: 'DeepSeek Harness Обновление',
++  updateTitle: '十禾经智 harness Обновление',
+   updateAvailable: 'Доступна новая версия: {version}.',
+   updateDetail: 'После завершения загрузки вы можете установить обновление и перезапустить приложение.',
+   installAndRestart: 'Установить и перезапустить',
+@@ -1384,19 +1384,19 @@ export const pt = {
+   application: 'Aplicativo',
+   fileMenu: 'Arquivo',
+   closePage: 'Fechar página ou janela',
+-  aboutMenu: 'Sobre DeepSeek Harness',
+-  aboutProduct: 'DeepSeek Harness',
++  aboutMenu: 'Sobre 十禾经智 harness',
++  aboutProduct: '十禾经智 harness',
+   aboutVersion: 'Versão V{version}',
+-  hideApplication: 'Ocultar DeepSeek Harness',
++  hideApplication: 'Ocultar 十禾经智 harness',
+   hideOtherApplications: 'Ocultar outros',
+   showAllApplications: 'Mostrar tudo',
+   substitutionsMenu: 'Substituições',
+   speechMenu: 'Fala',
+-  quitApplication: 'Sair de DeepSeek Harness',
+-  openApplication: 'Abra DeepSeek Harness',
++  quitApplication: 'Sair de 十禾经智 harness',
++  openApplication: 'Abra 十禾经智 harness',
+   quit: 'Sair',
+   cancel: 'Cancelar',
+-  quitTitle: 'Sair de DeepSeek Harness?',
++  quitTitle: 'Sair de 十禾经智 harness?',
+   quitActiveTasks: 'As tarefas em execução serão interrompidas.',
+   quitScheduledTasks: 'As tarefas agendadas não serão executadas enquanto o aplicativo estiver fechado.',
+   quitActiveAndScheduledTasks: 'As tarefas em execução serão interrompidas e as tarefas agendadas não serão executadas enquanto o aplicativo estiver fechado.',
+@@ -1411,7 +1411,7 @@ export const pt = {
+   copy: 'Copiar',
+   paste: 'Colar',
+   selectAll: 'Selecionar tudo',
+-  startupFailed: 'DeepSeek Harness não está disponível',
++  startupFailed: '十禾经智 harness não está disponível',
+   fatalSummary: 'O aplicativo não pôde ser iniciado ou parou inesperadamente.',
+   startupAddressInUse: 'Outra instância DSH (como dsh web ou aplicativo de desktop) está em execução. Eles não podem começar ao mesmo tempo. Saia da outra instância DSH em execução e reinicie.',
+   diagnosticTruncated: '… Detalhes do erro reduzidos.',
+@@ -1426,10 +1426,10 @@ export const pt = {
+   restartApplication: 'Reiniciar',
+   recoveryOperationFailed: 'A operação de recuperação falhou',
+   disableThirdPartyPlugins: 'Desative plug-ins de terceiros, faça backup do patch do perfil e reinicie',
+-  welcomeTitle: 'DeepSeek Harness',
+-  welcomeBrand: 'DeepSeek Harness',
++  welcomeTitle: '十禾经智 harness',
++  welcomeBrand: '十禾经智 harness',
+   welcomeTaglineBefore: 'Bem-vindo ao ',
+-  welcomeTaglineBrand: 'DeepSeek Harness',
++  welcomeTaglineBrand: '十禾经智 harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Construir potencial. Explore a inteligência.',
+   welcomeAuthStarting: 'Abrindo login…',
+@@ -1505,7 +1505,7 @@ export const pt = {
+   updateFullscreenTimeout: 'Não foi possível sair da tela cheia. Saia da tela inteira e tente atualizar novamente.',
+   updateStopFailed: 'Não foi possível interromper as tarefas com segurança. A atualização não foi instalada. Por favor, tente novamente mais tarde.',
+   updateTechnicalDetails: 'Ver detalhes técnicos',
+-  updateTitle: 'DeepSeek Harness Atualização',
++  updateTitle: '十禾经智 harness Atualização',
+   updateAvailable: 'Nova versão disponível: {version}',
+   updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
+   installAndRestart: 'Instalar e reiniciar',
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 9232710910a7e1a1095eaa4fdf49ffdee166b067..70a9e20e7fe0e111807811ccfc12d6b06278b6cd 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -51,6 +51,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+ import { openWelcomeWindow } from './welcome-window.ts'
+ import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
+ import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
++import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
+ import { DesktopUpdateJournal } from './update-journal.ts'
+ import { DesktopUpdatePreparationError } from './update-error.ts'
+ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
+@@ -386,6 +387,22 @@ async function main(): Promise<void> {
+   const resources = runtimeResources()
+   const paths = resolveDesktopPaths()
+   const development = !app.isPackaged
++  const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
++  const packagedManifest: unknown = development || environmentIssuer !== undefined
++    ? {}
++    : JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
++  const packagedIssuer = typeof packagedManifest === 'object' && packagedManifest !== null
++    && 'dshEnterpriseIssuer' in packagedManifest && typeof packagedManifest.dshEnterpriseIssuer === 'string'
++    ? packagedManifest.dshEnterpriseIssuer
++    : undefined
++  const testRuntime = process.env.NODE_ENV === 'test'
++  const enterpriseAuthRequired = process.env.DSH_ENTERPRISE_AUTH === '1' || (!development && !testRuntime)
++  const enterpriseIssuer = environmentIssuer ?? packagedIssuer
++  if (!development && !testRuntime && enterpriseIssuer === undefined) {
++    throw new Error('desktop enterprise authentication: DSH_ENTERPRISE_ISSUER is not configured')
++  }
++  if (enterpriseAuthRequired) process.env.DSH_ENTERPRISE_AUTH = '1'
++  if (enterpriseIssuer !== undefined) process.env.DSH_ENTERPRISE_ISSUER = enterpriseIssuer
+   const primaryRuntime = development
+     ? developmentPrimaryRuntime()
+     : join(process.resourcesPath, 'runtime', 'primary-runtime')
+@@ -402,7 +419,15 @@ async function main(): Promise<void> {
+     return result.environment
+   })
+   let hostEnvironment: NodeJS.ProcessEnv = process.env
+-  const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
++  let activeAccountScope = process.env.DSH_ACCOUNT_SCOPE
++  const prepareHostEnvironment = async (): Promise<void> => {
++    hostEnvironment = {
++      ...(await loginShell),
++      ...(enterpriseAuthRequired ? { DSH_ENTERPRISE_AUTH: '1' } : {}),
++      ...(enterpriseIssuer === undefined ? {} : { DSH_ENTERPRISE_ISSUER: enterpriseIssuer }),
++      ...(activeAccountScope === undefined ? {} : { DSH_ACCOUNT_SCOPE: activeAccountScope }),
++    }
++  }
+   let quitting = false
+   let startup: Promise<void> | undefined
+   let workspaceRecovery: Promise<void> | undefined
+@@ -505,6 +530,30 @@ async function main(): Promise<void> {
+   let returnedAttempt: string | undefined
+   let pendingWelcomeNotice: WelcomeNotice | undefined
+   let previousAccountStatus: string | undefined
++  const handleAccountState = (state: AccountView): void => {
++    if (quitting) return
++    if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
++    const attempt = state.attempt
++    if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl !== undefined && openedAttempt !== attempt.id) {
++      openedAttempt = attempt.id
++      void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
++    }
++    if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
++      returnedAttempt = attempt.id
++      focusPrimaryWindow()
++    }
++    if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
++      void readWelcomeState().then(async (value) => {
++        if (needsWelcome({ ...value, enterpriseRequired: enterpriseAuthRequired }) && !quitting) {
++          enteredWorkspace = false
++          await showWelcome()
++          if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
++        }
++        return undefined
++      }).catch(() => undefined)
++    }
++    previousAccountStatus = state.status
++  }
+   const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
+     assertDesktopSender(event, ['app'])
+     if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
+@@ -557,35 +606,11 @@ async function main(): Promise<void> {
+         if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
+         stopAccount?.()
+         const accountBackend = welcomeBackend.account
+-        stopAccount = accountBackend.watch((state) => {
+-          if (quitting) return
+-          if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
+-          const attempt = state.attempt
+-          if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl !== undefined && openedAttempt !== attempt.id) {
+-            openedAttempt = attempt.id
+-            void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
+-          }
+-          if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
+-            returnedAttempt = attempt.id
+-            focusPrimaryWindow()
+-          }
+-          if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
+-          if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
+-            void readWelcomeState().then(async (value) => {
+-              if (needsWelcome(value) && !quitting) {
+-                enteredWorkspace = false
+-                await showWelcome()
+-                if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
+-              }
+-              return undefined
+-            }).catch(() => undefined)
+-          }
+-          previousAccountStatus = state.status
+-        }, () => {
++        stopAccount = accountBackend.watch(handleAccountState, () => {
+           // The stream reconnects; a transport failure does not change account state.
+         }, () => {
+           void readWelcomeState().then(async (value) => {
+-            if (!needsWelcome(value) || quitting) return
++            if (!needsWelcome({ ...value, enterpriseRequired: enterpriseAuthRequired }) || quitting) return
+             pendingWelcomeNotice = 'session-expired'
+             enteredWorkspace = false
+             await showWelcome()
+@@ -612,6 +637,18 @@ async function main(): Promise<void> {
+     if (state.phase === 'error') reportFatal(state.failure, 'host')
+     else if (!shuttingDown) backendReady = state.phase === 'ready'
+   })
++  const switchAccountScope = async (scope: string | null): Promise<boolean> => {
++    if (scope === null || scope === activeAccountScope) return false
++    await backend.stop()
++    activeAccountScope = scope
++    hostEnvironment = { ...hostEnvironment, DSH_ACCOUNT_SCOPE: scope }
++    await backend.start(prepareHostEnvironment)
++    // A replacement Host has a new port, cookie, and page injections. Reload
++    // the existing document instead of resuming its stale transport generation.
++    navigation = undefined
++    await navigateMain(applicationUrl)
++    return true
++  }
+ 
+   const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
+   const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
+@@ -1158,7 +1195,7 @@ async function main(): Promise<void> {
+   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+     : join(process.resourcesPath, 'icon.png')
+   app.setAboutPanelOptions({
+-    applicationName: 'DeepSeek Harness',
++    applicationName: '十禾经智 harness',
+     applicationVersion: app.getVersion(),
+     // The release has no separate build number; omit Electron's bundle version.
+     version: '',
+@@ -1367,9 +1404,13 @@ async function main(): Promise<void> {
+     })
+     return window
+   }
+-  const enterWorkspace = async ({ activate = true }: { activate?: boolean } = {}): Promise<void> => {
++  const enterWorkspace = async ({ activate = true, reload = false }: {
++    activate?: boolean
++    reload?: boolean
++  } = {}): Promise<void> => {
+     if (quitting) return
+     const window = mainWindow ?? createMainWindow()
++    if (reload) navigation = undefined
+     await navigateMain(applicationUrl)
+     if (isQuitting() || recovery.active || window.isDestroyed()) return
+     if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
+@@ -1401,6 +1442,7 @@ async function main(): Promise<void> {
+     }
+     openingWelcome ??= (async () => {
+       welcomeWindow = await openWelcomeWindow(locale, {
++        authRequired: enterpriseAuthRequired,
+         analytics: track,
+         analyticsEnabled: () => Promise.resolve(analyticsEnabled),
+         takeNotice: () => {
+@@ -1410,7 +1452,27 @@ async function main(): Promise<void> {
+         },
+         startSignIn: async () => {
+           if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
+-          return welcomeBackend.account.start(desktopClientMetadata(locale.id))
++          const accountBackend = welcomeBackend.account
++          const initial = await welcomeBackend.account.start(desktopClientMetadata(locale.id))
++          handleAccountState(initial)
++          void (async () => {
++            for (let attempt = 0; attempt < 1200; attempt++) {
++              if (quitting) break
++              await new Promise(resolve => setTimeout(resolve, 500))
++              const state = await accountBackend.state()
++              handleAccountState(state)
++              const phase = state.attempt?.phase
++              if (state.status === 'credential-stored' && phase === 'succeeded') {
++                const switched = await switchAccountScope(await accountBackend.scope())
++                await enterWorkspace({ activate: false, reload: !switched })
++                break
++              }
++              if (phase === 'failed' || phase === 'expired' || phase === 'cancelled') break
++            }
++          })().catch((error: unknown) => {
++            console.error('desktop welcome: sign-in progress polling failed', error)
++          })
++          return initial
+         },
+         cancelSignIn: async (id) => {
+           if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
+@@ -1461,11 +1523,13 @@ async function main(): Promise<void> {
+     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
+     windowsLanguage = locale.id
+     refreshApplicationMenu()
+-    if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
++    if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey,
++      enterpriseRequired: enterpriseAuthRequired })) {
+       // A later login must retain its own activation policy instead of replaying startup focus.
+       raiseAfterUpdate = false
+       await showWelcome()
+     } else {
++      await switchAccountScope(state.accountScope)
+       await enterWorkspace()
+     }
+   }
+diff --git a/apps/desktop/src/preload-welcome.ts b/apps/desktop/src/preload-welcome.ts
+index 6748367e81aff2bbe2e7c862f9b0a21ccd8508ac..2bfb272c6bc6774c1e29bd05eca58b9c6f8fd5a2 100644
+--- a/apps/desktop/src/preload-welcome.ts
++++ b/apps/desktop/src/preload-welcome.ts
+@@ -8,8 +8,10 @@ import { WELCOME_IPC, type WelcomeApi, type WelcomeNotice, type WelcomeSaveResul
+ const prefix = '--dsh-welcome-locale='
+ const locale = process.argv.find(argument => argument.startsWith(prefix))?.slice(prefix.length)
+ if (locale === undefined) throw new Error('desktop welcome: missing window locale')
++const authRequired = process.argv.includes('--dsh-welcome-auth-required=1')
+ const api: WelcomeApi = {
+   ...resolveDesktopLocale(locale),
++  authRequired,
+   analytics: async (eventName, attributes) => {
+     if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)
+   },
+diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
+index 9e96b9123750ed8b65b356fa72846e051995af10..631152a1bbdb3df72ca5ab21acb54a26164ad638 100644
+--- a/apps/desktop/src/project-manager.ts
++++ b/apps/desktop/src/project-manager.ts
+@@ -28,12 +28,18 @@ import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-offici
+ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
+ const DSH_PACKAGE = '@deepseek-ai/dsh'
+ const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
+-const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
++const DESKTOP_PROFILE = PROFILE_TEMPLATES.desktop as ProfileTemplate
+ const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
+ function writeJson(path: string, value: unknown): void {
+   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
+ }
+ 
++function objectRecord(value: unknown): Readonly<Record<string, unknown>> | undefined {
++  return typeof value === 'object' && value !== null && !Array.isArray(value)
++    ? value as Readonly<Record<string, unknown>>
++    : undefined
++}
++
+ function workspaceFile(overrides: Readonly<Record<string, string>> = {}): string {
+   const entries = Object.entries(overrides).sort(([left], [right]) => left.localeCompare(right))
+   const overrideSection = entries.length === 0
+@@ -73,7 +79,7 @@ export class DesktopProjectManager {
+    * @returns Backup path after the locked profile write, or undefined if the patch was absent.
+    */
+   async disableAllPlugins(): Promise<string | undefined> {
+-    return this.withLock(() => sanitizeProfile('dsh', this.paths.profile, WEB_PROFILE.bundles))
++    return this.withLock(() => sanitizeProfile('dsh', this.paths.profile, DESKTOP_PROFILE.bundles))
+   }
+ 
+   /**
+@@ -85,6 +91,7 @@ export class DesktopProjectManager {
+       readDesktopRuntime(this.runtime.dsh)
+       migrateProfileSettings(this.paths.profile)
+       createPluginProfile(this.paths.profile)
++      ensureDesktopProfileBundles(this.paths.profile)
+       removeLinkProjections(this.paths.profile)
+     })
+   }
+@@ -138,7 +145,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
+     private: true,
+     version: '0.0.0',
+     dependencies: desktopCorePackageOverrides(packageSet),
+-    dsh: { profile: { bundles: [...WEB_PROFILE.bundles] } },
++    dsh: { profile: { bundles: [...DESKTOP_PROFILE.bundles] } },
+   }
+   writeJson(join(projectDir, 'package.json'), manifest)
+   writeFileSync(
+@@ -163,7 +170,7 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+       [DSH_PACKAGE]: release.version,
+       [DESKTOP_HOST_PACKAGE]: release.version,
+     },
+-    dsh: { profile: { bundles: [...WEB_PROFILE.bundles] } },
++    dsh: { profile: { bundles: [...DESKTOP_PROFILE.bundles] } },
+   }
+   writeJson(join(projectDir, 'package.json'), manifest)
+   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
+@@ -171,5 +178,32 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+ 
+ /** Create the first external plugin profile without running a package manager. */
+ export function createPluginProfile(projectDir: string): void {
+-  initProfile(projectDir, WEB_PROFILE.bundles)
++  initProfile(projectDir, DESKTOP_PROFILE.bundles)
++}
++
++/**
++ * Add the enterprise bundle to an existing managed Desktop profile.
++ * @param projectDir - reserved Desktop profile directory.
++ */
++export function ensureDesktopProfileBundles(projectDir: string): void {
++  const path = join(projectDir, 'package.json')
++  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
++  const manifestRecord = objectRecord(manifest)
++  if (manifestRecord === undefined) throw new Error('desktop project: profile manifest is not an object')
++  const dsh = objectRecord(manifestRecord.dsh)
++  const profile = objectRecord(dsh?.profile)
++  if (dsh === undefined || profile === undefined) throw new Error('desktop project: profile manifest is invalid')
++  const bundles = profile.bundles
++  if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
++    throw new Error('desktop project: profile bundle list is invalid')
++  }
++  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
++  if (bundles.includes(enterpriseBundle)) return
++  writeJson(path, {
++    ...manifestRecord,
++    dsh: {
++      ...dsh,
++      profile: { ...profile, bundles: [...bundles, enterpriseBundle] },
++    },
++  })
+ }
+diff --git a/apps/desktop/src/welcome-api.ts b/apps/desktop/src/welcome-api.ts
+index c693f385d684aa5b2ea671c5cc3d99209b78dcc0..a31f675fb5f99c980f6ad9c698ce7b3ab7353ee7 100644
+--- a/apps/desktop/src/welcome-api.ts
++++ b/apps/desktop/src/welcome-api.ts
+@@ -27,6 +27,8 @@ type WelcomeEventName = 'auth_page_view' | 'auth_page_click' | 'api_key_save_cli
+ 
+ /** Host-owned operations used by the welcome window. */
+ export interface WelcomeOperations {
++  /** Whether enterprise authentication is the only admitted entry route. */
++  readonly authRequired: boolean
+   /** @param eventName - allowed welcome event. @param attributes - approved fields without credentials. */
+   analytics?<K extends WelcomeEventName>(eventName: K, attributes: ProductEventMap[K]): Promise<void>
+   /** @returns the Host's current effective collection policy. */
+@@ -63,6 +65,8 @@ export type WelcomeApi = DesktopLocale & WelcomeOperations & {
+ export interface WelcomeAuthentication {
+   readonly loggedIn: boolean
+   readonly hasApiKey: boolean
++  /** Deployment policy that disables API-key and later-setup admission. */
++  readonly enterpriseRequired?: boolean
+ }
+ 
+ /**
+@@ -71,5 +75,7 @@ export interface WelcomeAuthentication {
+  * @returns true only when neither authentication route is configured.
+  */
+ export function needsWelcome(authentication: WelcomeAuthentication): boolean {
+-  return !authentication.loggedIn && !authentication.hasApiKey
++  return authentication.enterpriseRequired === true
++    ? !authentication.loggedIn
++    : !authentication.loggedIn && !authentication.hasApiKey
+ }
+diff --git a/apps/desktop/src/welcome-backend.ts b/apps/desktop/src/welcome-backend.ts
+index 1c8fd919d05f5372e0b4f8089a81024dfdbd54cf..357b55739b9e72c1c46d510bba93dfb3e68d4bc3 100644
+--- a/apps/desktop/src/welcome-backend.ts
++++ b/apps/desktop/src/welcome-backend.ts
+@@ -8,6 +8,7 @@ import { desktopAccountBackend, type DesktopAccountBackend } from './account-bac
+ export interface WelcomeState {
+   readonly loggedIn: boolean
+   readonly hasApiKey: boolean
++  readonly accountScope: string | null
+   readonly writable: boolean
+   readonly localePreference: string | null
+   /** Effective Host theme preference; absent or invalid optional theme settings use system appearance. */
+@@ -32,6 +33,19 @@ export interface DesktopWelcomeBackend {
+   save(apiKey: string): Promise<{ ok: boolean }>
+ }
+ 
++const DEFAULT_STARTUP_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1_600, 3_200, 4_000] as const
++
++class DesktopWelcomeHttpError extends Error {
++  constructor(readonly method: string, readonly status: number) {
++    super(`desktop welcome: ${method} failed (HTTP ${String(status)})`)
++    this.name = 'DesktopWelcomeHttpError'
++  }
++}
++
++function wait(delayMs: number): Promise<void> {
++  return delayMs === 0 ? Promise.resolve() : new Promise(resolve => setTimeout(resolve, delayMs))
++}
++
+ function record(value: unknown): value is Record<string, unknown> {
+   return typeof value === 'object' && value !== null && !Array.isArray(value)
+ }
+@@ -60,7 +74,7 @@ export function connectDesktopWelcome(
+       headers: { 'content-type': 'application/json', cookie },
+       body: JSON.stringify({ type: 'client-request', rpcId, method, payload: { args: request.args } }),
+     })
+-    if (!response.ok) throw new Error('desktop welcome: Web request failed')
++    if (!response.ok) throw new DesktopWelcomeHttpError(method, response.status)
+     const envelope: unknown = await response.json()
+     if (!record(envelope) || envelope.type !== 'server-response' || envelope.rpcId !== rpcId
+       || !record(envelope.result) || envelope.result.ok !== true) {
+@@ -68,7 +82,21 @@ export function connectDesktopWelcome(
+     }
+     return envelope.result.value
+   }
+-  const account = desktopAccountBackend(origin, invoke, cookie)
++  const duringStartup = async <T>(operation: () => Promise<T>): Promise<T> => {
++    for (let attempt = 0; ; attempt += 1) {
++      try {
++        return await operation()
++      } catch (error) {
++        const delay = DEFAULT_STARTUP_RETRY_DELAYS_MS[attempt]
++        if (delay === undefined || !(error instanceof DesktopWelcomeHttpError)
++          || (error.status !== 404 && error.status !== 503)) throw error
++        await wait(delay)
++      }
++    }
++  }
++  const enterprise = process.env.DSH_ENTERPRISE_AUTH === '1'
++  const account = desktopAccountBackend(origin, invoke, cookie, enterprise ? 'enterpriseAccount' : 'account',
++    process.env.DSH_ENTERPRISE_AUTH_HTTP_ORIGIN)
+   const settingsAndReference = async () => {
+     const settings = await invoke({ namespace: 'settings', method: 'describe', args: {} })
+     if (!record(settings) || !Array.isArray(settings.namespaces)) throw new Error('desktop welcome: missing settings namespaces')
+@@ -95,7 +123,7 @@ export function connectDesktopWelcome(
+     console.warn('desktop appearance: invalid Host theme preference; using system appearance')
+     return 'system'
+   }
+-  const read = async (): Promise<WelcomeState> => {
++  const readOnce = async (): Promise<WelcomeState> => {
+     const { settings, ref } = await settingsAndReference()
+     const providers = await invoke({ namespace: 'llm', method: 'listConfigurableProviders', args: {} })
+     if (!Array.isArray(providers)) throw new Error('desktop welcome: invalid provider directory')
+@@ -121,14 +149,17 @@ export function connectDesktopWelcome(
+       Object.assign(states, batch)
+     }
+     if (ref !== undefined && !record(states[ref])) throw new Error('desktop welcome: missing credential metadata')
++    const accountState = await account.state()
+     return {
+-      loggedIn: (await account.state()).status === 'credential-stored',
++      loggedIn: accountState.status === 'credential-stored',
++      accountScope: accountState.status === 'credential-stored' ? await account.scope() : null,
+       hasApiKey: Object.values(states).some(value => record(value) && value.configured === true),
+       writable: ref !== undefined && record(states[ref]) && states[ref].writable === true,
+       localePreference: localePreference(namespaces),
+       themePreference: themePreference(namespaces),
+     }
+   }
++  const read = (): Promise<WelcomeState> => duringStartup(readOnce)
+   return {
+     account,
+     read,
+@@ -139,7 +170,7 @@ export function connectDesktopWelcome(
+     },
+     async report(event) { await invoke({ namespace: 'productAnalytics', method: 'report', args: { event } }, AbortSignal.timeout(1000)) },
+     async readLocalePreference() {
+-      const settings = await invoke({ namespace: 'settings', method: 'describe', args: {} })
++      const settings = await duringStartup(() => invoke({ namespace: 'settings', method: 'describe', args: {} }))
+       if (!record(settings) || !Array.isArray(settings.namespaces)) throw new Error('desktop welcome: missing settings namespaces')
+       return localePreference(settings.namespaces)
+     },
+diff --git a/apps/desktop/src/welcome-window.ts b/apps/desktop/src/welcome-window.ts
+index 61fda9e36a06b31595bd106726ecc9292390c558..ce7dec1e256b8395f19098fc539d778801f13ae4 100644
+--- a/apps/desktop/src/welcome-window.ts
++++ b/apps/desktop/src/welcome-window.ts
+@@ -13,7 +13,9 @@ import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
+  * @param locale - shell-owned localized copy.
+  * @returns sandboxed window options with a locale-only preload.
+  */
+-export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopLocale): BrowserWindowConstructorOptions {
++export function welcomeWindowOptions(
++  platform: NodeJS.Platform, locale: DesktopLocale, authRequired = false,
++): BrowserWindowConstructorOptions {
+   return {
+     width: 600,
+     height: 700,
+@@ -38,7 +40,8 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
+     } as const : {}),
+     webPreferences: {
+       preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),
+-      additionalArguments: [`--dsh-welcome-locale=${locale.id}`],
++      additionalArguments: [`--dsh-welcome-locale=${locale.id}`,
++        ...(authRequired ? ['--dsh-welcome-auth-required=1'] : [])],
+       nodeIntegration: false,
+       contextIsolation: true,
+       sandbox: true,
+@@ -57,7 +60,7 @@ let disposeActiveHandlers: (() => void) | undefined
+  * @returns the visible window; a failed load destroys it before rejecting.
+  */
+ export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
+-  const options = welcomeWindowOptions(process.platform, locale)
++  const options = welcomeWindowOptions(process.platform, locale, operations.authRequired)
+   const window = new BrowserWindow(options)
+   disposeActiveHandlers?.()
+   let active = true
+diff --git a/apps/desktop/tests/desktop-channel-version.spec.ts b/apps/desktop/tests/desktop-channel-version.spec.ts
+index 99293c650cd85a713c633a1c5cfe0991a6a4ed2c..f1343bd7d8b53483620f91f59b7f53b6e9ae1b0a 100644
+--- a/apps/desktop/tests/desktop-channel-version.spec.ts
++++ b/apps/desktop/tests/desktop-channel-version.spec.ts
+@@ -53,3 +53,30 @@ it('accepts a stable prerelease in an unsigned Windows x64 configuration', () =>
+   expect(config.extraMetadata).toMatchObject({ version })
+   expect(config.publish).toBeNull()
+ })
++
++it('embeds the enterprise issuer with its path and rejects invalid origins', () => {
++  const config = createElectronBuilderConfig({
++    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
++    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
++    DSH_DESKTOP_UNSIGNED: '1',
++    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api/',
++  }, 'win32', 'x64')
++  expect(config.extraMetadata).toMatchObject({ dshEnterpriseIssuer: 'https://auth.example.com/api' })
++
++  expect(() => createElectronBuilderConfig({
++    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
++    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
++    DSH_DESKTOP_UNSIGNED: '1',
++    DSH_ENTERPRISE_ISSUER: 'http://auth.example.com',
++  }, 'win32', 'x64')).toThrow('HTTPS or loopback HTTP URL')
++
++  expect(() => createElectronBuilderConfig({
++    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
++    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
++    DSH_DESKTOP_UNSIGNED: '1',
++    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api?tenant=example',
++  }, 'win32', 'x64')).toThrow('without credentials, query, or fragment')
++})
+diff --git a/apps/desktop/tests/expected/welcome/en-api-key.expected.txt b/apps/desktop/tests/expected/welcome/en-api-key.expected.txt
+index 25c5a624b511c97ca2557006a5dbe962a89a7071..b472586b6fdb0412ca598d3e3250a557baad9599 100644
+--- a/apps/desktop/tests/expected/welcome/en-api-key.expected.txt
++++ b/apps/desktop/tests/expected/welcome/en-api-key.expected.txt
+@@ -1,5 +1,5 @@
+-DeepSeek Harness
+-DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
+ Add an API key to get started
+ Configure official DeepSeek models to start using Harness
+ Enter API key [password]
+diff --git a/apps/desktop/tests/expected/welcome/en-timeout.expected.txt b/apps/desktop/tests/expected/welcome/en-timeout.expected.txt
+index 2fa1f3a3007b528c1f826719192a96d444a29af3..7055f0cb50162d0bc9d5450a46c8489a5f23cba4 100644
+--- a/apps/desktop/tests/expected/welcome/en-timeout.expected.txt
++++ b/apps/desktop/tests/expected/welcome/en-timeout.expected.txt
+@@ -1,5 +1,5 @@
+-DeepSeek Harness
+-DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
+ Sign in timed out
+ Sign in again
+ Add API Key
+diff --git a/apps/desktop/tests/expected/welcome/en-waiting.expected.txt b/apps/desktop/tests/expected/welcome/en-waiting.expected.txt
+index f6b5b8c1b243d5386e1fc1b240716c3d221f3dee..7072cb28b7aa0ec453adc55b53949a8885639fd5 100644
+--- a/apps/desktop/tests/expected/welcome/en-waiting.expected.txt
++++ b/apps/desktop/tests/expected/welcome/en-waiting.expected.txt
+@@ -1,5 +1,5 @@
+-DeepSeek Harness
+-DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
+ Browser didn’t open automatically?
+ Copy sign-in link
+ Completing sign in… [disabled]
+diff --git a/apps/desktop/tests/expected/welcome/en.expected.txt b/apps/desktop/tests/expected/welcome/en.expected.txt
+index d559755d4e42849d822a2a810c333b1ca704c7a5..1212436ac73ee396f5980733d67eb47a35637f24 100644
+--- a/apps/desktop/tests/expected/welcome/en.expected.txt
++++ b/apps/desktop/tests/expected/welcome/en.expected.txt
+@@ -1,6 +1,6 @@
+-DeepSeek Harness
+-DeepSeek Harness
+-Welcome to DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
++Welcome to 十禾经智 harness
+ Build potential. Explore intelligence.
+ Sign in
+ Add API Key
+diff --git a/apps/desktop/tests/expected/welcome/zh-CN-api-key.expected.txt b/apps/desktop/tests/expected/welcome/zh-CN-api-key.expected.txt
+index 676a5505e818e1b80bb785840cfb55100df5536d..60d8a02935ce9bb3c3949e4b0ab277a032580e08 100644
+--- a/apps/desktop/tests/expected/welcome/zh-CN-api-key.expected.txt
++++ b/apps/desktop/tests/expected/welcome/zh-CN-api-key.expected.txt
+@@ -1,5 +1,5 @@
+-DeepSeek Harness
+-DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
+ 添加一个 API Key 开始使用
+ 配置 DeepSeek 官方模型，即可开始使用
+ 输入 API 密钥 [password]
+diff --git a/apps/desktop/tests/expected/welcome/zh-CN-timeout.expected.txt b/apps/desktop/tests/expected/welcome/zh-CN-timeout.expected.txt
+index f44aa1dadd9689396dcb1313b2568d4270984f4e..5b5557b974430ed4a6f9331331c2e7074084f1fd 100644
+--- a/apps/desktop/tests/expected/welcome/zh-CN-timeout.expected.txt
++++ b/apps/desktop/tests/expected/welcome/zh-CN-timeout.expected.txt
+@@ -1,5 +1,5 @@
+-DeepSeek Harness
+-DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
+ 登录已超时
+ 重新登录
+ 添加 API Key
+diff --git a/apps/desktop/tests/expected/welcome/zh-CN-waiting.expected.txt b/apps/desktop/tests/expected/welcome/zh-CN-waiting.expected.txt
+index faa7d73386af85ae4e73bc7b9b56f1df310bb812..5f06b862ba7b4d8d095e0efbe577e6a41c09afb3 100644
+--- a/apps/desktop/tests/expected/welcome/zh-CN-waiting.expected.txt
++++ b/apps/desktop/tests/expected/welcome/zh-CN-waiting.expected.txt
+@@ -1,5 +1,5 @@
+-DeepSeek Harness
+-DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
+ 没有自动打开浏览器？
+ 复制登录链接
+ 正在完成登录… [disabled]
+diff --git a/apps/desktop/tests/expected/welcome/zh-CN.expected.txt b/apps/desktop/tests/expected/welcome/zh-CN.expected.txt
+index 7baf913be3150b87f0d0a80bfafb8c2e78cf615e..58fc16bf65b76e985ea42a82d154437d4ead9da2 100644
+--- a/apps/desktop/tests/expected/welcome/zh-CN.expected.txt
++++ b/apps/desktop/tests/expected/welcome/zh-CN.expected.txt
+@@ -1,6 +1,6 @@
+-DeepSeek Harness
+-DeepSeek Harness
+-欢迎使用 DeepSeek Harness
++十禾经智 harness
++十禾经智 harness
++欢迎使用 十禾经智 harness
+ 组装无限可能，共探智能上限
+ 登录
+ 添加 API Key
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index c20ea6e9001d1a04f7b2d95099ce63bef935100c..35c863cd62d683c2210f12219b4f81969ae24876 100644
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -128,6 +128,10 @@ const harness = await vi.hoisted(async () => {
+       this.webContents.mainFrame.url = url
+       if (url === 'dsh-app://app/') navigated.resolve()
+     }
++    async loadFile(path: string) {
++      this.urls.push(path)
++      this.webContents.mainFrame.url = `file://${path}`
++    }
+     static getAllWindows() { return windows.filter(window => !window.destroyed) }
+     setMenu() {}
+     getContentBounds() { return { x: 0, y: 0, width: 900, height: 650 } }
+@@ -425,7 +429,10 @@ vi.mock('../src/welcome-backend.ts', () => ({
+       readLocalePreference: async () => null,
+       read: async (): Promise<unknown> => (await harness.hosts.at(-1)!.fetch()).json() as Promise<unknown>,
+       save: async () => ({ ok: true }),
+-      account: { watch: harness.watchAccount, state: async () => ({ status: 'signed-out', attempt: null }) },
++      account: {
++        watch: harness.watchAccount,
++        state: async () => ({ status: 'credential-stored', attempt: null }),
++      },
+     }
+   },
+ }))
+@@ -882,7 +889,7 @@ describe('desktop main startup', () => {
+     await vi.advanceTimersByTimeAsync(0)
+     const zh = locale === 'zh-CN'
+     expect(harness.dialog.showMessageBox).toHaveBeenLastCalledWith(expect.objectContaining({
+-      type: 'info', title: zh ? '关于 DeepSeek Harness' : 'About DeepSeek Harness', message: 'DeepSeek Harness',
++      type: 'info', title: zh ? '关于 十禾经智 harness' : 'About 十禾经智 harness', message: '十禾经智 harness',
+       detail: zh ? '版本 V1.0.0' : 'Version V1.0.0', buttons: [zh ? '确定' : 'OK'], cancelId: 0,
+     }))
+     // A dialog that cannot open is logged, not surfaced as an unhandled rejection.
+@@ -1391,7 +1398,7 @@ describe('desktop main startup', () => {
+     expect(() => handler(event, 'application', NaN, 34)).toThrow('invalid popup request')
+     const application = handler(event, 'application', 48, 34)
+     expect(harness.menu.buildFromTemplate.mock.lastCall![0].map(item => item.label ?? item.type)).toEqual([
+-      '关于 DeepSeek Harness', 'separator', '检查更新…', '管理 dsh 命令…', 'separator', zh.toggleDevToolsMenu, 'separator', '退出',
++      '关于 十禾经智 harness', 'separator', '检查更新…', '管理 dsh 命令…', 'separator', zh.toggleDevToolsMenu, 'separator', '退出',
+     ])
+     expect(harness.popup.mock.lastCall![0]).toMatchObject({ window, x: 48, y: 34 })
+     expect(harness.popup.mock.lastCall![0].callback).toBeTypeOf('function')
+diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
+index 1dd76b35f9be8ef72332ae2acbce19fe25774a8a..8181f7179a7578e5dca4496166a62f06a52c7362 100644
+--- a/apps/desktop/tests/project-manager.spec.ts
++++ b/apps/desktop/tests/project-manager.spec.ts
+@@ -194,6 +194,27 @@ describe('desktop external plugin profile', () => {
+     expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
+   })
+ 
++  it('adds the enterprise bundle when upgrading an existing Web profile', async () => {
++    const { manager } = setup()
++    mkdirSync(manager.paths.profile, { recursive: true })
++    writeFileSync(join(manager.paths.profile, 'package.json'), JSON.stringify({
++      name: 'dsh-profile-desktop',
++      private: true,
++      dependencies: {},
++      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } },
++    }))
++
++    await manager.applyRelease()
++
++    expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
++      dsh: { profile: { bundles: string[] } }
++    }).dsh.profile.bundles).toEqual([
++      '@deepseek-ai/dsh-base',
++      '@deepseek-ai/dsh-web-app',
++      '@deepseek-ai/dsh-enterprise-auth-bundle',
++    ])
++  })
++
+   it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {
+     const { manager } = setup()
+     await manager.applyRelease()
+diff --git a/apps/desktop/tests/welcome-host.spec.ts b/apps/desktop/tests/welcome-host.spec.ts
+index 5f96a75bd82f29fd9eb5a961d857b918f628a791..e43c51966bc03ada57ea2114037fb687f28fd43c 100644
+--- a/apps/desktop/tests/welcome-host.spec.ts
++++ b/apps/desktop/tests/welcome-host.spec.ts
+@@ -16,7 +16,7 @@ function transport(preference?: string) {
+       payload: { args: { ref: string; value: string; refs: string[] } }
+     }
+     let value: unknown
+-    if (method === 'account/getState') value = { links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out', attempt: null }
++    if (method.endsWith('/getState')) value = { links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out', attempt: null }
+     else if (method === 'settings/describe') value = { namespaces }
+     else if (method === 'llm/listConfigurableProviders') value = [{ settingsNs: 'llm-pi-ai', settingsPath: ['profiles', 'example'] }]
+     else if (method === 'productAnalytics/enabled') value = true
+@@ -58,7 +58,10 @@ describe('desktop welcome Web operations', () => {
+     expect(await backend.analyticsEnabled()).toBe(true)
+     expect(await backend.save('sk-example')).toEqual({ ok: true })
+     expect(host.keys.get('CUSTOM_DEEPSEEK_KEY')).toBe('sk-example')
+-    expect(await backend.read()).toEqual({ loggedIn: false, hasApiKey: true, writable: true, localePreference: null, themePreference: 'system' })
++    expect(await backend.read()).toEqual({
++      loggedIn: false, hasApiKey: true, accountScope: null, writable: true,
++      localePreference: null, themePreference: 'system',
++    })
+     for (const [input, init] of host.send.mock.calls) {
+       expect(input).toMatch(/^http:\/\/127\.0\.0\.1:19387\/api\//u)
+       expect(init).toMatchObject({ redirect: 'error', headers: { cookie } })
+@@ -85,6 +88,62 @@ describe('desktop welcome Web operations', () => {
+     expect(host.send.mock.calls[0]![0]).toContain('/api/settings/describe')
+   })
+ 
++  it('uses the enterprise account surface when enterprise authentication is enabled', async () => {
++    vi.stubEnv('DSH_ENTERPRISE_AUTH', '1')
++    try {
++      const host = transport()
++      await connectDesktopWelcome(url, cookie, host.send).read()
++      expect(host.send.mock.calls.some(([input]) => input.endsWith('/api/enterpriseAccount/getState'))).toBe(true)
++    } finally {
++      vi.unstubAllEnvs()
++    }
++  })
++
++  it('retries settings while Host controllers finish mounting', async () => {
++    vi.useFakeTimers()
++    const host = transport()
++    const respond = host.send.getMockImplementation()!
++    let attempts = 0
++    host.send.mockImplementation(async (input, init) => {
++      if (input.endsWith('/api/settings/describe') && attempts++ === 0) {
++        return new Response('not found', { status: 404 })
++      }
++      return respond(input, init)
++    })
++
++    try {
++      const reading = connectDesktopWelcome(url, cookie, host.send).read()
++      await vi.advanceTimersByTimeAsync(50)
++      expect(await reading).toMatchObject({ localePreference: null })
++      expect(attempts).toBe(2)
++    } finally {
++      vi.useRealTimers()
++    }
++  })
++
++  it('retries account state while the enterprise controller finishes mounting', async () => {
++    vi.useFakeTimers()
++    const host = transport()
++    const respond = host.send.getMockImplementation()!
++    let attempts = 0
++    host.send.mockImplementation(async (input, init) => {
++      const method = (JSON.parse(init!.body as string) as { method: string }).method
++      if (method === 'account/getState' && attempts++ === 0) {
++        return new Response('not found', { status: 404 })
++      }
++      return respond(input, init)
++    })
++
++    try {
++      const reading = connectDesktopWelcome(url, cookie, host.send).read()
++      await vi.advanceTimersByTimeAsync(50)
++      expect(await reading).toMatchObject({ loggedIn: false })
++      expect(attempts).toBe(2)
++    } finally {
++      vi.useRealTimers()
++    }
++  })
++
+   it('allows profiles without the official provider and retains custom key detection', async () => {
+     const host = transport()
+     host.namespaces.splice(0, 1)
+diff --git a/apps/desktop/tests/welcome-renderer.client.spec.tsx b/apps/desktop/tests/welcome-renderer.client.spec.tsx
+index 575c7423a0dd07ca7de1be811b2c1bf7284eda78..42a3827dfc3b7cb953a6860309dc343a492c28e4 100644
+--- a/apps/desktop/tests/welcome-renderer.client.spec.tsx
++++ b/apps/desktop/tests/welcome-renderer.client.spec.tsx
+@@ -11,10 +11,12 @@ import type { WelcomeSaveResult, WelcomeNotice } from '../src/welcome-api.ts'
+ const html = readFileSync(join(import.meta.dirname, '../renderer/welcome.html'), 'utf8')
+ afterEach(cleanup)
+ 
+-function mount(language = 'zh-CN', takeNotice = vi.fn<() => Promise<WelcomeNotice | undefined>>().mockResolvedValue(undefined)) {
++function mount(language = 'zh-CN', takeNotice = vi.fn<() => Promise<WelcomeNotice | undefined>>().mockResolvedValue(undefined),
++  authRequired = false) {
+   cleanup()
+   const stopAccount = vi.fn()
+   const api = {
++    authRequired,
+     takeNotice,
+     analytics: vi.fn(async (_event: string, _attributes: object) => {}),
+     analyticsEnabled: async () => true,
+@@ -35,8 +37,9 @@ function mount(language = 'zh-CN', takeNotice = vi.fn<() => Promise<WelcomeNotic
+   const submit = () => fireEvent.submit(document.querySelector('form')!)
+   const copy = () => {
+     const heading = document.querySelector('main')!.getAttribute('aria-labelledby')!
++    const brand = document.querySelector('.welcome-brand-words')!.textContent?.trim() ?? ''
+     return [
+-      document.title, document.querySelector('img')!.alt, document.getElementById(heading)!.textContent,
++      document.title, brand, document.getElementById(heading)!.textContent,
+       ...heading === 'welcome-heading' ? [document.querySelector('#welcome-description')!.textContent] : [],
+       ...heading === 'key-title' ? [document.querySelector('#key-description')!.textContent, `${input.placeholder} [password]`] : [],
+       ...[...document.querySelectorAll('button')].filter(item => item.closest('[hidden]') === null)
+@@ -48,10 +51,16 @@ function mount(language = 'zh-CN', takeNotice = vi.fn<() => Promise<WelcomeNotic
+ }
+ 
+ describe('desktop welcome presentation', () => {
++  it('removes API-key and later-setup admission in enterprise mode', () => {
++    const view = mount('en', undefined, true)
++    expect(view.document.querySelector('#api-key')).toBeNull()
++    expect(view.document.querySelector('#skip-key')).toBeNull()
++  })
++
+   it.each(['zh-CN', 'en'])('renders the %s entry and API-key step', async (language) => {
+     const view = mount(language)
+     expect(view.document.documentElement.lang).toBe(language)
+-    expect(view.document.querySelector('img')!.getAttribute('src')).toBe('assets/welcome-brand.svg')
++    expect(view.document.querySelector('img')!.getAttribute('src')).toBe('assets/welcome-mark-light.svg')
+     await expect(view.copy()).toMatchFileSnapshot(`./expected/welcome/${language}.expected.txt`)
+     fireEvent.click(view.button('#api-key'))
+     expect(view.document.activeElement).toBe(view.input)
+diff --git a/apps/desktop/tests/welcome-window.spec.ts b/apps/desktop/tests/welcome-window.spec.ts
+index 6d2807c4255efc3706b477dc201a6e96c82eb125..7f1d42522549f3409bde1770c50261f38d855dcd 100644
+--- a/apps/desktop/tests/welcome-window.spec.ts
++++ b/apps/desktop/tests/welcome-window.spec.ts
+@@ -40,6 +40,7 @@ function createWindow() {
+ beforeEach(() => { electron.create.mockReset(); electron.handlers.clear() })
+ 
+ const operations = {
++  authRequired: false,
+   analyticsEnabled: async () => true,
+   takeNotice: async () => undefined,
+   startSignIn: async () => ({ links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out' as const, attempt: null }),
+@@ -185,6 +186,8 @@ describe('desktop welcome window', () => {
+     expect(needsWelcome({ loggedIn: false, hasApiKey: false })).toBe(true)
+     expect(needsWelcome({ loggedIn: false, hasApiKey: true })).toBe(false)
+     expect(needsWelcome({ loggedIn: true, hasApiKey: true })).toBe(false)
++    expect(needsWelcome({ loggedIn: true, hasApiKey: true, enterpriseRequired: true })).toBe(false)
++    expect(needsWelcome({ loggedIn: false, hasApiKey: true, enterpriseRequired: true })).toBe(true)
+   })
+ })
+ 

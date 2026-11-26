@@ -96,7 +96,6 @@ export function apply(ctx: ClientContext): void {
     operations,
     schema,
     t,
-    hiddenProviderTagIds: configured.hiddenProviderTagIds,
   })
   const deepSeekOnboardingInjected = (): DeepSeekOnboardingInjected => ({
     automatic: credentialOnboarding,

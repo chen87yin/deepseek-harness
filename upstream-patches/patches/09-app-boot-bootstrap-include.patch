@@ -1,0 +1,94 @@
+# Upstream patch: 09-app-boot-bootstrap-include
+# Title: Cross-module bootstrap Include identity
+# Concern: Find the root Include entry when app-boot is loaded through more than one module instance
+# Owner: packages/boot/app-boot
+# Reason: Profile recomposition stores a Loader Entry in module-local state; downstream and host duplicate module instances otherwise lose the root Include identity.
+# Replaces: No downstream responsibility
+# Verify: pnpm exec vitest run packages/boot/app-boot/tests/user-patches.spec.ts
+diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
+index 13b3ff792cc1155ec1a3dfc2f7a9aa595967be12..8686bda7a6b4b916844179a88f1860321dc4682a 100644
+--- a/packages/boot/app-boot/src/index.ts
++++ b/packages/boot/app-boot/src/index.ts
+@@ -277,7 +277,24 @@ export function loadLayeredEnv(
+   ])
+ }
+ 
+-const bootstrapIncludes = new WeakMap<Context, Entry>()
++const BOOTSTRAP_INCLUDE = Symbol.for('@deepseek-ai/dsh-app-boot/bootstrap-include')
++
++interface BootstrapIncludeContext extends Context {
++  [BOOTSTRAP_INCLUDE]?: Entry
++}
++
++function bootstrapInclude(ctx: Context): Entry | undefined {
++  const root = ctx[Context.root] as BootstrapIncludeContext
++  return root[BOOTSTRAP_INCLUDE]
++}
++
++function rememberBootstrapInclude(ctx: Context, entry: Entry): void {
++  Object.defineProperty(ctx[Context.root], BOOTSTRAP_INCLUDE, {
++    configurable: true,
++    value: entry,
++    writable: false,
++  })
++}
+ 
+ /** What a caller of {@link recomposeProfile} already did and requires. */
+ export interface ProfileRecompositionOptions {
+@@ -345,7 +362,7 @@ async function recompose(
+   // The rows stopped first, which a failure before the generation applies puts back.
+   let stopped: StoppedRow[] = []
+   try {
+-    const entry = bootstrapIncludes.get(ctx)
++    const entry = bootstrapInclude(ctx)
+     if (entry === undefined) throw new Error(`${binName}: profile reload requires the root Include entry`)
+     // Reading the prior state imports nothing, so plugin code does not run before the next resolution publishes.
+     const previousFailures = (await inactiveEntries(ctx, false)).map((failure): RecordedFailure => ({
+@@ -794,7 +811,7 @@ export async function mountRootInclude(
+   const loader = ctx.get('loader')
+   if (loader === undefined) return undefined
+   const entry = loader.resolve(includeId)
+-  bootstrapIncludes.set(ctx, entry)
++  rememberBootstrapInclude(ctx, entry)
+   return entry
+ }
+ 
+@@ -1170,7 +1187,7 @@ export async function auditStartupEntries(
+   warn: (line: string) => void = line => void process.stderr.write(line),
+ ): Promise<void> {
+   const failures = await inactiveEntries(ctx)
+-  const required = new Set(failures.filter(({ entry }) => entry === bootstrapIncludes.get(ctx)
++  const required = new Set(failures.filter(({ entry }) => entry === bootstrapInclude(ctx)
+     || requiredStartupEntryIds.has(entry.options.id)).map(({ entry }) => entry))
+   if (required.size > 0) {
+     throw new StartupError(startupDiagnostic(binName, failures, required), failures.map(({ entry, outcome }) => ({
+diff --git a/packages/boot/app-boot/tests/user-patches.spec.ts b/packages/boot/app-boot/tests/user-patches.spec.ts
+index 5b0257aac15cfe0083536bbd0e8e56793b712a0b..bdf6aa6c95ce4dc823de6328f383c75f24d1b2f5 100644
+--- a/packages/boot/app-boot/tests/user-patches.spec.ts
++++ b/packages/boot/app-boot/tests/user-patches.spec.ts
+@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { pathToFileURL } from 'node:url'
+-import { afterAll, afterEach, describe, expect, it, onTestFinished } from 'vitest'
++import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+ import { Context } from '@deepseek-ai/cordis'
+ import Include, { type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
+ import Loader from '@deepseek-ai/cordis-plugin-loader'
+@@ -357,6 +357,16 @@ describe('profile reconciliation settlement', () => {
+     await expect(reconcileProfilePatches(ctx, [], NAME)).rejects.toThrow('profile reload requires the root Include entry')
+   })
+ 
++  it('finds the root Include through another loaded app-boot module instance', async () => {
++    const dir = tmp()
++    writeFileSync(join(dir, 'cordis.yml'), '[]\n')
++    const ctx = await boot(NAME, join(dir, 'cordis.yml'))
++    onTestFinished(() => ctx.fiber.dispose())
++    vi.resetModules()
++    const second = await import('../src/index.ts')
++    await expect(second.reconcileProfilePatches(ctx, [], NAME)).resolves.toEqual([])
++  })
++
+   it('removes a previously failed entry without reporting its old activation error', async () => {
+     const dir = tmp()
+     writeFileSync(join(dir, 'cordis.yml'), '[]\n')

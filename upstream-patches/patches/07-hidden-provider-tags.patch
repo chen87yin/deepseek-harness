@@ -1,0 +1,234 @@
+# Upstream patch: 07-hidden-provider-tags
+# Title: Deployment-owned provider tag suppression
+# Concern: Allow a profile to hide the custom-route tag for named deployment providers
+# Owner: packages/client/ui-settings-models
+# Reason: Provider rows are rendered inside the Models settings owner and expose no per-row tag predicate.
+# Replaces: safe-ai.harness.settings.client.hiddenProviderTagIds profile configuration
+# Verify: pnpm exec vitest run packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
+diff --git a/packages/client/ui-settings-models/README.i18n.yaml b/packages/client/ui-settings-models/README.i18n.yaml
+index 0b4439bdbe0772c441142afb0943a543046bc693..cdf35fb8c788cc5308c7425863d7922d247800b1 100644
+--- a/packages/client/ui-settings-models/README.i18n.yaml
++++ b/packages/client/ui-settings-models/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: d152484eb41ac6b4
+   zh: 09388d293f9be9cb
+ /deepseek-ai-dsh-client-ui-settings-models/use-this-package:
+-  en: db5aaf7f702e1f0c
+-  zh: 409a78c14fb2b6e3
++  en: 4740218d4f26d715
++  zh: 0f6c7da4462a46e7
+ /deepseek-ai-dsh-client-ui-settings-models/use-this-package/api-keys:
+   en: fa2cefbf8c4fdafe
+   zh: 3a4689591b50f6ea
+diff --git a/packages/client/ui-settings-models/README.md b/packages/client/ui-settings-models/README.md
+index ec7675d6c696777ffc7301e92d4528b72d131c43..e6bbb7d152db45c6fa6dfd537c2bd8baea32bff4 100644
+--- a/packages/client/ui-settings-models/README.md
++++ b/packages/client/ui-settings-models/README.md
+@@ -37,7 +37,7 @@ A provider with a stored catalog error remains visible with its diagnostic and e
+ 
+ After Apply closes an editor, its saved status appears when the current provider, settings, and credential snapshot is ready. Opening any row's editor, adding a provider, and opening a removal confirmation wait for that refresh. A newly opened Models section, or one retrying after a page-load failure, waits for a ready snapshot before mounting editors. A background refresh preserves an open draft while its editor remains mounted; a failed page load or provider removal can close it.
+ 
+-Host configuration `credentialOnboarding` defaults to `true`. The Electron preload marker suppresses automatic credential onboarding and the Web welcome notice; Models settings and explicit API-key editing remain available. The [account plugin](../ui-settings-account/README.md#desktop-onboarding) owns the Desktop introduction. Other native shells can disable only the credential step with `credentialOnboarding: false`. Host publishes this public boolean through `webserver/index-inject`, and Client validates it before registering dialogs. It is page initialization data, not a durable completion marker.
++Host configuration `credentialOnboarding` defaults to `true`. The Electron preload marker suppresses automatic credential onboarding and the Web welcome notice; Models settings and explicit API-key editing remain available. The [account plugin](../ui-settings-account/README.md#desktop-onboarding) owns the Desktop introduction. Other native shells can disable only the credential step with `credentialOnboarding: false`. `hiddenProviderTagIds` suppresses the custom-route tag for named deployment-owned providers. Host publishes these public page options through `webserver/index-inject`, and Client validates them before registration.
+ 
+ ### API keys
+ 
+diff --git a/packages/client/ui-settings-models/README.zh.md b/packages/client/ui-settings-models/README.zh.md
+index 244e1c0e05a7f08d61fb46f94f3a3dae82eb8cbb..bde11a85da925d11e2431988e551e9c35750d23c 100644
+--- a/packages/client/ui-settings-models/README.zh.md
++++ b/packages/client/ui-settings-models/README.zh.md
+@@ -37,7 +37,7 @@ kind: "package-reference"
+ 
+ 应用设置并关闭编辑器后，当前提供商、settings 与凭据快照就绪时才显示保存状态。打开任一行的编辑器、添加提供商和打开移除确认都会等待该刷新。新打开的 Models 区域或页面加载失败后的重试会等到 ready 快照后才挂载编辑器。后台刷新期间，只要编辑器仍挂载，已打开的草稿就会保留用户的修改；页面加载失败或提供商被移除可能关闭编辑器。
+ 
+-Host 配置 `credentialOnboarding` 默认为 `true`。Electron preload 标记会抑制自动凭证引导和 Web 欢迎须知；模型设置页与显式 API Key 编辑仍然可用。[账号插件](../ui-settings-account/README.zh.md#desktop-onboarding)负责 Desktop 引导。其他原生壳可以通过 `credentialOnboarding: false` 仅禁用凭证步骤。Host 通过 `webserver/index-inject` 发布这个公开的布尔值，Client 在注册弹窗前校验它。它是页面初始化数据，不是持久化的完成标记。
++Host 配置 `credentialOnboarding` 默认为 `true`。Electron preload 标记会抑制自动凭证引导和 Web 欢迎须知；模型设置页与显式 API Key 编辑仍然可用。[账号插件](../ui-settings-account/README.zh.md#desktop-onboarding)负责 Desktop 引导。其他原生壳可以通过 `credentialOnboarding: false` 仅禁用凭证步骤。`hiddenProviderTagIds` 为指定的部署自有提供方隐藏自定义路由标签。Host 通过 `webserver/index-inject` 发布这些公开页面选项，Client 在注册前校验它们。
+ 
+ ### API 密钥
+ 
+diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.tsx b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
+index 461ab37aad22847c186518931d1e0c94ceb5d4b1..f40e65b8012e47de81d54fab4fc85d5fcdd11daf 100644
+--- a/packages/client/ui-settings-models/src/client/ModelsSection.tsx
++++ b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
+@@ -51,6 +51,8 @@ export interface ModelsSectionInjected {
+   schema: SettingsSchemaOperations
+   /** Section copy. */
+   t: (key: keyof typeof en) => string
++  /** Provider routes whose deployment-specific tag should not render. */
++  hiddenProviderTagIds?: readonly string[]
+ }
+ 
+ /**
+@@ -236,16 +238,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
+  * @returns the section, or null while the shell has not injected yet.
+  */
+ export function ModelsSection(props: ModelsSectionProps): ReactNode {
+-  const { controller, useSnapshot, operations, schema, t, renderSlot } = props
++  const { controller, useSnapshot, operations, schema, t, hiddenProviderTagIds = [], renderSlot } = props
+   if (
+     controller === undefined || useSnapshot === undefined || operations === undefined
+     || schema === undefined || t === undefined
+   ) return null
+-  return <Loaded injected={{ controller, useSnapshot, operations, schema, t }} renderSlot={renderSlot} />
++  return <Loaded
++    injected={{ controller, useSnapshot, operations, schema, t, hiddenProviderTagIds }}
++    renderSlot={renderSlot}
++  />
+ }
+ 
+ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderSlot: ModelsRenderSlot }): ReactNode {
+-  const { controller, operations, schema, t } = injected
++  const { controller, operations, schema, t, hiddenProviderTagIds = [] } = injected
+   const snapshot = injected.useSnapshot(value => value)
+   const state = { ...snapshot, rows: snapshot.rows.map(row => row.entry.provider === 'deepseek-account'
+     ? { ...row, entry: { ...row.entry, displayName: t('deepSeekAccount') } } : row) }
+@@ -468,7 +473,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
+                   {/* Only the adapter can tell a hand-declared route from a
+                       shipped one it also has a stored profile for, so the tag
+                       follows its answer and stays off when it gives none. */}
+-                  {row.entry.declared === true
++                  {row.entry.declared === true && !hiddenProviderTagIds.includes(row.entry.provider)
+                     ? <span className={styles['rowTag']}>{t('customTag')}</span>
+                     : null}
+                   {/* The store keeps the account row only while the account lists models. */}
+diff --git a/packages/client/ui-settings-models/src/client/index.ts b/packages/client/ui-settings-models/src/client/index.ts
+index d0b61802a5845b2b301316c992f172f6e87e6e74..bff2b58496aa125e471ec6a9f16c5706c5b6b19f 100644
+--- a/packages/client/ui-settings-models/src/client/index.ts
++++ b/packages/client/ui-settings-models/src/client/index.ts
+@@ -96,6 +96,7 @@ export function apply(ctx: ClientContext): void {
+     operations,
+     schema,
+     t,
++    hiddenProviderTagIds: configured.hiddenProviderTagIds,
+   })
+   const deepSeekOnboardingInjected = (): DeepSeekOnboardingInjected => ({
+     automatic: credentialOnboarding,
+diff --git a/packages/client/ui-settings-models/src/index.ts b/packages/client/ui-settings-models/src/index.ts
+index d73e39dc5ed26bab129213c1f1fb1af6e144c90f..8a1004bdf42cb27e57c8f27d520bf9a249e3d82a 100644
+--- a/packages/client/ui-settings-models/src/index.ts
++++ b/packages/client/ui-settings-models/src/index.ts
+@@ -16,7 +16,10 @@ export function apply(ctx: Context, config: Config): void {
+     table.push({
+       kind: 'global',
+       name: ONBOARDING_CONFIG_GLOBAL,
+-      value: { credentialOnboarding: config.credentialOnboarding },
++      value: {
++        credentialOnboarding: config.credentialOnboarding,
++        hiddenProviderTagIds: config.hiddenProviderTagIds,
++      },
+     })
+   })
+ }
+diff --git a/packages/client/ui-settings-models/src/onboarding-config.ts b/packages/client/ui-settings-models/src/onboarding-config.ts
+index 2213ea3a93ea253a7d5a5b640b4b907daae61a3a..f527172c5c6cfae2cba201bc631f5421163b5342 100644
+--- a/packages/client/ui-settings-models/src/onboarding-config.ts
++++ b/packages/client/ui-settings-models/src/onboarding-config.ts
+@@ -6,11 +6,14 @@ import z from '@deepseek-ai/schemastery'
+ export interface Config {
+   /** Offer the browser API-key step when no native shell owns credential onboarding. */
+   credentialOnboarding: boolean
++  /** Provider route ids whose declared-route tag is hidden in this deployment. */
++  hiddenProviderTagIds: string[]
+ }
+ 
+ /** Validate Host configuration and its public page-bootstrap payload. */
+ export const Config: z<Partial<Config>, Config> = z.object({
+   credentialOnboarding: z.boolean().default(true),
++  hiddenProviderTagIds: z.array(z.string()).default([]),
+ })
+ 
+ /** Page-global key carrying only the public onboarding options. */
+diff --git a/packages/client/ui-settings-models/tests/apply.client.spec.ts b/packages/client/ui-settings-models/tests/apply.client.spec.ts
+index 66e3eae78c435fa521c3d18584bc20a0480b6969..b3a865da012b94f7a54cea5c4529b2513ab3af70 100644
+--- a/packages/client/ui-settings-models/tests/apply.client.spec.ts
++++ b/packages/client/ui-settings-models/tests/apply.client.spec.ts
+@@ -78,7 +78,11 @@ describe('ui-settings-models apply', () => {
+       await host.await()
+       const rows: IndexInjection[] = []
+       ctx.emit('webserver/index-inject', rows, PAGE_PEER)
+-      expect(rows).toEqual([{ kind: 'global', name: ONBOARDING_CONFIG_GLOBAL, value: { credentialOnboarding: false } }])
++      expect(rows).toEqual([{
++        kind: 'global',
++        name: ONBOARDING_CONFIG_GLOBAL,
++        value: { credentialOnboarding: false, hiddenProviderTagIds: [] },
++      }])
+       for (const row of rows) if (row.kind === 'global') vi.stubGlobal(row.name, row.value)
+       const plugin = ctx.plugin({ inject: [...inject], apply })
+       await plugin.await()
+@@ -98,7 +102,7 @@ describe('ui-settings-models apply', () => {
+   })
+ 
+   it('defaults to browser onboarding and rejects malformed bootstrap options', async () => {
+-    expect(hostPlugin.Config({})).toEqual({ credentialOnboarding: true })
++    expect(hostPlugin.Config({})).toEqual({ credentialOnboarding: true, hiddenProviderTagIds: [] })
+     expect(hostPlugin.Config['~standard'].validate({ credentialOnboarding: 'false' })).toHaveProperty('issues')
+     const { ctx } = await bench()
+     try {
+diff --git a/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx b/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
+index e59309e830790b2f45d37e1b123a93e48bad5cbf..f048d3e4c0196dd750eb7d697511f6c67deedc1d 100644
+--- a/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
++++ b/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
+@@ -206,7 +206,10 @@ function firstMutate(mutate: ReturnType<typeof vi.fn>): MutateCall {
+   return { ns, ops, ...expectedRevision === undefined ? {} : { expectedRevision } }
+ }
+ 
+-async function mountSection(options: Parameters<typeof scriptedFace>[0] = {}) {
++async function mountSection(
++  options: Parameters<typeof scriptedFace>[0] = {},
++  hiddenProviderTagIds: readonly string[] = [],
++) {
+   const scripted = scriptedFace(options)
+   const controller = new ModelsSettingsStore(
+     ctxWith(scripted.face), settingsSchema, new SettingsDescribeMirror(ctxWith(scripted.face)))
+@@ -217,6 +220,7 @@ async function mountSection(options: Parameters<typeof scriptedFace>[0] = {}) {
+     operations: operationsWith(scripted.face),
+     schema: settingsSchema,
+     t,
++    hiddenProviderTagIds,
+     renderSlot: () => null,
+   }
+   render(<ModelsSection {...injected} />)
+@@ -906,6 +910,12 @@ describe('endpoint interrogation', () => {
+ })
+ 
+ describe('provider rows', () => {
++  const rowOf = (provider: string): HTMLElement => {
++    const row = screen.getByText(provider).closest('li')
++    if (row === null) throw new Error(`no row for ${provider}`)
++    return row
++  }
++
+   it('tags the routes the adapter declared, and only those', async () => {
+     await mountSection({
+       providers: {
+@@ -915,17 +925,25 @@ describe('provider rows', () => {
+       declaredRoutes: ['acme-gateway'],
+     })
+ 
+-    const rowOf = (provider: string): HTMLElement => {
+-      const row = screen.getByText(provider).closest('li')
+-      if (row === null) throw new Error(`no row for ${provider}`)
+-      return row
+-    }
+     expect(rowOf('acme-gateway').textContent).toContain(en.customTag)
+     // `openai` carries a stored profile too — the tag follows the adapter's
+     // catalog, not the presence of settings, so it stays off here.
+     expect(rowOf('openai').textContent).not.toContain(en.customTag)
+   })
+ 
++  it('hides a configured deployment provider tag without changing other declared routes', async () => {
++    await mountSection({
++      providers: {
++        'enterprise-model-gateway': { apiKeyEnv: 'ENTERPRISE_MODEL_GATEWAY_API_KEY' },
++        'acme-gateway': { apiKeyEnv: 'ACME_GATEWAY_API_KEY', baseURL: 'https://acme.test/v1' },
++      },
++      declaredRoutes: ['enterprise-model-gateway', 'acme-gateway'],
++    }, ['enterprise-model-gateway'])
++
++    expect(rowOf('enterprise-model-gateway').textContent).not.toContain(en.customTag)
++    expect(rowOf('acme-gateway').textContent).toContain(en.customTag)
++  })
++
+   it('shows no tag when the adapter draws no catalog distinction', async () => {
+     const scripted = scriptedFace({ providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } } })
+     scripted.face.llm.listConfigurableProviders = vi.fn(() => Promise.resolve(ok([{

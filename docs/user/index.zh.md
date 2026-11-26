@@ -6,6 +6,6 @@ head:
       content: 0; url=./guide/quickstart
 ---
 
-# 十禾经智 harness
+# DeepSeek Harness
 
 [English](index.md) | 中文

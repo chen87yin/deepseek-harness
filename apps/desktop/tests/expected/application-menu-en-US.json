@@ -1,6 +1,6 @@
 [
   {
-    "label": "About 十禾经智 harness",
+    "label": "About DeepSeek Harness",
     "role": "about"
   },
   {
@@ -24,7 +24,7 @@
   },
   {
     "role": "hide",
-    "label": "Hide 十禾经智 harness"
+    "label": "Hide DeepSeek Harness"
   },
   {
     "role": "hideOthers",
@@ -39,6 +39,6 @@
   },
   {
     "role": "quit",
-    "label": "Quit 十禾经智 harness"
+    "label": "Quit DeepSeek Harness"
   }
 ]

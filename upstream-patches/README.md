@@ -1,0 +1,25 @@
+# Upstream patches
+
+English | [中文](README.zh.md)
+
+This directory stores the unavoidable edits to upstream files as ordered, independently reviewable patches. `manifest.json` is the authority for patch order, concern, ownership, reason, verification, file coverage, and generated outputs that must not be patched.
+
+Apply the complete set after checking out or merging the baseline:
+
+```sh
+pnpm exec tsx scripts/downstream/apply-upstream-patches.ts
+```
+
+Generate or refresh patch files only from an applied custom branch:
+
+```sh
+pnpm exec tsx scripts/downstream/generate-upstream-patches.ts
+```
+
+Verify that every patch applies to the recorded baseline and that every changed upstream file has one owner:
+
+```sh
+pnpm exec tsx scripts/downstream/check-upstream-patches.ts
+```
+
+Generated catalogs, graphs, lockfiles, documentation projections, and acceptance snapshots are regenerated after patches apply. They are never hand-edited into a patch.

@@ -6,14 +6,11 @@ import z from '@deepseek-ai/schemastery'
 export interface Config {
   /** Offer the browser API-key step when no native shell owns credential onboarding. */
   credentialOnboarding: boolean
-  /** Provider route ids whose declared-route tag is hidden in this deployment. */
-  hiddenProviderTagIds: string[]
 }
 
 /** Validate Host configuration and its public page-bootstrap payload. */
 export const Config: z<Partial<Config>, Config> = z.object({
   credentialOnboarding: z.boolean().default(true),
-  hiddenProviderTagIds: z.array(z.string()).default([]),
 })
 
 /** Page-global key carrying only the public onboarding options. */

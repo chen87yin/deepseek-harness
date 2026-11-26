@@ -16,10 +16,7 @@ export function apply(ctx: Context, config: Config): void {
     table.push({
       kind: 'global',
       name: ONBOARDING_CONFIG_GLOBAL,
-      value: {
-        credentialOnboarding: config.credentialOnboarding,
-        hiddenProviderTagIds: config.hiddenProviderTagIds,
-      },
+      value: { credentialOnboarding: config.credentialOnboarding },
     })
   })
 }

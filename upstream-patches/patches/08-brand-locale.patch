@@ -1,0 +1,245 @@
+# Upstream patch: 08-brand-locale
+# Title: Product title and local-build brand copy
+# Concern: Use the enterprise product name in global locale and shell-title tests
+# Owner: packages/client
+# Reason: The shell fallback title comes from the shared locale dictionaries and remains visible before plugin slots mount.
+# Replaces: Downstream enterprise-brand plugin for the sidebar name
+# Verify: pnpm exec vitest run packages/client/ui-layout/tests packages/client/ui-sidebar/tests
+diff --git a/packages/client/locale/src/locales/de.ts b/packages/client/locale/src/locales/de.ts
+index dd88cf6fc4bd4368f991198924ddcdfedc2bbc9e..5221bf778c02ecb499272e63ce901d09739e8a87 100644
+--- a/packages/client/locale/src/locales/de.ts
++++ b/packages/client/locale/src/locales/de.ts
+@@ -34,7 +34,7 @@ export const de = {
+   'collapse': 'Einklappen',
+   'expand': 'Ausklappen',
+   'back': 'Zurück',
+-  'brand.localBuild': 'Lokaler DSH-Build',
++  'brand.localBuild': 'Lokaler 十禾经智-Build',
+   'workspace.defaultName': 'Standardarbeitsbereich',
+   'unknown': 'Unbekannt',
+   'none': 'Keine',
+diff --git a/packages/client/locale/src/locales/en.ts b/packages/client/locale/src/locales/en.ts
+index b649bbc3dcca65bb3c9aafd76dc2f01b6b6ac2dd..5eba5c4aa480efbc9b0fe3d3666b54c9d85085cf 100644
+--- a/packages/client/locale/src/locales/en.ts
++++ b/packages/client/locale/src/locales/en.ts
+@@ -33,7 +33,7 @@ export const en = {
+   'collapse': 'Collapse',
+   'expand': 'Expand',
+   'back': 'Back',
+-  'brand.localBuild': 'DSH Local Build',
++  'brand.localBuild': '十禾经智 Local Build',
+   'workspace.defaultName': 'Default workspace',
+   'unknown': 'Unknown',
+   'none': 'None',
+diff --git a/packages/client/locale/src/locales/es.ts b/packages/client/locale/src/locales/es.ts
+index 7eb95374e1ad3e4132427b205f511348c93ff034..102dd500ea93e5a10386e48f875629b3ae1ffe80 100644
+--- a/packages/client/locale/src/locales/es.ts
++++ b/packages/client/locale/src/locales/es.ts
+@@ -34,7 +34,7 @@ export const es = {
+   'collapse': 'Contraer',
+   'expand': 'Expandir',
+   'back': 'Atrás',
+-  'brand.localBuild': 'Compilación local de DSH',
++  'brand.localBuild': 'Compilación local de 十禾经智',
+   'workspace.defaultName': 'Espacio de trabajo predeterminado',
+   'unknown': 'Desconocido',
+   'none': 'Ninguno',
+diff --git a/packages/client/locale/src/locales/fr.ts b/packages/client/locale/src/locales/fr.ts
+index c57f1a3b11f105b155aad165016742a62241dd54..b74929640e979b7422e607eba159835a6bc9bb59 100644
+--- a/packages/client/locale/src/locales/fr.ts
++++ b/packages/client/locale/src/locales/fr.ts
+@@ -34,7 +34,7 @@ export const fr = {
+   'collapse': 'Réduire',
+   'expand': 'Développer',
+   'back': 'Retour',
+-  'brand.localBuild': 'Version locale de DSH',
++  'brand.localBuild': 'Version locale de 十禾经智',
+   'workspace.defaultName': 'Espace de travail par défaut',
+   'unknown': 'Inconnu',
+   'none': 'Aucun',
+diff --git a/packages/client/locale/src/locales/ja.ts b/packages/client/locale/src/locales/ja.ts
+index 1186838c31dc63b8f6b2b782aea6a841788ef5f9..8ef8bb4df9a6c421969a3df442e23be580f1aee2 100644
+--- a/packages/client/locale/src/locales/ja.ts
++++ b/packages/client/locale/src/locales/ja.ts
+@@ -34,7 +34,7 @@ export const ja = {
+   'collapse': '折りたたむ',
+   'expand': '展開',
+   'back': '戻る',
+-  'brand.localBuild': 'DSHローカルビルド',
++  'brand.localBuild': '十禾经智 ローカルビルド',
+   'workspace.defaultName': 'デフォルトワークスペース',
+   'unknown': '不明',
+   'none': 'なし',
+diff --git a/packages/client/locale/src/locales/pt.ts b/packages/client/locale/src/locales/pt.ts
+index 75cdb19c2902b35fb138b76e5bd04c44508647af..ba816f22cfdd99980bea902dd0fffa1a9dfe79e6 100644
+--- a/packages/client/locale/src/locales/pt.ts
++++ b/packages/client/locale/src/locales/pt.ts
+@@ -34,7 +34,7 @@ export const pt = {
+   'collapse': 'Recolher',
+   'expand': 'Expandir',
+   'back': 'Voltar',
+-  'brand.localBuild': 'Versão local do DSH',
++  'brand.localBuild': 'Versão local da 十禾经智',
+   'workspace.defaultName': 'Espaço de trabalho padrão',
+   'unknown': 'Desconhecido',
+   'none': 'Nenhum',
+diff --git a/packages/client/locale/src/locales/ru.ts b/packages/client/locale/src/locales/ru.ts
+index a8a6d829da659122fbb5f87d36ba6eb7e60e56b8..be78c28dc3ce7de322bfb25d7f765b5950defe94 100644
+--- a/packages/client/locale/src/locales/ru.ts
++++ b/packages/client/locale/src/locales/ru.ts
+@@ -34,7 +34,7 @@ export const ru = {
+   'collapse': 'Свернуть',
+   'expand': 'Развернуть',
+   'back': 'Назад',
+-  'brand.localBuild': 'Локальная сборка DSH',
++  'brand.localBuild': 'Локальная сборка 十禾经智',
+   'workspace.defaultName': 'Рабочая область по умолчанию',
+   'unknown': 'Неизвестно',
+   'none': 'Нет',
+diff --git a/packages/client/locale/src/locales/zh.ts b/packages/client/locale/src/locales/zh.ts
+index 11ff789b8aa632caa1834faa9b23f8a68d0bebc7..581bf411b62fd0acf81a5f72a2c77b83c0433558 100644
+--- a/packages/client/locale/src/locales/zh.ts
++++ b/packages/client/locale/src/locales/zh.ts
+@@ -31,7 +31,7 @@ export const zh = {
+   'collapse': '收起',
+   'expand': '展开',
+   'back': '返回',
+-  'brand.localBuild': 'DSH 本地构建',
++  'brand.localBuild': '十禾经智 本地构建',
+   'workspace.defaultName': '默认工作区',
+   'unknown': '未知',
+   'none': '无',
+diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
+index 8aff85d326027cd041c21575a1a57096c47e5b02..b24082d32fba907111a3b2f4d5939c1a26158d2c 100644
+--- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
++++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
+@@ -104,7 +104,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
+       useContextMenu={contextMenuHook()} useResource={useResource}
+       useWorkspaces={sel => sel(workspaceState)}
+       {...allowAllAccess}
+-      t={key => key === 'brand.localBuild' ? 'DSH Local Build' : key}
++      t={key => key === 'brand.localBuild' ? '十禾经智 Local Build' : key}
+     />
+   )
+   const utils = render(element())
+@@ -192,7 +192,7 @@ afterEach(() => {
+ describe('AppFrame', () => {
+   it('localizes the product title without a configured build title', () => {
+     mountFrame()
+-    expect(document.title).toBe('DSH Local Build')
++    expect(document.title).toBe('十禾经智 Local Build')
+   })
+ 
+   it('follows the selected durable Session title', () => {
+@@ -293,7 +293,7 @@ describe('AppFrame', () => {
+       expect(instance.getSnapshot().layoutInfo).toBe(layoutInfo)
+       expect(tracks(frame)).toEqual([280, 0])
+       expect(selectedSession).toBe(sessionId)
+-      expect(document.title).toBe(panelId === null ? 'Session title — DSH Local Build' : 'DSH Local Build')
++      expect(document.title).toBe(panelId === null ? 'Session title — 十禾经智 Local Build' : '十禾经智 Local Build')
+     }
+   })
+ })
+diff --git a/packages/client/ui-layout/tests/document-title.client.spec.tsx b/packages/client/ui-layout/tests/document-title.client.spec.tsx
+index 0b39340f74044c8640ce498a0416c545330c6e8a..c116d96dce97caba51fbe6a88e8ddb8e62dde294 100644
+--- a/packages/client/ui-layout/tests/document-title.client.spec.tsx
++++ b/packages/client/ui-layout/tests/document-title.client.spec.tsx
+@@ -54,10 +54,10 @@ describe('DocumentTitle', () => {
+   it('uses the localized product title supplied by the frame', () => {
+     const { sessionId, sessions, props } = titleSources()
+     sessions.update((state) => { state.byId[sessionId]!.title = 'First title' })
+-    const mounted = render(<DocumentTitle {...props} productTitle="DSH Local Build" />)
+-    expect(document.title).toBe('First title — DSH Local Build')
++    const mounted = render(<DocumentTitle {...props} productTitle="十禾经智 Local Build" />)
++    expect(document.title).toBe('First title — 十禾经智 Local Build')
+     mounted.unmount()
+-    expect(document.title).toBe('DSH Local Build')
++    expect(document.title).toBe('十禾经智 Local Build')
+   })
+ 
+   it('keeps the product title across global panels and restores the latest Session title on return', () => {
+diff --git a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
+index ec09a73092fcb2a1563dec591c39ed613f436994..7553bbac389a41bf2916fd619cbf03e8ab73df70 100644
+--- a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
++++ b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
+@@ -165,7 +165,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded
+                 <span
+                   class="localBuildTitle"
+                 >
+-                  DSH Local Build
++                  十禾经智 Local Build
+                 </span>
+                 <span
+                   class="buildVersion"
+@@ -456,7 +456,7 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
+                 <span
+                   class="localBuildTitle"
+                 >
+-                  DSH Local Build
++                  十禾经智 Local Build
+                 </span>
+                 <span
+                   class="buildVersion"
+@@ -622,7 +622,7 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
+                 <span
+                   class="localBuildTitle"
+                 >
+-                  DSH 本地构建
++                  十禾经智 本地构建
+                 </span>
+                 <span
+                   class="buildVersion"
+diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+index 4ce129f5a980c1b84499cce56242681b37dacd37..68a75173be988d60b02150eb3f09954dd1bce147 100644
+--- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
++++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+@@ -277,7 +277,7 @@ describe('SidebarRoot shell', () => {
+         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
+     />)
+ 
+-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
++    expect(screen.getByText('十禾经智 Local Build')).toBeTruthy()
+     expect(screen.getByText('1.2.3-rc.4-0123456-dirty')).toBeTruthy()
+     expect(container.querySelector('svg')).not.toBeNull()
+   })
+@@ -302,7 +302,7 @@ describe('SidebarRoot shell', () => {
+         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
+     />)
+ 
+-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
++    expect(screen.getByText('十禾经智 Local Build')).toBeTruthy()
+     expect(screen.getByText(expected)).toBeTruthy()
+   })
+ 
+@@ -333,11 +333,11 @@ describe('SidebarRoot shell', () => {
+     vi.useFakeTimers()
+ 
+     const copiedToasts = () => screen.queryAllByRole('alert').map(toast => toast.textContent)
+-    await act(async () => { fireEvent.click(screen.getByText('DSH Local Build')) })
++    await act(async () => { fireEvent.click(screen.getByText('十禾经智 Local Build')) })
+     expect(writeText).toHaveBeenLastCalledWith('1.2.3-abcdef0')
+     expect(copiedToasts()).toEqual(['Version copied'])
+     // The brand itself keeps its title and version.
+-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
++    expect(screen.getByText('十禾经智 Local Build')).toBeTruthy()
+     expect(screen.getByText('1.2.3-abcdef0')).toBeTruthy()
+     act(() => { vi.advanceTimersByTime(4000) })
+     expect(copiedToasts()).toEqual([])
+@@ -349,7 +349,7 @@ describe('SidebarRoot shell', () => {
+     // The fallback mark copies too, and its click still reaches document.
+     const documentClick = vi.fn()
+     document.addEventListener('click', documentClick)
+-    const mark = screen.getByText('DSH Local Build').closest('[aria-hidden]')!.querySelector('svg')!
++    const mark = screen.getByText('十禾经智 Local Build').closest('[aria-hidden]')!.querySelector('svg')!
+     await act(async () => { fireEvent.click(mark) })
+     document.removeEventListener('click', documentClick)
+     expect(documentClick).toHaveBeenCalledOnce()
+@@ -383,7 +383,7 @@ describe('SidebarRoot shell', () => {
+         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
+     />)
+ 
+-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
++    expect(screen.getByText('十禾经智 Local Build')).toBeTruthy()
+   })
+ 
+   it('hands the region its wide flag and clamps expandSidebar to the collapsed state', () => {

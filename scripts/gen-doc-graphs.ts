@@ -108,22 +108,6 @@ const GROUP_ORDER = [
 
 const SERVICE_ROLES: ServiceRole[] = [
   {
-    key: 'enterpriseAccount',
-    pkg: 'enterprise-account',
-    title: 'Enterprise OIDC account',
-    mode: 'service',
-    consumers: ['enterprise-account-ui', 'enterprise-model-gateway'],
-    note: 'Owns browser authorization, Host-only access grants, safe account state, and definitive session expiry for the single enterprise issuer.',
-  },
-  {
-    key: 'enterpriseModelGateway',
-    pkg: 'enterprise-model-gateway',
-    title: 'Enterprise model-gateway bridge',
-    mode: 'service',
-    consumers: ['tool-enterprise-media', 'llm-pi-ai'],
-    note: 'Consumes enterprise account grants, projects chat models into pi-ai, and generates images from platform catalog models.',
-  },
-  {
     key: 'actionCards',
     pkg: 'action-cards',
     title: 'Optional action cards',
@@ -530,7 +514,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'credentials',
     title: 'Credential seam',
     mode: 'seam',
-    implementations: ['credentials-local', 'credentials-keyring'],
+    implementations: ['credentials-local'],
     consumers: ['api-settings-controller', 'llm-deepseek', 'llm-pi-ai'],
     note: 'Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage.',
   },

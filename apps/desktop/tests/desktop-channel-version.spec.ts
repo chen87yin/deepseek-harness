@@ -53,30 +53,3 @@ it('accepts a stable prerelease in an unsigned Windows x64 configuration', () =>
   expect(config.extraMetadata).toMatchObject({ version })
   expect(config.publish).toBeNull()
 })
-
-it('embeds the enterprise issuer with its path and rejects invalid origins', () => {
-  const config = createElectronBuilderConfig({
-    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
-    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
-    DSH_DESKTOP_UNSIGNED: '1',
-    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api/',
-  }, 'win32', 'x64')
-  expect(config.extraMetadata).toMatchObject({ dshEnterpriseIssuer: 'https://auth.example.com/api' })
-
-  expect(() => createElectronBuilderConfig({
-    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
-    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
-    DSH_DESKTOP_UNSIGNED: '1',
-    DSH_ENTERPRISE_ISSUER: 'http://auth.example.com',
-  }, 'win32', 'x64')).toThrow('HTTPS or loopback HTTP URL')
-
-  expect(() => createElectronBuilderConfig({
-    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
-    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
-    DSH_DESKTOP_UNSIGNED: '1',
-    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api?tenant=example',
-  }, 'win32', 'x64')).toThrow('without credentials, query, or fragment')
-})

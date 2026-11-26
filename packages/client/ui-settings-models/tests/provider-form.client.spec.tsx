@@ -206,10 +206,7 @@ function firstMutate(mutate: ReturnType<typeof vi.fn>): MutateCall {
   return { ns, ops, ...expectedRevision === undefined ? {} : { expectedRevision } }
 }
 
-async function mountSection(
-  options: Parameters<typeof scriptedFace>[0] = {},
-  hiddenProviderTagIds: readonly string[] = [],
-) {
+async function mountSection(options: Parameters<typeof scriptedFace>[0] = {}) {
   const scripted = scriptedFace(options)
   const controller = new ModelsSettingsStore(
     ctxWith(scripted.face), settingsSchema, new SettingsDescribeMirror(ctxWith(scripted.face)))
@@ -220,7 +217,6 @@ async function mountSection(
     operations: operationsWith(scripted.face),
     schema: settingsSchema,
     t,
-    hiddenProviderTagIds,
     renderSlot: () => null,
   }
   render(<ModelsSection {...injected} />)
@@ -910,12 +906,6 @@ describe('endpoint interrogation', () => {
 })
 
 describe('provider rows', () => {
-  const rowOf = (provider: string): HTMLElement => {
-    const row = screen.getByText(provider).closest('li')
-    if (row === null) throw new Error(`no row for ${provider}`)
-    return row
-  }
-
   it('tags the routes the adapter declared, and only those', async () => {
     await mountSection({
       providers: {
@@ -925,23 +915,15 @@ describe('provider rows', () => {
       declaredRoutes: ['acme-gateway'],
     })
 
+    const rowOf = (provider: string): HTMLElement => {
+      const row = screen.getByText(provider).closest('li')
+      if (row === null) throw new Error(`no row for ${provider}`)
+      return row
+    }
     expect(rowOf('acme-gateway').textContent).toContain(en.customTag)
     // `openai` carries a stored profile too — the tag follows the adapter's
     // catalog, not the presence of settings, so it stays off here.
     expect(rowOf('openai').textContent).not.toContain(en.customTag)
-  })
-
-  it('hides a configured deployment provider tag without changing other declared routes', async () => {
-    await mountSection({
-      providers: {
-        'enterprise-model-gateway': { apiKeyEnv: 'ENTERPRISE_MODEL_GATEWAY_API_KEY' },
-        'acme-gateway': { apiKeyEnv: 'ACME_GATEWAY_API_KEY', baseURL: 'https://acme.test/v1' },
-      },
-      declaredRoutes: ['enterprise-model-gateway', 'acme-gateway'],
-    }, ['enterprise-model-gateway'])
-
-    expect(rowOf('enterprise-model-gateway').textContent).not.toContain(en.customTag)
-    expect(rowOf('acme-gateway').textContent).toContain(en.customTag)
   })
 
   it('shows no tag when the adapter draws no catalog distinction', async () => {

@@ -1,0 +1,411 @@
+# Upstream patch: 11-generator-inputs
+# Title: Downstream-aware generators and product identity
+# Concern: Teach catalogs, docs graphs, help generation, notices, and browser builds about downstream packages and product identity
+# Owner: scripts
+# Reason: Generators enumerate package groups and product labels from source; without these inputs regenerated catalogs omit downstream services and tools.
+# Replaces: Generated catalogs, graphs, help, notices, and snapshots
+# Verify: pnpm run doc-sync
+diff --git a/scripts/client-build-environment.client.spec.ts b/scripts/client-build-environment.client.spec.ts
+index 4348284834920bf70bb757cf29963d5eadaa440c..e73dac4facad1092bdf04003ebe236d802f81cde 100644
+--- a/scripts/client-build-environment.client.spec.ts
++++ b/scripts/client-build-environment.client.spec.ts
+@@ -85,7 +85,7 @@ describe('client build environment', () => {
+     const expected = {
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3',
+     } as const
+ 
+@@ -115,7 +115,7 @@ describe('client build environment', () => {
+     expect(resolveClientBuildEnvironment(parent)).toEqual({
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3',
+     })
+     expect(() => {
+@@ -131,13 +131,13 @@ describe('client build environment', () => {
+     expect(clientBuildProcessEnvironment(parent, {
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3',
+     })).toEqual({
+       PATH: '/bin',
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3',
+     })
+     expect(repositoryCommitHash('/unused', { DSH_CLIENT_COMMIT_HASH: COMMIT_HASH })).toBe(COMMIT_HASH.slice(0, 7))
+@@ -147,7 +147,7 @@ describe('client build environment', () => {
+     const parent = {
+       DSH_BUILD_CLIENT_PROFILE: 'official',
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+       DSH_CLIENT_VERSION: '1.2.3',
+       DSH_CLIENT_GIT_DIRTY: dirty,
+@@ -165,7 +165,7 @@ describe('client build environment', () => {
+     expect(resolveClientBuildEnvironment({ ...parent, ...local }, 'official')).toEqual({
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3',
+     })
+   })
+@@ -196,7 +196,7 @@ describe('client build environment', () => {
+     expect(officialClientBuildEnvironment(fixtureRoot)).toEqual({
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: commit,
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3-rc.4',
+     })
+ 
+@@ -305,7 +305,7 @@ describe('client build environment', () => {
+     const officialEnvironment = {
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.3',
+     }
+     const official = buildFixture(officialEnvironment)
+diff --git a/scripts/client-build-environment.ts b/scripts/client-build-environment.ts
+index 6eed371b08d156b0a307d45c9dd6644ba871bb30..18d2e6652039df888b7dd57e892982e45d294c80 100644
+--- a/scripts/client-build-environment.ts
++++ b/scripts/client-build-environment.ts
+@@ -19,7 +19,7 @@ export const CLIENT_BUILD_PROFILE_SELECTOR = 'DSH_BUILD_CLIENT_PROFILE'
+ /** Public client environment required by official DSH artifacts. */
+ const OFFICIAL_CLIENT_BUILD_ENVIRONMENT = {
+   DSH_CLIENT_BUILD_PROFILE: 'official',
+-  DSH_CLIENT_TITLE: 'DeepSeek Harness',
++  DSH_CLIENT_TITLE: '十禾经智 harness',
+ } as const
+ 
+ /** Public variable carrying the source commit embedded in client artifacts. */
+diff --git a/scripts/dev-web.spec.ts b/scripts/dev-web.spec.ts
+index d22b1d886aac780324646a621d4ad180b879ce0a..7e94cbe07fd727a9f7961df48a333b08df74be95 100644
+--- a/scripts/dev-web.spec.ts
++++ b/scripts/dev-web.spec.ts
+@@ -119,7 +119,7 @@ it('samples one local environment at startup without validating watcher outputs'
+     writeClientBuildRecord(root, {
+       DSH_CLIENT_BUILD_PROFILE: 'official',
+       DSH_CLIENT_COMMIT_HASH: 'fffffff',
+-      DSH_CLIENT_TITLE: 'DeepSeek Harness',
++      DSH_CLIENT_TITLE: '十禾经智 harness',
+       DSH_CLIENT_VERSION: '1.2.2',
+     })
+     await writeFile(join(root, 'packages/client/example/lib/client.js'), 'module.exports = { changed: true }\n')
+diff --git a/scripts/gen-cli-help.spec.ts b/scripts/gen-cli-help.spec.ts
+index e148d40bd71c870693f94f5e059ce35424fb313a..33c24b006a75f67d94f730fdd0392ebbcbae278e 100644
+--- a/scripts/gen-cli-help.spec.ts
++++ b/scripts/gen-cli-help.spec.ts
+@@ -2,7 +2,9 @@
+ 
+ import { execFile } from 'node:child_process'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+-import { cliHelpConcurrency, collectCliHelp, main, parseCliHelp, prefetchHelp, topLevelHelpArgs } from './gen-cli-help.ts'
++import {
++  cliHelpConcurrency, cliHelpProfiles, collectCliHelp, main, parseCliHelp, prefetchHelp, topLevelHelpArgs,
++} from './gen-cli-help.ts'
+ 
+ vi.mock('node:child_process', () => ({ execFile: vi.fn() }))
+ afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks() })
+@@ -48,6 +50,10 @@ describe('CLI help child budget', () => {
+ })
+ 
+ describe('CLI help discovery', () => {
++  it('omits the Electron-owned Desktop profile from executable help discovery', () => {
++    expect(cliHelpProfiles(['web', 'desktop', 'headless'])).toEqual(['web', 'headless'])
++  })
++
+   it('reads command rows while retaining wrapped descriptions and examples', () => {
+     const help = 'Usage: dsh\r\n\r\nCommands:\r\n  web [options]  Serve the browser\r\n                 with a wrapped description\r\n  plugin         Manage plugins\r\n\r\nExamples:\r\n  dsh web\r\n'
+     const result = parseCliHelp(help)
+diff --git a/scripts/gen-cli-help.ts b/scripts/gen-cli-help.ts
+index 207257153dd16bae1c8813926be69061b5bc61db..eba6f29b3e94b2ccbe11e54b22f7f87972939c33 100644
+--- a/scripts/gen-cli-help.ts
++++ b/scripts/gen-cli-help.ts
+@@ -66,6 +66,15 @@ export function topLevelHelpArgs(profiles: readonly string[]): string[][] {
+   return [[], ['plugin'], ...[...profiles].sort().flatMap(profile => [[profile], ['--profile', profile]])]
+ }
+ 
++/**
++ * Remove profiles that the CLI refuses to launch.
++ * @param profiles - shipped profile-template names.
++ * @returns profile names whose launcher help can be executed.
++ */
++export function cliHelpProfiles(profiles: readonly string[]): readonly string[] {
++  return profiles.filter(profile => profile !== 'desktop')
++}
++
+ /**
+  * Resolve the child-process allowance before any help invocation starts.
+  * @param raw - optional DSH_CLI_HELP_CONCURRENCY override.
+@@ -195,7 +204,7 @@ export async function collectCliHelp(
+ async function collectHelp(): Promise<HelpPage[]> {
+   const concurrency = cliHelpConcurrency(process.env.DSH_CLI_HELP_CONCURRENCY, defaultParallelism())
+   const directory = mkdtempSync(join(tmpdir(), 'dsh-cli-help-'))
+-  const profiles = Object.keys(PROFILE_TEMPLATES)
++  const profiles = cliHelpProfiles(Object.keys(PROFILE_TEMPLATES))
+   // Aggregate callers allocate this leaf's children separately from the other running gates.
+   const reader = prefetchHelp(async (args, signal) => {
+     // Each invocation boots against its own empty Harness and agents homes.
+diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
+index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..94d53051816bada0f0a527d17a158d17df1d706b 100644
+--- a/scripts/gen-cordis-catalog.ts
++++ b/scripts/gen-cordis-catalog.ts
+@@ -90,6 +90,8 @@ export const SERVICE_PAGE: Record<string, string> = {
+   cordisInspect: 'extensions.md',
+   authorization: 'credentials.md',
+   deepseekAccount: 'credentials.md',
++  enterpriseAccount: 'enterprise-desktop.md',
++  enterpriseModelGateway: 'enterprise-desktop.md',
+   credentials: 'credentials.md',
+   credentialsController: 'credentials.md',
+   settingsController: 'settings.md',
+@@ -257,6 +259,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
+   'authorization': 'credentials.md',
+   'credentials': 'credentials.md',
+   'deepseek-account': 'credentials.md',
++  'enterprise-account': 'enterprise-desktop.md',
+   'domain': 'storage.md',
+   'forge': 'forge.md',
+   'fs': 'filesystem.md',
+@@ -534,6 +537,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+   SessionReferenceInput: 'session-reference.md',
+   SessionAttachmentRequest: 'session.md',
+   SessionAttachmentValue: 'session.md',
++  SessionFileAttachmentRequest: 'session.md',
++  SessionFileAttachmentValue: 'session.md',
+   SessionCancelRequest: 'session.md',
+   SessionCancelValue: 'session.md',
+   SessionControlFrame: 'session.md',
+@@ -917,6 +922,25 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+   AccountUpdate: 'credentials.md',
+   AccountDetails: 'credentials.md',
+   AccountClientMetadata: 'credentials.md',
++  EnterpriseAccountView: 'enterprise-desktop.md',
++  EnterpriseAccountUpdate: 'enterprise-desktop.md',
++  EnterpriseAccessGrant: 'enterprise-desktop.md',
++  EnterpriseProfile: 'enterprise-desktop.md',
++  EnterpriseAccountNotice: 'enterprise-desktop.md',
++  EnterpriseAuthErrorCode: 'enterprise-desktop.md',
++  EnterpriseSignInAttempt: 'enterprise-desktop.md',
++  EnterpriseUserId: 'enterprise-desktop.md',
++  EnterpriseModelCatalog: 'enterprise-desktop.md',
++  EditImageRequest: 'enterprise-desktop.md',
++  GenerateImageRequest: 'enterprise-desktop.md',
++  GenerateImageResult: 'enterprise-desktop.md',
++  GatewayImageInput: 'enterprise-desktop.md',
++  GenerateVideoRequest: 'enterprise-desktop.md',
++  GenerateVideoResult: 'enterprise-desktop.md',
++  GeneratedImage: 'enterprise-desktop.md',
++  GeneratedImageMediaType: 'enterprise-desktop.md',
++  GeneratedVideo: 'enterprise-desktop.md',
++  GeneratedVideoMediaType: 'enterprise-desktop.md',
+   AccountNotificationBatch: 'credentials.md',
+   AccountNotificationId: 'credentials.md',
+   AccountNotification: 'credentials.md',
+diff --git a/scripts/gen-doc-graphs.ts b/scripts/gen-doc-graphs.ts
+index 72ac2825b686c2bb2c07a31e53e44b364b909159..9ae88da80cd9278bece1b1f43a3da5be5b5270cb 100644
+--- a/scripts/gen-doc-graphs.ts
++++ b/scripts/gen-doc-graphs.ts
+@@ -107,6 +107,22 @@ const GROUP_ORDER = [
+ ]
+ 
+ const SERVICE_ROLES: ServiceRole[] = [
++  {
++    key: 'enterpriseAccount',
++    pkg: 'enterprise-account',
++    title: 'Enterprise OIDC account',
++    mode: 'service',
++    consumers: ['enterprise-account-ui', 'enterprise-model-gateway'],
++    note: 'Owns browser authorization, Host-only access grants, safe account state, and definitive session expiry for the single enterprise issuer.',
++  },
++  {
++    key: 'enterpriseModelGateway',
++    pkg: 'enterprise-model-gateway',
++    title: 'Enterprise model-gateway bridge',
++    mode: 'service',
++    consumers: ['tool-enterprise-media', 'llm-pi-ai'],
++    note: 'Consumes enterprise account grants, projects chat models into pi-ai, and generates images from platform catalog models.',
++  },
+   {
+     key: 'actionCards',
+     pkg: 'action-cards',
+@@ -514,7 +530,7 @@ const SERVICE_ROLES: ServiceRole[] = [
+     pkg: 'credentials',
+     title: 'Credential seam',
+     mode: 'seam',
+-    implementations: ['credentials-local'],
++    implementations: ['credentials-local', 'credentials-keyring'],
+     consumers: ['api-settings-controller', 'llm-deepseek', 'llm-pi-ai'],
+     note: 'Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage.',
+   },
+diff --git a/scripts/gen-third-party-notices.ts b/scripts/gen-third-party-notices.ts
+index 21f39a9403430638e143d607eba9dfdbe7e56011..adcfdf14caaf9c8514b01be98861de318370bd99 100644
+--- a/scripts/gen-third-party-notices.ts
++++ b/scripts/gen-third-party-notices.ts
+@@ -722,7 +722,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
+   if (deps.length === 0) return ''
+   const named = deps.map(dep => `\`${dep.name}\` (${dep.license})`)
+   const subject = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
+-  return `\n${subject} ${named.length === 1 ? 'runs' : 'run'} only as development tooling; their code is not linked into or distributed with any DeepSeek Harness artifact.\n`
++  return `\n${subject} ${named.length === 1 ? 'runs' : 'run'} only as development tooling; their code is not linked into or distributed with any 十禾经智 harness artifact.\n`
+ }
+ 
+ /** Render one npm dependency table. */
+@@ -787,7 +787,7 @@ export async function render(): Promise<string> {
+ 
+ # Third-Party Notices
+ 
+-DeepSeek Harness is licensed under [MIT](LICENSE). It depends on the third-party software listed below. Each project remains under its own license; nothing in this file changes those terms.
++十禾经智 harness is licensed under [MIT](LICENSE). It depends on the third-party software listed below. Each project remains under its own license; nothing in this file changes those terms.
+ 
+ This file lists **direct** dependencies declared by the workspace, the explicitly disclosed official Claude Code platform payload closure, and the Bundled Python distributions. It is generated by \`scripts/gen-third-party-notices.ts\`, and \`scripts/gen-third-party-notices.spec.ts\` asserts in the test lane that the committed bytes match. Run \`pnpm run gen-third-party-notices\` after changing one of its inputs, or \`pnpm run verify-third-party-notices\` for the standalone check.
+ 
+diff --git a/scripts/gen-tool-catalog.ts b/scripts/gen-tool-catalog.ts
+index fbc516025328c29cc97801702b06a6929b7fba51..39e571f534294d3efe99d4d050bcd63db5b24e6f 100644
+--- a/scripts/gen-tool-catalog.ts
++++ b/scripts/gen-tool-catalog.ts
+@@ -57,6 +57,7 @@ import * as ToolPwshPersistent from '@deepseek-ai/dsh-tool-pwsh-persistent'
+ import CordisHostRunner from '@deepseek-ai/dsh-cordis-host-runner'
+ import * as ToolCordis from '@deepseek-ai/dsh-tool-cordis'
+ import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
++import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
+ import * as ToolOffice from '@deepseek-ai/dsh-tool-office'
+ import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
+ import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
+@@ -347,6 +348,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
+     },
+     note: 'Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service\'s unavailable error when LibreOffice Kit is not installed.',
+   },
++  {
++    pkg: '@deepseek-ai/dsh-tool-enterprise-media',
++    dir: 'tool-enterprise-media',
++    source: 'packages/downstream/tool-enterprise-media/src/index.ts',
++    requires: ['ctx.tools', 'ctx.attachments', 'ctx.enterpriseModelGateway'],
++    writes: ['tool/call', 'tool/result with generated media attachments'],
++    async mount(ctx) {
++      // Schema harvest never asks the enterprise gateway to generate an image.
++      ctx.provide('enterpriseModelGateway', {
++        generateImage: () => Promise.reject(new Error('tool-catalog: image generation is unavailable during schema harvest')),
++      } as never)
++      await ctx.plugin(CatalogAttachmentStore)
++      await ctx.plugin(ToolEnterpriseMedia)
++    },
++    note: 'Available to authenticated enterprise Desktop sessions after the platform model catalog loads.',
++  },
+   {
+     pkg: '@deepseek-ai/dsh-tool-present',
+     dir: 'tool-present',
+diff --git a/scripts/project-doc-site.spec.ts b/scripts/project-doc-site.spec.ts
+index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e42478956 100644
+--- a/scripts/project-doc-site.spec.ts
++++ b/scripts/project-doc-site.spec.ts
+@@ -150,14 +150,22 @@ describe('publishableImage', () => {
+     expect(publishableImage(join(root, 'packages/logo.svg'), realpathSync(root))).toBe(real)
+   })
+ 
+-  it('refuses a target whose real path escapes the repository', () => {
++  it('refuses a target whose real path escapes the repository', (context) => {
+     // Publication copies the bytes onto the site, so a reference reaching a
+     // build-machine file must not be treated as an image the repository owns.
+     const { root } = fixture()
+     const outside = mkdtempSync(join(tmpdir(), 'dsh-doc-site-outside-'))
+     roots.push(outside)
+     writeFileSync(join(outside, 'secret.png'), 'not really a png\n')
+-    symlinkSync(join(outside, 'secret.png'), join(root, 'packages/linked.png'))
++    try {
++      symlinkSync(join(outside, 'secret.png'), join(root, 'packages/linked.png'))
++    } catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'EPERM') {
++        context.skip('This Windows account cannot create file symlinks.')
++        return
++      }
++      throw error
++    }
+ 
+     expect(publishableImage(join(root, 'packages/linked.png'), realpathSync(root))).toBeUndefined()
+     expect(publishableImage(join(outside, 'secret.png'), realpathSync(root))).toBeUndefined()
+@@ -361,7 +369,7 @@ describe('docsPages locale routes', () => {
+       expect(projected).toContain('layout: false')
+       expect(projected).toContain('http-equiv: refresh')
+       expect(projected).toContain('content: 0; url=./guide/quickstart')
+-      expect(projected).not.toContain('# DeepSeek Harness')
++      expect(projected).not.toContain('# 十禾经智 harness')
+     }
+   })
+ 
+@@ -450,7 +458,7 @@ describe('docsPages locale routes', () => {
+     const translated = rootPages.filter(page => page.contentLocale === 'zh-CN')
+     const fallbacks = rootPages.filter(page => page.contentLocale === 'en-US')
+ 
+-    expect(translated).toHaveLength(47)
++    expect(translated).toHaveLength(48)
+     expect(translated.every(page => page.source.endsWith('.zh.md'))).toBe(true)
+     expect(fallbacks).toEqual([])
+   })
+@@ -778,7 +786,7 @@ describe('raw Markdown projection of the published manifest', () => {
+     for (const route of ['index.md', 'en/index.md']) {
+       const home = new TextDecoder().decode(readFileSync(join(mirror, route)))
+       expect(home.startsWith('---'), route).toBe(false)
+-      expect(home, route).toContain('# DeepSeek Harness')
++      expect(home, route).toContain('# 十禾经智 harness')
+     }
+   })
+ 
+@@ -815,7 +823,7 @@ function relativeTargets(markdown: string): string[] {
+ }
+ 
+ describe('llmsTxt', () => {
+-  const site = { base: '/x/', title: 'DeepSeek Harness', description: '插件化 SDK' }
++  const site = { base: '/x/', title: '十禾经智 harness', description: '插件化 SDK' }
+ 
+   it('lists every sidebar page as a base-prefixed raw-Markdown link', () => {
+     const text = llmsTxt(site)
+@@ -833,7 +841,7 @@ describe('llmsTxt', () => {
+ 
+   it('carries the site identity and the raw-Markdown convention', () => {
+     const text = llmsTxt(site)
+-    expect(text.startsWith('# DeepSeek Harness\n')).toBe(true)
++    expect(text.startsWith('# 十禾经智 harness\n')).toBe(true)
+     expect(text).toContain('> 插件化 SDK')
+     expect(text).toMatch(/`\.md`/)
+   })
+diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
+index 1d9937ddceb493f49a85f478dc0fec1cc433c4fe..36148190016a21d055de91d95ee7d9490ff86370 100644
+--- a/scripts/verify-package-readme-model-experience.ts
++++ b/scripts/verify-package-readme-model-experience.ts
+@@ -73,6 +73,13 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+   'packages/host/product-telemetry-otel': { kind: 'none', reason: 'The plugin exports explicit analytics records without contributing model context.' },
+   'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
+   'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
++  'packages/downstream/enterprise-account': { kind: 'none', reason: 'Enterprise OIDC authentication supplies Desktop admission and account identity without contributing model input.' },
++  'packages/downstream/enterprise-model-gateway': { kind: 'none', reason: 'The bridge supplies provider discovery and credentials without contributing model input.' },
++  'packages/downstream/enterprise-auth-bundle': { kind: 'none', reason: 'The bundle changes Desktop authentication composition without contributing model input.' },
++  'packages/downstream/enterprise-account-ui': { kind: 'none', reason: 'The account launcher presents identity and sign-out controls without contributing model input.' },
++  'packages/downstream/enterprise-brand': { kind: 'none', reason: 'The brand plugin occupies visual slots without contributing model input.' },
++  'packages/downstream/enterprise-media-ui': { kind: 'none', reason: 'The media presentation renders durable Tool results without contributing model input.' },
++  'packages/downstream/enterprise-model-startup': { kind: 'indirect', reason: 'The startup row refreshes provider metadata and credentials; its consumers own model-facing content.' },
+   'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
+   'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
+   'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
+@@ -234,6 +241,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+   'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
+   'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
+   'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },
++  'packages/downstream/credentials-keyring': { kind: 'indirect', reason: 'The OS credential-manager provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },
+   'packages/credentials/authorization': { kind: 'none', reason: 'A configuration-time conversation with a human; no flow, notice, or prompt reaches a model request.' },
+   'packages/util/atomic-write': { kind: 'none', reason: 'Pure filesystem write primitive; registers nothing model-facing.' },
+   'packages/session/session-telemetry': { kind: 'none', reason: 'The seam observes the session stream and hands redacted copies outward; it registers nothing model-facing.' },

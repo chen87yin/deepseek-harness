@@ -1,0 +1,136 @@
+# Upstream patch: 04-web-generated-media-acceptance
+# Title: Web generated-media acceptance fixture
+# Concern: Web harness dependency and browser acceptance coverage for the downstream authenticated media route
+# Owner: apps/web
+# Reason: The cross-package browser test needs the Web test project to resolve the downstream Host route and tool fixtures.
+# Replaces: No runtime responsibility; downstream enterprise-media owns the route
+# Verify: pnpm --filter @deepseek-ai/dsh-web exec vitest run tests/enterprise-media-streaming.e2e.ts
+diff --git a/apps/web/package.json b/apps/web/package.json
+index 4c5a5c3c5ecd90dd566175cf4ddb4dd7a3e9f0e2..380398959e3b3d7f63a56f5aa4dcd2b0bab0eb10 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -68,6 +68,7 @@
+     "vitest": "^4.1.11",
+     "ws": "8.21.3",
+     "@deepseek-ai/dsh-client-ui-theme": "workspace:*",
++    "@deepseek-ai/dsh-enterprise-media": "workspace:*",
+     "@deepseek-ai/dsh-launch-environment": "workspace:*",
+     "@deepseek-ai/dsh-workspace-changes": "workspace:*",
+     "@deepseek-ai/dsh-subprocess-local": "workspace:*",
+diff --git a/apps/web/tests/enterprise-media-streaming.e2e.ts b/apps/web/tests/enterprise-media-streaming.e2e.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba8508097ef296dd85ccc410b74f43dfb52f6c74
+--- /dev/null
++++ b/apps/web/tests/enterprise-media-streaming.e2e.ts
+@@ -0,0 +1,90 @@
++import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
++import { join } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import type { Browser, Page } from 'playwright'
++import { chromium } from 'playwright'
++import type { AgentHandle } from '@deepseek-ai/dsh-agent'
++import { createUserMessage } from '@deepseek-ai/dsh-llm'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import type { SessionId } from '@deepseek-ai/dsh-session'
++import type {} from '@deepseek-ai/dsh-agent-preset-registry'
++import EnterpriseMedia from '@deepseek-ai/dsh-enterprise-media/src/index.ts'
++import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
++import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
++import { expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
++
++const snapshotDir = fileURLToPath(new URL('../../../snapshots/web/minimal-generated-video', import.meta.url))
++const prompt = 'Use generate_video to make a red sphere video. Then reply exactly MINIMAL_GENERATED_VIDEO_OK and stop.'
++
++describe('enterprise media streaming', () => {
++  let scaffold: WebScaffold
++  let handle: AgentHandle
++  let browser: Browser | undefined
++  let page: Page | undefined
++
++  beforeAll(async () => {
++    scaffold = await launchWebScaffold({
++      replayFixture: join(snapshotDir, 'session.v4.jsonl'),
++      compareReplaySession: false,
++      paceMs: 10,
++    })
++    await scaffold.ctx.plugin(EnterpriseMedia, { maxBytes: 512 * 1024 * 1024 }).await()
++    handle = await scaffold.ctx.agents.create({
++      sessionId: brandString<SessionId>('tmp-enterprise-media-smoke'),
++      meta: { cwd: scaffold.workspaceCwd, agentPreset: 'minimal' },
++      agentOptions: { provider: 'deepseek-official', model: 'deepseek-v4-flash-vision-exp' },
++      setup: async (agentCtx) => {
++        await scaffold.ctx.agentPresets.mount(agentCtx, 'minimal')
++        agentCtx.provide('enterpriseModelGateway', {
++          generateVideo: async () => ({
++            model: 'wan3.0-video',
++            video: {
++              data: Buffer.from('000000186674797069736f6d', 'hex'),
++              mediaType: 'video/mp4',
++              taskId: 'tmp-video-task',
++            },
++          }),
++        } as never)
++        await agentCtx.plugin(ToolEnterpriseMedia).await()
++      },
++    })
++    handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'user' } }))
++    await handle.agent.whenIdle()
++  })
++
++  afterAll(async () => {
++    const failures: unknown[] = []
++    await page?.close().catch((error: unknown) => failures.push(error))
++    await browser?.close().catch((error: unknown) => failures.push(error))
++    await handle?.dispose().catch((error: unknown) => failures.push(error))
++    await scaffold?.close().catch((error: unknown) => failures.push(error))
++    if (failures.length === 1) throw failures[0]
++    if (failures.length > 1) throw new AggregateError(failures, 'enterprise media test teardown failed')
++  })
++
++  it('loads the generated video through the authenticated streaming route', async () => {
++    onTestFailed(() => { if (page !== undefined) void saveFailureShot(page, 'tmp-enterprise-media') })
++    browser = await chromium.launch()
++    page = await newEnglishPage(browser)
++    const tripwire = watchConsole(page)
++    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
++    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
++    await page.locator('[role="treeitem"]').first().click()
++    await page.locator('[role="treeitem"]').nth(1).click()
++    await page.getByText('MINIMAL_GENERATED_VIDEO_OK', { exact: true }).waitFor()
++    const media = page.locator('[data-generated-media="video"]').first()
++    await expandOwningTurnProcess(page, media)
++    const video = page.locator('video').first()
++    const src = await video.getAttribute('src')
++    await video.waitFor({ state: 'visible', timeout: 30_000 })
++    if (src === null) throw new Error('generated video has no source')
++    const browserResult = await page.evaluate(async (url) => {
++      const response = await fetch(url)
++      return { status: response.status, bytes: (await response.arrayBuffer()).byteLength }
++    }, src)
++    expect(browserResult).toEqual({ status: 200, bytes: 12 })
++    expect(src).toContain('/api/enterprise-media?')
++    expect(tripwire.pageErrors).toEqual([])
++    expect(tripwire.warnings).toEqual([])
++  }, 60_000)
++})
+diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
+index bee2edcb35a3174de899e427851c7a3dad6cb409..085666f2a211378afb9ff33422c2a49adfd80df8 100644
+--- a/apps/web/tsconfig.json
++++ b/apps/web/tsconfig.json
+@@ -23,7 +23,7 @@
+   // this client-registered project must not also hold them (one program
+   // cannot see both sides of the cordis Context merges).
+   "exclude": [
+-    "tests/home-whale.e2e.ts",
++    "tests/brand-home.e2e.ts",
+     "tests/sidebar-drawer.e2e.ts",
+     "tests/creation-recommendations.e2e.ts",
+     "tests/plugin-recommendations.e2e.ts",
+@@ -69,6 +69,7 @@
+     "tests/scaffold-hermetic.e2e.ts",
+     "tests/startup-rpc-budget.e2e.ts",
+     "tests/minimal-preset.snapshot.ts",
++    "tests/enterprise-media-streaming.e2e.ts",
+     "tests/message-feedback-protocol.snapshot.ts",
+     "tests/preset-migration.snapshot.ts",
+     "tests/subagent-fork-schedule.snapshot.ts",
