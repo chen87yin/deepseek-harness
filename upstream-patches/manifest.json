@@ -91,7 +91,8 @@
       "exclude": [
         "apps/web/package.json",
         "apps/web/tsconfig.json",
-        "apps/web/tests/enterprise-media-streaming.e2e.ts"
+        "apps/web/tests/enterprise-media-streaming.e2e.ts",
+        "apps/web/tests/enterprise-media-streaming.overlay.yml"
       ]
     },
     {
@@ -102,11 +103,12 @@
       "owner": "apps/web",
       "reason": "The cross-package browser test needs the Web test project to resolve the downstream Host route and tool fixtures.",
       "replaces": "No runtime responsibility; downstream enterprise-media owns the route",
-      "verify": "pnpm --filter @deepseek-ai/dsh-web exec vitest run tests/enterprise-media-streaming.e2e.ts",
+      "verify": "pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts",
       "include": [
         "apps/web/package.json",
         "apps/web/tsconfig.json",
-        "apps/web/tests/enterprise-media-streaming.e2e.ts"
+        "apps/web/tests/enterprise-media-streaming.e2e.ts",
+        "apps/web/tests/enterprise-media-streaming.overlay.yml"
       ],
       "exclude": []
     },

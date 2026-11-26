@@ -4,7 +4,7 @@
 # Owner: apps/web
 # Reason: The cross-package browser test needs the Web test project to resolve the downstream Host route and tool fixtures.
 # Replaces: No runtime responsibility; downstream enterprise-media owns the route
-# Verify: pnpm --filter @deepseek-ai/dsh-web exec vitest run tests/enterprise-media-streaming.e2e.ts
+# Verify: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts
 diff --git a/apps/web/package.json b/apps/web/package.json
 index 4c5a5c3c5ecd90dd566175cf4ddb4dd7a3e9f0e2..380398959e3b3d7f63a56f5aa4dcd2b0bab0eb10 100644
 --- a/apps/web/package.json
@@ -19,10 +19,10 @@ index 4c5a5c3c5ecd90dd566175cf4ddb4dd7a3e9f0e2..380398959e3b3d7f63a56f5aa4dcd2b0
      "@deepseek-ai/dsh-subprocess-local": "workspace:*",
 diff --git a/apps/web/tests/enterprise-media-streaming.e2e.ts b/apps/web/tests/enterprise-media-streaming.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ba8508097ef296dd85ccc410b74f43dfb52f6c74
+index 0000000000000000000000000000000000000000..72223df972bef83aece1ef27131f56f6c5468a4d
 --- /dev/null
 +++ b/apps/web/tests/enterprise-media-streaming.e2e.ts
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,107 @@
 +import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 +import { join } from 'node:path'
 +import { fileURLToPath } from 'node:url'
@@ -39,6 +39,8 @@ index 0000000000000000000000000000000000000000..ba8508097ef296dd85ccc410b74f43df
 +import { expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
 +
 +const snapshotDir = fileURLToPath(new URL('../../../snapshots/web/minimal-generated-video', import.meta.url))
++const mediaUiPackage = fileURLToPath(new URL('../../../packages/downstream/enterprise-media-ui/package.json', import.meta.url))
++const overlay = fileURLToPath(new URL('./enterprise-media-streaming.overlay.yml', import.meta.url))
 +const prompt = 'Use generate_video to make a red sphere video. Then reply exactly MINIMAL_GENERATED_VIDEO_OK and stop.'
 +
 +describe('enterprise media streaming', () => {
@@ -52,6 +54,8 @@ index 0000000000000000000000000000000000000000..ba8508097ef296dd85ccc410b74f43df
 +      replayFixture: join(snapshotDir, 'session.v4.jsonl'),
 +      compareReplaySession: false,
 +      paceMs: 10,
++      extraOverlayPath: overlay,
++      extraInstallAnchors: [mediaUiPackage],
 +    })
 +    await scaffold.ctx.plugin(EnterpriseMedia, { maxBytes: 512 * 1024 * 1024 }).await()
 +    handle = await scaffold.ctx.agents.create({
@@ -105,14 +109,39 @@ index 0000000000000000000000000000000000000000..ba8508097ef296dd85ccc410b74f43df
 +    if (src === null) throw new Error('generated video has no source')
 +    const browserResult = await page.evaluate(async (url) => {
 +      const response = await fetch(url)
-+      return { status: response.status, bytes: (await response.arrayBuffer()).byteLength }
++      const ranged = await fetch(url, { headers: { Range: 'bytes=0-5' } })
++      return {
++        status: response.status,
++        bytes: (await response.arrayBuffer()).byteLength,
++        rangeStatus: ranged.status,
++        rangeBytes: (await ranged.arrayBuffer()).byteLength,
++        contentRange: ranged.headers.get('content-range'),
++      }
 +    }, src)
-+    expect(browserResult).toEqual({ status: 200, bytes: 12 })
++    expect(browserResult).toEqual({
++      status: 200,
++      bytes: 12,
++      rangeStatus: 206,
++      rangeBytes: 6,
++      contentRange: 'bytes 0-5/12',
++    })
 +    expect(src).toContain('/api/enterprise-media?')
 +    expect(tripwire.pageErrors).toEqual([])
 +    expect(tripwire.warnings).toEqual([])
 +  }, 60_000)
 +})
+diff --git a/apps/web/tests/enterprise-media-streaming.overlay.yml b/apps/web/tests/enterprise-media-streaming.overlay.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..715011227adc4e700ce6ce713682a41894b80078
+--- /dev/null
++++ b/apps/web/tests/enterprise-media-streaming.overlay.yml
+@@ -0,0 +1,6 @@
++# Test-only composition: the enterprise bundle mounts this Client plugin in the
++# Desktop profile. This Web acceptance also needs its generated-media node and
++# keyed Tool rows over the shipped Web surface.
++- insert:
++    - id: enterprise-media-ui
++      name: '@deepseek-ai/dsh-enterprise-media-ui'
 diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
 index bee2edcb35a3174de899e427851c7a3dad6cb409..085666f2a211378afb9ff33422c2a49adfd80df8 100644
 --- a/apps/web/tsconfig.json
