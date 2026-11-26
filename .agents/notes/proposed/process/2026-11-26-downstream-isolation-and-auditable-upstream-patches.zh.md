@@ -18,7 +18,7 @@ Status: proposed
 
 每一处不可避免的上游文件修改都作为 `upstream-patches/` 下的一个编号补丁存在，并按关注点排序。每个补丁带一个头部，标明稳定 id、原因、它替代或请求的上游扩展点、验证命令和涉及文件。一个补丁只改一个关注点。补丁绝不编辑 `vendor/` 或生成目录。
 
-视频播放当前依赖 fork 自加的 `ui-conversation.videoUrl` 和 `session-controller.fileAttachment`。在把这两个文件当作补丁前，先 spike 一个读取 `ctx.attachments.readFileStream` 的下游 Remote 服务；只有 spike 失败时，才把这两个文件放入 `upstream-patches/`。
+视频播放不再依赖 fork 自加的 `ui-conversation.videoUrl` 或 `session-controller.fileAttachment`。下游包通过 `ctx.connection.fetch` 注册 `GET|HEAD /api/enterprise-media`，流式读取 `ctx.attachments.readFileStream`，并提供浏览器字节范围响应。已经实现的路由替代了这两个方法，因此两者都不进入 `upstream-patches/`。
 
 生成的文档、目录、图、锁文件和类型清单在上游合并后重新生成，绝不手工编辑或打补丁。
 
@@ -28,7 +28,7 @@ Status: proposed
 
 - 抽离后，除 `upstream-patches/`、`packages/downstream` 和生成产物外，不再有上游修改。
 - 每个补丁都有稳定 id、原因、负责人、验证命令，并且至多包含一个关注点。
-- spike 要证明视频播放能否通过下游 Remote 服务读取文件附件；不能时，这两个视频补丁要列出原因。
+- 下游认证路由返回完整的生成视频响应和字节范围响应，并且桌面客户端通过该路由加载一个实际生成的视频。
 - 按记录的生成顺序把所有补丁重新应用到当时最新的上游基线后能够成功。
 - 对最新上游版本做一次试合并，不会报告任何意外的上游文件冲突。
 - 每个下游包都有 README 和测试覆盖；模型可见的变更同时有免密钥录制的 Session 快照。
@@ -44,7 +44,7 @@ Status: proposed
 
 上游改动周围文件时，补丁上下文会失效。清单和按序应用流程能让这种失败显式暴露，但不能免除逐补丁适配的工作。
 
-桌面品牌、安装器资源和 `hiddenProviderTagIds` 设置目前没有完整的扩展点，继续保留在 `upstream-patches/` 里。生成媒体节点和工具视图注册已经有上游 slot；只有视频播放仍依赖 fork 自加的方法，直到下游 Remote spike 证明可以替代。
+桌面品牌、安装器资源和 `hiddenProviderTagIds` 设置目前没有完整的扩展点，继续保留在 `upstream-patches/` 里。生成媒体节点和工具视图注册已经有上游 slot。视频播放在下游认证文件路由中提供；如果上游改变附件流式读取或 connection fetch 注册表，就把它作为一个有名称的适配任务处理。
 
 二进制资源不能像文本一样做差异比较。清单会记录其用途和重新生成它的来源，以便一旦存在上游路径或下游资源，就用它替换二进制补丁。
 

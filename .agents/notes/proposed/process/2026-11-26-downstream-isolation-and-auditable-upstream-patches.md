@@ -18,7 +18,7 @@ Prefer an existing extension point before patching an upstream file. Branding, g
 
 Every unavoidable edit to an upstream file lives as one numbered patch under `upstream-patches/`, sorted by concern. Each patch carries a header naming its stable id, the reason, the upstream extension point it replaces or requests, the verification command, and the files it touches. One patch changes one concern. A patch never edits `vendor/` or a generated catalog.
 
-Video playback currently depends on fork-added `ui-conversation.videoUrl` and `session-controller.fileAttachment`. Spike a downstream Remote service that reads `ctx.attachments.readFileStream` before accepting those two files as patches; only when the spike fails do they enter `upstream-patches/`.
+Video playback no longer requires the fork-added `ui-conversation.videoUrl` or `session-controller.fileAttachment`. A downstream package registers `GET|HEAD /api/enterprise-media` through `ctx.connection.fetch`, streams `ctx.attachments.readFileStream`, and serves browser byte ranges. The implemented route replaces both methods, so neither enters `upstream-patches/`.
 
 Generated documentation, catalogs, graphs, lockfiles, and type lists are regenerated after an upstream merge. They are never hand-edited or patched.
 
@@ -28,7 +28,7 @@ The upstream update sequence is: fast-forward or merge the official baseline, ru
 
 - The extraction leaves no upstream modification outside `upstream-patches/`, `packages/downstream`, and generated artifacts.
 - Every patch has a stable id, reason, owner, verification command, and at most one concern.
-- A spike proves whether video playback can read file attachments through a downstream Remote service; when it cannot, the two video patches are listed with that reason.
+- A downstream authenticated route serves complete and ranged generated-video responses, and the Desktop client loads an actual generated video through that route.
 - Reapplying every patch to the then-current upstream baseline succeeds after the documented generator sequence.
 - A test merge against the latest upstream release reports no unexpected conflicting upstream file.
 - Every downstream package has a README and test coverage; a model-visible change also has a keyless recorded-session snapshot.
@@ -44,7 +44,7 @@ The upstream update sequence is: fast-forward or merge the official baseline, ru
 
 Patch context can rot when upstream changes the surrounding file. The manifest and ordered apply sequence make that failure explicit, but they do not remove the need to adapt each patch.
 
-Desktop branding, installer assets, and the `hiddenProviderTagIds` setting have no complete extension point and remain in `upstream-patches/`. Generated-media node and tool-view registrations already have upstream slots; only video playback still depends on fork-added methods until the downstream Remote spike proves otherwise.
+Desktop branding, installer assets, and the `hiddenProviderTagIds` setting have no complete extension point and remain in `upstream-patches/`. Generated-media node and tool-view registrations already have upstream slots. Video playback is provided by the downstream authenticated file route; an upstream change to attachment streaming or the connection fetch registry becomes one named adaptation task.
 
 Binary assets cannot diff like text. The manifest records their purpose and the source that regenerates them, so a binary patch is replaced by an upstream path or a downstream asset as soon as one exists.
 
