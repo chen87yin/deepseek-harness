@@ -27,6 +27,7 @@ kind: "package-group"
 | [`credentials-keyring/`](credentials-keyring/README.zh.md) | Desktop 部署使用的操作系统凭据管理器提供方 |
 | [`enterprise-account/`](enterprise-account/README.zh.md) | 企业 OIDC 账号登录和租户范围身份 |
 | [`enterprise-account-ui/`](enterprise-account-ui/README.zh.md) | 侧栏企业身份和退出登录 UI |
+| [`enterprise-brand/`](enterprise-brand/README.zh.md) | 企业侧栏与空白首页产品身份 |
 | [`enterprise-media/`](enterprise-media/README.zh.md) | 通过认证流式返回生成视频附件 |
 | [`enterprise-model-gateway/`](enterprise-model-gateway/README.zh.md) | 账号级模型网关启动配置与 pi-ai 路由 |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.zh.md) | 面向模型的企业图片与视频生成及持久附件 |

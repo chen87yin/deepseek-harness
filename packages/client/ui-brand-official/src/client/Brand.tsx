@@ -1,53 +1,19 @@
-/** Shihe Jingzhi brand artwork used by the sidebar and blank home. */
-import type { HeroBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { BrandWordmark, FishLogo } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import markDark from './assets/shihe-mark-dark.svg'
-import markLight from './assets/shihe-mark-light.svg'
-import type { BrandLocaleKey } from './locales.ts'
-import css from './Brand.module.css'
-
-declare module '@deepseek-ai/dsh-client-ui-slots' {
-  interface LocaleNamespaceMap {
-    /** Product-brand copy. */
-    brand: BrandLocaleKey
-  }
-}
-
-function BrandMark({ size, className }: {
-  readonly size: number
-  readonly className?: string | undefined
-}) {
-  const frame = className === undefined ? css.frame : `${css.frame} ${className}`
-  return <span className={frame} aria-hidden="true">
-    <img className={`${css.mark} ${css.lightMark}`} src={markLight} width={size} height={size} alt="" />
-    <img className={`${css.mark} ${css.darkMark}`} src={markDark} width={size} height={size} alt="" />
-  </span>
-}
 
 /**
- * Render the product mark in the sidebar.
- * @param props - requested square edge.
- * @returns the product mark.
+ * Render the official mark with the presentation requested by its host surface.
+ * @param props - Host-supplied mark presentation.
+ * @returns the official whale mark.
  */
 export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
-  return <BrandMark size={size} />
+  return <FishLogo size={size} />
 }
 
 /**
- * Render the compact product name beside the sidebar mark.
- * @param props - localized brand copy.
- * @returns the Chinese product name.
+ * Render the official name artwork without its independently slotted mark.
+ * @returns the official name wordmark.
  */
-export function OfficialBrandName({ t }: PropsLocale<'brand'>) {
-  return <span className={css.name}>{t('sidebarName')}</span>
-}
-
-/**
- * Render the product mark before the blank-home headline.
- * @param props - requested square edge and host geometry.
- * @returns the product mark.
- */
-export function HeroBrandMark({ size, className }: HeroBrandMarkOwnerProps) {
-  return <BrandMark size={size} className={className} />
+export function OfficialBrandName() {
+  return <BrandWordmark includeMark={false} />
 }

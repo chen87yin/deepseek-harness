@@ -69,6 +69,8 @@
       "@deepseek-ai/dsh-enterprise-auth-bundle": ["./packages/downstream/enterprise-auth-bundle/src/index.ts"],
       "@deepseek-ai/dsh-enterprise-account-ui": ["./packages/downstream/enterprise-account-ui/src/index.ts"],
       "@deepseek-ai/dsh-enterprise-account-ui/client": ["./packages/downstream/enterprise-account-ui/src/client/index.tsx"],
+      "@deepseek-ai/dsh-enterprise-brand": ["./packages/downstream/enterprise-brand/src/index.ts"],
+      "@deepseek-ai/dsh-enterprise-brand/client": ["./packages/downstream/enterprise-brand/src/client/index.ts"],
       "@deepseek-ai/dsh-experimental-speech-to-text": ["./packages/experimental/speech-to-text/src/index.ts"],
       "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
       "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],

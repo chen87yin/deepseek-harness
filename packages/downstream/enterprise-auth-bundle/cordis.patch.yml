@@ -21,6 +21,9 @@
 - id: credentials
   disabled: true
 
+- id: ui-brand-official
+  disabled: true
+
 - id: typert-loader
   config:
     packages:
@@ -55,6 +58,9 @@
 
     - id: enterprise-account-ui
       name: '@deepseek-ai/dsh-enterprise-account-ui'
+
+    - id: enterprise-brand
+      name: '@deepseek-ai/dsh-enterprise-brand'
 
     - id: enterprise-model-gateway
       name: '@deepseek-ai/dsh-enterprise-model-gateway'

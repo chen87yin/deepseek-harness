@@ -27,6 +27,7 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 | [`credentials-keyring/`](credentials-keyring/README.md) | OS credential-manager provider used by the Desktop deployment |
 | [`enterprise-account/`](enterprise-account/README.md) | Enterprise OIDC account login and tenant-scoped identity |
 | [`enterprise-account-ui/`](enterprise-account-ui/README.md) | Sidebar enterprise identity and sign-out UI |
+| [`enterprise-brand/`](enterprise-brand/README.md) | Enterprise sidebar and blank-home product identity |
 | [`enterprise-media/`](enterprise-media/README.md) | Authenticated streaming of generated video attachments |
 | [`enterprise-model-gateway/`](enterprise-model-gateway/README.md) | Account-scoped model-gateway bootstrap and pi-ai route |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.md) | Model-facing enterprise image and video generation with durable attachments |

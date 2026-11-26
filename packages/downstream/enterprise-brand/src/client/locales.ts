@@ -1,4 +1,4 @@
-/** Locale bundles for the product-brand plugin. */
+/** Locale bundles for the downstream product-brand plugin. */
 
 /** Locale keys rendered by the brand occupants. */
 export type BrandLocaleKey = 'sidebarName'
