@@ -14,7 +14,11 @@ Split the fork into two layers and make the boundary mechanically checkable.
 
 Downstream code lives only under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around it, but never edit it. A downstream package owns its configuration, README, tests, and snapshots.
 
+Prefer an existing extension point before patching an upstream file. Branding, generated-media node registration, and generated tool views already have public slots and registries, so they move into downstream packages instead of becoming patches.
+
 Every unavoidable edit to an upstream file lives as one numbered patch under `upstream-patches/`, sorted by concern. Each patch carries a header naming its stable id, the reason, the upstream extension point it replaces or requests, the verification command, and the files it touches. One patch changes one concern. A patch never edits `vendor/` or a generated catalog.
+
+Video playback currently depends on fork-added `ui-conversation.videoUrl` and `session-controller.fileAttachment`. Spike a downstream Remote service that reads `ctx.attachments.readFileStream` before accepting those two files as patches; only when the spike fails do they enter `upstream-patches/`.
 
 Generated documentation, catalogs, graphs, lockfiles, and type lists are regenerated after an upstream merge. They are never hand-edited or patched.
 
@@ -24,6 +28,7 @@ The upstream update sequence is: fast-forward or merge the official baseline, ru
 
 - The extraction leaves no upstream modification outside `upstream-patches/`, `packages/downstream`, and generated artifacts.
 - Every patch has a stable id, reason, owner, verification command, and at most one concern.
+- A spike proves whether video playback can read file attachments through a downstream Remote service; when it cannot, the two video patches are listed with that reason.
 - Reapplying every patch to the then-current upstream baseline succeeds after the documented generator sequence.
 - A test merge against the latest upstream release reports no unexpected conflicting upstream file.
 - Every downstream package has a README and test coverage; a model-visible change also has a keyless recorded-session snapshot.
@@ -39,7 +44,7 @@ The upstream update sequence is: fast-forward or merge the official baseline, ru
 
 Patch context can rot when upstream changes the surrounding file. The manifest and ordered apply sequence make that failure explicit, but they do not remove the need to adapt each patch.
 
-Desktop branding, installer assets, and generated-media rendering currently have no complete extension point. Those edits stay in `upstream-patches/` until upstream adds one, so the patch set can remain larger than desired.
+Desktop branding, installer assets, and the `hiddenProviderTagIds` setting have no complete extension point and remain in `upstream-patches/`. Generated-media node and tool-view registrations already have upstream slots; only video playback still depends on fork-added methods until the downstream Remote spike proves otherwise.
 
 Binary assets cannot diff like text. The manifest records their purpose and the source that regenerates them, so a binary patch is replaced by an upstream path or a downstream asset as soon as one exists.
 
