@@ -24,6 +24,7 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 
 | Package | Role |
 |---|---|
+| [`credentials-keyring/`](credentials-keyring/README.md) | OS credential-manager provider used by the Desktop deployment |
 | [`enterprise-account/`](enterprise-account/README.md) | Enterprise OIDC account login and tenant-scoped identity |
 | [`enterprise-account-ui/`](enterprise-account-ui/README.md) | Sidebar enterprise identity and sign-out UI |
 | [`enterprise-media/`](enterprise-media/README.md) | Authenticated streaming of generated video attachments |

@@ -304,7 +304,7 @@ Host 先对失败分类，再向 Client 暴露。传输细节和响应体不会�
 - [企业模型网关](../packages/downstream/enterprise-model-gateway/README.zh.md) - bootstrap 桥接、pi-ai 路由和图片/视频生成配置。
 - [模型目录协议](../.agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.zh.md) - 平台目录字段、生成元数据和 Java 后端约定。
 - [企业认证 bundle](../packages/downstream/enterprise-auth-bundle/README.zh.md) - Desktop profile 组合。
-- [凭据 Keyring](../packages/credentials/credentials-keyring/README.zh.md) - 各平台凭据存储和旧数据迁移。
+- [凭据 Keyring](../packages/downstream/credentials-keyring/README.zh.md) - 各平台凭据存储和旧数据迁移。
 - [Java 后端协议](../.agents/notes/proposed/architecture/2026-11-18-enterprise-oidc-java-backend-protocol.zh.md) - 服务端 endpoint、token claim、持久化和错误响应。
 - [Desktop 打包](../apps/desktop/packaging/README.zh.md) - 安装器配置和各平台发布流程。
 - [Windows 签名](../apps/desktop/windows-signing/README.zh.md) - EV 硬件签名、时间戳和操作员恢复。

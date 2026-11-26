@@ -1,0 +1,45 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { verifyDownstreamBoundary } from './verify-downstream-boundary.ts'
+
+const roots: string[] = []
+
+async function fixture(packages: Readonly<Record<string, string>>): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-downstream-boundary-'))
+  roots.push(root)
+  for (const [directory, name] of Object.entries(packages)) {
+    const packageDirectory = join(root, directory)
+    await mkdir(packageDirectory, { recursive: true })
+    await writeFile(join(packageDirectory, 'package.json'), `${JSON.stringify({ name })}\n`)
+  }
+  return root
+}
+
+afterEach(async () => {
+  await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
+})
+
+describe('downstream package boundary', () => {
+  it('rejects a downstream-owned package under an upstream group', async () => {
+    const root = await fixture({
+      'packages/credentials/credentials-keyring': '@deepseek-ai/dsh-credentials-keyring',
+    })
+
+    await expect(verifyDownstreamBoundary(root)).resolves.toEqual([{
+      packageName: '@deepseek-ai/dsh-credentials-keyring',
+      path: 'packages/credentials/credentials-keyring',
+      reason: 'downstream-owned packages must live under packages/downstream',
+    }])
+  })
+
+  it('accepts the same package under packages/downstream', async () => {
+    const root = await fixture({
+      'packages/downstream/credentials-keyring': '@deepseek-ai/dsh-credentials-keyring',
+      'packages/client/official': '@deepseek-ai/dsh-client-official',
+    })
+
+    await expect(verifyDownstreamBoundary(root)).resolves.toEqual([])
+  })
+})

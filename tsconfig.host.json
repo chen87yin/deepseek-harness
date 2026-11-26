@@ -345,7 +345,7 @@
     { "path": "./packages/document/tool-office" },
 
     { "path": "./packages/credentials/deepseek-account" },
-    { "path": "./packages/credentials/credentials-keyring" },
+    { "path": "./packages/downstream/credentials-keyring" },
     { "path": "./packages/downstream/enterprise-account" },
     { "path": "./packages/downstream/enterprise-media" },
     { "path": "./packages/downstream/enterprise-model-gateway" },

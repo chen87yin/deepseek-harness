@@ -24,6 +24,7 @@ kind: "package-group"
 
 | 包 | 职责 |
 |---|---|
+| [`credentials-keyring/`](credentials-keyring/README.zh.md) | Desktop 部署使用的操作系统凭据管理器提供方 |
 | [`enterprise-account/`](enterprise-account/README.zh.md) | 企业 OIDC 账号登录和租户范围身份 |
 | [`enterprise-account-ui/`](enterprise-account-ui/README.zh.md) | 侧栏企业身份和退出登录 UI |
 | [`enterprise-media/`](enterprise-media/README.zh.md) | 通过认证流式返回生成视频附件 |

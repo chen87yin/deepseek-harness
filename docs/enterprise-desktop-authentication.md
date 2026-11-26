@@ -304,7 +304,7 @@ Release qualification still requires these external checks:
 - [Enterprise model gateway](../packages/downstream/enterprise-model-gateway/README.md) - bootstrap bridge, pi-ai route, and image/video generation configuration.
 - [Model catalog protocol](../.agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.md) - platform catalog fields, generation metadata, and Java backend contract.
 - [Enterprise authentication bundle](../packages/downstream/enterprise-auth-bundle/README.md) - Desktop profile composition.
-- [Credential keyring](../packages/credentials/credentials-keyring/README.md) - platform credential storage and legacy migration.
+- [Credential keyring](../packages/downstream/credentials-keyring/README.md) - platform credential storage and legacy migration.
 - [Java backend protocol](../.agents/notes/proposed/architecture/2026-11-18-enterprise-oidc-java-backend-protocol.md) - server endpoints, token claims, persistence, and error responses.
 - [Desktop packaging](../apps/desktop/packaging/README.md) - installer configuration and platform release procedures.
 - [Windows signing](../apps/desktop/windows-signing/README.md) - EV hardware signing, timestamping, and operator recovery.

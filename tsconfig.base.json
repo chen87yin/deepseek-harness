@@ -60,7 +60,7 @@
       "@deepseek-ai/dsh-deepseek-account": ["./packages/credentials/deepseek-account/src/index.ts"],
       "@deepseek-ai/dsh-deepseek-account/types": ["./packages/credentials/deepseek-account/src/types.ts"],
       "@deepseek-ai/dsh-deepseek-account/client-metadata": ["./packages/credentials/deepseek-account/src/client-metadata.ts"],
-      "@deepseek-ai/dsh-credentials-keyring": ["./packages/credentials/credentials-keyring/src/index.ts"],
+      "@deepseek-ai/dsh-credentials-keyring": ["./packages/downstream/credentials-keyring/src/index.ts"],
       "@deepseek-ai/dsh-enterprise-account": ["./packages/downstream/enterprise-account/src/index.ts"],
       "@deepseek-ai/dsh-enterprise-account/types": ["./packages/downstream/enterprise-account/src/types.ts"],
       "@deepseek-ai/dsh-enterprise-media": ["./packages/downstream/enterprise-media/src/index.ts"],
