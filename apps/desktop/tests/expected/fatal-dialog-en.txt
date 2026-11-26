@@ -1,4 +1,4 @@
-DeepSeek Harness is unavailable
+十禾经智 harness is unavailable
 The application could not start or stopped unexpectedly.
 Desktop Host failed
 Plugin initialization failed

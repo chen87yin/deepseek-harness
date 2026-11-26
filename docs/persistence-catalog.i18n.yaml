@@ -1044,8 +1044,8 @@
   en: 3b6931556cfe6b9e
   zh: ce5a5b1d92ce9eac
 /session-persistence-event-catalog/resolved-persistence-types/fileattachmentref:
-  en: 0bf0caf488d14011
-  zh: 734501852de79a21
+  en: eb170af5b452514f
+  zh: 5b4fb7413eafc8d9
 /session-persistence-event-catalog/resolved-persistence-types/fileblock:
   en: cc6e6a199425dde9
   zh: 8a23127ba156d058
@@ -1083,8 +1083,8 @@
   en: c5418d1e906e9114
   zh: 0bc528427386d8a4
 /session-persistence-event-catalog/resolved-persistence-types/imageattachmentref:
-  en: 76ee1e266cd651da
-  zh: 55c7c95a223ccbed
+  en: 2ebd8b2991d65486
+  zh: 2f8cb6ee30d74c34
 /session-persistence-event-catalog/resolved-persistence-types/imageblock:
   en: 31b19d23dfee0571
   zh: 3ffa6c6d18cf73d5
@@ -1371,8 +1371,8 @@
   en: 7660c41e4129b466
   zh: bcbb1b15cb872214
 /session-persistence-event-catalog/resolved-persistence-types/string:
-  en: 0bd8cec4019a5ad5
-  zh: c6cc79ce5aa844c4
+  en: 7d42d5057e7b2dd1
+  zh: 33415be60229bdb8
 /session-persistence-event-catalog/resolved-persistence-types/string~2:
   en: 0089620bf4638263
   zh: 1922bef1713094bb
@@ -1548,8 +1548,8 @@
   en: 3745d2b89ee9274a
   zh: 23591d68edf4d4eb
 /session-persistence-event-catalog/resolved-persistence-types/height-width:
-  en: a5df50710083ac25
-  zh: aad3ccf6f6de70e4
+  en: 526b7d823c675275
+  zh: e3114179b308b0bd
 /session-persistence-event-catalog/resolved-persistence-types/id-outcome:
   en: 6a4a45ec415442ee
   zh: 360f6ed2f30d16b1
@@ -1764,8 +1764,8 @@
   en: f58bccca3df9c2ad
   zh: 5c92b6edeb7ce020
 /session-persistence-event-catalog/resolved-persistence-types/kind-retry:
-  en: c628d0575f81407a
-  zh: d9a70ce1e05dcce8
+  en: 897155cb705e788a
+  zh: d3087c26b89607ec
 /session-persistence-event-catalog/resolved-persistence-types/kind-runtime-context:
   en: 68b5598e21cf8ba2
   zh: 95ef1685af64a5f4
@@ -1905,8 +1905,8 @@
   en: 4e102391d685eff5
   zh: 9762243a13014f3d
 /session-persistence-event-catalog/resolved-persistence-types/kind-user:
-  en: 808d28208287e843
-  zh: 18a8d63978c984a7
+  en: e73eb66af69bf3df
+  zh: 94f3cf06db6f0126
 /session-persistence-event-catalog/resolved-persistence-types/kind-user-approval:
   en: a52d2dfbaf844127
   zh: 4c5306ca40f20873

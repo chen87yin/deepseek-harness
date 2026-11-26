@@ -29,6 +29,7 @@
 | `@deepseek-ai/dsh-plan-mode` | `exit_plan_mode` | `ctx.tools`、`ctx.systemPrompt`、`ctx.agents`、`ctx.userQuestions (execution time, opportunistic)` | `tool/call`、`plan/mode inactive on an approved review`、`tool/result` | - | 规划未激活时，exit_plan_mode 仍保留在面向模型的 schema 中，这样状态转换不会在规划策略变更之外额外造成工具目录变动。其执行路径会拒绝规划模式之外的调用；在规划模式下，它通过用户交互 seam 提交计划（批准／根据反馈继续规划），批准后会在步骤边界记录规划模式已停用。 |
 | `@deepseek-ai/dsh-tool-bash` | `bash` | `ctx.workingDirectory`、`ctx.tools`、`ctx.shell`、`ctx.systemPrompt`、`ctx.shellEnv`、`ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`、`tool/result` | - | bash 工具是 bash 执行器 seam 面向模型的消费方。组合中有 job 注册表时，每次调用一启动就注册到通用 `ctx.jobs` 运行时，并通过 `job_*` 工具（来自 `@deepseek-ai/dsh-tool-jobs`）收集／停止；没有注册表或 `enableRunInBackground: false` 时，工具注册不带 `run_in_background` 参数的纯前台 schema。 |
 | `@deepseek-ai/dsh-tool-office` | `office_convert`、`office_recalculate`、`office_render` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.agents`、`ctx.officeKit`、`ctx.attachments and ctx.llm for office_render` | `tool/call`、`tool/result with rendered image attachments`、`temporary converted files in the Office kit output store` | - | Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；上一次请求头已声明 Office 工具时继续保留。未安装 LibreOffice Kit 时，已声明工具的调用以 Office 服务的 unavailable 错误失败。 |
+| `@deepseek-ai/dsh-tool-enterprise-media` | `generate_image`, `generate_video` | `ctx.tools`、`ctx.attachments`、`ctx.enterpriseModelGateway` | `tool/call`、`tool/result with generated media attachments` | - | 平台模型目录加载后，对已认证的企业 Desktop 会话可用。 |
 | `@deepseek-ai/dsh-tool-present` | `present` | `ctx.workingDirectory`、`ctx.tools`, `ctx.fs`, `ctx.agents` | `tool/call`, `deliverables/presented 在成功的最终结果之后`, `tool/result` | - | 交付归调用方 Session 所有；Web ui-deliverables 提供源文件打开与卡片。 |
 | `@deepseek-ai/dsh-tool-pwsh` | `pwsh` | `ctx.workingDirectory`、`ctx.tools`、`ctx.shell`、`ctx.systemPrompt`、`ctx.shellEnv`、`ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`、`tool/result` | - | pwsh 工具是 Windows 组合中 bash 执行器 seam 的 PowerShell 方言消费方（由 `@deepseek-ai/dsh-pwsh-local` 等 PowerShell 执行器为 `ctx.shell` 提供后端）；除沙箱接口外，它逐项对应 bash 工具调用。使用 `run_in_background` 的运行会注册到通用 `ctx.jobs` 运行时，并通过 `job_*` 工具收集／停止；托管的 `DSH_*` 环境来自 `@deepseek-ai/dsh-shell-env`。每次调用都在新进程中运行，不使用持久 PTY 会话。路径采用原生 `C:\...` 形式，变量采用 `$env:NAME`。 |
 | `@deepseek-ai/dsh-tool-cordis` | `cordis_inspect_list`, `cordis_inspect_query` | `ctx.tools`, `ctx.cordisInspect` | `tool/call`, `tool/result` | - | 创造模式提供两个只读运行时检查工具。Cordis host runner 提供检查注册表；Client 查询需要已连接页面。持久化变更编写为组合包，再通过 plugin_manager 安装。 |
@@ -856,6 +857,78 @@ bash 工具是 bash 执行器 seam 面向模型的消费方。组合中有 job �
 来源： [`packages/document/tool-office/src/index.ts`](../packages/document/tool-office/src/index.ts)
 
 Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；上一次请求头已声明 Office 工具时继续保留。未安装 LibreOffice Kit 时，已声明工具的调用以 Office 服务的 unavailable 错误失败。
+
+<a id="deepseek-aidsh-tool-enterprise-media"></a>
+
+## `@deepseek-ai/dsh-tool-enterprise-media`
+
+### `generate_image`
+
+根据文本生成图片，或编辑当前会话中已可见的图片。设置 sourcePosition 时执行编辑；省略时生成图片。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "Detailed image description, including intended content, composition, style, lighting, and text to render."
+    },
+    "model": {
+      "type": "string",
+      "description": "Optional image-generation model ID from the enterprise platform catalog."
+    },
+    "sourcePosition": {
+      "type": "integer",
+      "description": "Optional one-based image position in the current conversation, counting backward from the most recent image. Set this to edit an existing image."
+    },
+    "size": {
+      "type": "string",
+      "description": "Optional provider-specific output size such as 1024x1024; omit to use the model default."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+来源： [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
+
+### `generate_video`
+
+根据文本请求创建视频或动画。任何生成、制作或让视频或动态场景动起来的请求都应使用本工具，包括用户点名视频模型或时长的请求；本工具可用时，不要回答无法生成视频。除非用户点名模型，否则省略 model。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "Detailed video description. Preserve requested subjects, motion, camera, visual style, aspect ratio, and audio; add only details needed to make the scene coherent."
+    },
+    "model": {
+      "type": "string",
+      "description": "Exact video-generation model ID named by the user, such as wan3.0-video. Omit to use the first video-generation model in the platform catalog."
+    },
+    "size": {
+      "type": "string",
+      "description": "Provider-specific size or resolution such as 1280*720. Set when the user requests an aspect ratio or resolution; otherwise omit."
+    },
+    "seconds": {
+      "type": "integer",
+      "description": "Duration from 2 through 30 seconds. Set the duration requested by the user; use -1 only when the user requests automatic duration."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+来源： [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
+
+平台模型目录加载后，对已认证的企业 Desktop 会话可用。
 
 <a id="deepseek-aidsh-tool-present"></a>
 

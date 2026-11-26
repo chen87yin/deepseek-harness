@@ -1,6 +1,6 @@
 /** Target-neutral Conversation slot declarations and composed component props. */
 import type { ReactNode, RefObject } from 'react'
-import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { FileAttachmentRef, ImageAttachmentRef, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload/client'
 import type { ImageLightboxLabels } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -129,6 +129,18 @@ export type MessageImageLoader = ((attachment: ImageAttachmentRef) => Promise<st
   peek?: (attachment: ImageAttachmentRef) => string | undefined
 }
 
+/** One generated durable video reference. */
+export interface MessageVideoSource {
+  readonly attachment: VideoAttachmentRef
+  /** Presentation-only display name. */
+  readonly label?: string
+}
+
+/** Durable generated-video loader with an optional synchronous cache read. */
+export type MessageVideoLoader = ((attachment: VideoAttachmentRef) => Promise<string>) & {
+  peek?: (attachment: VideoAttachmentRef) => string | undefined
+}
+
 /** Message image group handed to the optional attachment presentation plugin. */
 export interface MessageImagesOwnerProps {
   /** Durable references or submission-echo previews in source order. */
@@ -137,6 +149,8 @@ export interface MessageImagesOwnerProps {
   loadImage: MessageImageLoader
   /** Horizontal placement inside the owning record. */
   align: 'start' | 'end'
+  /** Conversation message images stay compact; generated media is primary content. */
+  presentation?: 'message' | 'generated'
   /** Force every image into the compact message-attachment tile size. */
   compact?: boolean
   /** Fixed, uncropped thumbnail for an attachment list row. */

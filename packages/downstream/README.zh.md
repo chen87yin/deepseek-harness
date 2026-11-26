@@ -1,0 +1,51 @@
+---
+description: "维护在上游组件组之外的下游专用认证和产品集成。"
+kind: "package-group"
+---
+
+# 下游集成
+
+[English](README.md) | 中文
+
+## 概述
+
+该组包含由下游部署维护的集成。Desktop profile 默认挂载企业 bundle；其他 profile 会显式挂载或禁用这些包。这里的包不修改上游能力实现。
+
+## 目录
+
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
+
+-----
+
+<a id="packages"></a>
+## 包
+
+| 包 | 职责 |
+|---|---|
+| [`enterprise-account/`](enterprise-account/README.zh.md) | 企业 OIDC 账号登录和租户范围身份 |
+| [`enterprise-account-ui/`](enterprise-account-ui/README.zh.md) | 侧栏企业身份和退出登录 UI |
+| [`enterprise-model-gateway/`](enterprise-model-gateway/README.zh.md) | 账号级模型网关启动配置与 pi-ai 路由 |
+| [`tool-enterprise-media/`](tool-enterprise-media/README.zh.md) | 面向模型的企业图片与视频生成及持久附件 |
+| [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.zh.md) | 可安装的 Desktop 认证 profile 层 |
+
+-----
+
+<a id="related-documentation"></a>
+## 相关文档
+
+- [企业桌面子系统](../../docs/subsystems/enterprise-desktop.zh.md) - 公开账号类型、服务与事件所有权和运行时边界。
+- [企业桌面认证与模型网关](../../docs/enterprise-desktop-authentication.zh.md) - OIDC、模型网关、存储和 Desktop 的端到端集成约定。
+
+-----
+
+<a id="dev-note"></a>
+## 开发备注
+
+<details>
+<summary>维护者工作上下文——点击展开</summary>
+
+无。
+
+</details>

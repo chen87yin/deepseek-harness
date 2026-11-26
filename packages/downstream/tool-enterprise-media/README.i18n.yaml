@@ -1,0 +1,64 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/tool-enterprise-media/README.md
+/:
+  en: ae248f1c92ea5c17
+  zh: 2f6bc1a7eff95926
+/deepseek-ai-dsh-tool-enterprise-media:
+  en: 9517013f0e6b24d7
+  zh: 9c67d505251b17ce
+/deepseek-ai-dsh-tool-enterprise-media/summary:
+  en: 3cd7e14bac560f01
+  zh: 6cab4303999672c8
+/deepseek-ai-dsh-tool-enterprise-media/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-tool-enterprise-media/use-this-package:
+  en: 6ec1877787ea103b
+  zh: cc1d0ffb9518a669
+/deepseek-ai-dsh-tool-enterprise-media/use-this-package/when-to-choose-it:
+  en: cfd2ad8d5b5b5622
+  zh: fc0cbac8151af227
+/deepseek-ai-dsh-tool-enterprise-media/use-this-package/minimal-configuration:
+  en: 828758611b459c70
+  zh: 8aae613d394e6018
+/deepseek-ai-dsh-tool-enterprise-media/understand-the-implementation:
+  en: 50614c004845add0
+  zh: 3e567a57939c24af
+/deepseek-ai-dsh-tool-enterprise-media/further-exploration:
+  en: 1c98fcf2030e1129
+  zh: b1bde97045383590
+/deepseek-ai-dsh-tool-enterprise-media/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-image-tool:
+  en: 89c9d26071f51865
+  zh: 26a58d848537c162
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-image-tool/what-the-model-sees:
+  en: 4ba6ab1694a11530
+  zh: 90d98f99e577d1a2
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-image-tool/token-effect:
+  en: 500ef9c813da1898
+  zh: 8b1bae78816ddce4
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-image-tool/kv-cache-effect:
+  en: bb91291bcf6dce35
+  zh: 6666a47bd49f2df8
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-video-tool:
+  en: 9eb552748907840c
+  zh: 536a9f4e26cc91fd
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-video-tool/what-the-model-sees:
+  en: 7577db70ee24e670
+  zh: 61fc3a5e800ec5e3
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-video-tool/token-effect:
+  en: 0b6af4af64490014
+  zh: 4dd1f9cb47f74995
+/deepseek-ai-dsh-tool-enterprise-media/model-experience/generate-video-tool/kv-cache-effect:
+  en: ccd88c9d14ca54f5
+  zh: 9c96de03397a30d1
+/deepseek-ai-dsh-tool-enterprise-media/known-limitations-and-deferred-work:
+  en: 2c7066edbb5a7dd0
+  zh: 139b35a48b7d1c0c
+/deepseek-ai-dsh-tool-enterprise-media/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

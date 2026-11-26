@@ -3,7 +3,7 @@
 import type {} from '@deepseek-ai/dsh-agent/types'
 import type { NativeFileApplication } from '@deepseek-ai/dsh-native-command/types'
 import type {
-  ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
+  FileAttachmentRef, ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
 } from '@deepseek-ai/dsh-attachment'
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { LlmAttemptId, MessageId } from '@deepseek-ai/dsh-llm/types'
@@ -347,6 +347,20 @@ export interface SessionAttachmentRequest {
 export interface SessionAttachmentValue {
   /** Supplied reference after ID, format, byte length, and dimensions verification; display fields are preserved. */
   readonly attachment: ImageAttachmentRef
+  readonly data: string
+}
+
+/** Durable file read request used for generated video playback. */
+export interface SessionFileAttachmentRequest {
+  /** Gateway permission scope only; Session existence and file references are not checked. */
+  readonly sessionId: SessionId
+  readonly attachment: FileAttachmentRef
+}
+
+/** Durable file read response value. */
+export interface SessionFileAttachmentValue {
+  /** Supplied reference after storage and byte-length verification. */
+  readonly attachment: FileAttachmentRef
   readonly data: string
 }
 

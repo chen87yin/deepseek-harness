@@ -298,6 +298,33 @@ describe('Session Controller access', () => {
     expect(readImage).toHaveBeenCalledTimes(1)
   })
 
+  it('reads a generated file only under the Session file-reader permission', async () => {
+    const { ctx } = await harness()
+    await ctx.plugin(TypertGatewayService)
+    const bindings = guestPolicy(ctx)
+    const ref = {
+      attachmentId: brandString<AttachmentId>(`sha256:${'cd'.repeat(32)}`),
+      name: 'generated-video-1.mp4',
+      bytes: 3,
+    }
+    const readFileStream = vi.fn(async function* () {
+      yield Uint8Array.of(1, 2, 3)
+    })
+    ctx.attachments.readFileStream = readFileStream
+    const read = (sessionId: SessionId): Promise<unknown> => guestCall(ctx, 'fileAttachment', {
+      request: { sessionId, attachment: ref },
+    })
+    await expect(read(SHARED)).rejects.toMatchObject({ code: 'remote-access/denied' })
+    expect(readFileStream).not.toHaveBeenCalled()
+    bindings.push({
+      role: { name: 'test:file-attachment-reader', resource: 'session', actions: ['session/fileAttachment'] },
+      resource: { kind: 'session', id: SHARED },
+    })
+    await expect(read(SHARED)).resolves.toEqual({ attachment: ref, data: 'AQID' })
+    expect(readFileStream).toHaveBeenCalledExactlyOnceWith(ref)
+    await expect(read(PRIVATE)).rejects.toMatchObject({ code: 'remote-access/denied' })
+  })
+
   it('lets a non-owner read projections only in a Session its Session role names', async () => {
     const { ctx } = await harness()
     await ctx.plugin(TypertGatewayService)

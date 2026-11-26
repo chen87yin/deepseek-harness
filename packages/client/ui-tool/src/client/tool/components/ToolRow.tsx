@@ -399,7 +399,7 @@ export const ToolRow = memo(function ToolRow({
                         className={css.searchBody}
                       />
                       {/* A capped search's recovery locator lives only in the result
-                      text; show it below the card so the dropped rows survive. */}
+                        text; show it below the card so the dropped rows survive. */}
                       {searchBody.recovery !== undefined && (
                         <div className={css.searchRecovery}>{searchBody.recovery}</div>
                       )}
@@ -453,7 +453,8 @@ export const ToolRow = memo(function ToolRow({
     </div>
   ) : undefined, [
     open, detailsBody, askQuestionBody, terminalBody, terminalLabels, diffBody, diffLabels, readBody, readLabels,
-    imageBody, renderSlot, loadImage, searchBody, searchLabels, webBody, webLabels, inspect, t, onOpenFile,
+    imageBody, renderSlot, loadImage,
+    searchBody, searchLabels, webBody, webLabels, inspect, t, onOpenFile,
     variant, bodyText, cardBody, outputText, state,
   ])
   return (

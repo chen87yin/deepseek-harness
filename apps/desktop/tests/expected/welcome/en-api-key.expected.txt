@@ -1,5 +1,5 @@
-DeepSeek Harness
-DeepSeek Harness
+十禾经智 harness
+十禾经智 harness
 Add an API key to get started
 Configure official DeepSeek models to start using Harness
 Enter API key [password]

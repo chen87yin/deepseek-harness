@@ -1,22 +1,18 @@
 /**
- * Render the install icons of the Web application from the official
- * application tile.
+ * Render the install icons of the Web application from the shipped product
+ * mark.
  *
  * A browser installs a Web App only with a raster 192px and a 512px icon, masks
  * the icon it puts on the home screen, and has no manifest support for iOS,
- * which reads `apple-touch-icon` instead. The whale favicon is the bare mark
- * drawn edge to edge: handed to a launcher directly it loses its fins to the
- * mask, and it carries neither the tile nor a background of its own. This
- * script rasterizes the official application tile (`apps/desktop/resources/icon.svg`,
- * the artwork the desktop application ships) into the committed PNGs under
- * `public/`. Every variant crops the tile's drop shadow, which belongs to a
- * desktop window rather than a launcher; the maskable variant additionally
- * scales the whale inside the safe zone a platform mask may crop, leaving the
- * tile's own gradient to fill the icon so no mask meets a seam.
+ * which reads `apple-touch-icon` instead. This script rasterizes the product
+ * mark (`apps/desktop/resources/icon.svg`) into the committed PNGs under
+ * `public/`. The ordinary variants retain transparency; the maskable variant
+ * places a white mark on the brand gradient and scales it inside the safe zone
+ * a platform mask may crop, so no mark tip meets the crop.
  *
  * The committed PNGs are the output; rerun
  * `pnpm --filter @deepseek-ai/dsh-web-frontend run render:app-icons` after the
- * tile artwork changes.
+ * product mark changes.
  * @module render-app-icons
  */
 
@@ -25,20 +21,17 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 
-/** Vector source owned by the desktop application; 1104 units square with the tile inset. */
+/** Vector source owned by the desktop application; 120 units square. */
 export const TILE_SOURCE = fileURLToPath(new URL('../../desktop/resources/icon.svg', import.meta.url))
 
 /** Directory the generated PNGs are committed to. */
 export const ICON_OUTPUT_DIRECTORY = fileURLToPath(new URL('../public/', import.meta.url))
 
 /** Tile edge in source units; every render density is expressed against it. */
-const TILE_EDGE = 1024
-
-/** Tile inset in the source canvas: the drop shadow occupies the surrounding band. */
-const TILE_INSET = { x: 40, y: 32 } as const
+const TILE_EDGE = 120
 
 /** Tile centre in source units, the fixed point of the maskable scale. */
-const TILE_CENTER = { x: TILE_INSET.x + TILE_EDGE / 2, y: TILE_INSET.y + TILE_EDGE / 2 } as const
+const TILE_CENTER = { x: TILE_EDGE / 2, y: TILE_EDGE / 2 } as const
 
 /** Density at which the source's own 1:1 scale renders. */
 const SOURCE_DENSITY = 72
@@ -48,23 +41,25 @@ const RENDER_SCALE = 4
 
 /**
  * Fraction of a maskable icon the artwork keeps: the platform may crop the
- * border outside it. The tile's own ink reaches 0.461 of its edge from the
- * centre, so 0.868 is the largest scale a circular mask still shows whole;
- * `pwa-manifest.e2e.ts` checks the committed artwork against that circle.
+ * border outside it. The supplied mark reaches farther on its diagonal tips,
+ * so 0.65 keeps every tip inside that circle; `pwa-manifest.e2e.ts` checks the
+ * committed artwork against it.
  */
-export const MASKABLE_ARTWORK_SCALE = 0.82
+export const MASKABLE_ARTWORK_SCALE = 0.65
 
 /** Radius a platform mask is guaranteed to show, as a fraction of the icon edge. */
 export const MASKABLE_SAFE_RADIUS_RATIO = 0.4
 
-/** Root element of the source document, rewritten to crop the canvas to the tile. */
+/** Root element of the source document, rewritten to its square canvas. */
 const SOURCE_ROOT = /^<svg[^>]*>/u
 
-/** The tile group's drop shadow; stripped because a launcher icon has no window around it. */
-const TILE_SHADOW_GROUP = '<g filter="url(#filter0_d_1637_371)">'
+/** Recolors the supplied multicolor mark to white for the opaque maskable tile. */
+const WHITE_MARK_FILTER = '<filter id="shihe-white-mark"><feColorMatrix type="matrix"'
+  + ' values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter>'
 
-/** The whale group inside the tile; the only element a maskable icon scales. */
-const TILE_ARTWORK_GROUP = '<g filter="url(#filter1_ddi_1637_371)">'
+/** Brand gradient sampled from the supplied maskable icon. */
+const MASKABLE_BACKGROUND = '<linearGradient id="shihe-maskable-background" x1="0" y1="0" x2="1" y2="1">'
+  + '<stop stop-color="#2E9BFF"/><stop offset="1" stop-color="#7B16E0"/></linearGradient>'
 
 /** One committed install icon: the manifest or link member it serves and its edge in pixels. */
 export interface AppIconVariant {
@@ -88,10 +83,10 @@ export const APP_ICON_VARIANTS: readonly AppIconVariant[] = [
   { file: 'apple-touch-icon.png', size: 180, kind: 'tile' },
 ]
 
-/** The cropped 1:1 root every variant shares, at the tile's own square extent. */
+/** The 1:1 root every variant shares. */
 function croppedRoot(): string {
   return `<svg width="${String(TILE_EDGE)}" height="${String(TILE_EDGE)}"`
-    + ` viewBox="${String(TILE_INSET.x)} ${String(TILE_INSET.y)} ${String(TILE_EDGE)} ${String(TILE_EDGE)}"`
+    + ` viewBox="0 0 ${String(TILE_EDGE)} ${String(TILE_EDGE)}"`
     + ' fill="none" xmlns="http://www.w3.org/2000/svg">'
 }
 
@@ -101,38 +96,36 @@ function aboutCenter(scale: number): string {
     + ` translate(${String(-TILE_CENTER.x)} ${String(-TILE_CENTER.y)})`
 }
 
-/** Replace the source root so the icon canvas is exactly the tile. */
-function reparent(source: string): string {
+/** Extract the mark artwork from the source document. */
+function sourceArtwork(source: string): string {
   const trimmed = source.trim()
   const root = SOURCE_ROOT.exec(trimmed)
   if (root === null) throw new Error('app icons: the tile source has no root element')
-  if (!trimmed.includes(TILE_SHADOW_GROUP)) throw new Error('app icons: the tile source has no shadowed tile group')
-  if (!trimmed.includes(TILE_ARTWORK_GROUP)) throw new Error('app icons: the tile source has no artwork group')
-  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_SHADOW_GROUP, '<g>')}`
+  const end = trimmed.lastIndexOf('</svg>')
+  const artwork = trimmed.slice(root[0].length, end)
+  if (!artwork.includes('<image')) throw new Error('app icons: the tile source has no mark image')
+  return artwork
 }
 
 /**
- * Rewrite the tile source so the icon canvas is exactly the tile.
+ * Rewrite the product-mark source without its outer root.
  * @param source - complete `icon.svg` document.
  * @returns an SVG document whose 1024-unit square is the tile without its shadow.
  */
 export function tileDocument(source: string): string {
-  return reparent(source)
+  return `${croppedRoot()}${sourceArtwork(source)}</svg>`
 }
 
 /**
- * Rewrite the tile source into a maskable icon. The tile keeps its own gradient
- * and extent, so the icon's border is the real tile rather than an extension;
- * only the whale scales into the safe zone a platform mask may crop.
+ * Rewrite the product-mark source into an opaque, platform-safe icon.
  * @param source - complete `icon.svg` document.
  * @returns an SVG document whose artwork survives a circular mask whole.
  */
 export function maskableDocument(source: string): string {
-  const relocated = reparent(source)
-  return relocated.replace(
-    TILE_ARTWORK_GROUP,
-    `${TILE_ARTWORK_GROUP.slice(0, -1)} transform="${aboutCenter(MASKABLE_ARTWORK_SCALE)}">`,
-  )
+  return `${croppedRoot()}<defs>${MASKABLE_BACKGROUND}${WHITE_MARK_FILTER}</defs>`
+    + `<rect width="${String(TILE_EDGE)}" height="${String(TILE_EDGE)}" fill="url(#shihe-maskable-background)"/>`
+    + `<g transform="${aboutCenter(MASKABLE_ARTWORK_SCALE)}" filter="url(#shihe-white-mark)">`
+    + `${sourceArtwork(source)}</g></svg>`
 }
 
 /**

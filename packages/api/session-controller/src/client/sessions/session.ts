@@ -362,6 +362,24 @@ export class Session implements SessionFace {
     return { ok: true, value: { attachment: result.value.attachment, data } }
   }
 
+  /**
+   * Resolve one stored generated file into browser-consumable bytes using this Session's gateway permission scope.
+   * @param attachment - complete file reference from the folded session log.
+   * @returns the supplied reference after storage verification, and decoded bytes.
+   */
+  async readFileAttachment(
+    attachment: FileAttachmentRef,
+  ): Promise<RemoteResult<{ attachment: FileAttachmentRef; data: Uint8Array }>> {
+    const result = await this.remote.session.fileAttachment({
+      sessionId: this.sessionId,
+      attachment,
+    })
+    if (!result.ok) return result
+    const binary = atob(result.value.data)
+    const data = Uint8Array.from(binary, char => char.charCodeAt(0))
+    return { ok: true, value: { attachment: result.value.attachment, data } }
+  }
+
   /** Apply one operation to a still-pending queue occurrence. */
   async updateQueue(itemId: MessageId, action: QueueAction): Promise<RemoteResult<{ accepted: true }>> {
     return this.remote.session.updateQueue({ sessionId: this.sessionId, itemId, action })

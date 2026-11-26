@@ -47,6 +47,23 @@ function singleFit(
   }
 }
 
+const GENERATED_IMAGE_EDGE = 560
+const GENERATED_SQUARE_EDGE = 420
+
+/** Responsive uncropped box for generated media; the long edge is capped while CSS fits narrow layouts. */
+function generatedFit(
+  dimensions: { readonly width: number; readonly height: number },
+): { width: string; objectPosition: string } {
+  const ratio = dimensions.width / dimensions.height
+  const edge = ratio >= 0.9 && ratio <= 1.1 ? GENERATED_SQUARE_EDGE : GENERATED_IMAGE_EDGE
+  const scale = Math.min(1, edge / dimensions.width, edge / dimensions.height)
+  const width = Math.max(1, Math.round(dimensions.width * scale))
+  return {
+    width: `${String(width)}px`,
+    objectPosition: 'center',
+  }
+}
+
 /** Intrinsic dimensions of one gallery entry; a preview's stay unknown until its intake probe resolved. */
 function dimensionsOf(image: MessageImageSpec): { readonly width: number; readonly height: number } | undefined {
   if ('attachment' in image) return image.attachment
@@ -64,14 +81,14 @@ function dimensionsOf(image: MessageImageSpec): { readonly width: number; readon
  *
  * @param props.image - the durable reference to load, or the local preview to display.
  * @param props.load - Gateway-authorized URL loader for the durable arm.
- * @param props.variant - lone image, cropped gallery tile, or uncropped list thumbnail.
+ * @param props.variant - lone image, generated content, cropped gallery tile, or uncropped list thumbnail.
  * @param props.labels - resolved strings (tooltip, loading, retry, lightbox).
  * @returns the bounded thumbnail button, or the retry control on failure.
  */
 export function MessageImage({ image, load, variant, labels, fileDrag, getTriggerProps }: {
   image: MessageImageSpec
   load: ImageLoader
-  variant: 'single' | 'tile' | 'thumbnail'
+  variant: 'single' | 'generated' | 'tile' | 'thumbnail'
   fileDrag: FileDragActions
   labels: MessageImageLabels
   getTriggerProps: ContextMenuBindings['getTriggerProps']
@@ -90,6 +107,9 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
   const dimensions = useMemo(() => dimensionsOf(image), [image])
   const fit = useMemo(
     () => {
+      if (variant === 'generated') return dimensions === undefined
+        ? { width: '560px', objectPosition: 'center' }
+        : generatedFit(dimensions)
       if (variant !== 'single') return undefined
       // A preview whose intake probe has not resolved sizes as a square crop;
       // the durable replacement restores the exact fit.
@@ -136,7 +156,10 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
         type="button"
         className={css.frame}
         data-variant={variant}
-        style={fit === undefined ? undefined : { width: fit.width, height: fit.height }}
+        style={fit === undefined ? undefined : {
+          width: fit.width,
+          ...'height' in fit ? { height: fit.height } : {},
+        }}
         title={loadingThumbnail ? labels.loading : labels.open}
         aria-label={loadingThumbnail ? labels.loading : labels.openNamed(label)}
         aria-busy={loadingThumbnail || undefined}
@@ -150,6 +173,8 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
             </span>
           )
           : <DraggableImage fileDrag={fileDrag} src={src} alt={label} name={preview?.name ?? attachment?.name ?? 'image'}
+            width={variant === 'generated' ? dimensions?.width : undefined}
+            height={variant === 'generated' ? dimensions?.height : undefined}
             style={fit === undefined ? undefined : { objectPosition: fit.objectPosition }} />}
       </button>
       {open && src !== null && <ImageLightbox src={src} alt={label} labels={labels.lightbox} onClose={close}
@@ -160,10 +185,11 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
 
 /** Wrapping image group shared by user and assistant history: a lone image
  * renders large unless its owner requests compact tiles or contained list thumbnails. */
-export function ImageGallery({ images, load, align, compact = false, thumbnail = false, labels, fileDrag, getTriggerProps }: {
+export function ImageGallery({ images, load, align, presentation = 'message', compact = false, thumbnail = false, labels, fileDrag, getTriggerProps }: {
   images: readonly MessageImageSpec[]
   load: ImageLoader
   align: 'start' | 'end'
+  presentation?: 'message' | 'generated'
   compact?: boolean
   thumbnail?: boolean
   fileDrag: FileDragActions
@@ -171,9 +197,13 @@ export function ImageGallery({ images, load, align, compact = false, thumbnail =
   getTriggerProps: ContextMenuBindings['getTriggerProps']
 }) {
   if (images.length === 0) return null
-  const variant = thumbnail ? 'thumbnail' : compact || images.length > 1 ? 'tile' : 'single'
+  const variant = thumbnail
+    ? 'thumbnail'
+    : presentation === 'generated'
+      ? 'generated'
+      : compact || images.length > 1 ? 'tile' : 'single'
   return (
-    <div className={css.gallery} data-align={align}>
+    <div className={css.gallery} data-align={align} data-presentation={presentation} data-count={images.length}>
       {images.map((image, index) => (
         <MessageImage
           key={`${'attachment' in image ? image.attachment.attachmentId : image.preview.url}:${index}`}

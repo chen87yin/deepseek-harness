@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/enterprise-model-gateway/README.md
+/:
+  en: b0ee918da96e4cb1
+  zh: d7673d5a63af90ef
+/deepseek-ai-dsh-enterprise-model-gateway:
+  en: 851b6fa0e2b7cc2a
+  zh: 11c61e466b486fd8
+/deepseek-ai-dsh-enterprise-model-gateway/summary:
+  en: e523db708799ac69
+  zh: 71d8ca7519de3cd4
+/deepseek-ai-dsh-enterprise-model-gateway/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-enterprise-model-gateway/use-this-package:
+  en: 7387c23782c5422f
+  zh: b2da78af1ba2ab7c
+/deepseek-ai-dsh-enterprise-model-gateway/use-this-package/when-to-choose-it:
+  en: 69d54deced3a4e07
+  zh: 11beef5398bffbc1
+/deepseek-ai-dsh-enterprise-model-gateway/use-this-package/minimal-configuration:
+  en: 1e031482ed0184df
+  zh: adf1a4ae71a8ae94
+/deepseek-ai-dsh-enterprise-model-gateway/understand-the-implementation:
+  en: 49a1e75be09cdc8d
+  zh: f70831d8c87a410e
+/deepseek-ai-dsh-enterprise-model-gateway/further-exploration:
+  en: e2b1e85603c9adff
+  zh: 93ebd5c56bcf19a8
+/deepseek-ai-dsh-enterprise-model-gateway/model-experience:
+  en: b260abe90887b53a
+  zh: 240aef177cfb23fb
+/deepseek-ai-dsh-enterprise-model-gateway/model-experience/kv-cache-effect:
+  en: 0260b426406e0be3
+  zh: c020cf68c2a27452
+/deepseek-ai-dsh-enterprise-model-gateway/known-limitations-and-deferred-work:
+  en: f212d1e02356fca4
+  zh: b8afebf6ac0258c6
+/deepseek-ai-dsh-enterprise-model-gateway/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

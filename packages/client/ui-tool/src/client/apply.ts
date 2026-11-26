@@ -14,14 +14,17 @@ import { bashToolviewSample } from './tool/toolviews/bash-sample.tsx'
 import { fileMutationToolview } from './tool/toolviews/file-mutation-row.tsx'
 import { readToolview } from './tool/toolviews/read-row.tsx'
 import { readImageToolview } from './tool/toolviews/read-image-row.tsx'
+import { generatedImageToolview } from './tool/toolviews/generated-image-row.tsx'
+import { generatedVideoToolview } from './tool/toolviews/generated-video-row.tsx'
+import { generatedMediaNode } from './tool/generated-media-node.tsx'
 import { officeToolview } from './tool/toolviews/office-row.tsx'
 import { searchToolview } from './tool/toolviews/search-row.tsx'
 import { detailsToolview } from './tool/toolviews/details-row.tsx'
 import { todoToolview } from './tool/toolviews/todo-row.tsx'
 import { webToolview } from './tool/toolviews/web-row.tsx'
 
-/** Required services: Slots, live Session paths, and the Remote face carrying the Host home used for POSIX `~`. */
-export const inject = ['slots', 'remote', 'sessions']
+/** Required services: Slots, live Session paths, Conversation media URLs, and Host facts. */
+export const inject = ['slots', 'remote', 'sessions', 'uiConversation']
 
 /**
  * Mount the whole-Tool renderers and built-in atomic Tool registrations.
@@ -47,6 +50,9 @@ export function apply(ctx: ClientContext): void {
   ctx.plugin(bashToolviewSample)
   ctx.plugin(readToolview)
   ctx.plugin(readImageToolview)
+  ctx.plugin(generatedImageToolview)
+  ctx.plugin(generatedVideoToolview)
+  ctx.plugin(generatedMediaNode)
   ctx.plugin(officeToolview)
   ctx.plugin(fileMutationToolview)
   ctx.plugin(searchToolview)

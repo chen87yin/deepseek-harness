@@ -1,6 +1,6 @@
 /** Per-Session target-neutral Conversation assembly. */
 import { Service, type Context } from '@deepseek-ai/cordis'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { ImageAttachmentRef, VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {
   ISessions, SessionBinding, SessionEventSource, SessionEventWindow,
 } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -299,6 +299,26 @@ export class UiConversation extends Service {
    */
   peekImageUrl(sessionId: SessionId, attachment: ImageAttachmentRef): string | undefined {
     return this.images.peek(sessionId, attachment)
+  }
+
+  /**
+   * Resolve one gateway-authorized generated-video URL, cached per Session.
+   * @param sessionId - Session binding that owns the cached URL lifetime.
+   * @param attachment - Durable generated-video reference.
+   * @returns browser URL valid until the Session binding is released.
+   */
+  videoUrl(sessionId: SessionId, attachment: VideoAttachmentRef): Promise<string> {
+    return this.images.resolveVideo(sessionId, attachment)
+  }
+
+  /**
+   * Read a cached generated-video URL synchronously when one is available.
+   * @param sessionId - Session binding that owns the cached URL lifetime.
+   * @param attachment - Durable generated-video reference.
+   * @returns current video URL when cached.
+   */
+  peekVideoUrl(sessionId: SessionId, attachment: VideoAttachmentRef): string | undefined {
+    return this.images.peekVideo(sessionId, attachment)
   }
 
   /**

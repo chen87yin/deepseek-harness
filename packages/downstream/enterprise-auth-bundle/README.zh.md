@@ -1,0 +1,71 @@
+---
+description: "安装下游企业 OIDC 账号提供方，并禁用内置 DeepSeek API Key 与账号界面。"
+kind: "package-bundle"
+---
+
+# @deepseek-ai/dsh-enterprise-auth-bundle
+
+[English](README.md) | 中文
+
+## 概述
+
+将企业 OIDC Desktop 认证作为一个 profile 层安装。该 bundle 禁用内置 DeepSeek API Key 与账号模型路由，把文件凭据存储替换为操作系统凭据管理器，启用显式 Typert 发现，挂载企业账号提供方，并将已认证会话连接到账号级模型网关。
+
+## 目录
+
+- [安装](#install)
+- [配置](#configuration)
+- [开发备注](#dev-note)
+- [模型体验](#model-experience)
+- [已知限制和后续工作](#known-limitations-and-deferred-work)
+
+-----
+
+<a id="install"></a>
+## 安装
+
+Desktop 发行版的受管 profile 默认包含此 bundle，并会把已有的 Web profile 升级为该组合。正常启动 Desktop 不需要手工安装插件。
+
+自定义 profile 可显式安装：
+
+```sh
+dsh plugin --profile desktop add @deepseek-ai/dsh-enterprise-auth-bundle
+```
+
+开发环境启动 Desktop 时设置 `DSH_ENTERPRISE_AUTH=1`。打包构建在提供 `DSH_ENTERPRISE_ISSUER` 时会把 issuer 嵌入应用，并自动启用企业认证。生产构建必须使用 HTTPS issuer。测试部署可以显式将 `DSH_ENTERPRISE_AUTH_HTTP_ORIGIN` 设置为同一 HTTP origin。
+
+<a id="configuration"></a>
+## 配置
+
+| 环境变量 | 含义 |
+|---|---|
+| `DSH_ENTERPRISE_ISSUER` | 精确 OIDC issuer URL，可带路径前缀 |
+| `DSH_ENTERPRISE_CLIENT_ID` | 公共 Desktop client ID；默认 `dsh-desktop` |
+| `DSH_ENTERPRISE_AUTH` | 必须为 `1` 才强制 Desktop 准入 |
+| `DSH_ENTERPRISE_AUTH_HTTP_ORIGIN` | 可选测试专用 HTTP origin 例外 |
+
+打包时设置 `DSH_ENTERPRISE_ISSUER`，将 issuer 嵌入已安装应用。打包应用在既没有嵌入 issuer、也没有启动环境变量时拒绝启动，不会以未配置的企业认证继续运行。非根 issuer 路径会改变 discovery 与 token URL，企业模型网关请求则仍以 issuer origin 为根。
+
+<a id="dev-note"></a>
+## 开发备注
+
+<details>
+<summary>维护者工作上下文——点击展开</summary>
+
+模型网关条目使用 `DSH_ENTERPRISE_ISSUER` 作为 API 源，并与 OIDC 令牌处理保持分离。媒体工具条目增加 `generate_image` 与 `generate_video`；`generate_image` 也可编辑选定的会话图片，并把生成媒体保存为账号级附件。
+
+</details>
+
+<a id="model-experience"></a>
+## 模型体验
+
+无。该 bundle 修改 Desktop 认证组合，不增加模型可见输入。
+
+#### KV Cache 影响
+
+无；该 bundle 不修改模型请求前缀。
+
+<a id="known-limitations-and-deferred-work"></a>
+## 已知限制和后续工作
+
+- **账号切换需要重启 Host** —— 登录会切换账号存储范围并重启 Host；应用内账号切换仍不受支持。

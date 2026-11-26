@@ -48,6 +48,7 @@ function fixture(running = false) {
     prompt,
     beginSubmission: vi.fn(),
     readAttachment: vi.fn(),
+    readFileAttachment: vi.fn(),
     updateQueue: vi.fn(),
     cancel: vi.fn(),
     rename: vi.fn(),

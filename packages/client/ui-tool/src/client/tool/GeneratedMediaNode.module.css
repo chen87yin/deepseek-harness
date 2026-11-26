@@ -1,0 +1,15 @@
+.root {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.caption {
+  max-width: 560px;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xs-13);
+  overflow-wrap: anywhere;
+}

@@ -4,6 +4,9 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ModelCatalog, ModelSelection, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 
+/** Bounded retry delays while a Host generation is still synchronizing model providers. */
+const CATALOG_RETRY_DELAYS_MS = [250, 500, 1000, 2000, 4000, 8000, 16000] as const
+
 /** Observable lifecycle of the shared model catalog. */
 export interface ModelCatalogState {
   value: ModelCatalog | null
@@ -33,12 +36,16 @@ export class ModelCatalogDirectory {
 
   private generation = 0
   private inflight: Promise<ModelCatalog> | undefined
+  private retryIndex = 0
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
 
   /**
    * @param ctx - the providing plugin's context, whose `remote.session`
    * namespace carries the Host-generation catalog.
    */
-  constructor(private readonly ctx: ClientContext) {}
+  constructor(private readonly ctx: ClientContext) {
+    ctx.effect(() => () => { this.clearRetry() }, 'ui-model-selection: catalog retry')
+  }
 
   /**
    * Return the current generation's catalog, sharing its one in-flight load.
@@ -64,6 +71,11 @@ export class ModelCatalogDirectory {
           }
         }
         this.store.set({ value: response.value, status: 'ready', error: null })
+        if (response.value.groups.length === 0) this.scheduleRetry()
+        else {
+          this.retryIndex = 0
+          this.clearRetry()
+        }
       }
       return response.value
     }).catch((error: unknown) => {
@@ -72,6 +84,7 @@ export class ModelCatalogDirectory {
           draft.status = 'error'
           draft.error = error instanceof Error ? error.message : String(error)
         })
+        this.scheduleRetry()
       }
       throw error
     }).finally(() => {
@@ -94,14 +107,35 @@ export class ModelCatalogDirectory {
 
   /** Invalidate and reload the catalog after a Host-side model input changes. */
   refresh(): void {
+    this.retryIndex = 0
+    this.clearRetry()
     this.invalidate()
     void this.load().catch(() => { /* the selector exposes the shared error */ })
   }
 
   /** Clear Host-specific values and load the replacement Host generation. */
   resetGeneration(): void {
+    this.retryIndex = 0
+    this.clearRetry()
     this.reasoning.clear()
     this.invalidate(true)
     void this.load().catch(() => { /* the selector exposes the shared error */ })
+  }
+
+  private scheduleRetry(): void {
+    this.clearRetry()
+    const delay = CATALOG_RETRY_DELAYS_MS[this.retryIndex]
+    if (delay === undefined) return
+    this.retryIndex += 1
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined
+      this.invalidate()
+      void this.load().catch(() => { /* the selector exposes the shared error */ })
+    }, delay)
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer !== undefined) clearTimeout(this.retryTimer)
+    this.retryTimer = undefined
   }
 }

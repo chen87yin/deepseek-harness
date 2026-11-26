@@ -8,6 +8,7 @@ import { desktopAccountBackend, type DesktopAccountBackend } from './account-bac
 export interface WelcomeState {
   readonly loggedIn: boolean
   readonly hasApiKey: boolean
+  readonly accountScope: string | null
   readonly writable: boolean
   readonly localePreference: string | null
   /** Effective Host theme preference; absent or invalid optional theme settings use system appearance. */
@@ -30,6 +31,19 @@ export interface DesktopWelcomeBackend {
    * @returns A safe write outcome without provider diagnostics.
    */
   save(apiKey: string): Promise<{ ok: boolean }>
+}
+
+const DEFAULT_STARTUP_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1_600, 3_200, 4_000] as const
+
+class DesktopWelcomeHttpError extends Error {
+  constructor(readonly method: string, readonly status: number) {
+    super(`desktop welcome: ${method} failed (HTTP ${String(status)})`)
+    this.name = 'DesktopWelcomeHttpError'
+  }
+}
+
+function wait(delayMs: number): Promise<void> {
+  return delayMs === 0 ? Promise.resolve() : new Promise(resolve => setTimeout(resolve, delayMs))
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -60,7 +74,7 @@ export function connectDesktopWelcome(
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ type: 'client-request', rpcId, method, payload: { args: request.args } }),
     })
-    if (!response.ok) throw new Error('desktop welcome: Web request failed')
+    if (!response.ok) throw new DesktopWelcomeHttpError(method, response.status)
     const envelope: unknown = await response.json()
     if (!record(envelope) || envelope.type !== 'server-response' || envelope.rpcId !== rpcId
       || !record(envelope.result) || envelope.result.ok !== true) {
@@ -68,7 +82,21 @@ export function connectDesktopWelcome(
     }
     return envelope.result.value
   }
-  const account = desktopAccountBackend(origin, invoke, cookie)
+  const duringStartup = async <T>(operation: () => Promise<T>): Promise<T> => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await operation()
+      } catch (error) {
+        const delay = DEFAULT_STARTUP_RETRY_DELAYS_MS[attempt]
+        if (delay === undefined || !(error instanceof DesktopWelcomeHttpError)
+          || (error.status !== 404 && error.status !== 503)) throw error
+        await wait(delay)
+      }
+    }
+  }
+  const enterprise = process.env.DSH_ENTERPRISE_AUTH === '1'
+  const account = desktopAccountBackend(origin, invoke, cookie, enterprise ? 'enterpriseAccount' : 'account',
+    process.env.DSH_ENTERPRISE_AUTH_HTTP_ORIGIN)
   const settingsAndReference = async () => {
     const settings = await invoke({ namespace: 'settings', method: 'describe', args: {} })
     if (!record(settings) || !Array.isArray(settings.namespaces)) throw new Error('desktop welcome: missing settings namespaces')
@@ -95,7 +123,7 @@ export function connectDesktopWelcome(
     console.warn('desktop appearance: invalid Host theme preference; using system appearance')
     return 'system'
   }
-  const read = async (): Promise<WelcomeState> => {
+  const readOnce = async (): Promise<WelcomeState> => {
     const { settings, ref } = await settingsAndReference()
     const providers = await invoke({ namespace: 'llm', method: 'listConfigurableProviders', args: {} })
     if (!Array.isArray(providers)) throw new Error('desktop welcome: invalid provider directory')
@@ -121,14 +149,17 @@ export function connectDesktopWelcome(
       Object.assign(states, batch)
     }
     if (ref !== undefined && !record(states[ref])) throw new Error('desktop welcome: missing credential metadata')
+    const accountState = await account.state()
     return {
-      loggedIn: (await account.state()).status === 'credential-stored',
+      loggedIn: accountState.status === 'credential-stored',
+      accountScope: accountState.status === 'credential-stored' ? await account.scope() : null,
       hasApiKey: Object.values(states).some(value => record(value) && value.configured === true),
       writable: ref !== undefined && record(states[ref]) && states[ref].writable === true,
       localePreference: localePreference(namespaces),
       themePreference: themePreference(namespaces),
     }
   }
+  const read = (): Promise<WelcomeState> => duringStartup(readOnce)
   return {
     account,
     read,
@@ -139,7 +170,7 @@ export function connectDesktopWelcome(
     },
     async report(event) { await invoke({ namespace: 'productAnalytics', method: 'report', args: { event } }, AbortSignal.timeout(1000)) },
     async readLocalePreference() {
-      const settings = await invoke({ namespace: 'settings', method: 'describe', args: {} })
+      const settings = await duringStartup(() => invoke({ namespace: 'settings', method: 'describe', args: {} }))
       if (!record(settings) || !Array.isArray(settings.namespaces)) throw new Error('desktop welcome: missing settings namespaces')
       return localePreference(settings.namespaces)
     },

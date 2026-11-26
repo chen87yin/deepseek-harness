@@ -3,41 +3,32 @@ import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, SessionIdOf,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
+import type { VideoAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {
   OpenFileOptions, PreparingToolCall, StartedToolCall,
   ToolResultNode, UseDisclosure,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { MessageImageLoader, MessageImageSource } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {
+  MessageImageLoader, MessageImageSource, MessageVideoLoader,
+} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { AskUserQuestionAnswerItem, AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions/types'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { ToolFileInjected } from '../tool/file-menu.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
-    /**
-     * Key by wire name, including custom tools. Use `key: '<tool name>'`; a typo never renders.
-     * Occupied keys replace the view; unclaimed keys use the generic row. Owner
-     * phase data includes `name` and lazy `args`; preparing arguments may be incomplete.
-     */
+    /** Key by wire tool name; occupied keys replace the generic row and unclaimed keys use it. */
     'tool.call.toolview': {
       kind: 'keyed'
       scope: 'session'
       owner: ToolCallOwnerProps
     }
-    /**
-     * Durable images of a settled image-bearing Tool call, rendered through
-     * the attachment presentation plugin. The Tool layer never imports an
-     * attachment implementation: a toolview declares this slot as a child and
-     * renders it with the image card's references plus the Gateway-authorized
-     * loader it received in its owner, and the attachment plugin fills the
-     * gallery. Composing no attachment presentation plugin renders nothing,
-     * which is why the image card keeps its own envelope text beside the
-     * gallery. A child slot is declared by exactly one entry: registering a
-     * second toolview that declares the same child throws at load, so a
-     * future image-bearing tool must reuse this entry or own a distinct
-     * slot.
-     */
+    /** Durable Tool-images child: pass references and loader; absence renders no gallery. */
     'tool.call.images': { kind: 'single'; scope: 'session'; owner: ToolImagesOwnerProps }
+    /** Generated-image child: pass references and loader; absence keeps metadata visible. */
+    'tool.call.generated-images': { kind: 'single'; scope: 'session'; owner: ToolImagesOwnerProps }
+    /** Generated-video child: pass references and loader; absence keeps metadata visible. */
+    'tool.call.generated-videos': { kind: 'single'; scope: 'session'; owner: ToolVideosOwnerProps }
   }
 }
 
@@ -47,6 +38,16 @@ export interface ToolImagesOwnerProps {
   images: readonly MessageImageSource[]
   /** Gateway-authorized image URL loader for the durable arm. */
   loadImage: MessageImageLoader
+  /** Horizontal placement inside the owning record. */
+  align: 'start' | 'end'
+}
+
+/** Owner currency of the generated-video player slot. */
+export interface ToolVideosOwnerProps {
+  /** Generated durable video references in result order. */
+  videos: readonly VideoAttachmentRef[]
+  /** Gateway-authorized video URL loader. */
+  loadVideo: MessageVideoLoader
   /** Horizontal placement inside the owning record. */
   align: 'start' | 'end'
 }
@@ -136,12 +137,7 @@ declare module '@deepseek-ai/cordis' {
 /** Injected Host description for POSIX home-path display. */
 export type ToolHostInfoInjected = {
   hooks: {
-    /**
-     * Fixed Host facts, reached through a hook rather than injected as values:
-     * the renderer memoizes an entry's inject result for the registration's
-     * lifetime, so facts read there would freeze at whatever the first render
-     * saw. Select the field the view needs (`info => info.home`).
-     */
+    /** Fixed Host facts exposed as a hook because registration inject results are memoized. */
     hostInfo: HostObservable<RemoteHostFacts>
   }
 }

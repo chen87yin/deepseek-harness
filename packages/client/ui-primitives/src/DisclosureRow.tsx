@@ -79,9 +79,9 @@ export const DisclosureRow = memo(function DisclosureRow({
       </>
     )
     : icon
-  const leading = open
+  const leading = expandable && open
     ? <IconChevronUpOutlineRegular className={chevronClassName} />
-    : collapsedLeading
+    : expandable ? collapsedLeading : icon
 
   return (
     <div className={clsx(css.root, className)} data-open={open || undefined}>

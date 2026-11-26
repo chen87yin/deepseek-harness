@@ -17,6 +17,7 @@ import { installPlatformSessionPublisher } from './platform-session.ts'
 import { installOperationDiagnostics } from './operation-diagnostics.ts'
 import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication.ts'
 import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
+import { awaitEnterpriseModelCatalog } from './model-startup.ts'
 
 async function main(): Promise<void> {
   const runId = randomUUID() as PluginOperationRunId
@@ -166,6 +167,7 @@ async function main(): Promise<void> {
   const injections = ctx.webServer.collectIndexInjections(admission.peer)
   if (!canPublish()) return
   process.send?.({ type: 'ready', url, injections }, (error) => { if (error !== null) console.error(error) })
+  void awaitEnterpriseModelCatalog(ctx, { projectDir })
 }
 
 if (import.meta.main) {

@@ -167,9 +167,10 @@ export type UseChatNodeTurnData = <Key extends Extract<keyof ConversationTurnDat
 /**
  * Subscribe to enclosing-Turn resets and own one initially collapsed disclosure.
  * Each invocation has independent open state; display-mode changes do not reset it.
+ * @param initialExpanded - open state before this invocation records a reader choice.
  * @returns the current open state, explicit setter, and toggle action.
  */
-export type UseDisclosure = () => {
+export type UseDisclosure = (initialExpanded?: boolean) => {
   readonly expanded: boolean
   /** @param open - whether this disclosure is expanded. */
   readonly setExpanded: (open: boolean) => void

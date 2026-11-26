@@ -1,0 +1,32 @@
+.frame {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+.mark {
+  display: block;
+  object-fit: contain;
+}
+
+.darkMark {
+  display: none;
+}
+
+:global(body[data-ds-dark-theme]) .lightMark {
+  display: none;
+}
+
+:global(body[data-ds-dark-theme]) .darkMark {
+  display: block;
+}
+
+.name {
+  overflow: hidden;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

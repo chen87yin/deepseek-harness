@@ -138,6 +138,30 @@ describe('MessageImage', () => {
     expect(frame.getAttribute('style')).toBeNull()
   })
 
+  it('renders generated images at a responsive uncropped conversation size', () => {
+    const load = vi.fn(() => new Promise<string>(() => {}))
+    const wide = render(<MessageImage
+      getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+      image={{ attachment: { ...attachment, width: 1280, height: 720 } }}
+      load={load} variant="generated" labels={labels} />)
+    const wideFrame = wide.container.querySelector<HTMLButtonElement>('[data-variant="generated"]')
+    expect(wideFrame?.style.width).toBe('560px')
+    wide.unmount()
+    const tall = render(<MessageImage
+      getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+      image={{ attachment: { ...attachment, width: 1024, height: 1536 } }}
+      load={load} variant="generated" labels={labels} />)
+    const tallFrame = tall.container.querySelector<HTMLButtonElement>('[data-variant="generated"]')
+    expect(tallFrame?.style.width).toBe('373px')
+    tall.unmount()
+    const square = render(<MessageImage
+      getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+      image={{ attachment: { ...attachment, width: 1024, height: 1024 } }}
+      load={load} variant="generated" labels={labels} />)
+    const squareFrame = square.container.querySelector<HTMLButtonElement>('[data-variant="generated"]')
+    expect(squareFrame?.style.width).toBe('420px')
+  })
+
   it.each(['tile', 'thumbnail'] as const)('keeps the %s variant on the failed-load retry control', async (variant) => {
     const load = vi.fn().mockRejectedValue(new Error('offline'))
     const view = render(<MessageImage
@@ -289,6 +313,20 @@ describe('ImageGallery', () => {
         getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag} images={[{ attachment }, { attachment }, { attachment }]} load={load} align="end" labels={labels} />,
     )
     expect(several.container.querySelectorAll('[data-variant="tile"]')).toHaveLength(3)
+  })
+
+  it('keeps every generated image large in a responsive gallery', () => {
+    const load = vi.fn(() => new Promise<string>(() => {}))
+    const view = render(
+      <ImageGallery
+        getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+        images={[{ attachment }, { attachment }]} load={load}
+        align="start" presentation="generated" labels={labels}
+      />,
+    )
+    const gallery = view.container.querySelector('[data-presentation="generated"]')
+    expect(gallery?.getAttribute('data-count')).toBe('2')
+    expect(view.container.querySelectorAll('[data-variant="generated"]')).toHaveLength(2)
   })
 
   it('uses complete Factory labels unchanged and restores defaults without remounting the image', async () => {

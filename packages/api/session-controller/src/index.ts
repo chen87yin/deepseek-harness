@@ -47,6 +47,8 @@ import type {
   SessionFollowRequest,
   SessionForkRequest,
   SessionForkValue,
+  SessionFileAttachmentRequest,
+  SessionFileAttachmentValue,
   SessionListRequest,
   SessionListValue,
   SessionOpenWorkspacePathRequest,
@@ -501,6 +503,16 @@ export class SessionController extends TypertRemoteService {
   @Remote('attachment')
   attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue> {
     return this.commands.attachment(request)
+  }
+
+  /**
+   * Read one generated file from the attachment store after gateway authorization.
+   * @param request - file reference and gateway permission scope; Session existence is not checked.
+   * @returns the durable file reference and base64-encoded bytes.
+   */
+  @Remote('fileAttachment')
+  fileAttachment(request: SessionFileAttachmentRequest): Promise<SessionFileAttachmentValue> {
+    return this.commands.fileAttachment(request)
   }
 
   /**

@@ -43,6 +43,8 @@ export type {
   SaveFileStreamAttachment,
   SaveImageAttachment,
   StoredImageAttachment,
+  VideoAttachmentRef,
+  VideoMediaType,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {

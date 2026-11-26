@@ -2992,6 +2992,61 @@
       "doc": "docs/subsystems/forge.md",
       "symbol": "ForgeAnnotationSource",
       "source": "packages/experimental/client-ui-forge/src/client/changes-service.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseUserId",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "TenantId",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseIdentity",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseAccessGrant",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseProfile",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseAccountNotice",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseAuthErrorCode",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseSignInAttempt",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseAccountView",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "EnterpriseAccountUpdate",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/enterprise-desktop.md",
+      "symbol": "PersistedEnterpriseSessionV1",
+      "source": "packages/downstream/enterprise-account/src/types.ts"
     }
   ]
 }

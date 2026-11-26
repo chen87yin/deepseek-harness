@@ -1,0 +1,65 @@
+- id: deepseek-account
+  disabled: true
+
+- id: ui-settings-account
+  disabled: true
+
+- id: ui-account-notifications
+  disabled: true
+
+- id: llm-deepseek
+  disabled: true
+
+- id: llm-deepseek-account
+  disabled: true
+
+- id: ui-settings-models
+  config:
+    hiddenProviderTagIds:
+      - enterprise-model-gateway
+
+- id: credentials
+  disabled: true
+
+- id: typert-loader
+  config:
+    packages:
+      - '@deepseek-ai/dsh-enterprise-account'
+
+- id: session-persistence-jsonl
+  config:
+    root: !!js dshHomePath('accounts', process.env.DSH_ACCOUNT_SCOPE ?? 'unscoped', 'sessions')
+
+- id: storage-json
+  config:
+    root: !!js dshHomePath('accounts', process.env.DSH_ACCOUNT_SCOPE ?? 'unscoped', 'storages')
+
+- insert:
+    - id: credentials-keyring
+      name: '@deepseek-ai/dsh-credentials-keyring'
+      config:
+        service: com.shine-ai.harness.credentials
+        legacyFile: !!js dshHomePath('.credentials.yaml')
+
+    - id: enterprise-account
+      name: '@deepseek-ai/dsh-enterprise-account'
+      config:
+        issuer: !!js process.env.DSH_ENTERPRISE_ISSUER
+        clientId: !!js process.env.DSH_ENTERPRISE_CLIENT_ID ?? 'dsh-desktop'
+        scopes:
+          - openid
+          - profile
+          - email
+          - offline_access
+          - model_gateway
+
+    - id: enterprise-account-ui
+      name: '@deepseek-ai/dsh-enterprise-account-ui'
+
+    - id: enterprise-model-gateway
+      name: '@deepseek-ai/dsh-enterprise-model-gateway'
+      config:
+        apiBaseUrl: !!js process.env.DSH_ENTERPRISE_ISSUER
+
+    - id: tool-enterprise-media
+      name: '@deepseek-ai/dsh-tool-enterprise-media'

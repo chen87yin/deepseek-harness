@@ -1,0 +1,61 @@
+# Bilingual-pair consistency record for enterprise-desktop-authentication.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/enterprise-desktop-authentication.md
+/enterprise-desktop-authentication-and-model-gateway:
+  en: e0bd49500a4808df
+  zh: fa6cc9b9a854e609
+/enterprise-desktop-authentication-and-model-gateway/summary:
+  en: d023f785a48ac1bd
+  zh: d16a9e49cb5fd4c1
+/enterprise-desktop-authentication-and-model-gateway/table-of-contents:
+  en: 58e642c44b789534
+  zh: c3f9684ff5bcc873
+/enterprise-desktop-authentication-and-model-gateway/scope-and-components:
+  en: 6d07be445d180978
+  zh: 36aa8d2d6201d6ce
+/enterprise-desktop-authentication-and-model-gateway/identity-and-tenant-rules:
+  en: 479588150cd440d2
+  zh: 84a3d3786cc379e8
+/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract:
+  en: 1afca1f448b2da1f
+  zh: f63ce1aa816882d3
+/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract/sign-in-flow:
+  en: 5226d23896f5f764
+  zh: 05428d93e05064ff
+/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract/token-endpoint-and-userinfo:
+  en: ea72b3cb9a50d31e
+  zh: c2a0540496ff520b
+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog:
+  en: 170fc23e4d649a2b
+  zh: 8b606d849d47ecec
+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-generation:
+  en: c8fc13f77fd2d2ee
+  zh: 5e27730d07e67d10
+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-editing:
+  en: 291c5d6a3d0f085d
+  zh: e31d717a047bf07f
+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/video-generation:
+  en: 6f799a555ea329f3
+  zh: 8eac6bacfcebe791
+/enterprise-desktop-authentication-and-model-gateway/token-and-key-lifecycle:
+  en: 42b81a372d2cb727
+  zh: 8d35abe13fefce83
+/enterprise-desktop-authentication-and-model-gateway/credential-storage-and-account-isolation:
+  en: d0a213dc3413dc66
+  zh: 1c314845ad8427f5
+/enterprise-desktop-authentication-and-model-gateway/desktop-admission-and-packaging:
+  en: 1c4bf374ea3837de
+  zh: 94ec05a3c164f984
+/enterprise-desktop-authentication-and-model-gateway/failure-and-recovery:
+  en: b2e2baee359de8c4
+  zh: 91127fe458131214
+/enterprise-desktop-authentication-and-model-gateway/verification-status-and-remaining-work:
+  en: 38eefc79556be6b6
+  zh: d60d71b93f169123
+/enterprise-desktop-authentication-and-model-gateway/further-exploration:
+  en: 9258f46bd793bc40
+  zh: f205aa5b240acdba
+/enterprise-desktop-authentication-and-model-gateway/dev-note:
+  en: b75c8458928b72b9
+  zh: b75c8458928b72b9

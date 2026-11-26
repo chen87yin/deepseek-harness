@@ -277,7 +277,24 @@ export function loadLayeredEnv(
   ])
 }
 
-const bootstrapIncludes = new WeakMap<Context, Entry>()
+const BOOTSTRAP_INCLUDE = Symbol.for('@deepseek-ai/dsh-app-boot/bootstrap-include')
+
+interface BootstrapIncludeContext extends Context {
+  [BOOTSTRAP_INCLUDE]?: Entry
+}
+
+function bootstrapInclude(ctx: Context): Entry | undefined {
+  const root = ctx[Context.root] as BootstrapIncludeContext
+  return root[BOOTSTRAP_INCLUDE]
+}
+
+function rememberBootstrapInclude(ctx: Context, entry: Entry): void {
+  Object.defineProperty(ctx[Context.root], BOOTSTRAP_INCLUDE, {
+    configurable: true,
+    value: entry,
+    writable: false,
+  })
+}
 
 /** What a caller of {@link recomposeProfile} already did and requires. */
 export interface ProfileRecompositionOptions {
@@ -345,7 +362,7 @@ async function recompose(
   // The rows stopped first, which a failure before the generation applies puts back.
   let stopped: StoppedRow[] = []
   try {
-    const entry = bootstrapIncludes.get(ctx)
+    const entry = bootstrapInclude(ctx)
     if (entry === undefined) throw new Error(`${binName}: profile reload requires the root Include entry`)
     // Reading the prior state imports nothing, so plugin code does not run before the next resolution publishes.
     const previousFailures = (await inactiveEntries(ctx, false)).map((failure): RecordedFailure => ({
@@ -794,7 +811,7 @@ export async function mountRootInclude(
   const loader = ctx.get('loader')
   if (loader === undefined) return undefined
   const entry = loader.resolve(includeId)
-  bootstrapIncludes.set(ctx, entry)
+  rememberBootstrapInclude(ctx, entry)
   return entry
 }
 
@@ -1170,7 +1187,7 @@ export async function auditStartupEntries(
   warn: (line: string) => void = line => void process.stderr.write(line),
 ): Promise<void> {
   const failures = await inactiveEntries(ctx)
-  const required = new Set(failures.filter(({ entry }) => entry === bootstrapIncludes.get(ctx)
+  const required = new Set(failures.filter(({ entry }) => entry === bootstrapInclude(ctx)
     || requiredStartupEntryIds.has(entry.options.id)).map(({ entry }) => entry))
   if (required.size > 0) {
     throw new StartupError(startupDiagnostic(binName, failures, required), failures.map(({ entry, outcome }) => ({
