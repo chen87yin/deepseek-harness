@@ -6,7 +6,7 @@
 # Replaces: Downstream enterprise-brand Client plugin for runtime browser surfaces
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
-index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a21d50015 100644
+index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eeef359fad4 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -5,75 +5,75 @@
@@ -28,15 +28,15 @@ index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a
    en: 127ea90553cb6af7
    zh: 7b1c5aec8558c684
 -/deepseek-harness-desktop/application-overview:
--  en: 8b2a35655a384403
--  zh: 8cb7c8138cae59db
+-  en: 7414f87908fbffaf
+-  zh: 8ff4fc1d83879c25
 -/deepseek-harness-desktop/terminal-command:
 +/harness-desktop/application-overview:
-+  en: cb11985fd575ca77
-+  zh: f322fd482ec3fced
++  en: 16970c3ad294e377
++  zh: 7e1958dcbbaf4ce5
 +/harness-desktop/terminal-command:
-   en: 5f2d25a1d8472647
-   zh: 2acb5c5d7d1917e2
+   en: 988bf8bb84cf7c9a
+   zh: 28cefc949c7f52ce
 -/deepseek-harness-desktop/closing-the-window-and-quitting:
 -  en: bb35a022c37955c9
 -  zh: ab2ef22d398d83a0
@@ -45,8 +45,8 @@ index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a
 +  en: 57c1f00fc692526b
 +  zh: dc0a1d21b17d7b7c
 +/harness-desktop/key-technical-decisions:
-   en: 3724c53da4f7647b
-   zh: 76ae549d43c99bb4
+   en: 19642526da04f108
+   zh: 506ea427d46bb38f
 -/deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
 +/harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
    en: 764bdc09fa8f5701
@@ -57,8 +57,8 @@ index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a
    zh: 074a635ac17e4362
 -/deepseek-harness-desktop/installation-ownership:
 +/harness-desktop/installation-ownership:
-   en: 575d82acb5d61018
-   zh: b1064786f63863f7
+   en: 3d3b0e92079a4ef7
+   zh: 4ab572bf57f4c55c
 -/deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
 +/harness-desktop/installation-ownership/runtime-and-plugin-activation:
    en: 4951cd3ee659eb33
@@ -69,8 +69,8 @@ index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a
    zh: 74f9100a39ec8c2f
 -/deepseek-harness-desktop/develop:
 +/harness-desktop/develop:
-   en: faf7676ba18bbf2f
-   zh: f1d7b75ad348c548
+   en: 4e4b26cfaaa098ee
+   zh: e0a2965606020041
 -/deepseek-harness-desktop/develop/startup-onboarding:
 +/harness-desktop/develop/startup-onboarding:
    en: 67dc7ef3e293236a
@@ -85,8 +85,8 @@ index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a
    zh: 511d6961530757f1
 -/deepseek-harness-desktop/windows-installer-interface:
 +/harness-desktop/windows-installer-interface:
-   en: 3a70021830865253
-   zh: 0467be8b505446cb
+   en: 80f8f18b571864b6
+   zh: 45af1d593b7e1b64
 -/deepseek-harness-desktop/updates:
 +/harness-desktop/updates:
    en: 8b0b9efeb83727ef
@@ -116,7 +116,7 @@ index 57cd212b1dea11736f30b67e1356b0c0b49f92c6..bb6ec471863f2a20ed29fcf9dc362f2a
    en: 8e26b460ba31f21b
    zh: fbcd0307b3867125
 diff --git a/apps/desktop/README.md b/apps/desktop/README.md
-index 2a80a71ae52d9cc607456c47cdaaa64cdf749b3a..37d9cefc15605a932f2e7ea0f75245fff04d9bc9 100644
+index af6f44dd177d452eef214f20de3ae784cd5612cd..58a36cf42bae63284faa8bb54ba82c314d8900d6 100644
 --- a/apps/desktop/README.md
 +++ b/apps/desktop/README.md
 @@ -2,7 +2,7 @@
@@ -137,7 +137,7 @@ index 2a80a71ae52d9cc607456c47cdaaa64cdf749b3a..37d9cefc15605a932f2e7ea0f75245ff
  
  Desktop’s local native directory flow opens an Electron folder dialog attached to the application window, restoring, showing, and focusing that window first. Concurrent requests share one dialog; cancellation returns no path and failures remain retryable. Ordinary Web uses the Host chooser. Browse mode lists Host directories. On Linux without zenity or kdialog, automatic selection uses browse instead of the Electron dialog.
  
-@@ -75,9 +75,9 @@ Command registration is optional after installing Desktop. Use **Manage dsh Comm
+@@ -75,9 +75,9 @@ Command registration is optional after installing Desktop. Windows manual uninst
  
  Closing the main window (macOS close button and ⌘W; Windows ×, Alt+F4, and the taskbar Close window command) hides it; Windows asks for acknowledgement before the first hide. The page and the Host keep running, tasks continue, and the next show presents the same document with its session, drafts, and scroll position; a fullscreen macOS window leaves fullscreen before hiding. The window returns through the Dock icon, a second launch, or `dsh://open` on macOS, and through the tray on Windows. Minimize is unchanged. Closing the welcome window before the workspace opens quits on Windows and, on macOS, keeps the application in the Dock without a window.
  
@@ -150,7 +150,7 @@ index 2a80a71ae52d9cc607456c47cdaaa64cdf749b3a..37d9cefc15605a932f2e7ea0f75245ff
  The mandatory update confirmation includes the installation wait notice on Windows; macOS uses the shorter restart explanation.
  
 diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
-index 561f1526c0b145573a0232608f7d7cb0e0b6582c..0658b82f609c7d232519e82e7f102b37c0cb4c47 100644
+index 56161096b2f742f2c592b7b87f8693a8ceb8989a..41c390ddee3a99e2e6cec52d19f0d003f8b6710e 100644
 --- a/apps/desktop/README.zh.md
 +++ b/apps/desktop/README.zh.md
 @@ -2,7 +2,7 @@
@@ -205,7 +205,7 @@ index 73af33537af9d5220784917ed361caf8ab3c9b03..a2de12783de9ece84eb81d4a64263a92
 +"%~dp0..\..\..\..\十禾经智 harness.exe" --expose-internals "%~dp0..\..\..\app.asar\dsh\node_modules\@deepseek-ai\dsh-desktop-host\lib\cli.js" %*
  exit /b %errorlevel%
 diff --git a/apps/desktop/docs/diagnostics/README.i18n.yaml b/apps/desktop/docs/diagnostics/README.i18n.yaml
-index 44994b4b1ed97f8b60abb0ad145de96bf6d8df76..3d8408bea53f9e6cc89fdfa70be45fa9c545bf64 100644
+index 077c177b9dc8c8f00316be8f0928561109fac055..48cfcbed12c37f36be6a8417d8faa903b68c8316 100644
 --- a/apps/desktop/docs/diagnostics/README.i18n.yaml
 +++ b/apps/desktop/docs/diagnostics/README.i18n.yaml
 @@ -12,17 +12,20 @@
@@ -233,10 +233,10 @@ index 44994b4b1ed97f8b60abb0ad145de96bf6d8df76..3d8408bea53f9e6cc89fdfa70be45fa9
 +  en: d7c5453dead5d8f4
 +  zh: bad9a3a889cfcba2
  /desktop-recovery-and-diagnostics/collection-and-shutdown:
-   en: bac4a49f63d4aaf8
-   zh: df1ae908ee2148e1
+   en: 67555a4116943e85
+   zh: 451231cb6e28ffe9
 diff --git a/apps/desktop/docs/diagnostics/README.md b/apps/desktop/docs/diagnostics/README.md
-index e0e72c3f1e5a64eab068ed54b5382cd21dd2a5bc..3413b18f6afc716b1d604c8971b726a0bd4ee132 100644
+index f50fbd139c7d411d629199ae34f0ffda4389f460..19ab3bac1dbc6755ccb231d35b5beb32f1564921 100644
 --- a/apps/desktop/docs/diagnostics/README.md
 +++ b/apps/desktop/docs/diagnostics/README.md
 @@ -15,6 +15,7 @@ This reference describes Desktop native failure recovery, diagnostic reports, re
@@ -270,7 +270,7 @@ index e0e72c3f1e5a64eab068ed54b5382cd21dd2a5bc..3413b18f6afc716b1d604c8971b726a0
  
  ## Collection and shutdown
 diff --git a/apps/desktop/docs/diagnostics/README.zh.md b/apps/desktop/docs/diagnostics/README.zh.md
-index 8e25e9721ae97db578dc48f41bb119846c004cae..32dd50c690deb35e01a4d22007ef43d4c9d30224 100644
+index c593e5bdd8ec2ff406b936d89cfeb8d7d02a0fd1..a1c5c299eff3c43e16a42d7aafc5b968d64e0e3d 100644
 --- a/apps/desktop/docs/diagnostics/README.zh.md
 +++ b/apps/desktop/docs/diagnostics/README.zh.md
 @@ -15,6 +15,7 @@ description: "排查 Desktop 故障或收集报告时阅读，了解恢复操作
@@ -4195,7 +4195,7 @@ index cdfbbad22b339d208f548b8542c432ad2efa7492..15397c97109cb6068c76b8bb8eb24b86
      report += L"Result: " + DescribeResult(code) + L"\r\n";
      report += L"Archive: " + archive + L"\r\n";
 diff --git a/apps/desktop/installer/locales/de_DE.json b/apps/desktop/installer/locales/de_DE.json
-index 595002b284f34d95c8e52c03f698c803802c01d7..a56ee7a082f41fbc3c0236d944a4bdbc26c9f005 100644
+index aefac91fbba1a39ee913c199c5db1f46e460c862..579f2b22d7ecb3a7e783a783d71c005d8d03e9e8 100644
 --- a/apps/desktop/installer/locales/de_DE.json
 +++ b/apps/desktop/installer/locales/de_DE.json
 @@ -12,16 +12,16 @@
@@ -4219,7 +4219,7 @@ index 595002b284f34d95c8e52c03f698c803802c01d7..a56ee7a082f41fbc3c0236d944a4bdbc
      "INSTALLER_DISK_SPACE": "Es ist nicht genügend freier Speicherplatz vorhanden. Wählen Sie einen anderen Standort.",
      "INSTALLER_PER_USER": "Dieses Installationsprogramm unterstützt nur den aktuellen Benutzer. Deinstallieren Sie zunächst die vorhandene All-User-Installation.",
 diff --git a/apps/desktop/installer/locales/en_US.json b/apps/desktop/installer/locales/en_US.json
-index 73af2ede5e37bcf90043c8b82778e5c9c21d8d73..d13a9b872a66b894e5ba9940affd919dd1c2cdb3 100644
+index 46473f800e2d67d516d2ea28161c7487c89d8e36..8ff4981eccccef5e79f13a218e5aa29f9352ab54 100644
 --- a/apps/desktop/installer/locales/en_US.json
 +++ b/apps/desktop/installer/locales/en_US.json
 @@ -12,16 +12,16 @@
@@ -4243,7 +4243,7 @@ index 73af2ede5e37bcf90043c8b82778e5c9c21d8d73..d13a9b872a66b894e5ba9940affd919d
      "INSTALLER_DISK_SPACE": "There is not enough free disk space. Choose another location.",
      "INSTALLER_PER_USER": "This installer supports the current user only. Uninstall the existing all-users installation first.",
 diff --git a/apps/desktop/installer/locales/es_ES.json b/apps/desktop/installer/locales/es_ES.json
-index 99e5abe63e00972140ccb5eb1f2f22bc6c623692..7ad1f05e57acf804726063075fcfa634f384e72d 100644
+index 9f267f21dc1888db673558cb554c1d9bae7ce1c3..51978539b5cf757f2ed1051a722c6457b6b9629c 100644
 --- a/apps/desktop/installer/locales/es_ES.json
 +++ b/apps/desktop/installer/locales/es_ES.json
 @@ -12,16 +12,16 @@
@@ -4267,7 +4267,7 @@ index 99e5abe63e00972140ccb5eb1f2f22bc6c623692..7ad1f05e57acf804726063075fcfa634
      "INSTALLER_DISK_SPACE": "No hay suficiente espacio libre en disco. Elija otra ubicación.",
      "INSTALLER_PER_USER": "Este instalador solo admite el usuario actual. Primero desinstale la instalación existente para todos los usuarios.",
 diff --git a/apps/desktop/installer/locales/fr_FR.json b/apps/desktop/installer/locales/fr_FR.json
-index 167922256b1cbbe1687c681a6e82b2a57eaab4a9..f5854ba155f7a3ed68ae057b93fd0b537ae4fefb 100644
+index 40936f4bbf14462c6cec2049fa88d3776be60942..8e7a47ed4ae59c31c5f4771021ed1c4cd3893a6d 100644
 --- a/apps/desktop/installer/locales/fr_FR.json
 +++ b/apps/desktop/installer/locales/fr_FR.json
 @@ -12,16 +12,16 @@
@@ -4291,7 +4291,7 @@ index 167922256b1cbbe1687c681a6e82b2a57eaab4a9..f5854ba155f7a3ed68ae057b93fd0b53
      "INSTALLER_DISK_SPACE": "Il n'y a pas assez d'espace disque libre. Choisissez un autre emplacement.",
      "INSTALLER_PER_USER": "Ce programme d'installation prend en charge uniquement l'utilisateur actuel. Désinstallez d’abord l’installation existante pour tous les utilisateurs.",
 diff --git a/apps/desktop/installer/locales/ja_JP.json b/apps/desktop/installer/locales/ja_JP.json
-index 72ef1cc64182f2e45b3a79d1608751504d7da336..8d65f89a0037911a6d2723eb1c5e4f5db5130c5e 100644
+index 785bafdd7b1e760c67285e7a2ea917dab9367cac..999d7e2f918c48d036b956c04faf88951ce252c2 100644
 --- a/apps/desktop/installer/locales/ja_JP.json
 +++ b/apps/desktop/installer/locales/ja_JP.json
 @@ -12,16 +12,16 @@
@@ -4315,7 +4315,7 @@ index 72ef1cc64182f2e45b3a79d1608751504d7da336..8d65f89a0037911a6d2723eb1c5e4f5d
      "INSTALLER_DISK_SPACE": "ディスクの空き容量が不足しています。別の場所を選択してください。",
      "INSTALLER_PER_USER": "このインストーラーは現在のユーザーのみを対象としています。先にすべてのユーザー向けの既存のインストールを削除してください。",
 diff --git a/apps/desktop/installer/locales/pt_BR.json b/apps/desktop/installer/locales/pt_BR.json
-index 93aacd5dc8497086e7a33731f0f975a745e0efc7..236b4caec9b5f39ba7ce5f28e488cd575af27453 100644
+index 90b3ed8b8ea943abe4ed0c50f97025ab9090c73d..5a95cc64eda3cb840c0154e7222f230f8025c74b 100644
 --- a/apps/desktop/installer/locales/pt_BR.json
 +++ b/apps/desktop/installer/locales/pt_BR.json
 @@ -12,16 +12,16 @@
@@ -4339,7 +4339,7 @@ index 93aacd5dc8497086e7a33731f0f975a745e0efc7..236b4caec9b5f39ba7ce5f28e488cd57
      "INSTALLER_DISK_SPACE": "Não há espaço livre suficiente em disco. Escolha outro local.",
      "INSTALLER_PER_USER": "Este instalador oferece suporte apenas ao usuário atual. Desinstale primeiro a instalação existente para todos os usuários.",
 diff --git a/apps/desktop/installer/locales/ru_RU.json b/apps/desktop/installer/locales/ru_RU.json
-index 20345ea37cec14655dac960117eee3f300a32f33..f5f376e18ced957c279f71854a3d32e14694bc28 100644
+index a1f9957dfd1ecc108f10860ee7688fd02f7e3b48..785e14a43d5c36b7e7b2aa39807346840ab73633 100644
 --- a/apps/desktop/installer/locales/ru_RU.json
 +++ b/apps/desktop/installer/locales/ru_RU.json
 @@ -12,16 +12,16 @@
@@ -4363,7 +4363,7 @@ index 20345ea37cec14655dac960117eee3f300a32f33..f5f376e18ced957c279f71854a3d32e1
      "INSTALLER_DISK_SPACE": "Недостаточно свободного места на диске. Выберите другое место.",
      "INSTALLER_PER_USER": "Этот установщик поддерживает только текущего пользователя. Сначала удалите существующую установку для всех пользователей.",
 diff --git a/apps/desktop/installer/locales/zh_CN.json b/apps/desktop/installer/locales/zh_CN.json
-index 7951f34340456b1db1b93060ea3bcf40852e24af..e46295a5a2d442e4596a8485bdfbacdb370fb686 100644
+index 2f6a9bbec0182680e7243b953b67a88bfc04759a..37298679c9e43ea4611091a91a266adfcc447f4e 100644
 --- a/apps/desktop/installer/locales/zh_CN.json
 +++ b/apps/desktop/installer/locales/zh_CN.json
 @@ -12,16 +12,16 @@
@@ -4413,7 +4413,7 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
 diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
-index c623d2fb8f5c34866a8bdf22a67bdebed410f4be..8a515e7d6e73c56e7fad41b3db6b96fcc8fcffc2 100644
+index 228f07da880b886dd478781fc5cd56399d4f1488..fcd0fcb057d8c9b02d1a22a56029ff41dac3e252 100644
 --- a/apps/desktop/packaging/README.i18n.yaml
 +++ b/apps/desktop/packaging/README.i18n.yaml
 @@ -21,8 +21,8 @@
@@ -4439,7 +4439,7 @@ index c623d2fb8f5c34866a8bdf22a67bdebed410f4be..8a515e7d6e73c56e7fad41b3db6b96fc
    en: 1146bbc11be43960
    zh: 7c13543a0513c059
 diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
-index e2619f0237e1b0de582a3d326d25ab3609e2988f..bd76567f572474689de50a27dd502e446cb7c796 100644
+index d8aa7714ee03dac6fa90d35027488ebc595e3881..476a63a0b4752feea7f7ce5fb3f70ab58329673b 100644
 --- a/apps/desktop/packaging/README.md
 +++ b/apps/desktop/packaging/README.md
 @@ -69,7 +69,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`nightly` by default, or `sta
@@ -4461,7 +4461,7 @@ index e2619f0237e1b0de582a3d326d25ab3609e2988f..bd76567f572474689de50a27dd502e44
  Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
  
 diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
-index cc6da7e75c44cf15e9ee028be698125edc80bd9f..d10875fdea50da25fc3c5b2237a9c6b48d56471f 100644
+index bdffd46c99697416431fc74e5a783725529c1034..a135a7a02bc2e2d81d4bd24b5c6597df1b73fd27 100644
 --- a/apps/desktop/packaging/README.zh.md
 +++ b/apps/desktop/packaging/README.zh.md
 @@ -69,7 +69,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
@@ -25708,10 +25708,10 @@ index 8dc6ee90632bbab44957e49729a661964225e6df..2b79d9d89c99749fbaca0776e8f8f4cd
        "version": "",
        "copyright": "",
 diff --git a/apps/desktop/tests/expected/application-menu-en-US.json b/apps/desktop/tests/expected/application-menu-en-US.json
-index 71b281c6b2eb3015a302a4e234f9e29b01c2363b..18f5920862a228cf9fe819a2a0469d65c988f3e7 100644
+index 8ed5ca42ea9596774a5d6b41409b9b3d88fed88a..18f5920862a228cf9fe819a2a0469d65c988f3e7 100644
 --- a/apps/desktop/tests/expected/application-menu-en-US.json
 +++ b/apps/desktop/tests/expected/application-menu-en-US.json
-@@ -1,6 +1,6 @@
+@@ -1,19 +1,11 @@
  [
    {
 -    "label": "About DeepSeek Harness",
@@ -25719,7 +25719,20 @@ index 71b281c6b2eb3015a302a4e234f9e29b01c2363b..18f5920862a228cf9fe819a2a0469d65
      "role": "about"
    },
    {
-@@ -24,7 +24,7 @@
+     "type": "separator"
+   },
+-  {
+-    "id": "dsh-settings-open",
+-    "label": "Settings…",
+-    "enabled": false
+-  },
+-  {
+-    "type": "separator"
+-  },
+   {
+     "label": "Check for Updates…"
+   },
+@@ -32,7 +24,7 @@
    },
    {
      "role": "hide",
@@ -25728,7 +25741,7 @@ index 71b281c6b2eb3015a302a4e234f9e29b01c2363b..18f5920862a228cf9fe819a2a0469d65
    },
    {
      "role": "hideOthers",
-@@ -39,6 +39,6 @@
+@@ -47,6 +39,6 @@
    },
    {
      "role": "quit",
@@ -25737,10 +25750,10 @@ index 71b281c6b2eb3015a302a4e234f9e29b01c2363b..18f5920862a228cf9fe819a2a0469d65
    }
  ]
 diff --git a/apps/desktop/tests/expected/application-menu-zh-CN.json b/apps/desktop/tests/expected/application-menu-zh-CN.json
-index 472aa48a8ea303b2e6861bda10c70c3a976bab7b..be5612c95c82a4e22c507f9a19f60f762ab63eb4 100644
+index 978bf0d7eed9cd70ac7ea489eda4036db0891b77..be5612c95c82a4e22c507f9a19f60f762ab63eb4 100644
 --- a/apps/desktop/tests/expected/application-menu-zh-CN.json
 +++ b/apps/desktop/tests/expected/application-menu-zh-CN.json
-@@ -1,6 +1,6 @@
+@@ -1,19 +1,11 @@
  [
    {
 -    "label": "关于 DeepSeek Harness",
@@ -25748,7 +25761,20 @@ index 472aa48a8ea303b2e6861bda10c70c3a976bab7b..be5612c95c82a4e22c507f9a19f60f76
      "role": "about"
    },
    {
-@@ -24,7 +24,7 @@
+     "type": "separator"
+   },
+-  {
+-    "id": "dsh-settings-open",
+-    "label": "设置…",
+-    "enabled": false
+-  },
+-  {
+-    "type": "separator"
+-  },
+   {
+     "label": "检查更新…"
+   },
+@@ -32,7 +24,7 @@
    },
    {
      "role": "hide",
@@ -25757,7 +25783,7 @@ index 472aa48a8ea303b2e6861bda10c70c3a976bab7b..be5612c95c82a4e22c507f9a19f60f76
    },
    {
      "role": "hideOthers",
-@@ -39,6 +39,6 @@
+@@ -47,6 +39,6 @@
    },
    {
      "role": "quit",
@@ -26092,7 +26118,7 @@ index 11c3a48865919d6a53b6cb8a1f70c123ef2f0a63..db46808ed0ae5ecbe2a3cfb35f4cc541
    f.tray.dispose()
    expect(f.native.destroy).toHaveBeenCalledOnce()
 diff --git a/apps/desktop/tests/windows-sign.spec.ts b/apps/desktop/tests/windows-sign.spec.ts
-index 3e0ec371a7b2beb44b17a2e5ec4c63ddf4ab6852..aaac28ef66895473b74af030ba00cf0a95d1760b 100644
+index b76ca35d5ded06e5bb144062b3b613c8b8b6a3db..1279c57745f5eb42ede8ca200e9eb65a66edfd11 100644
 --- a/apps/desktop/tests/windows-sign.spec.ts
 +++ b/apps/desktop/tests/windows-sign.spec.ts
 @@ -203,7 +203,7 @@ describe('Windows token signing', () => {

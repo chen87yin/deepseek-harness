@@ -256,6 +256,192 @@ Host service backing the generated `ctx.remote.credentials` namespace. It carrie
 
 Source: [`packages/api/settings-controller/src/credentials.ts`](../../packages/api/settings-controller/src/credentials.ts)
 
+<a id="ctxdeepseekaccount--deepseekaccount"></a>
+
+### `ctx.deepseekAccount` — `DeepSeekAccount`
+
+Account login, credentials, and client-safe Remote operations.
+
+```ts cordis-catalog
+/**
+ * Read stored-account presence and the latest login attempt.
+ * @returns a snapshot without credentials or PKCE secrets.
+ */
+@Remote async getState(): Promise<AccountView>
+
+/**
+ * Query Platform profile independently of wallet balances.
+ * A ready result whose stable profile ID first becomes available or changes notifies identity-enabled watch
+ * consumers, so they re-read getPlatformSession; repeated IDs stay silent.
+ * @param client - identity of the requesting UI for this call.
+ * @returns profile outcome, or null if signed out or the grant changed during the query.
+ */
+@Remote async getProfile(client: AccountClientMetadata): Promise<AccountDetails['profile'] | null>
+
+/**
+ * Query Platform recharge and bonus wallet balances independently of profile data.
+ * @param client - identity of the requesting UI for this call.
+ * @returns balance outcome, or null if signed out or the grant changed during the query.
+ */
+@Remote getBalance(client: AccountClientMetadata): Promise<AccountDetails['balance'] | null>
+
+/**
+ * Query unconsumed account notifications in server order without reading profile data.
+ * @param client - identity of the requesting UI for this call; its language selects the server-authored message.
+ * @returns notifications with their next query delay, or null if signed out or the grant changed during the query.
+ */
+@Remote async getNotifications(client: AccountClientMetadata): Promise<AccountNotificationBatch | null>
+
+/**
+ * Query localized content of a notification, including one already consumed.
+ * @param id - notification whose content is requested.
+ * @param client - identity of the requesting UI; its language selects the localized content.
+ * @returns content without changing consumption, or null if signed out or the grant changed.
+ */
+@Remote async getNotificationContent(id: AccountNotificationId, client: AccountClientMetadata): Promise<AccountNotification | null>
+
+/**
+ * Report a notification interaction; the backend decides consumption.
+ * @param id - notification the user interacted with.
+ * @param event - displayed frame, non-dismiss action click, or explicit dismissal.
+ * @param client - identity of the requesting UI for this call.
+ * @returns true once the server accepts the event; false if signed out or credentials changed during the call.
+ */
+@Remote async reportNotificationEvent(id: AccountNotificationId, event: AccountNotificationEvent, client: AccountClientMetadata): Promise<boolean>
+
+/**
+ * Read existing login identity without creating a device or returning credentials.
+ * @returns optional device/account identifiers and the provider's OS version string.
+ */
+async getDeviceIdentity(): Promise<{ deviceId?: string; userId?: AccountUserId; osVersion: string }>
+
+/**
+ * Read credentials for the configured embedded-page origin, bound to their account environment, and
+ * pair them with the account ID from the last successful profile read; no profile request is made.
+ * @returns a Host-only snapshot, or null while signed out or when the credential changed during the read.
+ */
+async getPlatformSession(): Promise<PlatformSession | null>
+
+/**
+ * Release the account credential for one request to `url` as the request
+ * carries it, together with its invalidation, which runs on the account
+ * service mounted when it is called, and the signal this service aborts
+ * when it signs out of that credential. Host-only.
+ * @param url - actual request destination or API base URL.
+ * @returns the request credential, or undefined for other origins or a signed-out account.
+ */
+async resolveRequestCredential(url: string): Promise<AccountRequestCredential | undefined>
+
+/**
+ * Join an active attempt or start browser authorization.
+ * @param client - identity of the requesting UI; a new attempt captures it, and joining retains the original attempt's identity.
+ * @param callbackOrigin - browser-accessible loopback HTTP origin, including any SSH local port.
+ * @param loginSource - initiating UI, used to return from a failed exchange.
+ * @returns the initial snapshot without waiting for browser approval.
+ */
+@Remote async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: 'web' | 'desktop'): Promise<AccountView>
+
+/**
+ * Cancel only the named attempt; committing attempts settle before returning.
+ * @param attemptId - attempt identity from this Host.
+ * @returns state after cancellation or an already-started commit.
+ */
+@Remote async cancelSignIn(attemptId: SignInAttemptId): Promise<AccountView>
+
+/**
+ * Remove the local grant while retaining API keys; the provider revokes it in the background.
+ * @param client - identity of the requesting UI, captured for the background revocation retries.
+ * @returns the signed-out state after local removal; remote failures never restore the grant.
+ */
+@Remote signOut(client: AccountClientMetadata): Promise<AccountView>
+
+/**
+ * Register a report of running work that signing out would interrupt. The
+ * plugin billing the account to a model route registers one from within
+ * `ctx.effect()`; without any report nothing is known to be running.
+ * @param report - answers whether such work is running now.
+ * @returns the disposer removing the report.
+ */
+registerRunningTaskReport(report: () => boolean): () => void
+
+/**
+ * Inspect running work before sign-out.
+ * @returns whether a registered report says a running task uses the account; false without reports.
+ */
+@Remote hasRunningAccountTasks(): boolean
+
+/**
+ * Subscribe to live credential expiry without replay.
+ * @param signal - subscription lifetime; provider disposal also ends it.
+ * @returns expiry notifications emitted during the subscription.
+ */
+@Remote({ mode: 'stream' }) async *watchExpiry(signal: AbortSignal): AsyncIterable<'session-expired'>
+
+/**
+ * Subscribe to ordered updates including a complete initial snapshot.
+ * @param signal - subscription lifetime; ending it never cancels login.
+ * @param includeIdentityChanges - also notify when cached Platform identity changes; defaults to false.
+ * @returns complete state with snapshot or credentials-changed event type; credential changes take priority when updates coalesce.
+ */
+watch(signal: AbortSignal, includeIdentityChanges: boolean = false): AsyncIterable<AccountUpdate>
+
+/**
+ * Stream account state without the Host-only identity subscription option.
+ * @param signal - subscription lifetime.
+ * @returns initial state, login progress, and credential-change updates.
+ */
+@Remote({ name: 'watch', mode: 'stream' }) watchState(signal: AbortSignal): AsyncIterable<AccountUpdate>
+```
+
+Source: [`packages/account/deepseek-account/src/index.ts`](../../packages/account/deepseek-account/src/index.ts)
+
+<a id="ctxdeepseekauth--deepseekauth"></a>
+
+### `ctx.deepseekAuth` — `DeepSeekAuth`
+
+`ctx.deepseekAuth`: the two DeepSeek credential kinds behind one request-authorization operation.
+
+```ts cordis-catalog
+/**
+ * Connect the deployment a model route plugin's settings name for one kind. Call it from within `ctx.effect()`.
+ * @param kind - the kind the plugin's route bills.
+ * @param route - provider route the plugin registers; {@link routeKind} answers `kind` for it while connected.
+ * @param connection - reads the plugin's current settings; a throw marks the kind unresolved for that operation.
+ * @returns the disposer removing the connection.
+ * @throws {DeepSeekAuthError} code `DUPLICATE_CONNECTION` when the kind is already connected.
+ */
+connect(kind: DeepSeekAuthKind, route: string, connection: () => DeepSeekAuthConnection): () => void
+
+/**
+ * The kind that bills a conversation on one model route.
+ * @param route - provider route of a model request; undefined names none.
+ * @returns the kind connected under that route, or undefined for a route no plugin connected.
+ */
+routeKind(route: string | undefined): DeepSeekAuthKind | undefined
+
+/**
+ * The kinds one request can authenticate with, in the order its billing tries them, each bound to its destination.
+ * Nothing is read from a credential store.
+ * @param request - the request.
+ * @returns candidates and unresolved kinds, first preferred; empty when the destination accepts no kind the
+ *   billing allows or no allowed kind serves an absolute destination.
+ */
+candidates(request: DeepSeekAuthRequest): (DeepSeekAuthCandidate | DeepSeekAuthUnresolved)[]
+
+/**
+ * Release the credential of the first candidate that has one. A later candidate is not read once an earlier one
+ * has a credential, fails to read, or does not resolve.
+ * @param request - the request.
+ * @param signal - cancellation for the lookups.
+ * @returns the authorization, or undefined when no candidate has a credential.
+ * @throws {DeepSeekAuthError} code `UNRESOLVED_CONNECTION` at an unresolved kind, `INVALID_CREDENTIAL` for an
+ *   unusable API key; store failures propagate.
+ */
+async authorize(request: DeepSeekAuthRequest, signal?: AbortSignal): Promise<DeepSeekAuthorization | undefined>
+```
+
+Source: [`packages/account/deepseek-auth/src/index.ts`](../../packages/account/deepseek-auth/src/index.ts)
+
 <a id="authorization-events"></a>
 
 ### `authorization/*` events
@@ -326,4 +512,53 @@ Committed change to a provider-managed credential source: a `set`, an `unset`, o
 ```
 
 Source: [`packages/credentials/credentials/src/types.ts`](../../packages/credentials/credentials/src/types.ts)
+
+<a id="deepseek-account-events"></a>
+
+### `deepseek-account/*` events
+
+<a id="deepseek-accountmodel-sign-in-required--emit"></a>
+
+#### `deepseek-account/model-sign-in-required` — emit
+
+An account model request requires the user to sign in.
+
+```ts cordis-catalog
+/** An account model request requires the user to sign in.
+ * @mode emit
+ */
+'deepseek-account/model-sign-in-required'(): void
+```
+
+Source: [`packages/account/deepseek-account/src/types.ts`](../../packages/account/deepseek-account/src/types.ts)
+
+<a id="deepseek-accountsession-expired--emit"></a>
+
+#### `deepseek-account/session-expired` — emit
+
+Server rejection removed the current account credential; this notification is not replayed.
+
+```ts cordis-catalog
+/** Server rejection removed the current account credential; this notification is not replayed.
+ * @mode emit
+ */
+'deepseek-account/session-expired'(): void
+```
+
+Source: [`packages/account/deepseek-account/src/types.ts`](../../packages/account/deepseek-account/src/types.ts)
+
+<a id="deepseek-accountsigned-out--emit"></a>
+
+#### `deepseek-account/signed-out` — emit
+
+Local grant removal has completed. After the listeners return, the `revoked` signal of that grant's request credentials aborts.
+
+```ts cordis-catalog
+/** Local grant removal has completed. After the listeners return, the `revoked` signal of that grant's request credentials aborts.
+ * @mode emit
+ */
+'deepseek-account/signed-out'(): void
+```
+
+Source: [`packages/account/deepseek-account/src/index.ts`](../../packages/account/deepseek-account/src/index.ts)
 <!-- END GENERATED cordis-surface -->

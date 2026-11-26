@@ -791,6 +791,8 @@ export type Config = ModelsConfig
 export interface ModelsConfig {
   /** Offer the browser API-key step automatically when no native shell owns credential onboarding. */
   credentialOnboarding: Volatile<boolean>
+  /** Provider route ids whose declared-route tag is hidden in this deployment. */
+  hiddenProviderTagIds: Volatile<readonly string[]>
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-settings-models -->
@@ -976,6 +978,24 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-cordis-host-runner -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-credentials-keyring -->
+<a id="deepseek-aidsh-credentials-keyring"></a>
+
+## `@deepseek-ai/dsh-credentials-keyring`
+
+- `source`: [`packages/downstream/credentials-keyring/src/index.ts:28`](../packages/downstream/credentials-keyring/src/index.ts)
+
+```ts config-catalog
+/** Deployment settings for the OS credential manager. */
+export interface Config {
+  /** Service namespace shown by the platform credential manager. */
+  service?: string
+  /** Legacy local credential document imported once and removed after a complete migration. */
+  legacyFile?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-credentials-keyring -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-credentials-local -->
 <a id="deepseek-aidsh-credentials-local"></a>
@@ -1172,6 +1192,87 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-dingtalk -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-enterprise-account -->
+<a id="deepseek-aidsh-enterprise-account"></a>
+
+## `@deepseek-ai/dsh-enterprise-account`
+
+- `inject`: `credentials` · `authorization`
+- `source`: [`packages/downstream/enterprise-account/src/index.ts:30`](../packages/downstream/enterprise-account/src/index.ts)
+
+```ts config-catalog
+/** Deployment-specific enterprise OIDC settings. */
+export interface Config {
+  /** Exact OIDC issuer origin used for discovery and token validation. */
+  issuer: string
+  /** Public Desktop OIDC client identifier. */
+  clientId?: string
+  /** OIDC scopes requested during interactive authorization. */
+  scopes?: string[]
+  /** Delay before one retry of a transient token-refresh failure. */
+  refreshRetryDelayMs?: number
+  /** Deadline for each OIDC HTTP request. */
+  requestTimeoutMs?: number
+  /** Deadline for one complete interactive authorization attempt. */
+  attemptTimeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-enterprise-account -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-enterprise-media -->
+<a id="deepseek-aidsh-enterprise-media"></a>
+
+## `@deepseek-ai/dsh-enterprise-media`
+
+- `inject`: `attachments`
+- `source`: [`packages/downstream/enterprise-media/src/index.ts:13`](../packages/downstream/enterprise-media/src/index.ts)
+
+```ts config-catalog
+/** Maximum bytes returned by the spike service. */
+export interface Config {
+  /** Largest generated video the authenticated route will serve, in bytes. */
+  maxBytes: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-enterprise-media -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-enterprise-model-gateway -->
+<a id="deepseek-aidsh-enterprise-model-gateway"></a>
+
+## `@deepseek-ai/dsh-enterprise-model-gateway`
+
+- `inject`: `agents` · `credentials` · `enterpriseAccount` · `llm` · `settings`
+- `source`: [`packages/downstream/enterprise-model-gateway/src/index.ts:53`](../packages/downstream/enterprise-model-gateway/src/index.ts)
+
+```ts config-catalog
+/** Deployment settings for the enterprise model-gateway bridge. */
+export interface Config {
+  /** Enterprise API origin that serves bootstrap and platform model-catalog endpoints. */
+  apiBaseUrl: string
+  /** Settings entry id whose pi-ai provider profile is managed. */
+  settingsNamespace?: string
+  /** Stable pi-ai route key shown to session model selection. */
+  providerId?: string
+  /** Human-readable route label. */
+  displayName?: string
+  /** Refresh the bootstrap before the key reaches this remaining lifetime. */
+  refreshLeadMs?: number
+  /** Refresh the platform model catalog after this interval. */
+  catalogRefreshIntervalMs?: number
+  /** Retry delay after one retryable bootstrap renewal failure. */
+  retryDelayMs?: number
+  /** Deadline for each bootstrap or model-catalog request. */
+  requestTimeoutMs?: number
+  /** Deadline for one image-generation request, including result download. */
+  generationTimeoutMs?: number
+  /** Deadline for one video-generation task, including polling and result download. */
+  videoGenerationTimeoutMs?: number
+  /** Delay between asynchronous video-status requests. */
+  videoPollIntervalMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-enterprise-model-gateway -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-experimental-api-speech-to-text -->
 <a id="deepseek-aidsh-experimental-api-speech-to-text"></a>
@@ -5674,6 +5775,10 @@ export interface Config {
 | `@deepseek-ai/dsh-deepseek-auth` | — | [`packages/account/deepseek-auth/src/index.ts`](../packages/account/deepseek-auth/src/index.ts) |
 | `@deepseek-ai/dsh-deepseek-llm-api-extensions` | — | [`packages/llm/deepseek-llm-api-extensions/src/index.ts`](../packages/llm/deepseek-llm-api-extensions/src/index.ts) |
 | `@deepseek-ai/dsh-deliverable-file-references` | `systemPrompt` | [`packages/deliverables/deliverable-file-references/src/index.ts`](../packages/deliverables/deliverable-file-references/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-account-ui` | — | [`packages/downstream/enterprise-account-ui/src/index.ts`](../packages/downstream/enterprise-account-ui/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-brand` | — | [`packages/downstream/enterprise-brand/src/index.ts`](../packages/downstream/enterprise-brand/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-media-ui` | — | [`packages/downstream/enterprise-media-ui/src/index.ts`](../packages/downstream/enterprise-media-ui/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-model-startup` | `enterpriseModelGateway` · `llm` | [`packages/downstream/enterprise-model-startup/src/index.ts`](../packages/downstream/enterprise-model-startup/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-stats` | — | [`packages/experimental/client-ui-stats/src/index.ts`](../packages/experimental/client-ui-stats/src/index.ts) |
@@ -5709,6 +5814,7 @@ export interface Config {
 | `@deepseek-ai/dsh-terminal` | — | [`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts) |
 | `@deepseek-ai/dsh-tool-call-timeout-policy` | `tools` | [`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts) |
 | `@deepseek-ai/dsh-tool-cordis` | `tools` · `cordisInspect` | [`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts) |
+| `@deepseek-ai/dsh-tool-enterprise-media` | `attachments` · `enterpriseModelGateway` · `tools` | [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts) |
 | `@deepseek-ai/dsh-tool-executor-native` | `tools` | [`packages/core/tool-executor-native/src/index.ts`](../packages/core/tool-executor-native/src/index.ts) |
 | `@deepseek-ai/dsh-tool-schedule` | `tools` · `systemPrompt` | [`packages/schedule/tool-schedule/src/index.ts`](../packages/schedule/tool-schedule/src/index.ts) |
 | `@deepseek-ai/dsh-tool-session-control` | `tools` · `sessionController` · `workspaceRegistry` | [`packages/session/tool-session-control/src/index.ts`](../packages/session/tool-session-control/src/index.ts) |
@@ -5766,6 +5872,7 @@ export interface Config {
 | `@deepseek-ai/dsh-cmdline` | — | [`packages/boot/cmdline/src/index.ts`](../packages/boot/cmdline/src/index.ts) |
 | `@deepseek-ai/dsh-cua-bundle` | — | [`packages/experimental/cua-bundle/src/index.ts`](../packages/experimental/cua-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-deque` | — | [`packages/util/deque/src/index.ts`](../packages/util/deque/src/index.ts) |
+| `@deepseek-ai/dsh-enterprise-auth-bundle` | — | [`packages/downstream/enterprise-auth-bundle/src/index.ts`](../packages/downstream/enterprise-auth-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-error` | — | [`packages/util/error/src/index.ts`](../packages/util/error/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-badge-skill-bundle` | — | [`packages/experimental/badge-skill-bundle/src/index.ts`](../packages/experimental/badge-skill-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-browser-use-runtime` | — | [`packages/experimental/browser-use-runtime/src/index.ts`](../packages/experimental/browser-use-runtime/src/index.ts) |

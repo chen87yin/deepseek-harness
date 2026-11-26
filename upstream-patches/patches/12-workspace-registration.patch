@@ -6,13 +6,13 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index aaaa1c0fed2040719bb1e5a78d3c299476bb62a4..fa9aa86b84832f6b63ebe4be93524a12e3c35b83 100644
+index 38bced25a37b280e8059d528139f3e4c4654c988..c493155e84533d40a3bc3b76b1ca4ba13edba4f4 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
 @@ -60,6 +60,20 @@
-       "@deepseek-ai/dsh-deepseek-account": ["./packages/credentials/deepseek-account/src/index.ts"],
-       "@deepseek-ai/dsh-deepseek-account/types": ["./packages/credentials/deepseek-account/src/types.ts"],
-       "@deepseek-ai/dsh-deepseek-account/client-metadata": ["./packages/credentials/deepseek-account/src/client-metadata.ts"],
+       "@deepseek-ai/dsh-deepseek-account": ["./packages/account/deepseek-account/src/index.ts"],
+       "@deepseek-ai/dsh-deepseek-account/types": ["./packages/account/deepseek-account/src/types.ts"],
+       "@deepseek-ai/dsh-deepseek-account/client-metadata": ["./packages/account/deepseek-account/src/client-metadata.ts"],
 +      "@deepseek-ai/dsh-credentials-keyring": ["./packages/downstream/credentials-keyring/src/index.ts"],
 +      "@deepseek-ai/dsh-enterprise-account": ["./packages/downstream/enterprise-account/src/index.ts"],
 +      "@deepseek-ai/dsh-enterprise-account/types": ["./packages/downstream/enterprise-account/src/types.ts"],
@@ -24,19 +24,19 @@ index aaaa1c0fed2040719bb1e5a78d3c299476bb62a4..fa9aa86b84832f6b63ebe4be93524a12
 +      "@deepseek-ai/dsh-tool-enterprise-media": ["./packages/downstream/tool-enterprise-media/src/index.ts"],
 +      "@deepseek-ai/dsh-enterprise-auth-bundle": ["./packages/downstream/enterprise-auth-bundle/src/index.ts"],
 +      "@deepseek-ai/dsh-enterprise-account-ui": ["./packages/downstream/enterprise-account-ui/src/index.ts"],
-+      "@deepseek-ai/dsh-enterprise-account-ui/client": ["./packages/downstream/enterprise-account-ui/src/client/index.tsx"],
++      "@deepseek-ai/dsh-enterprise-account-ui/client": ["./packages/downstream/enterprise-account-ui/src/client/index.ts"],
 +      "@deepseek-ai/dsh-enterprise-brand": ["./packages/downstream/enterprise-brand/src/index.ts"],
 +      "@deepseek-ai/dsh-enterprise-brand/client": ["./packages/downstream/enterprise-brand/src/client/index.ts"],
        "@deepseek-ai/dsh-experimental-speech-to-text": ["./packages/experimental/speech-to-text/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],
 diff --git a/tsconfig.client.json b/tsconfig.client.json
-index e1bf2cfdf8878d1d5a28af0d1f2228df72787203..058d06084ee038483b6b89d8fa492667113127fa 100644
+index d6a347c5aa4b45367dcb616971d4cd4f90543f4e..9b2aa68b31e00cecfa1c00bb2d5c780226a70700 100644
 --- a/tsconfig.client.json
 +++ b/tsconfig.client.json
-@@ -150,6 +150,9 @@
+@@ -153,6 +153,9 @@
+     { "path": "./packages/client/ui-permission-presets" },
      { "path": "./packages/client/ui-plan" },
-     { "path": "./packages/client/ui-settings-plugins" },
      { "path": "./packages/client/ui-settings-shell" },
 +    { "path": "./packages/downstream/enterprise-account-ui/tsconfig.client.json" },
 +    { "path": "./packages/downstream/enterprise-brand" },
@@ -45,13 +45,13 @@ index e1bf2cfdf8878d1d5a28af0d1f2228df72787203..058d06084ee038483b6b89d8fa492667
      { "path": "./packages/experimental/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index afea5dc8310f65635eec8422f37f8e5d8480cf95..fe487a943706eb6eb5b7277b18149fb3c469d0b2 100644
+index f2046d341293cb0adb504e754b87f31918b2e424..b57fb860dc6f76378166a81bc84a235d5daf6492 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -345,6 +345,14 @@
-     { "path": "./packages/document/tool-office" },
+@@ -377,6 +377,14 @@
  
-     { "path": "./packages/credentials/deepseek-account" },
+     { "path": "./packages/account/deepseek-account" },
+     { "path": "./packages/account/deepseek-auth" },
 +    { "path": "./packages/downstream/credentials-keyring" },
 +    { "path": "./packages/downstream/enterprise-account" },
 +    { "path": "./packages/downstream/enterprise-media" },

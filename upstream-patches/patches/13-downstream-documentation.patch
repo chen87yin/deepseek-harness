@@ -716,7 +716,7 @@ index 0000000000000000000000000000000000000000..2074123830839d4536b370bf7455c1ae
 +其他需要内容型结果面的 Tool 可以沿用同一切分：执行信息留在 Tool 节点，完成内容由该展示域发布为目标级内容节点。
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..10a343b2d0f6ad8c529189b48fa3677167a40860
+index 0000000000000000000000000000000000000000..9a14c6b58d25f8edc3feee637c3ccd5e63b1b9db
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 @@ -0,0 +1,25 @@
@@ -731,8 +731,8 @@ index 0000000000000000000000000000000000000000..10a343b2d0f6ad8c529189b48fa36771
 +  en: 47f5276c33dbf500
 +  zh: 4d024f9661c10972
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/decision:
-+  en: 3183799cb3b6e251
-+  zh: 6a8c73ad4341405f
++  en: 743823c9fcb45061
++  zh: d95dd30a2312527d
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/verified-workflow:
 +  en: d9e696e0f2bc9cc0
 +  zh: 7077a18e76a56fe5
@@ -747,7 +747,7 @@ index 0000000000000000000000000000000000000000..10a343b2d0f6ad8c529189b48fa36771
 +  zh: 58037d25dd599843
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ed089828552aadb426fab23960dc355e0695557c
+index 0000000000000000000000000000000000000000..518e1162442f9d0b54e7436bd17ae3b08f94338a
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 @@ -0,0 +1,40 @@
@@ -765,7 +765,7 @@ index 0000000000000000000000000000000000000000..ed089828552aadb426fab23960dc355e
 +
 +Downstream runtime code lives under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around that tree but never edit it directly. Each downstream package owns its configuration, README, tests, and snapshots.
 +
-+Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.2.2-rc.3` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, or non-applying ownership.
++Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.2.3-alpha.2` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, or non-applying ownership.
 +
 +The extraction moved the OS keyring provider, enterprise brand, generated-media UI, and enterprise model startup into downstream packages. The authenticated `/api/enterprise-media` route streams `ctx.attachments.readFileStream` bytes with Range support, so the retired `session-controller.fileAttachment`, `UiConversation.videoUrl`, and base64 video transport are not patched.
 +
@@ -793,7 +793,7 @@ index 0000000000000000000000000000000000000000..ed089828552aadb426fab23960dc355e
 +Desktop branding, installer assets, the desktop authentication shell, and `hiddenProviderTagIds` still require patches because no complete extension point exists. Changes outside patched files can also break behavior, so targeted tests and live acceptance remain mandatory after every upstream merge.
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b3eff8d45ebe2b5e066aabff8359605a29d0ed7
+index 0000000000000000000000000000000000000000..14938bf2c75acdcd39245edff4decb1e1a08cab7
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 @@ -0,0 +1,40 @@
@@ -811,7 +811,7 @@ index 0000000000000000000000000000000000000000..2b3eff8d45ebe2b5e066aabff8359605
 +
 +下游运行时代码位于 `packages/downstream`，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在该目录旁增加文件，但不能直接编辑它。每个下游包拥有自己的配置、README、测试和快照。
 +
-+不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.2-rc.3` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复或无法应用的归属。
++不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.3-alpha.2` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复或无法应用的归属。
 +
 +抽离把操作系统 Keyring 提供方、企业品牌、生成媒体 UI 和企业模型启动移入下游包。认证的 `/api/enterprise-media` 路由流式读取 `ctx.attachments.readFileStream` 字节并支持 Range，因此已退役的 `session-controller.fileAttachment`、`UiConversation.videoUrl` 和 base64 视频传输都不再进入补丁。
 +
@@ -3005,37 +3005,37 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +
 +None.
 diff --git a/docs/subsystems/README.i18n.yaml b/docs/subsystems/README.i18n.yaml
-index 6501690aa5a6f63f8e57c00df8bfbbdf7b8ec899..cc6fe44bd52b8dbb4e5122a3663733da1fcb9e92 100644
+index 213de397545a12937da1d396e2f8a6bf92e21aa9..b0816b0a8263c12d8ebdcc0f6f5acd84105d89a5 100644
 --- a/docs/subsystems/README.i18n.yaml
 +++ b/docs/subsystems/README.i18n.yaml
 @@ -3,5 +3,5 @@
  # After editing either side, bring the other along and re-record with:
  #   pnpm run verify-translation-pairing --write docs/subsystems/README.md
  /subsystems:
--  en: 1a570deda3572868
--  zh: 4d256f68b7e39701
-+  en: 209d0af2687fe660
-+  zh: 2997db9cbf71bba1
+-  en: 8e833255afdc9a87
+-  zh: 89c2af912ed35a49
++  en: afd8b7cd983dcc7d
++  zh: 8d336737e97426d3
 diff --git a/docs/subsystems/README.md b/docs/subsystems/README.md
-index bea5c3f8954c2b3301057643399f907abc4a64b6..9be516016906745025f7c61e7237b89911edd19d 100644
+index 77dad38082695b35286825dec1ce3a14f4162398..1f9394b2628ccec1c2f1bea161b81a8225a5d866 100644
 --- a/docs/subsystems/README.md
 +++ b/docs/subsystems/README.md
-@@ -24,6 +24,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures
- | [persistence.md](persistence.md) | the durability seam: `SessionPersistence`, the JSONL provider, `session/flush`, crash recovery, `SessionHeader` |
+@@ -25,6 +25,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures
  | [settings.md](settings.md) | the user-settings seam: `SettingsNamespace` registration, layered resolution (defaults → composition `base` → user document), owner scopes, hot commits |
  | [credentials.md](credentials.md) | the credential seam: `CredentialRef` references (never values) in configuration, per-operation resolution, UI-safe `CredentialInfo`, provider source layers |
+ | [account.md](account.md) | the DeepSeek account: browser sign-in state, the stored grant, Host-only request credentials for the account model route and the web providers, and the Platform session projection |
 +| [enterprise-desktop.md](enterprise-desktop.md) | enterprise OIDC identity, Host-only access grants, account state, and non-secret renewal notices |
  | [session-query.md](session-query.md) | logical records, bounded exact-event reads, relationship traces, semantic filters/documents, and full-text result pages |
  | [feedback.md](feedback.md) | lifecycle-bound per-message feedback records, optimistic versions, sidecar persistence, and the Host Remote contract |
  | [session-title.md](session-title.md) | durable title snapshots, cited source-message seqs, and the asynchronous provider contract |
 diff --git a/docs/subsystems/README.zh.md b/docs/subsystems/README.zh.md
-index 4c714de6a080ac9170ea3c8f9a063418534413f7..13b1cd8d828ef08192b0f0e35b0150f67e314e1e 100644
+index db3ba392a0f7dfcacabe3ded81ad8fbe23bf75f3..3b9932b3d92430b108e1114510f7422e482d718c 100644
 --- a/docs/subsystems/README.zh.md
 +++ b/docs/subsystems/README.zh.md
-@@ -24,6 +24,7 @@
- | [persistence.md](persistence.zh.md) | 持久性 seam：`SessionPersistence`、JSONL 提供方、`session/flush`、崩溃恢复、`SessionHeader` |
+@@ -25,6 +25,7 @@
  | [settings.md](settings.zh.md) | 用户设置 seam：`SettingsNamespace` 注册、分层解析（默认值 → 组合 `base` → 用户文档）、owner scope、热提交 |
  | [credentials.md](credentials.zh.md) | 凭据 seam：配置中的 `CredentialRef` 引用（绝不含值）、按操作解析、对 UI 安全的 `CredentialInfo`、提供方来源层 |
+ | [account.md](account.zh.md) | DeepSeek 账号：浏览器登录状态、已存授权、供账号模型路由与 Web 提供方使用的仅限 Host 的请求凭据，以及 Platform 会话投影 |
 +| [enterprise-desktop.md](enterprise-desktop.zh.md) | 企业 OIDC 身份、仅 Host 可见的 access grant、账号状态和非敏感续期通知 |
  | [session-query.md](session-query.zh.md) | 逻辑记录、有界精确事件读取、关系追踪、语义筛选器/文档与全文检索结果页 |
  | [feedback.md](feedback.zh.md) | 绑定生命周期的逐消息反馈记录、乐观版本、伴随记录持久化与 Host Remote 约定 |
@@ -3834,25 +3834,25 @@ index 350185cc98d1cafdac26f48dc377384884eec284..f47c7b55ed83d30d4dfbcdd7b9ab223e
  
  [English](index.md) | 中文
 diff --git a/packages/README.i18n.yaml b/packages/README.i18n.yaml
-index 686f5672c1d3b3f03532edae1341d6ffd42aba5d..f0168015e4f86163b6ac8e1f6cbd44bd4c921279 100644
+index 2b5b888801e076582a1e2d2240e8b3ee423223f4..6f5df9d2c9d098b1da9c4e858c918a7a4f45cfae 100644
 --- a/packages/README.i18n.yaml
 +++ b/packages/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: ffc55792d6e922e1
    zh: 83bd759638857e2d
  /packages/package-groups:
--  en: 704e948001e25580
--  zh: dcfbb1b483d2a95a
-+  en: 971fb9228a25557a
-+  zh: 43e6f91974fa7f23
+-  en: 55aa52a180231286
+-  zh: 02298450fe422f21
++  en: 740bfa1c69d1e350
++  zh: 489a7bde129cc571
  /packages/release-expectations:
    en: 236081c1659b25ab
    zh: 809110adf003802e
 diff --git a/packages/README.md b/packages/README.md
-index 431eadfc374eae063d0110ca4bea1692adad28cb..c8dd24cc2ea11a8c828aade2f084da482ced45ad 100644
+index 79f10ba43b564ca70f010e10eaf994fe84d66cc8..34a0fb63453ea75548003a6e991e49d741ff45d5 100644
 --- a/packages/README.md
 +++ b/packages/README.md
-@@ -79,6 +79,7 @@ Every package lives in exactly one group; new packages join existing groups, and
+@@ -81,6 +81,7 @@ Every package lives in exactly one group; new packages join existing groups, and
  | [`boot/`](boot/README.md) | Shared app-bin boot glue |
  | [`host/`](host/README.md) | Web GUI host services, directory picking, application launch, plugin inventory, and product telemetry |
  | [`client/`](client/README.md) | Web-GUI browser half: shell, wire, object services, slots, `ui-*` plugins |
@@ -3861,10 +3861,10 @@ index 431eadfc374eae063d0110ca4bea1692adad28cb..c8dd24cc2ea11a8c828aade2f084da48
  | [`util/`](util/README.md) | Low-level utilities and data-only package lists shared across groups (`Branded<B>`, home/path helpers, timeout, retention, official bundle lists) |
  
 diff --git a/packages/README.zh.md b/packages/README.zh.md
-index 5855d9c3fdb0d67a2c29be7165503cf01ee660a9..453f475da91368205ce43e2c30dcda43c59bb135 100644
+index f7d1a3d54f06f6700a4d8bd10c64a6ff67e8cd45..40d36cce70b04653bd2528c3ea77085759b10df6 100644
 --- a/packages/README.zh.md
 +++ b/packages/README.zh.md
-@@ -79,6 +79,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
+@@ -81,6 +81,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
  | [`boot/`](boot/README.zh.md) | 共享的 app bin 启动粘合层 |
  | [`host/`](host/README.zh.md) | Web GUI 宿主服务、目录选择、应用启动、插件清单和产品遥测 |
  | [`client/`](client/README.zh.md) | web GUI 浏览器半侧：shell、协议层、对象服务、slot、`ui-*` 插件 |
@@ -3873,10 +3873,10 @@ index 5855d9c3fdb0d67a2c29be7165503cf01ee660a9..453f475da91368205ce43e2c30dcda43
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index 7accb2390432ee646a9c14cbda6b33bdee1dc462..04a125a2d0d18dfee3f03f2bc1aef695958e2dbc 100644
+index d6eda7ae2dc4aad7dffd73248ca6e1a9a01d1828..1f215ca228ba7f93b2851b164251e1c66209f867 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-@@ -73,7 +73,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -83,7 +83,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-client-ui-agent-team` | no | Web shared task board for a subagent tree |
  | `@deepseek-ai/dsh-client-ui-approval` | no | Approval composer takeover over the scoped Remote Event waterfall |
  | `@deepseek-ai/dsh-client-ui-attachment` | no | Dynamic attachment presentation plugin for conversation input, message-image, and trajectory image slots |
@@ -3884,16 +3884,16 @@ index 7accb2390432ee646a9c14cbda6b33bdee1dc462..04a125a2d0d18dfee3f03f2bc1aef695
 +| `@deepseek-ai/dsh-client-ui-brand-official` | no | Shihe Jingzhi Harness product brand artwork |
  | `@deepseek-ai/dsh-client-ui-chat` | no | Chat Conversation target, node definitions, renderers, and details surface |
  | `@deepseek-ai/dsh-client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
- | `@deepseek-ai/dsh-client-ui-context-menu` | no | Typed, plugin-extensible context menus with captured targets and shared Web presentation |
-@@ -173,6 +173,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+ | `@deepseek-ai/dsh-client-ui-connector-account` | no | Connector account surfaces: the Host registry CLI app plugins and MCP connectors register their accounts with, and the Plugins page section, title tag, activation prompt, and notices it serves over one Remote |
+@@ -199,6 +199,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | Package | Config | Description |
  |---|---|---|
  | `@deepseek-ai/dsh-authorization` | no | Authorization seam (ctx.authorization): plugin-owned flows that obtain a credential through a conversation with the human |
 +| `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
  | `@deepseek-ai/dsh-credentials-local` | yes | File-backed credentials provider ($DSH_HOME/.env under the live process environment) for the DeepSeek Harness |
- | `@deepseek-ai/dsh-deepseek-account` | yes | Sign in to DeepSeek and manage account credentials and notifications |
  
-@@ -191,6 +192,15 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+ ## deliverables
+@@ -216,6 +217,15 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
  | `@deepseek-ai/dsh-tool-office` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
  
@@ -3910,10 +3910,10 @@ index 7accb2390432ee646a9c14cbda6b33bdee1dc462..04a125a2d0d18dfee3f03f2bc1aef695
  
  | Package | Config | Description |
 diff --git a/website/docs.ts b/website/docs.ts
-index 9da60c270444b77722a8f6eea2e8c04660a55c73..04103f96402de620c2ccc0cb472e1f894c69d3ff 100644
+index 81c9b9148055148624a69962ff3af0bf7ab63be5..292f0ec71efbb3c545fa759505d54ed0b354d7d2 100644
 --- a/website/docs.ts
 +++ b/website/docs.ts
-@@ -378,6 +378,7 @@ const subsystemGroups = [
+@@ -386,6 +386,7 @@ const subsystemGroups = [
      ['workspace.md', '工作区', 'Workspaces'],
      ['settings.md', '用户设置', 'User settings'],
      ['credentials.md', '用户凭据', 'User credentials'],

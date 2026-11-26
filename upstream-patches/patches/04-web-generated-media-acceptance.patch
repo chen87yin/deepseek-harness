@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility; downstream enterprise-media owns the route
 # Verify: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts
 diff --git a/apps/web/package.json b/apps/web/package.json
-index 4c5a5c3c5ecd90dd566175cf4ddb4dd7a3e9f0e2..380398959e3b3d7f63a56f5aa4dcd2b0bab0eb10 100644
+index 414ba9844f827e2e80ce6ed656f583c62b56019f..ad1bd3e3102f8f22136188b7b84adf258caf8fd6 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
 @@ -68,6 +68,7 @@
@@ -143,23 +143,23 @@ index 0000000000000000000000000000000000000000..715011227adc4e700ce6ce713682a418
 +    - id: enterprise-media-ui
 +      name: '@deepseek-ai/dsh-enterprise-media-ui'
 diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
-index bee2edcb35a3174de899e427851c7a3dad6cb409..085666f2a211378afb9ff33422c2a49adfd80df8 100644
+index 62e0f201c21a9d9bbc1c833e68ae821105b8a6d7..db163a5fbcbe3532533d3e0080ab4e7e562cb4dd 100644
 --- a/apps/web/tsconfig.json
 +++ b/apps/web/tsconfig.json
-@@ -23,7 +23,7 @@
-   // this client-registered project must not also hold them (one program
-   // cannot see both sides of the cordis Context merges).
-   "exclude": [
+@@ -28,7 +28,7 @@
+     "tests/pairing-recovery.e2e.ts",
+     "tests/remote-connection.e2e.ts",
+     "tests/remote-connection-fixture.ts",
 -    "tests/home-whale.e2e.ts",
 +    "tests/brand-home.e2e.ts",
      "tests/sidebar-drawer.e2e.ts",
+     "tests/session-panel-layout.e2e.ts",
      "tests/creation-recommendations.e2e.ts",
-     "tests/plugin-recommendations.e2e.ts",
-@@ -69,6 +69,7 @@
+@@ -76,6 +76,7 @@
      "tests/scaffold-hermetic.e2e.ts",
      "tests/startup-rpc-budget.e2e.ts",
      "tests/minimal-preset.snapshot.ts",
 +    "tests/enterprise-media-streaming.e2e.ts",
      "tests/message-feedback-protocol.snapshot.ts",
      "tests/preset-migration.snapshot.ts",
-     "tests/subagent-fork-schedule.snapshot.ts",
+     "tests/session-send-message.snapshot.ts",

@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write upstream-patches/README.md
 /upstream-patches:
-  en: 3e872dc1a72c10a5
-  zh: 70d95fd8afe7de09
+  en: 7dea32cfaceba5d9
+  zh: 72c6ec771be80676

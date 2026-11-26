@@ -25,6 +25,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-plan-mode` | `exit_plan_mode` | `ctx.tools`, `ctx.systemPrompt`, `ctx.agents`, `ctx.userQuestions (execution time, opportunistic)` | `tool/call`, `plan/mode inactive on an approved review`, `tool/result` | - | exit_plan_mode stays in the model-facing schema while planning is inactive so transitions add no tool-catalog churn on top of the plan-policy change. Its execute path rejects calls outside plan mode; in plan mode it presents the plan over the user-questions seam (approve / keep planning with feedback), and approval logs plan mode inactive at the step boundary. |
 | `@deepseek-ai/dsh-tool-bash` | `bash` | `ctx.workingDirectory`, `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. With a job registry composed every call registers with the generic `ctx.jobs` runtime as it starts, collected/stopped through the `job_*` tools from `@deepseek-ai/dsh-tool-jobs`; without one, or with `enableRunInBackground: false`, the tool registers a foreground-only schema without the `run_in_background` parameter. |
 | `@deepseek-ai/dsh-tool-office` | `office_convert`, `office_recalculate`, `office_render` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.agents`, `ctx.officeKit`, `ctx.attachments and ctx.llm for office_render` | `tool/call`, `tool/result with rendered image attachments`, `temporary converted files in the Office kit output store` | - | Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service's unavailable error when LibreOffice Kit is not installed. |
+| `@deepseek-ai/dsh-tool-enterprise-media` | `generate_image`, `generate_video` | `ctx.tools`, `ctx.attachments`, `ctx.enterpriseModelGateway` | `tool/call`, `tool/result with generated media attachments` | - | Available to authenticated enterprise Desktop sessions after the platform model catalog loads. |
 | `@deepseek-ai/dsh-tool-present` | `present` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.agents` | `tool/call`, `deliverables/presented after a successful final result`, `tool/result` | - | Deliveries belong to the calling Session; Web ui-deliverables supplies source-file opening and cards. |
 | `@deepseek-ai/dsh-tool-pwsh` | `pwsh` | `ctx.workingDirectory`, `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`, `tool/result` | - | The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@deepseek-ai/dsh-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `DSH_*` environment comes from `@deepseek-ai/dsh-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables. |
 | `@deepseek-ai/dsh-tool-cordis` | `cordis_inspect` | `ctx.tools`, `ctx.cordisInspect` | `tool/call`, `tool/result` | - | Standard and Creator modes provide one read-only runtime inspection tool. Omit query for the provider directory; pass query to inspect a declared method. The Cordis host runner supplies the inspection registry; Client queries require a connected page. Author persistent changes as bundles and install them with plugin_manager. |
@@ -841,6 +842,78 @@ Render document pages, slides, or worksheet areas as images you can view.
 Source: [`packages/document/tool-office/src/index.ts`](../packages/document/tool-office/src/index.ts)
 
 Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service's unavailable error when LibreOffice Kit is not installed.
+
+<a id="deepseek-aidsh-tool-enterprise-media"></a>
+
+## `@deepseek-ai/dsh-tool-enterprise-media`
+
+### `generate_image`
+
+Generate an image from text, or edit an image already visible in the current conversation. Set sourcePosition to edit; omit it to generate.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "Detailed image description, including intended content, composition, style, lighting, and text to render."
+    },
+    "model": {
+      "type": "string",
+      "description": "Optional image-generation model ID from the enterprise platform catalog."
+    },
+    "sourcePosition": {
+      "type": "integer",
+      "description": "Optional one-based image position in the current conversation, counting backward from the most recent image. Set this to edit an existing image."
+    },
+    "size": {
+      "type": "string",
+      "description": "Optional provider-specific output size such as 1024x1024; omit to use the model default."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+Source: [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
+
+### `generate_video`
+
+Create a video or animation from a text request. Use this tool for any request to generate, create, or animate a video or moving scene, including when the user names a video model or duration; do not answer that video generation is unavailable while this tool is available. Omit model unless the user names one.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "Detailed video description. Preserve requested subjects, motion, camera, visual style, aspect ratio, and audio; add only details needed to make the scene coherent."
+    },
+    "model": {
+      "type": "string",
+      "description": "Exact video-generation model ID named by the user, such as wan3.0-video. Omit to use the first video-generation model in the platform catalog."
+    },
+    "size": {
+      "type": "string",
+      "description": "Provider-specific size or resolution such as 1280*720. Set when the user requests an aspect ratio or resolution; otherwise omit."
+    },
+    "seconds": {
+      "type": "integer",
+      "description": "Duration from 2 through 30 seconds. Set the duration requested by the user; use -1 only when the user requests automatic duration."
+    }
+  },
+  "required": [
+    "prompt"
+  ]
+}
+```
+
+Source: [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
+
+Available to authenticated enterprise Desktop sessions after the platform model catalog loads.
 
 <a id="deepseek-aidsh-tool-present"></a>
 

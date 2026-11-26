@@ -6,10 +6,10 @@
 # Replaces: No downstream responsibility
 # Verify: pnpm exec vitest run packages/boot/app-boot/tests/user-patches.spec.ts
 diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
-index 13b3ff792cc1155ec1a3dfc2f7a9aa595967be12..8686bda7a6b4b916844179a88f1860321dc4682a 100644
+index 99dc05701b3d248b67ea93fa83a3aba64f2c9ec9..f414a4a32666e34185a6b45218eede00496b978a 100644
 --- a/packages/boot/app-boot/src/index.ts
 +++ b/packages/boot/app-boot/src/index.ts
-@@ -277,7 +277,24 @@ export function loadLayeredEnv(
+@@ -279,7 +279,24 @@ export function loadLayeredEnv(
    ])
  }
  
@@ -35,7 +35,7 @@ index 13b3ff792cc1155ec1a3dfc2f7a9aa595967be12..8686bda7a6b4b916844179a88f186032
  
  /** What a caller of {@link recomposeProfile} already did and requires. */
  export interface ProfileRecompositionOptions {
-@@ -345,7 +362,7 @@ async function recompose(
+@@ -347,7 +364,7 @@ async function recompose(
    // The rows stopped first, which a failure before the generation applies puts back.
    let stopped: StoppedRow[] = []
    try {
@@ -44,7 +44,7 @@ index 13b3ff792cc1155ec1a3dfc2f7a9aa595967be12..8686bda7a6b4b916844179a88f186032
      if (entry === undefined) throw new Error(`${binName}: profile reload requires the root Include entry`)
      // Reading the prior state imports nothing, so plugin code does not run before the next resolution publishes.
      const previousFailures = (await inactiveEntries(ctx, false)).map((failure): RecordedFailure => ({
-@@ -794,7 +811,7 @@ export async function mountRootInclude(
+@@ -802,7 +819,7 @@ export async function mountRootInclude(
    const loader = ctx.get('loader')
    if (loader === undefined) return undefined
    const entry = loader.resolve(includeId)
@@ -53,17 +53,20 @@ index 13b3ff792cc1155ec1a3dfc2f7a9aa595967be12..8686bda7a6b4b916844179a88f186032
    return entry
  }
  
-@@ -1170,7 +1187,7 @@ export async function auditStartupEntries(
+@@ -1223,8 +1240,9 @@ export async function auditStartupEntries(
    warn: (line: string) => void = line => void process.stderr.write(line),
  ): Promise<void> {
    const failures = await inactiveEntries(ctx)
--  const required = new Set(failures.filter(({ entry }) => entry === bootstrapIncludes.get(ctx)
-+  const required = new Set(failures.filter(({ entry }) => entry === bootstrapInclude(ctx)
-     || requiredStartupEntryIds.has(entry.options.id)).map(({ entry }) => entry))
+-  const required = new Set(failures.filter(failure => (failure.entry !== undefined && failure.entry === bootstrapIncludes.get(ctx))
+-    || requiredStartupEntryIds.has(failure.id)))
++  const bootstrap = bootstrapInclude(ctx)
++  const required = new Set(failures.filter(failure =>
++    (failure.entry !== undefined && failure.entry === bootstrap) || requiredStartupEntryIds.has(failure.id)))
    if (required.size > 0) {
-     throw new StartupError(startupDiagnostic(binName, failures, required), failures.map(({ entry, outcome }) => ({
+     throw new StartupError(startupDiagnostic(binName, failures, required), failures.map(failure => ({
+       id: failure.id, module: failure.name, required: required.has(failure),
 diff --git a/packages/boot/app-boot/tests/user-patches.spec.ts b/packages/boot/app-boot/tests/user-patches.spec.ts
-index 5b0257aac15cfe0083536bbd0e8e56793b712a0b..bdf6aa6c95ce4dc823de6328f383c75f24d1b2f5 100644
+index 68a887ddc696e7e6fb6d94fcfa966e06a952835c..ac280b2e68b97835d784fd6d9a43f946bb6afa7d 100644
 --- a/packages/boot/app-boot/tests/user-patches.spec.ts
 +++ b/packages/boot/app-boot/tests/user-patches.spec.ts
 @@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -75,7 +78,7 @@ index 5b0257aac15cfe0083536bbd0e8e56793b712a0b..bdf6aa6c95ce4dc823de6328f383c75f
  import { Context } from '@deepseek-ai/cordis'
  import Include, { type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
  import Loader from '@deepseek-ai/cordis-plugin-loader'
-@@ -357,6 +357,16 @@ describe('profile reconciliation settlement', () => {
+@@ -377,6 +377,16 @@ describe('profile reconciliation settlement', () => {
      await expect(reconcileProfilePatches(ctx, [], NAME)).rejects.toThrow('profile reload requires the root Include entry')
    })
  

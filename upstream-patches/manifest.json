@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "custom-upstream-base-0.2.2-rc.3",
+  "baseline": "custom-upstream-base-0.2.3-alpha.2",
   "tooling": [
     ".gitattributes",
     ".gitignore",
@@ -285,6 +285,8 @@
     "docs/tool-catalog.md",
     "docs/tool-catalog.zh.md",
     "docs/tool-catalog.i18n.yaml",
+    "docs/subsystems/credentials.md",
+    "docs/subsystems/credentials.zh.md",
     "docs/subsystems/session.md",
     "docs/subsystems/session.zh.md",
     "pnpm-lock.yaml",

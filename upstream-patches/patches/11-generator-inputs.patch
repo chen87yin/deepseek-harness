@@ -221,7 +221,7 @@ index 207257153dd16bae1c8813926be69061b5bc61db..eba6f29b3e94b2ccbe11e54b22f7f879
    const reader = prefetchHelp(async (args, signal) => {
      // Each invocation boots against its own empty Harness and agents homes.
 diff --git a/scripts/gen-client-catalog.ts b/scripts/gen-client-catalog.ts
-index 6e992a3edabbc9da7dab50841901dda0b295ebc9..117c9588fbece8398cdd48d7b41c4a1e11f92319 100644
+index eabecb01efbb824588ffb5c8965993d437bdf04d..bf2b10860e5b21bba46cfe63ce1a451efb3c947a 100644
 --- a/scripts/gen-client-catalog.ts
 +++ b/scripts/gen-client-catalog.ts
 @@ -50,7 +50,7 @@ const MAX_DECL_CHARS = 1200
@@ -234,28 +234,34 @@ index 6e992a3edabbc9da7dab50841901dda0b295ebc9..117c9588fbece8398cdd48d7b41c4a1e
  /** One register-call option as the catalog teaches it. */
  interface OptionDoc {
 diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
-index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..6ec262ee3e5da720bf72fe2173568296ce228a4e 100644
+index e4885eec6cc42ff69745e01724a887da0e1ea966..d811bc82b5448dd550765caca2d3a52291e03775 100644
 --- a/scripts/gen-cordis-catalog.ts
 +++ b/scripts/gen-cordis-catalog.ts
-@@ -90,6 +90,9 @@ export const SERVICE_PAGE: Record<string, string> = {
+@@ -95,8 +95,11 @@ export const SERVICE_PAGE: Record<string, string> = {
+   compaction: 'compaction.md',
    cordisInspect: 'extensions.md',
    authorization: 'credentials.md',
-   deepseekAccount: 'credentials.md',
+-  deepseekAccount: 'account.md',
+-  deepseekAuth: 'account.md',
++  deepseekAccount: 'credentials.md',
++  deepseekAuth: 'credentials.md',
 +  enterpriseAccount: 'enterprise-desktop.md',
 +  enterpriseMedia: 'enterprise-desktop.md',
 +  enterpriseModelGateway: 'enterprise-desktop.md',
    credentials: 'credentials.md',
    credentialsController: 'credentials.md',
    settingsController: 'settings.md',
-@@ -257,6 +260,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
+@@ -264,7 +267,8 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
+   'cordis': 'extensions.md',
    'authorization': 'credentials.md',
    'credentials': 'credentials.md',
-   'deepseek-account': 'credentials.md',
+-  'deepseek-account': 'account.md',
++  'deepseek-account': 'credentials.md',
 +  'enterprise-account': 'enterprise-desktop.md',
    'domain': 'storage.md',
    'forge': 'forge.md',
    'fs': 'filesystem.md',
-@@ -534,6 +538,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -563,6 +567,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    SessionReferenceInput: 'session-reference.md',
    SessionAttachmentRequest: 'session.md',
    SessionAttachmentValue: 'session.md',
@@ -264,10 +270,36 @@ index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..6ec262ee3e5da720bf72fe2173568296
    SessionCancelRequest: 'session.md',
    SessionCancelValue: 'session.md',
    SessionControlFrame: 'session.md',
-@@ -917,6 +923,25 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
-   AccountUpdate: 'credentials.md',
-   AccountDetails: 'credentials.md',
-   AccountClientMetadata: 'credentials.md',
+@@ -946,28 +952,47 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+   AuthorizationMethod: 'credentials.md',
+   AuthorizationNotice: 'credentials.md',
+   AuthorizationOutcome: 'credentials.md',
+-  AccountView: 'account.md',
+-  AccountUpdate: 'account.md',
+-  AccountDetails: 'account.md',
+-  AccountClientMetadata: 'account.md',
+-  AccountNotificationBatch: 'account.md',
+-  AccountNotificationId: 'account.md',
+-  AccountNotification: 'account.md',
+-  AccountNotificationAction: 'account.md',
+-  AccountNotificationEvent: 'account.md',
+-  AccountRequestCredential: 'account.md',
+-  AccountUserId: 'account.md',
+-  PlatformSession: 'account.md',
+-  SignInAttemptId: 'account.md',
+-  DeepSeekApiKeyHeader: 'account.md',
+-  DeepSeekAuthBilling: 'account.md',
+-  DeepSeekAuthCandidate: 'account.md',
+-  DeepSeekAuthConnection: 'account.md',
+-  DeepSeekAuthDestination: 'account.md',
+-  DeepSeekAuthKind: 'account.md',
+-  DeepSeekAuthRequest: 'account.md',
+-  DeepSeekAuthUnresolved: 'account.md',
+-  DeepSeekAuthorization: 'account.md',
++  AccountView: 'credentials.md',
++  AccountUpdate: 'credentials.md',
++  AccountDetails: 'credentials.md',
++  AccountClientMetadata: 'credentials.md',
 +  EnterpriseAccountView: 'enterprise-desktop.md',
 +  EnterpriseAccountUpdate: 'enterprise-desktop.md',
 +  EnterpriseAccessGrant: 'enterprise-desktop.md',
@@ -287,14 +319,32 @@ index 9b6344496a3cdd045909aa24d0454c1bdf9186ea..6ec262ee3e5da720bf72fe2173568296
 +  GeneratedImageMediaType: 'enterprise-desktop.md',
 +  GeneratedVideo: 'enterprise-desktop.md',
 +  GeneratedVideoMediaType: 'enterprise-desktop.md',
-   AccountNotificationBatch: 'credentials.md',
-   AccountNotificationId: 'credentials.md',
-   AccountNotification: 'credentials.md',
++  AccountNotificationBatch: 'credentials.md',
++  AccountNotificationId: 'credentials.md',
++  AccountNotification: 'credentials.md',
++  AccountNotificationAction: 'credentials.md',
++  AccountNotificationEvent: 'credentials.md',
++  AccountRequestCredential: 'credentials.md',
++  AccountUserId: 'credentials.md',
++  PlatformSession: 'credentials.md',
++  SignInAttemptId: 'credentials.md',
++  DeepSeekApiKeyHeader: 'credentials.md',
++  DeepSeekAuthBilling: 'credentials.md',
++  DeepSeekAuthCandidate: 'credentials.md',
++  DeepSeekAuthConnection: 'credentials.md',
++  DeepSeekAuthDestination: 'credentials.md',
++  DeepSeekAuthKind: 'credentials.md',
++  DeepSeekAuthRequest: 'credentials.md',
++  DeepSeekAuthUnresolved: 'credentials.md',
++  DeepSeekAuthorization: 'credentials.md',
+   AuthorizationPrompt: 'credentials.md',
+   AuthorizationRequest: 'credentials.md',
+   AuthorizationSession: 'credentials.md',
 diff --git a/scripts/gen-doc-graphs.ts b/scripts/gen-doc-graphs.ts
-index 72ac2825b686c2bb2c07a31e53e44b364b909159..67e270d8b2192218f7e22be6ba1abae72c53c526 100644
+index bf8bbdc9b0254c65ebd9034685501eb5a68a5fae..ce56d3f7e9483dfb12e1f464dd2fd5cc3deb8ad1 100644
 --- a/scripts/gen-doc-graphs.ts
 +++ b/scripts/gen-doc-graphs.ts
-@@ -101,12 +101,37 @@ const GROUP_ORDER = [
+@@ -101,6 +101,7 @@ const GROUP_ORDER = [
    'telemetry',
    'storage',
    'workspace',
@@ -302,9 +352,10 @@ index 72ac2825b686c2bb2c07a31e53e44b364b909159..67e270d8b2192218f7e22be6ba1abae7
    'support',
    'acp',
    'ui',
- ]
- 
- const SERVICE_ROLES: ServiceRole[] = [
+@@ -114,6 +115,30 @@ const SERVICE_ROLES: ServiceRole[] = [
+     mode: 'service',
+     note: 'Owns QR invitations, approved pairing requests, Remote browser credentials and the anonymous login document; its Client provides approval controls and an independent Token-link shortcut.',
+   },
 +  {
 +    key: 'enterpriseAccount',
 +    pkg: 'enterprise-account',
@@ -332,20 +383,20 @@ index 72ac2825b686c2bb2c07a31e53e44b364b909159..67e270d8b2192218f7e22be6ba1abae7
    {
      key: 'actionCards',
      pkg: 'action-cards',
-@@ -514,7 +539,7 @@ const SERVICE_ROLES: ServiceRole[] = [
+@@ -535,7 +560,7 @@ const SERVICE_ROLES: ServiceRole[] = [
      pkg: 'credentials',
      title: 'Credential seam',
      mode: 'seam',
 -    implementations: ['credentials-local'],
 +    implementations: ['credentials-local', 'credentials-keyring'],
-     consumers: ['api-settings-controller', 'llm-deepseek', 'llm-pi-ai'],
+     consumers: ['api-settings-controller', 'deepseek-auth', 'llm-pi-ai'],
      note: 'Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage.',
    },
 diff --git a/scripts/gen-third-party-notices.ts b/scripts/gen-third-party-notices.ts
-index 21f39a9403430638e143d607eba9dfdbe7e56011..adcfdf14caaf9c8514b01be98861de318370bd99 100644
+index 0a1b7c38f0ad2c49037cf5fa48fae39acd89e194..57097f9b083ea0784bb50a7bd68c4b69cd0b0e77 100644
 --- a/scripts/gen-third-party-notices.ts
 +++ b/scripts/gen-third-party-notices.ts
-@@ -722,7 +722,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
+@@ -723,7 +723,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
    if (deps.length === 0) return ''
    const named = deps.map(dep => `\`${dep.name}\` (${dep.license})`)
    const subject = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
@@ -354,7 +405,7 @@ index 21f39a9403430638e143d607eba9dfdbe7e56011..adcfdf14caaf9c8514b01be98861de31
  }
  
  /** Render one npm dependency table. */
-@@ -787,7 +787,7 @@ export async function render(): Promise<string> {
+@@ -788,7 +788,7 @@ export async function render(): Promise<string> {
  
  # Third-Party Notices
  
@@ -364,10 +415,10 @@ index 21f39a9403430638e143d607eba9dfdbe7e56011..adcfdf14caaf9c8514b01be98861de31
  This file lists **direct** dependencies declared by the workspace, the explicitly disclosed official Claude Code platform payload closure, and the Bundled Python distributions. It is generated by \`scripts/gen-third-party-notices.ts\`, and \`scripts/gen-third-party-notices.spec.ts\` asserts in the test lane that the committed bytes match. Run \`pnpm run gen-third-party-notices\` after changing one of its inputs, or \`pnpm run verify-third-party-notices\` for the standalone check.
  
 diff --git a/scripts/gen-tool-catalog.ts b/scripts/gen-tool-catalog.ts
-index fbc516025328c29cc97801702b06a6929b7fba51..39e571f534294d3efe99d4d050bcd63db5b24e6f 100644
+index 99086f9f07714b99664e5092ea3097f242974b34..4ebf17533a8bfd5d85acf60238d98ae70b7af225 100644
 --- a/scripts/gen-tool-catalog.ts
 +++ b/scripts/gen-tool-catalog.ts
-@@ -57,6 +57,7 @@ import * as ToolPwshPersistent from '@deepseek-ai/dsh-tool-pwsh-persistent'
+@@ -56,6 +56,7 @@ import * as ToolPwshPersistent from '@deepseek-ai/dsh-tool-pwsh-persistent'
  import CordisHostRunner from '@deepseek-ai/dsh-cordis-host-runner'
  import * as ToolCordis from '@deepseek-ai/dsh-tool-cordis'
  import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
@@ -375,7 +426,7 @@ index fbc516025328c29cc97801702b06a6929b7fba51..39e571f534294d3efe99d4d050bcd63d
  import * as ToolOffice from '@deepseek-ai/dsh-tool-office'
  import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
  import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
-@@ -347,6 +348,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
+@@ -356,6 +357,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
      },
      note: 'Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service\'s unavailable error when LibreOffice Kit is not installed.',
    },
@@ -473,7 +524,7 @@ index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e
      expect(text).toMatch(/`\.md`/)
    })
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index 1d9937ddceb493f49a85f478dc0fec1cc433c4fe..36148190016a21d055de91d95ee7d9490ff86370 100644
+index 2e5184e084e215d3e0dacca1e5eb303e1e18b7e4..da6e1daed39a8f3681b5e0acc63a15b9dc597fce 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
 @@ -73,6 +73,13 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
@@ -490,7 +541,7 @@ index 1d9937ddceb493f49a85f478dc0fec1cc433c4fe..36148190016a21d055de91d95ee7d949
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -234,6 +241,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -238,6 +245,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },
