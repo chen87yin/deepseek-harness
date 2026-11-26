@@ -1070,6 +1070,9 @@ importers:
       '@deepseek-ai/dsh-cmdline':
         specifier: workspace:*
         version: link:../../packages/boot/cmdline
+      '@deepseek-ai/dsh-enterprise-media':
+        specifier: workspace:*
+        version: link:../../packages/downstream/enterprise-media
       '@deepseek-ai/dsh-experimental-auto-review':
         specifier: workspace:*
         version: link:../../packages/experimental/auto-review
@@ -8946,6 +8949,9 @@ importers:
       '@deepseek-ai/dsh-enterprise-account-ui':
         specifier: workspace:*
         version: link:../enterprise-account-ui
+      '@deepseek-ai/dsh-enterprise-media':
+        specifier: workspace:*
+        version: link:../enterprise-media
       '@deepseek-ai/dsh-enterprise-model-gateway':
         specifier: workspace:*
         version: link:../enterprise-model-gateway
@@ -8956,6 +8962,28 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+
+  packages/downstream/enterprise-media:
+    dependencies:
+      '@deepseek-ai/dsh-attachment':
+        specifier: workspace:*
+        version: link:../../attachment/attachment
+      '@deepseek-ai/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-connection':
+        specifier: workspace:*
+        version: link:../../client/connection
+      '@deepseek-ai/dsh-host-webserver':
+        specifier: workspace:*
+        version: link:../../host/webserver
 
   packages/downstream/enterprise-model-gateway:
     dependencies:

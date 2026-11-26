@@ -14,7 +14,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import { SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
 import {
-  GeneratedMediaResult, generatedMediaDefinition, type GeneratedMediaResultData,
+  GeneratedMediaResult, generatedMediaDefinition, generatedVideoUrl, type GeneratedMediaResultData,
 } from '../src/client/tool/generated-media-node.tsx'
 
 afterEach(cleanup)
@@ -75,6 +75,15 @@ function context(
 }
 
 describe('generatedMediaDefinition', () => {
+  it('builds a deployment-relative authenticated URL for a generated video', () => {
+    const url = new URL(generatedVideoUrl(video, 'https://host/tools/dsh/'))
+    expect(url.pathname).toBe('/tools/dsh/api/enterprise-media')
+    expect(url.searchParams.get('id')).toBe(String(video.attachmentId))
+    expect(url.searchParams.get('name')).toBe(video.name)
+    expect(url.searchParams.get('bytes')).toBe(String(video.bytes))
+    expect(url.searchParams.get('mediaType')).toBe(video.mediaType)
+  })
+
   it('creates a content node outside the Tool process group for generated images', () => {
     const event = resultEvent(
       [{ type: 'image', attachment: image }],

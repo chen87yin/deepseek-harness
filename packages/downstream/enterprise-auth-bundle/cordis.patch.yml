@@ -61,5 +61,10 @@
       config:
         apiBaseUrl: !!js process.env.DSH_ENTERPRISE_ISSUER
 
+    - id: enterprise-media
+      name: '@deepseek-ai/dsh-enterprise-media'
+      config:
+        maxBytes: 536870912
+
     - id: tool-enterprise-media
       name: '@deepseek-ai/dsh-tool-enterprise-media'

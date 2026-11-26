@@ -347,6 +347,7 @@
     { "path": "./packages/credentials/deepseek-account" },
     { "path": "./packages/credentials/credentials-keyring" },
     { "path": "./packages/downstream/enterprise-account" },
+    { "path": "./packages/downstream/enterprise-media" },
     { "path": "./packages/downstream/enterprise-model-gateway" },
     { "path": "./packages/downstream/tool-enterprise-media" },
     { "path": "./packages/downstream/enterprise-auth-bundle" },

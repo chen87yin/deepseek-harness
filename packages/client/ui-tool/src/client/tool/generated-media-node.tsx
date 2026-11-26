@@ -10,7 +10,6 @@ import type {
 import type {
   InjectFace, PropsLocale, PropsRenderSlots, SessionProviderComponent,
 } from '@deepseek-ai/dsh-client-ui-slots'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface'
 import { CONVERSATION_NS as NS } from '../locale.ts'
 import {
@@ -120,6 +119,21 @@ function caption(data: GeneratedMediaResultData): string {
 }
 
 /**
+ * Build the authenticated streaming URL for one generated video.
+ * @param video - durable generated-video reference.
+ * @param base - current application document base.
+ * @returns the deployment-relative enterprise-media route.
+ */
+export function generatedVideoUrl(video: VideoAttachmentRef, base = document.baseURI): string {
+  const url = new URL('api/enterprise-media', base)
+  url.searchParams.set('id', String(video.attachmentId))
+  url.searchParams.set('name', video.name)
+  url.searchParams.set('bytes', String(video.bytes))
+  url.searchParams.set('mediaType', video.mediaType)
+  return url.href
+}
+
+/**
  * Render only the settled generated media and its compact model facts.
  * @param props - durable media node, authorized image/video loaders, child slots, and locale.
  * @returns generated image gallery or video player outside the Tool call row.
@@ -168,10 +182,10 @@ export const generatedMediaNode = {
         'tool.call.generated-images': { kind: 'single', scope: 'session' },
         'tool.call.generated-videos': { kind: 'single', scope: 'session' },
       },
-      inject: (sessionId: SessionId) => ({
+      inject: () => ({
         loadVideo: Object.assign(
-          (video: VideoAttachmentRef) => ctx.uiConversation.videoUrl(sessionId, video),
-          { peek: (video: VideoAttachmentRef) => ctx.uiConversation.peekVideoUrl(sessionId, video) },
+          (video: VideoAttachmentRef) => Promise.resolve(generatedVideoUrl(video)),
+          { peek: (video: VideoAttachmentRef) => generatedVideoUrl(video) },
         ),
       }),
     }, GeneratedMediaResult))
