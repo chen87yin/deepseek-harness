@@ -264,7 +264,6 @@ function saveFailureDetail(error: AttachmentError, attachments: AttachmentStore,
     case 'INVALID_FILE_BASE64':
     case 'INVALID_ATTACHMENT_REF':
     case 'ATTACHMENT_CORRUPT':
-    case 'ATTACHMENT_TOO_LARGE':
     case 'ATTACHMENT_NOT_FOUND':
     case 'ATTACHMENT_READ_FAILED':
     case 'ATTACHMENT_PROJECTION_UNSUPPORTED':

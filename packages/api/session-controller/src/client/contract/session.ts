@@ -110,14 +110,6 @@ export interface ISession {
     attachment: ImageAttachmentRef,
   ): Promise<RemoteResult<{ attachment: ImageAttachmentRef; data: Uint8Array }>>
   /**
-   * Resolve one stored generated file using this Session's gateway permission scope.
-   * @param attachment - complete file reference from the folded session log.
-   * @returns the supplied reference after storage verification, and decoded bytes.
-   */
-  readFileAttachment(
-    attachment: FileAttachmentRef,
-  ): Promise<RemoteResult<{ attachment: FileAttachmentRef; data: Uint8Array }>>
-  /**
    * Apply one edit, remove, or Steer action to a still-pending queue occurrence.
    * @param itemId - agent-owned inbox occurrence identity.
    * @param action - requested queue operation.

@@ -5,19 +5,18 @@ import type { UseDisclosure } from '../contract/slots.ts'
 
 /**
  * Own one initially collapsed disclosure without an external subscription.
- * @param initialExpanded - default until this generation records a reader choice.
  * @param version - reset generation; unchanged generations retain local open state.
  * @returns the open state, an explicit setter, and a toggle action.
  */
-export function useDisclosure(initialExpanded = false, version = 0): ReturnType<UseDisclosure> {
-  const [choice, setChoice] = useState<{ readonly version: number; readonly expanded: boolean } | null>(null)
-  const expanded = choice?.version === version ? choice.expanded : initialExpanded
+export function useDisclosure(version = 0): ReturnType<UseDisclosure> {
+  const [expandedVersion, setExpandedVersion] = useState<number | null>(null)
+  const expanded = expandedVersion === version
   const setExpanded = useCallback((open: boolean) => {
-    setChoice({ version, expanded: open })
+    setExpandedVersion(open ? version : null)
   }, [version])
   const toggle = useCallback(() => {
-    setChoice({ version, expanded: !expanded })
-  }, [expanded, version])
+    setExpandedVersion(previous => previous === version ? null : version)
+  }, [version])
   return { expanded, setExpanded, toggle }
 }
 
@@ -29,8 +28,8 @@ export function useDisclosure(initialExpanded = false, version = 0): ReturnType<
 export function bindDisclosure(reset: ObservableSnapshot<number>): UseDisclosure {
   const subscribe = (listener: () => void) => reset.subscribe(listener)
   const getSnapshot = () => reset.getSnapshot()
-  return function useBoundDisclosure(initialExpanded = false) {
+  return function useBoundDisclosure() {
     const version = useSyncExternalStore(subscribe, getSnapshot)
-    return useDisclosure(initialExpanded, version)
+    return useDisclosure(version)
   }
 }

@@ -14,7 +14,6 @@
     "src/catalog.ts",
     "src/commands.ts",
     "src/control.ts",
-    "src/file-attachment.ts",
     "src/file-references.ts",
     "src/history.ts",
     "src/history/controller.ts",

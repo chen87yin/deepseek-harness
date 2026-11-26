@@ -7,9 +7,6 @@ export type { AttachmentId, ImageVariantId } from './brand.ts'
 /** Raster image formats accepted by the version-one attachment path. */
 export type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif'
 
-/** Generated video container formats accepted for durable display. */
-export type VideoMediaType = 'video/mp4' | 'video/webm'
-
 /** Durable, serializable reference to one immutable normalized image. */
 export interface ImageAttachmentRef {
   /** Opaque storage identifier; never a filesystem path or bearer URL. */
@@ -46,12 +43,6 @@ export interface FileAttachmentRef {
   name: string
   /** Exact byte length. */
   bytes: number
-}
-
-/** Verbatim generated video bytes with the media type proven by the producer. */
-export interface VideoAttachmentRef extends FileAttachmentRef {
-  /** Video container format verified from the generated result. */
-  mediaType: VideoMediaType
 }
 
 /** Base64-encoded file upload accompanying one wire request. */

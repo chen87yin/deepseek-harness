@@ -3,9 +3,7 @@
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { continuationProjectionDefinition, type ContinuationState } from './continuation.ts'
 
-import { Buffer } from 'node:buffer'
 import { modelAvailable } from './catalog.ts'
-import { readFileAttachment } from './file-attachment.ts'
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -46,8 +44,6 @@ import type {
   SessionCreateValue,
   SessionForkRequest,
   SessionForkValue,
-  SessionFileAttachmentRequest,
-  SessionFileAttachmentValue,
   SessionPromptRequest,
   SessionPromptValue,
   SessionRenameRequest,
@@ -58,8 +54,6 @@ import type {
   SessionUpdateQueueValue,
   SessionRequestId,
 } from './types.ts'
-
-const MAX_PLAYABLE_FILE_ATTACHMENT_BYTES = 128 * 1024 * 1024
 
 type PromptContentCandidate =
   | SessionPromptRequest['content'][number]
@@ -442,27 +436,6 @@ export class SessionCommandController {
         throw new RemoteError('session/attachment-invalid', error.message, { reason: error.code })
       }
       throw new RemoteError('gateway/internal', 'Unable to read image attachment.', {})
-    }
-  }
-
-  /**
-   * Read one durable generated file using the supplied reference without consulting Session history.
-   * @param request - file reference and gateway permission scope; Session existence is not checked.
-   * @returns the durable file reference and base64-encoded bytes.
-   */
-  async fileAttachment(request: SessionFileAttachmentRequest): Promise<SessionFileAttachmentValue> {
-    try {
-      const data = await readFileAttachment(
-        this.ctx.attachments,
-        request.attachment,
-        MAX_PLAYABLE_FILE_ATTACHMENT_BYTES,
-      )
-      return { attachment: request.attachment, data: Buffer.from(data).toString('base64') }
-    } catch (error) {
-      if (error instanceof AttachmentError) {
-        throw new RemoteError('session/attachment-invalid', error.message, { reason: error.code })
-      }
-      throw new RemoteError('gateway/internal', 'Unable to read file attachment.', {})
     }
   }
 

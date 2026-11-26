@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { verifyDownstreamBoundary } from './verify-downstream-boundary.ts'
+import { verifyDownstreamBoundary, verifyObsoleteMediaApis } from './verify-downstream-boundary.ts'
 
 const roots: string[] = []
 
@@ -41,5 +41,19 @@ describe('downstream package boundary', () => {
     })
 
     await expect(verifyDownstreamBoundary(root)).resolves.toEqual([])
+  })
+
+  it('rejects fork-added media transport APIs outside the downstream package', async () => {
+    const root = await fixture({})
+    await mkdir(join(root, 'packages/api/session-controller/src'), { recursive: true })
+    await writeFile(
+      join(root, 'packages/api/session-controller/src/index.ts'),
+      'const endpoint = "session/fileAttachment"\n',
+    )
+
+    await expect(verifyObsoleteMediaApis(root)).resolves.toEqual([{
+      path: 'packages/api/session-controller/src/index.ts',
+      marker: 'session/fileAttachment',
+    }])
   })
 })
