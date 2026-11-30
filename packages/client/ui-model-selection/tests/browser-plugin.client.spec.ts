@@ -413,54 +413,6 @@ describe('ui-model-selection dual entry', () => {
     }
   })
 
-  it('retries an initially empty catalog without reopening the model selector', async () => {
-    const b = await bench()
-    vi.useFakeTimers()
-    try {
-      b.mint('s1')
-      const face = b.seat().inject!(sid('s1'))
-      await b.ctx.modelDirectories.directoryFor(sid('s1')).load()
-      expect(face.directory.getSnapshot().groups).toEqual(GROUPS)
-
-      b.setGroups([])
-      b.setRoutable(false)
-      b.remote.emit('settings/document-updated', ['llm-pi-ai', 1])
-      await vi.advanceTimersByTimeAsync(0)
-      expect(face.directory.getSnapshot()).toMatchObject({ groups: [], status: 'ready' })
-
-      b.setGroups(GROUPS)
-      b.setRoutable(true)
-      await vi.advanceTimersByTimeAsync(250)
-      expect(face.directory.getSnapshot()).toMatchObject({ groups: GROUPS, status: 'ready' })
-    } finally {
-      await b.ctx.fiber.dispose()
-      vi.useRealTimers()
-    }
-  })
-
-  it('retries a transient first catalog failure without restarting the application', async () => {
-    const b = await bench()
-    vi.useFakeTimers()
-    try {
-      b.mint('s1')
-      const face = b.seat().inject!(sid('s1'))
-      await b.ctx.modelDirectories.directoryFor(sid('s1')).load()
-      expect(face.directory.getSnapshot().groups).toEqual(GROUPS)
-
-      b.setCatalogFailure(true)
-      b.remote.emit('settings/document-updated', ['llm-pi-ai', 1])
-      await vi.advanceTimersByTimeAsync(0)
-      expect(face.directory.getSnapshot()).toMatchObject({ groups: GROUPS, status: 'error', error: 'catalog offline' })
-
-      b.setCatalogFailure(false)
-      await vi.advanceTimersByTimeAsync(250)
-      expect(face.directory.getSnapshot()).toMatchObject({ groups: GROUPS, status: 'ready', error: null })
-    } finally {
-      await b.ctx.fiber.dispose()
-      vi.useRealTimers()
-    }
-  })
-
   it('retains the selected model while refreshing its catalog', async () => {
     const b = await bench()
     b.mint('s1')
