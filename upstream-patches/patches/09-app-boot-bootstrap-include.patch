@@ -6,45 +6,27 @@
 # Replaces: No downstream responsibility
 # Verify: pnpm exec vitest run packages/boot/app-boot/tests/user-patches.spec.ts
 diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
-index 99dc05701b3d248b67ea93fa83a3aba64f2c9ec9..f414a4a32666e34185a6b45218eede00496b978a 100644
+index ba2a3342f62c543297ca124283e02cfaaa6e43eb..ff915552cbac36bd3006284e431000298a1bb27d 100644
 --- a/packages/boot/app-boot/src/index.ts
 +++ b/packages/boot/app-boot/src/index.ts
-@@ -279,7 +279,24 @@ export function loadLayeredEnv(
+@@ -281,7 +281,15 @@ export function loadLayeredEnv(
    ])
  }
  
 -const bootstrapIncludes = new WeakMap<Context, Entry>()
 +const BOOTSTRAP_INCLUDE = Symbol.for('@deepseek-ai/dsh-app-boot/bootstrap-include')
 +
-+interface BootstrapIncludeContext extends Context {
-+  [BOOTSTRAP_INCLUDE]?: Entry
-+}
-+
-+function bootstrapInclude(ctx: Context): Entry | undefined {
-+  const root = ctx[Context.root] as BootstrapIncludeContext
-+  return root[BOOTSTRAP_INCLUDE]
-+}
++const bootstrapIncludes = (globalThis as typeof globalThis & {
++  [BOOTSTRAP_INCLUDE]?: WeakMap<Context, Entry>
++})[BOOTSTRAP_INCLUDE] ??= new WeakMap<Context, Entry>()
 +
 +function rememberBootstrapInclude(ctx: Context, entry: Entry): void {
-+  Object.defineProperty(ctx[Context.root], BOOTSTRAP_INCLUDE, {
-+    configurable: true,
-+    value: entry,
-+    writable: false,
-+  })
++  bootstrapIncludes.set(ctx, entry)
 +}
  
  /** What a caller of {@link recomposeProfile} already did and requires. */
  export interface ProfileRecompositionOptions {
-@@ -347,7 +364,7 @@ async function recompose(
-   // The rows stopped first, which a failure before the generation applies puts back.
-   let stopped: StoppedRow[] = []
-   try {
--    const entry = bootstrapIncludes.get(ctx)
-+    const entry = bootstrapInclude(ctx)
-     if (entry === undefined) throw new Error(`${binName}: profile reload requires the root Include entry`)
-     // Reading the prior state imports nothing, so plugin code does not run before the next resolution publishes.
-     const previousFailures = (await inactiveEntries(ctx, false)).map((failure): RecordedFailure => ({
-@@ -802,7 +819,7 @@ export async function mountRootInclude(
+@@ -804,7 +812,7 @@ export async function mountRootInclude(
    const loader = ctx.get('loader')
    if (loader === undefined) return undefined
    const entry = loader.resolve(includeId)
@@ -53,13 +35,13 @@ index 99dc05701b3d248b67ea93fa83a3aba64f2c9ec9..f414a4a32666e34185a6b45218eede00
    return entry
  }
  
-@@ -1223,8 +1240,9 @@ export async function auditStartupEntries(
+@@ -1225,8 +1233,9 @@ export async function auditStartupEntries(
    warn: (line: string) => void = line => void process.stderr.write(line),
  ): Promise<void> {
    const failures = await inactiveEntries(ctx)
 -  const required = new Set(failures.filter(failure => (failure.entry !== undefined && failure.entry === bootstrapIncludes.get(ctx))
 -    || requiredStartupEntryIds.has(failure.id)))
-+  const bootstrap = bootstrapInclude(ctx)
++  const bootstrap = bootstrapIncludes.get(ctx)
 +  const required = new Set(failures.filter(failure =>
 +    (failure.entry !== undefined && failure.entry === bootstrap) || requiredStartupEntryIds.has(failure.id)))
    if (required.size > 0) {

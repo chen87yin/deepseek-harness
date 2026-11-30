@@ -6,7 +6,7 @@
 # Replaces: Generated catalogs, graphs, help, notices, and snapshots
 # Verify: pnpm run doc-sync
 diff --git a/scripts/browser-bundled-externals.ts b/scripts/browser-bundled-externals.ts
-index 398f229cb49bee27ea448568eb0dc97f4626803d..a98dde2b6da0c39f2ee25e7297dff2708b4fd74e 100644
+index e3c8814176f96823a08f376f1431bc99fb386fa6..3bbabb6f87f14ac4c711a4708192154b41c8221c 100644
 --- a/scripts/browser-bundled-externals.ts
 +++ b/scripts/browser-bundled-externals.ts
 @@ -80,6 +80,15 @@ export function browserSourceAliases(root: string): { find: RegExp; replacement:
@@ -153,10 +153,10 @@ index 6eed371b08d156b0a307d45c9dd6644ba871bb30..18d2e6652039df888b7dd57e892982e4
  
  /** Public variable carrying the source commit embedded in client artifacts. */
 diff --git a/scripts/dev-web.spec.ts b/scripts/dev-web.spec.ts
-index d22b1d886aac780324646a621d4ad180b879ce0a..7e94cbe07fd727a9f7961df48a333b08df74be95 100644
+index b883704b19218f027ab7d2a2923e1c2e1f22a4da..992068f9320931e90b1cfff78d4cd1aced90b39b 100644
 --- a/scripts/dev-web.spec.ts
 +++ b/scripts/dev-web.spec.ts
-@@ -119,7 +119,7 @@ it('samples one local environment at startup without validating watcher outputs'
+@@ -158,7 +158,7 @@ it('samples one local environment at startup without validating watcher outputs'
      writeClientBuildRecord(root, {
        DSH_CLIENT_BUILD_PROFILE: 'official',
        DSH_CLIENT_COMMIT_HASH: 'fffffff',
@@ -221,23 +221,29 @@ index 207257153dd16bae1c8813926be69061b5bc61db..eba6f29b3e94b2ccbe11e54b22f7f879
    const reader = prefetchHelp(async (args, signal) => {
      // Each invocation boots against its own empty Harness and agents homes.
 diff --git a/scripts/gen-client-catalog.ts b/scripts/gen-client-catalog.ts
-index eabecb01efbb824588ffb5c8965993d437bdf04d..bf2b10860e5b21bba46cfe63ce1a451efb3c947a 100644
+index 674d67e8e1116a9cc34564f2598b8b929ee536e1..16d9cafbbf28c424dcbb088a370a5f091e2eb4b0 100644
 --- a/scripts/gen-client-catalog.ts
 +++ b/scripts/gen-client-catalog.ts
-@@ -50,7 +50,7 @@ const MAX_DECL_CHARS = 1200
+@@ -48,11 +48,11 @@ const MAX_DECL_CHARS = 1200
+  * share that hands down a subsystem instead of a share, and prose that grew
+  * into a manual. Every report also lists one line per standard prop seat of its
   * scope, so the widest Session-scope slot (`tool.call.toolview`, with the
-  * global and Session access seats and one occupant line per keyed tool view) sets the current 127.
+- * global, document, theme, and Session access seats and one occupant line per keyed tool view) sets the current 137. Three of
++ * global, document, theme, and Session access seats and one occupant line per keyed tool view) sets the current 139. Three of
+  * those occupant lines are the Office rows registered under the earlier `office_*` tool names, which keep calls
+- * recorded before the rename readable.
++ * recorded before the rename readable; two are the downstream generated-media rows.
   */
--const MAX_ENTRY_LINES = 127
-+const MAX_ENTRY_LINES = 130
+-const MAX_ENTRY_LINES = 137
++const MAX_ENTRY_LINES = 139
  
  /** One register-call option as the catalog teaches it. */
  interface OptionDoc {
 diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
-index e4885eec6cc42ff69745e01724a887da0e1ea966..d811bc82b5448dd550765caca2d3a52291e03775 100644
+index 9b34dcfb55fe0e8a079795316a9b9ccba8fb9c01..f1553ad1836c1aa3589c3fda0bdcdc9930ae4d29 100644
 --- a/scripts/gen-cordis-catalog.ts
 +++ b/scripts/gen-cordis-catalog.ts
-@@ -95,8 +95,11 @@ export const SERVICE_PAGE: Record<string, string> = {
+@@ -99,8 +99,11 @@ export const SERVICE_PAGE: Record<string, string> = {
    compaction: 'compaction.md',
    cordisInspect: 'extensions.md',
    authorization: 'credentials.md',
@@ -251,7 +257,7 @@ index e4885eec6cc42ff69745e01724a887da0e1ea966..d811bc82b5448dd550765caca2d3a522
    credentials: 'credentials.md',
    credentialsController: 'credentials.md',
    settingsController: 'settings.md',
-@@ -264,7 +267,8 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
+@@ -278,7 +281,8 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
    'cordis': 'extensions.md',
    'authorization': 'credentials.md',
    'credentials': 'credentials.md',
@@ -259,9 +265,9 @@ index e4885eec6cc42ff69745e01724a887da0e1ea966..d811bc82b5448dd550765caca2d3a522
 +  'deepseek-account': 'credentials.md',
 +  'enterprise-account': 'enterprise-desktop.md',
    'domain': 'storage.md',
+   'environments': 'environment.md',
    'forge': 'forge.md',
-   'fs': 'filesystem.md',
-@@ -563,6 +567,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -604,6 +608,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    SessionReferenceInput: 'session-reference.md',
    SessionAttachmentRequest: 'session.md',
    SessionAttachmentValue: 'session.md',
@@ -270,7 +276,7 @@ index e4885eec6cc42ff69745e01724a887da0e1ea966..d811bc82b5448dd550765caca2d3a522
    SessionCancelRequest: 'session.md',
    SessionCancelValue: 'session.md',
    SessionControlFrame: 'session.md',
-@@ -946,28 +952,47 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -1043,28 +1049,47 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    AuthorizationMethod: 'credentials.md',
    AuthorizationNotice: 'credentials.md',
    AuthorizationOutcome: 'credentials.md',
@@ -341,7 +347,7 @@ index e4885eec6cc42ff69745e01724a887da0e1ea966..d811bc82b5448dd550765caca2d3a522
    AuthorizationRequest: 'credentials.md',
    AuthorizationSession: 'credentials.md',
 diff --git a/scripts/gen-doc-graphs.ts b/scripts/gen-doc-graphs.ts
-index bf8bbdc9b0254c65ebd9034685501eb5a68a5fae..ce56d3f7e9483dfb12e1f464dd2fd5cc3deb8ad1 100644
+index baee8dda16e1da7018527da86fc8655e5f636a5f..5dad7613da0b1da9a670c9ad15fb0f24aef26987 100644
 --- a/scripts/gen-doc-graphs.ts
 +++ b/scripts/gen-doc-graphs.ts
 @@ -101,6 +101,7 @@ const GROUP_ORDER = [
@@ -383,7 +389,7 @@ index bf8bbdc9b0254c65ebd9034685501eb5a68a5fae..ce56d3f7e9483dfb12e1f464dd2fd5cc
    {
      key: 'actionCards',
      pkg: 'action-cards',
-@@ -535,7 +560,7 @@ const SERVICE_ROLES: ServiceRole[] = [
+@@ -580,7 +605,7 @@ const SERVICE_ROLES: ServiceRole[] = [
      pkg: 'credentials',
      title: 'Credential seam',
      mode: 'seam',
@@ -393,10 +399,10 @@ index bf8bbdc9b0254c65ebd9034685501eb5a68a5fae..ce56d3f7e9483dfb12e1f464dd2fd5cc
      note: 'Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage.',
    },
 diff --git a/scripts/gen-third-party-notices.ts b/scripts/gen-third-party-notices.ts
-index 0a1b7c38f0ad2c49037cf5fa48fae39acd89e194..57097f9b083ea0784bb50a7bd68c4b69cd0b0e77 100644
+index 67f13f588cd7e7828c10aba5ccab4c1fdd76f690..435fd8f12352a915e341f10e9ace751b2ce60e91 100644
 --- a/scripts/gen-third-party-notices.ts
 +++ b/scripts/gen-third-party-notices.ts
-@@ -723,7 +723,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
+@@ -740,7 +740,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
    if (deps.length === 0) return ''
    const named = deps.map(dep => `\`${dep.name}\` (${dep.license})`)
    const subject = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
@@ -405,7 +411,7 @@ index 0a1b7c38f0ad2c49037cf5fa48fae39acd89e194..57097f9b083ea0784bb50a7bd68c4b69
  }
  
  /** Render one npm dependency table. */
-@@ -788,7 +788,7 @@ export async function render(): Promise<string> {
+@@ -805,7 +805,7 @@ export async function render(): Promise<string> {
  
  # Third-Party Notices
  
@@ -415,18 +421,18 @@ index 0a1b7c38f0ad2c49037cf5fa48fae39acd89e194..57097f9b083ea0784bb50a7bd68c4b69
  This file lists **direct** dependencies declared by the workspace, the explicitly disclosed official Claude Code platform payload closure, and the Bundled Python distributions. It is generated by \`scripts/gen-third-party-notices.ts\`, and \`scripts/gen-third-party-notices.spec.ts\` asserts in the test lane that the committed bytes match. Run \`pnpm run gen-third-party-notices\` after changing one of its inputs, or \`pnpm run verify-third-party-notices\` for the standalone check.
  
 diff --git a/scripts/gen-tool-catalog.ts b/scripts/gen-tool-catalog.ts
-index 99086f9f07714b99664e5092ea3097f242974b34..4ebf17533a8bfd5d85acf60238d98ae70b7af225 100644
+index 0e02f4e15b5ffe94dde7cfc6ad1bff2655868813..0e160c4bc6a9b775f29188da3f5549ee443c46dc 100644
 --- a/scripts/gen-tool-catalog.ts
 +++ b/scripts/gen-tool-catalog.ts
-@@ -56,6 +56,7 @@ import * as ToolPwshPersistent from '@deepseek-ai/dsh-tool-pwsh-persistent'
- import CordisHostRunner from '@deepseek-ai/dsh-cordis-host-runner'
+@@ -57,6 +57,7 @@ import CordisHostRunner from '@deepseek-ai/dsh-cordis-host-runner'
  import * as ToolCordis from '@deepseek-ai/dsh-tool-cordis'
  import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
+ import * as ToolDocument from '@deepseek-ai/dsh-tool-document'
 +import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
- import * as ToolOffice from '@deepseek-ai/dsh-tool-office'
  import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
  import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
-@@ -356,6 +357,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
+ import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
+@@ -373,6 +374,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
      },
      note: 'Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service\'s unavailable error when LibreOffice Kit is not installed.',
    },
@@ -523,11 +529,26 @@ index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e
      expect(text).toContain('> 插件化 SDK')
      expect(text).toMatch(/`\.md`/)
    })
+diff --git a/scripts/rescope-vendor.ts b/scripts/rescope-vendor.ts
+index f20f8a9695c6700c59aba44edf211460d2622db5..1b9800f95d6a8d309dbcbe18e1c530612281352a 100644
+--- a/scripts/rescope-vendor.ts
++++ b/scripts/rescope-vendor.ts
+@@ -103,6 +103,10 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
+   { file: 'packages/boot/app-boot/tests/config-schema.spec.ts', upstream: ['schemastery'] },
+   // Directory name under `node_modules/@deepseek-ai`, not an unscoped package reference.
+   { file: 'apps/web/tests/client-config-sync.e2e.ts', upstream: ['schemastery'] },
++  { file: 'apps/web/tests/input-plugin-extensions.e2e.ts', upstream: ['schemastery'] },
++  // Preset ids and the Loader configuration filename retain the product spelling.
++  { file: 'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.md', upstream: ['cordis'] },
++  { file: 'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.zh.md', upstream: ['cordis'] },
+   // The codemod's positive and negative fixtures contain both package spellings.
+   { file: 'scripts/rescope-vendor.spec.ts', upstream: RENAMES.map(rename => rename.upstream), fixture: true },
+   // Asserts the vendored-manifest table, which gains an upstream-name column.
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index 2e5184e084e215d3e0dacca1e5eb303e1e18b7e4..da6e1daed39a8f3681b5e0acc63a15b9dc597fce 100644
+index ad4d61cf080fa85815b1330fe63cd61254a28a95..280d6f38f9889b107b414675eeb866b257752c24 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
-@@ -73,6 +73,13 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -90,6 +90,13 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/host/product-telemetry-otel': { kind: 'none', reason: 'The plugin exports explicit analytics records without contributing model context.' },
    'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
    'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
@@ -541,7 +562,7 @@ index 2e5184e084e215d3e0dacca1e5eb303e1e18b7e4..da6e1daed39a8f3681b5e0acc63a15b9
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -238,6 +245,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -258,6 +265,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },

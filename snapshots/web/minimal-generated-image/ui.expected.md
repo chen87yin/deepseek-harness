@@ -1,5 +1,4 @@
-- button "Generate image generate_image · A flat red circle icon on a plain white background" [expanded]
-- button "generated-image-1.png, click to view original":
-  - img "generated-image-1.png"
-- text: qwen-image-3.0-pro · 1024x1024 A flat red circle icon on a plain white background
-- button "Inspect"
+- figure "Generate image":
+  - button "generated-image-1.png, click to view original":
+    - img "generated-image-1.png"
+  - text: qwen-image-3.0-pro · 1024x1024

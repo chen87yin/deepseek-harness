@@ -6,7 +6,7 @@
 # Replaces: Enterprise profile bundle plus downstream account and startup plugins
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/cli/package.json b/apps/cli/package.json
-index 07dd27c73da8d5b98c590b6ef0c8ea99bb7f4e08..286f506f2776552a495a978c6116765511f7fb21 100644
+index 0e879d971664ab3dc95594bb84c9091cd6e5e76d..d548a0a509ce5989f13b7f09bcfa45df8add0256 100644
 --- a/apps/cli/package.json
 +++ b/apps/cli/package.json
 @@ -106,6 +106,7 @@
@@ -14,9 +14,9 @@ index 07dd27c73da8d5b98c590b6ef0c8ea99bb7f4e08..286f506f2776552a495a978c61167655
      "@deepseek-ai/dsh-agent-preset": "workspace:*",
      "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
 +    "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
+     "@deepseek-ai/dsh-read-aloud-bundle": "workspace:*",
      "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",
      "@deepseek-ai/dsh-experimental-cot-translation-bundle": "workspace:*",
-     "@deepseek-ai/dsh-experimental-badge-skill-bundle": "workspace:*",
 diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
 index 7d2336d546f2ce50e01a6bb6f1bdd1cc5302a2c9..7f975c629aa691c542f983b8d15e26f8046eb995 100644
 --- a/apps/desktop/.env.macos.example
@@ -42,10 +42,10 @@ index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..063bb8936edb79dcc9656c5e79e4e0f6
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index bc3faafabbf221d80ef72a5bc20ca30f24627a62..1318949dc601f03959434bc0aa39f05d7723a09e 100644
+index ef7d6e27fe53fbc69f4f71f5418a6d3d4298906e..45e1d9b8a69bf978571d82dc6d967d44c61072c3 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -52,6 +52,7 @@
+@@ -53,6 +53,7 @@
      "semver": "^7.8.5",
      "ws": "^8.21.3",
      "@deepseek-ai/dsh-api-gateway": "workspace:*",
@@ -151,7 +151,7 @@ index 7150655c484f471b426d895aee2c848a77db401b..ba12daed93647f85c49f7ae869ee9f28
              else socket?.close()
            } catch { socket?.close() }
 diff --git a/apps/desktop/src/client/WelcomePage.tsx b/apps/desktop/src/client/WelcomePage.tsx
-index 6a63dc7249d09152281e524eab3606eee1112689..ec9ef1b8c9d791c49a012cfdad1ed6a2db667945 100644
+index 647e75737f8814aedc22eca44617abeef8860c55..e6ab7ff406fd0c44326f89f7ee05c937256f7324 100644
 --- a/apps/desktop/src/client/WelcomePage.tsx
 +++ b/apps/desktop/src/client/WelcomePage.tsx
 @@ -171,12 +171,24 @@ export function Welcome({ api }: { api: WelcomeApi }) {
@@ -679,10 +679,10 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8b6b486e7 100644
+index c90a1101df97942edd347de0a76fbcdd791642a1..111009fc613009613a28ef9aacc54e859bc7ccea 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -51,6 +51,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+@@ -52,6 +52,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
  import { openWelcomeWindow } from './welcome-window.ts'
  import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
  import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
@@ -690,7 +690,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
  import { DesktopUpdateJournal } from './update-journal.ts'
  import { DesktopUpdatePreparationError } from './update-error.ts'
  import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
-@@ -386,6 +387,22 @@ async function main(): Promise<void> {
+@@ -390,6 +391,22 @@ async function main(): Promise<void> {
    const resources = runtimeResources()
    const paths = resolveDesktopPaths()
    const development = !app.isPackaged
@@ -713,7 +713,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
    const primaryRuntime = development
      ? developmentPrimaryRuntime()
      : join(process.resourcesPath, 'runtime', 'primary-runtime')
-@@ -402,7 +419,15 @@ async function main(): Promise<void> {
+@@ -406,7 +423,15 @@ async function main(): Promise<void> {
      return result.environment
    })
    let hostEnvironment: NodeJS.ProcessEnv = process.env
@@ -730,10 +730,11 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
    let quitting = false
    let startup: Promise<void> | undefined
    let workspaceRecovery: Promise<void> | undefined
-@@ -505,6 +530,30 @@ async function main(): Promise<void> {
+@@ -509,6 +534,44 @@ async function main(): Promise<void> {
    let returnedAttempt: string | undefined
    let pendingWelcomeNotice: WelcomeNotice | undefined
    let previousAccountStatus: string | undefined
++  let enteredAccountAttempt: string | undefined
 +  const handleAccountState = (state: AccountView): void => {
 +    if (quitting) return
 +    if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
@@ -745,6 +746,19 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
 +    if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
 +      returnedAttempt = attempt.id
 +      focusPrimaryWindow()
++    }
++    if (state.status === 'credential-stored' && attempt?.phase === 'succeeded'
++      && welcomeWindow !== undefined && enteredAccountAttempt !== attempt.id) {
++      enteredAccountAttempt = attempt.id
++      void (async () => {
++        const accountBackend = welcomeBackend?.account
++        if (accountBackend === undefined) throw new Error('desktop welcome: backend unavailable')
++        const switched = await switchAccountScope(await accountBackend.scope())
++        await enterWorkspace({ activate: false, reload: !switched })
++      })().catch((error: unknown) => {
++        enteredAccountAttempt = undefined
++        console.error('desktop welcome: workspace entry failed', error)
++      })
 +    }
 +    if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
 +      void readWelcomeState().then(async (value) => {
@@ -761,7 +775,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
    const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
      assertDesktopSender(event, ['app'])
      if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
-@@ -557,38 +606,11 @@ async function main(): Promise<void> {
+@@ -577,38 +640,11 @@ async function main(): Promise<void> {
          if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
          stopAccount?.()
          const accountBackend = welcomeBackend.account
@@ -802,7 +816,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
              pendingWelcomeNotice = 'session-expired'
              if (enteredWorkspace) {
                enteredWorkspace = false
-@@ -618,6 +640,18 @@ async function main(): Promise<void> {
+@@ -641,6 +677,18 @@ async function main(): Promise<void> {
      if (state.phase === 'error') reportFatal(state.failure, 'host')
      else if (!shuttingDown) backendReady = state.phase === 'ready'
    })
@@ -821,7 +835,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
  
    const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
    const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
-@@ -1164,7 +1198,7 @@ async function main(): Promise<void> {
+@@ -1228,7 +1276,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -830,7 +844,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1214,9 +1248,6 @@ async function main(): Promise<void> {
+@@ -1278,9 +1326,6 @@ async function main(): Promise<void> {
          click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
        : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
      { type: 'separator' },
@@ -840,7 +854,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
      { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
      ...process.platform === 'darwin' || process.platform === 'win32'
        ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
-@@ -1376,9 +1407,13 @@ async function main(): Promise<void> {
+@@ -1450,9 +1495,13 @@ async function main(): Promise<void> {
      })
      return window
    }
@@ -855,7 +869,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
      await navigateMain(applicationUrl)
      if (isQuitting() || recovery.active || window.isDestroyed()) return
      if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
-@@ -1412,6 +1447,7 @@ async function main(): Promise<void> {
+@@ -1486,6 +1535,7 @@ async function main(): Promise<void> {
      }
      openingWelcome ??= (async () => {
        welcomeWindow = await openWelcomeWindow(locale, {
@@ -863,7 +877,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
          analytics: track,
          analyticsEnabled: () => Promise.resolve(analyticsEnabled),
          takeNotice: () => {
-@@ -1421,7 +1457,27 @@ async function main(): Promise<void> {
+@@ -1495,7 +1545,27 @@ async function main(): Promise<void> {
          },
          startSignIn: async () => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -892,7 +906,7 @@ index 291ed084761945a494c5ee76c1bfc11637c26469..087b654b25bd000ca6857a4775712ba8
          },
          cancelSignIn: async (id) => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
-@@ -1472,11 +1528,13 @@ async function main(): Promise<void> {
+@@ -1546,11 +1616,13 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()
@@ -1317,7 +1331,7 @@ index 7baf913be3150b87f0d0a80bfafb8c2e78cf615e..58fc16bf65b76e985ea42a82d154437d
  登录
  添加 API Key
 diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
-index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb859182728a3b 100644
+index dda2a636e83d734adf1d71c1a4ae173062999e11..b361cac177621e17b579133ef61f1f4c24e64f8f 100644
 --- a/apps/desktop/tests/main-startup.spec.ts
 +++ b/apps/desktop/tests/main-startup.spec.ts
 @@ -9,7 +9,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
@@ -1328,7 +1342,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
  import { MANDATORY_IPC } from '../src/mandatory-update-ipc.ts'
  import { DesktopHostFatalError, DesktopHostUncleanExitError } from '../src/host-process.ts'
  import { en, zh } from '../src/locale.ts'
-@@ -127,12 +126,15 @@ const harness = await vi.hoisted(async () => {
+@@ -137,12 +136,15 @@ const harness = await vi.hoisted(async () => {
      isEnabled() { return this.enabled }
      focused = true
      isFocused() { return this.focused }
@@ -1345,7 +1359,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
      static getAllWindows() { return windows.filter(window => !window.destroyed) }
      setMenu() {}
      getContentBounds() { return { x: 0, y: 0, width: 900, height: 650 } }
-@@ -430,7 +432,10 @@ vi.mock('../src/welcome-backend.ts', () => ({
+@@ -455,7 +457,10 @@ vi.mock('../src/welcome-backend.ts', () => ({
        readLocalePreference: async () => null,
        read: async (): Promise<unknown> => (await harness.hosts.at(-1)!.fetch()).json() as Promise<unknown>,
        save: async () => ({ ok: true }),
@@ -1357,7 +1371,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
      }
    },
  }))
-@@ -827,7 +832,7 @@ describe('desktop main startup', () => {
+@@ -882,7 +887,7 @@ describe('desktop main startup', () => {
      const menu = applicationMenuItems()
      const visible = menu.filter(item => item.visible !== false)
      expect(visible.map(item => item.role === 'quit' ? 'quit' : item.label ?? item.type)).toEqual([
@@ -1366,7 +1380,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
        ...platform === 'linux' ? [] : [messages.cliCommandMenu],
        'separator', ...packaged ? [] : [messages.reloadPageMenu, messages.restartAppHostMenu],
        messages.toggleDevToolsMenu, 'separator',
-@@ -888,7 +893,7 @@ describe('desktop main startup', () => {
+@@ -943,7 +948,7 @@ describe('desktop main startup', () => {
      await vi.advanceTimersByTimeAsync(0)
      const zh = locale === 'zh-CN'
      expect(harness.dialog.showMessageBox).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -1375,7 +1389,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
        detail: zh ? '版本 V1.0.0' : 'Version V1.0.0', buttons: [zh ? '确定' : 'OK'], cancelId: 0,
      }))
      // A dialog that cannot open is logged, not surfaced as an unhandled rejection.
-@@ -1397,7 +1402,7 @@ describe('desktop main startup', () => {
+@@ -1452,7 +1457,7 @@ describe('desktop main startup', () => {
      expect(() => handler(event, 'application', NaN, 34)).toThrow('invalid popup request')
      const application = handler(event, 'application', 48, 34)
      expect(harness.menu.buildFromTemplate.mock.lastCall![0].map(item => item.label ?? item.type)).toEqual([
@@ -1384,7 +1398,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
      ])
      expect(harness.popup.mock.lastCall![0]).toMatchObject({ window, x: 48, y: 34 })
      expect(harness.popup.mock.lastCall![0].callback).toBeTypeOf('function')
-@@ -1445,8 +1450,8 @@ describe('desktop main startup', () => {
+@@ -1500,8 +1505,8 @@ describe('desktop main startup', () => {
        : undefined)
      const application = template[0]!.submenu as MenuItemConstructorOptions[]
      expect(application.filter(item => item.visible !== false).map(describeItem)).toEqual(platform === 'darwin'
@@ -1395,7 +1409,7 @@ index e689f3e67299fbc63ef0cb13bf680efc13115c7b..c9dea7e3ecfa36d43c549e7236fb8591
      expect(harness.menu.setApplicationMenu).toHaveBeenCalledOnce()
    })
  
-@@ -1466,71 +1471,11 @@ describe('desktop main startup', () => {
+@@ -1521,71 +1526,11 @@ describe('desktop main startup', () => {
      } finally { harness.app.name = originalName }
    })
  

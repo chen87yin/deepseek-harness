@@ -3,10 +3,10 @@ import { useState } from 'react'
 import {
   IconLoadingOutlineRegular, IconUserOutlineMedium, IconWarningTriangleOutlineMedium,
   IconSettingsOutlineMedium, Menu, MenuItemButton, StateDot, Toast, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRuntime,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { EnterpriseAccountNotice } from '@deepseek-ai/dsh-enterprise-account/types'
 import type { EnterpriseAccountUiState } from './account-state.ts'
 import css from './styles.module.css'

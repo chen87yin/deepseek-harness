@@ -257,14 +257,17 @@ function gatewayFailure(
 async function failure(response: Response, operation: GatewayOperation): Promise<EnterpriseGatewayError> {
   let serverCode: string | undefined
   try {
-    const body: unknown = await response.json()
-    if (typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string') {
-      serverCode = body.code
-    }
+    serverCode = serverErrorCode(await response.json())
   } catch (_invalidErrorBody) {
     // A non-JSON error body still maps by HTTP status without exposing its contents.
   }
   return gatewayFailure(response.status, serverCode, operation)
+}
+
+function serverErrorCode(body: unknown): string | undefined {
+  return typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
+    ? body.code
+    : undefined
 }
 
 function gatewayBaseURL(value: string): string {

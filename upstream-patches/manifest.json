@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "custom-upstream-base-0.2.3-alpha.2",
+  "baseline": "custom-upstream-base-0.2.3-alpha.3",
   "tooling": [
     ".gitattributes",
     ".gitignore",
@@ -211,6 +211,7 @@
         "scripts/gen-third-party-notices.ts",
         "scripts/gen-tool-catalog.ts",
         "scripts/project-doc-site.spec.ts",
+        "scripts/rescope-vendor.ts",
         "scripts/verify-package-readme-model-experience.ts"
       ],
       "exclude": []
@@ -296,6 +297,7 @@
     "packages/core/session/src/known-event-types.ts",
     "packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
     "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+    "packages/extensions/cordis-host-runner/src/api-catalog.ts",
     "packages/extensions/tool-cordis/src/api-catalog.ts",
     "packages/session/session-format-catalog/src/generated.ts"
   ]

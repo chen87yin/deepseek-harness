@@ -6,20 +6,20 @@
 # Replaces: Downstream generated-media UI for generated image results
 # Verify: pnpm exec vitest run packages/client/ui-chat/tests/chat-view.client.spec.tsx
 diff --git a/packages/client/ui-chat/README.i18n.yaml b/packages/client/ui-chat/README.i18n.yaml
-index 8fec8b9b650f83c8e50e8e5439a8237f33b5e651..7c37fc93aea7ba6e2abcd8ab16fc8d86ae430dde 100644
+index 226abbb9497267fa41ed3b4a30541ca12c1f0cf3..c0d3dc0897fe8fe3a7e9d4b179304e7d8516b6bf 100644
 --- a/packages/client/ui-chat/README.i18n.yaml
 +++ b/packages/client/ui-chat/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: 5ee429751fcbeb4f
    zh: 981a37018b6cae3a
  /deepseek-ai-dsh-client-ui-chat/reference-previews:
--  en: 0501fb835108d448
--  zh: e402464e08fadf3c
-+  en: 0c87b58f8bc51bf2
-+  zh: 8103594556b63c25
+-  en: 3c16a373c6fe2b06
+-  zh: d5285ae6ee3561dc
++  en: 034d2edccbcbc1d6
++  zh: d53499003ec187a0
  /deepseek-ai-dsh-client-ui-chat/hidden-chat-rows:
-   en: 8ca277dc7fed699f
-   zh: 167478dba50f3904
+   en: 9f31cb0c3cf9ab1e
+   zh: d2379babf8db788e
 @@ -33,11 +33,11 @@
    en: 382821ca3ffa60dd
    zh: 9840ffa07c13082a
@@ -29,14 +29,14 @@ index 8fec8b9b650f83c8e50e8e5439a8237f33b5e651..7c37fc93aea7ba6e2abcd8ab16fc8d86
 +  en: 708d690183e2b773
 +  zh: f5032cde5c5fe939
  /deepseek-ai-dsh-client-ui-chat/grouped-rendering:
-   en: 535345a2de07109e
--  zh: 39580c340f5ae558
-+  zh: 5461dd8aaa043824
+   en: 69dbaf34ddfaaee7
+-  zh: cfe4e13d84d71f9b
++  zh: d6b2b5965924cea2
  /deepseek-ai-dsh-client-ui-chat/scroll-ownership:
-   en: 8788af5842549072
-   zh: 85febf8508a28c4e
+   en: a78f34f9d3ec7c07
+   zh: 093a0d8ea50f1322
 diff --git a/packages/client/ui-chat/README.md b/packages/client/ui-chat/README.md
-index 6532aeb5beefe284126e834f75660c564844b22c..f0ff05fc567a5d37f83cedd2369a93d29300629f 100644
+index 8c8342d22fbd284c0aa40fb387728e0c8396d1ad..4ee55dc1efa1d281c5f40c275248b4c9c6bb7238 100644
 --- a/packages/client/ui-chat/README.md
 +++ b/packages/client/ui-chat/README.md
 @@ -52,7 +52,7 @@ The session-scoped `conversation.chat.user.content` Factory renders only the use
@@ -46,9 +46,9 @@ index 6532aeb5beefe284126e834f75660c564844b22c..f0ff05fc567a5d37f83cedd2369a93d2
 -Standalone Markdown images show contained previews and open the shared image lightbox; after settlement, an absolute local path loads as written and a relative one resolves against the Session’s current working directory, as a relative file link does. Image file links keep their sidebar activation and show a thumbnail after hover dwell or keyboard focus. Escape dismisses the thumbnail. Failed images retain a localized status and their description; no duplicate-image filtering is applied.
 +Standalone Markdown images show contained previews and open the shared image lightbox; local paths resolve against the viewed workspace after settlement. Image file mentions keep their sidebar activation and show a thumbnail after hover dwell or keyboard focus, except canonical attachment-object paths backed by a durable image reference in the viewed Session: those paths load through the Session-authorized image loader and open the same lightbox instead of the document preview. Escape dismisses the thumbnail or lightbox. Failed images retain a localized status and their description; no duplicate-image filtering is applied.
  
- Settings → General → Open chat links in selects the destination for ordinary clicks on Chat HTTP(S) links: In-App Sidebar (default) opens a new right-Sidebar Browser tab, while Default Browser opens an external tab. The setting follows Keyboard shortcuts and is shown only while the Sidebar Browser is available. If the Sidebar Browser is not registered, both choices use the external browser; modified clicks retain native behavior. The `ui-chat.linkOpening` preference persists on the Host for authenticated browsers and stays process-local when settings cannot persist writes. Sent file references and skills confirmed by the message’s logged invocation also open in the right Sidebar. File paths use the viewed Session; skill names resolve through its current input-trigger source. Both use the prose file-link dotted underline on hover or focus. Sessions, directories, and command labels remain non-navigating references.
+ Settings → General → Open chat links in selects the destination for ordinary clicks on Chat HTTP(S) links: In-App Sidebar (default) opens a new right-Sidebar Browser tab, while Default Browser opens an external tab. The setting precedes Keyboard shortcuts and is shown only while the Sidebar Browser is available. If the Sidebar Browser is not registered, both choices use the external browser; modified clicks retain native behavior. The `ui-chat.linkOpening` preference persists on the Host for authenticated browsers and stays process-local when settings cannot persist writes. Sent file references and skills confirmed by the message’s logged invocation also open in the right Sidebar. File paths use the viewed Session; skill names resolve through its current input-trigger source. Both use the prose file-link dotted underline on hover or focus. Sessions, directories, and command labels remain non-navigating references.
  
-@@ -120,6 +120,8 @@ When Chat ends with an open Turn control and that Turn has no visible input, the
+@@ -122,6 +122,8 @@ When Chat ends with an open Turn control and that Turn has no visible input, the
  
  Work-details modes control process-group display and reasoning previews. Compact, Standard, and Detailed fold eligible completed Turns while keeping every Assistant reply visible, or only the final answer under Final answer only; Verbose retains the duration/status header without a collapse action and shows historical process rows directly. The [business-rule reference](src/client/conversation-nodes/README.md#display-modes) contains the mode table, title behavior, whole-Turn eligibility, clocks, and disclosure resets.
  
@@ -58,7 +58,7 @@ index 6532aeb5beefe284126e834f75660c564844b22c..f0ff05fc567a5d37f83cedd2369a93d2
  
  -----
 diff --git a/packages/client/ui-chat/README.zh.md b/packages/client/ui-chat/README.zh.md
-index 2517157458f862d4fa02c3aad7ddbe16fc1460cf..34cbf996f1bfdc40915cc7bfd1792868f0ebf69a 100644
+index 40540c80697845bfaa3363d24f99874d59458db6..d53de38af2a03bdcb2b548c60da007b1042e9a70 100644
 --- a/packages/client/ui-chat/README.zh.md
 +++ b/packages/client/ui-chat/README.zh.md
 @@ -52,7 +52,7 @@ Session 作用域的 `conversation.chat.user.content` Factory 只渲染用户内
@@ -68,9 +68,9 @@ index 2517157458f862d4fa02c3aad7ddbe16fc1460cf..34cbf996f1bfdc40915cc7bfd1792868
 -独立的 Markdown 图片以内嵌预览显示，点击打开共享图片浮层；消息落定后，绝对本地路径按原样加载，相对路径与相对文件链接一样按 Session 的当前工作目录解析。图片文件链接保持点击打开侧栏，鼠标停留或键盘聚焦时显示缩略图，Esc 关闭缩略图。图片加载失败时保留本地化状态与图片说明；不执行重复图片过滤。
 +独立的 Markdown 图片以内嵌预览显示，点击打开共享图片浮层；本地路径在消息落定后基于当前查看的工作区解析。图片文件提及保持点击打开侧栏，鼠标停留或键盘聚焦时显示缩略图；若路径是当前查看 Session 中持久图片引用对应的规范附件对象，则改由 Session 授权的图片 loader 读取并打开同一浮层，而不是进入文档预览。Esc 关闭缩略图或浮层。图片加载失败时保留本地化状态与图片说明；不执行重复图片过滤。
  
- 设置 → 通用设置 → 网页链接默认打开方式控制普通点击 Chat HTTP(S) 链接时的目标：「应用内侧边栏」（默认）打开新的右侧 Sidebar Browser tab，「默认浏览器」打开外部标签页。该设置项位于快捷键之后，仅在 Sidebar Browser 可用时显示。若 Sidebar Browser 未注册，两种选择均使用外部浏览器；带修饰键的点击保留原生行为。已认证浏览器的 `ui-chat.linkOpening` 偏好在 Host 上持久化，设置无法持久化写入时仅在当前进程内生效。已发送的文件引用及消息日志确认调用的 skill 也可在右侧栏打开预览。文件路径使用当前查看的 Session；skill 名称由该 Session 当前的输入触发源解析。两者悬停或聚焦时均使用正文文件链接的虚线下划线。会话、目录和命令标签仍只作为引用展示。
+ 设置 → 通用设置 → 网页链接默认打开方式控制普通点击 Chat HTTP(S) 链接时的目标：「应用内侧边栏」（默认）打开新的右侧 Sidebar Browser tab，「默认浏览器」打开外部标签页。该设置项位于快捷键之前，仅在 Sidebar Browser 可用时显示。若 Sidebar Browser 未注册，两种选择均使用外部浏览器；带修饰键的点击保留原生行为。已认证浏览器的 `ui-chat.linkOpening` 偏好在 Host 上持久化，设置无法持久化写入时仅在当前进程内生效。已发送的文件引用及消息日志确认调用的 skill 也可在右侧栏打开预览。文件路径使用当前查看的 Session；skill 名称由该 Session 当前的输入触发源解析。两者悬停或聚焦时均使用正文文件链接的虚线下划线。会话、目录和命令标签仍只作为引用展示。
  
-@@ -120,6 +120,8 @@ Chat 末尾为进行中的 Turn 控制行，且该轮尚无可见输入时，第
+@@ -122,6 +122,8 @@ Chat 末尾为进行中的 Turn 控制行，且该轮尚无可见输入时，第
  
  工作步骤展示模式控制过程组显示与推理预览。简洁、标准、详细模式收起符合条件的已完成轮次，保留所有 Assistant 回复可见，选「仅最终回答」时只保留最终答案；完全展开模式保留时长或状态抬头，但不支持收起，历史过程行直接显示。[业务规则明细](src/client/conversation-nodes/README.zh.md#display-modes) 统一说明模式表、组头行为、整轮折叠资格、时钟与开合重置。
  
@@ -79,17 +79,17 @@ index 2517157458f862d4fa02c3aad7ddbe16fc1460cf..34cbf996f1bfdc40915cc7bfd1792868
  工作步骤展示下方的设置行提供[独立的收起时机设置](src/client/conversation-nodes/README.zh.md#collapse-timing)和[「收起后显示的回复」设置](src/client/conversation-nodes/README.zh.md#folded-replies)（`ui-chat.foldedReplies`，完全展开模式下隐藏），二者都通过相同的 Host profile 配置保存。
  
  -----
-@@ -137,7 +139,7 @@ Chat Builder 按节点发布 `bottomSource`：节点可见且属于已加载的
+@@ -139,7 +141,7 @@ Chat Builder 按节点发布 `bottomSource`：节点可见且属于已加载的
  
  过程组使用稳定的 `div` 布局盒子、滚动正文及不限高的内容盒子，后者报告正文内部的内容增长。业务样式必须适配组内及组边界间距，处理隐藏或空成员以及回答前的间距特例。`conversation.chat.flow` 插槽添加一个 `display: contents` DOM 锚点；行选择器直接匹配该锚点，不重复匹配其正文容器祖先。运行状态与各行共享父级，使分隔线使用同一套可见兄弟节点规则。锚点自身不产生间距。更早历史控件紧邻流锚点之前，两者的兄弟关系决定首行间距。CSS 变量不属于 Group Definition。
  
--运行中的分组标题、思考预览、工具与命令行、当前重试行以及底部运行状态使用共享的 [TextShimmer](../ui-primitives/README.zh.md#component-catalog)。每行的文字共用一道从左到右的高光，包括折叠的分组标题；图标和悬停箭头保留底色。普通流程行之间相隔 4px，同一条 Assistant 消息里相邻的推理行也是如此；展开的分组标题与内容之间相隔 8px；Assistant 回复与相邻过程行之间相隔 12px；每轮完成／耗时控件与其输入、以及紧随其后的可见行之间保留 16px。控件与回复之间隔着已收起的行时，回复保持 12px 回复间距，因此折叠不会改变它的间距。隐藏行与空行（包括保留的空 slot 锚点）不产生间距。“深度求索”运行文字保留蓝色底色，并使用主题专用高光扫过文字。
-+运行中的分组标题、思考预览、工具与命令行、当前重试行以及底部运行状态使用共享的 [TextShimmer](../ui-primitives/README.zh.md#component-catalog)。每行的文字共用一道从左到右的高光，包括折叠的分组标题；图标和悬停箭头保留底色。普通流程行之间相隔 4px，同一条 Assistant 消息里相邻的推理行也是如此；展开的分组标题与内容之间相隔 8px；Assistant 回复与相邻过程行之间相隔 12px；每轮完成／耗时控件与其输入、以及紧随其后的可见行之间保留 16px。控件与回复之间隔着已收起的行时，回复保持 12px 回复间距，因此折叠不会改变它的间距。“正在思考中”运行文字保留蓝色底色，并使用主题专用高光扫过文字。
+-运行中的分组标题、思考预览、工具与命令行、当前重试行以及底部运行状态使用共享的 [TextShimmer](../ui-primitives/README.zh.md#component-catalog)。每行的文字共用一道从左到右的高光，包括折叠的分组标题；图标和悬停箭头保留底色。普通流程行之间相隔 4px，同一条 Assistant 消息里相邻的推理行也是如此；展开的分组标题与内容之间相隔 8px；Assistant 回复与相邻过程行之间相隔 12px；每轮完成／耗时控件与其输入、以及紧随其后的可见行之间保留 16px。紧跟在过程行下方的消息气泡同样相隔 12px；消息操作行下方紧随的问答回复或 Assistant 回复相隔 4px，中间隔着已收起的分组时也是如此。控件与回复之间隔着已收起的行时，回复保持 12px 回复间距，因此折叠不会改变它的间距。隐藏行与空行（包括保留的空 slot 锚点）不产生间距。“深度求索”运行文字保留蓝色底色，并使用主题专用高光扫过文字。
++运行中的分组标题、思考预览、工具与命令行、当前重试行以及底部运行状态使用共享的 [TextShimmer](../ui-primitives/README.zh.md#component-catalog)。每行的文字共用一道从左到右的高光，包括折叠的分组标题；图标和悬停箭头保留底色。普通流程行之间相隔 4px，同一条 Assistant 消息里相邻的推理行也是如此；展开的分组标题与内容之间相隔 8px；Assistant 回复与相邻过程行之间相隔 12px；每轮完成／耗时控件与其输入、以及紧随其后的可见行之间保留 16px。紧跟在过程行下方的消息气泡同样相隔 12px；消息操作行下方紧随的问答回复或 Assistant 回复相隔 4px，中间隔着已收起的分组时也是如此。控件与回复之间隔着已收起的行时，回复保持 12px 回复间距，因此折叠不会改变它的间距。隐藏行与空行（包括保留的空 slot 锚点）不产生间距。“正在思考中”运行文字保留蓝色底色，并使用主题专用高光扫过文字。
  
  助手收尾消息的复制与分支操作在默认内容字号下使用 16px SVG 框、固定 1px 描边与 28px 点击区域。SVG 框不会在 flex 行中收缩；图标与点击区域尺寸均跟随内容字号增量。
  
 diff --git a/packages/client/ui-chat/src/client/chat/ChatView.tsx b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-index cb1df2c9bbd166201c9df1b284aea6335a3c106a..3f9838691e1e6761bb8b51da38a30e21f92fe731 100644
+index d613e13901caf6059b9324dc86d48c16cf148311..0bf7f0f1abb9d97669f123362b9e3b932ab70e26 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatView.tsx
 +++ b/packages/client/ui-chat/src/client/chat/ChatView.tsx
 @@ -8,9 +8,10 @@ import type {
@@ -99,7 +99,7 @@ index cb1df2c9bbd166201c9df1b284aea6335a3c106a..3f9838691e1e6761bb8b51da38a30e21
 -  Button, FenceCodeBlock, IconChevronDownOutlineRegular, MarkdownDelegateProvider, Modal,
 +  Button, FenceCodeBlock, IconChevronDownOutlineRegular, ImageLightbox, MarkdownDelegateProvider, Modal,
    type MarkdownDelegateFenceInfo, type MarkdownMenuTarget,
- } from '@deepseek-ai/dsh-client-ui-primitives'
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
 +import { imageAttachmentForStoredObject } from '../contract/node-media.ts'
  import { isAtOrOutside } from '../contract/group-tree.ts'
  import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
@@ -155,7 +155,7 @@ index cb1df2c9bbd166201c9df1b284aea6335a3c106a..3f9838691e1e6761bb8b51da38a30e21
  
    const inboxSteering = useMemo(
      () => inbox?.['next-step'].filter(message => message.source.kind === 'user') ?? [],
-@@ -324,6 +348,14 @@ export function ChatView({
+@@ -325,6 +349,14 @@ export function ChatView({
            t={t}
          />
        )}
@@ -233,10 +233,10 @@ index 0000000000000000000000000000000000000000..1e4f1877ef813d828e3b9f3ae3f4754c
 +  return undefined
 +}
 diff --git a/packages/client/ui-chat/src/client/locale.ts b/packages/client/ui-chat/src/client/locale.ts
-index cff9c4e1df1a4a35d1548f2a352d5209ed8037b8..aa1606e40fb0936b1bdad04a47734484d4014876 100644
+index 4a677998f1927549b32cf5d9042e9bd631fcf9ad..181c8f4975bb97266e1f6bf5c8098b0a5dc75721 100644
 --- a/packages/client/ui-chat/src/client/locale.ts
 +++ b/packages/client/ui-chat/src/client/locale.ts
-@@ -97,8 +97,8 @@ export const zh = {
+@@ -98,8 +98,8 @@ export const zh = {
    'chat.retryOlder': '重新加载',
    'chat.historyStart': '已到会话开头',
    'chat.toBottom': '回到底部',
@@ -248,7 +248,7 @@ index cff9c4e1df1a4a35d1548f2a352d5209ed8037b8..aa1606e40fb0936b1bdad04a47734484
    'chat.turnNavigation.jump': '跳转到第 {turn} 轮',
    'chat.turnNavigation.jumpLoad': '加载并跳转到第 {turn} 轮',
 diff --git a/packages/client/ui-chat/tests/chat-view.client.spec.tsx b/packages/client/ui-chat/tests/chat-view.client.spec.tsx
-index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca20897b64dcf9 100644
+index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56bacf9c254 100644
 --- a/packages/client/ui-chat/tests/chat-view.client.spec.tsx
 +++ b/packages/client/ui-chat/tests/chat-view.client.spec.tsx
 @@ -5,6 +5,7 @@ import { ChatViewport } from '../src/client/chat/use-chat-viewport.ts'
@@ -257,9 +257,9 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
  import { brandString } from '@deepseek-ai/dsh-brand'
 +import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
  import type { MessageId } from '@deepseek-ai/dsh-llm/types'
- import type { GlobalStandardProps, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+ import type { GlobalStandardProps, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
  import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-@@ -2106,7 +2107,7 @@ describe('ChatView', () => {
+@@ -2169,7 +2170,7 @@ describe('ChatView', () => {
      expect(writeText).toHaveBeenCalledWith('interrupt now')
      expect(within(pendingBubble as HTMLElement).queryByRole('button', { name: '在新对话中分支' })).toBeNull()
      expect(turnProcessControl(view.container)).toBeNull()
@@ -268,7 +268,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
      // The status stays on the running Turn's tail; the steering waiting for the next Step follows it.
      expect(view.getByRole('status').compareDocumentPosition(view.getByText('interrupt now'))
        & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
-@@ -2935,7 +2936,7 @@ describe('ChatView', () => {
+@@ -3016,7 +3017,7 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      expect(renderedFlowKinds(view.container)).toEqual(['user', 'turn-process', 'context'])
      expect(turnProcessControl(view.container)).toBeNull()
@@ -277,7 +277,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
      expect(view.container.querySelector('[data-chat-flow-kind="system-prompt"]')).toBeNull()
  
      act(() => {
-@@ -3082,7 +3083,7 @@ describe('ChatView', () => {
+@@ -3163,7 +3164,7 @@ describe('ChatView', () => {
      })
      const view = render(<h.ChatView {...h.props} />)
      expect(turnProcessControl(view.container)).toBeNull()
@@ -286,7 +286,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
      const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
      expect(processRow.getAttribute('hidden')).toBeNull()
  
-@@ -3908,9 +3909,9 @@ describe('ChatView', () => {
+@@ -3989,9 +3990,9 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      expect(view.getByTestId('tool-seat-r1')).toBeTruthy()
      expect(h.toolOwners[0]?.block).toMatchObject({ callId: 'r1', argsRaw: '{"command":"cmd-r1"}' })
@@ -298,7 +298,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
    }))
  
    it('keeps the Tool renderer mounted when a running call settles into log order', () => {
-@@ -3970,9 +3971,9 @@ describe('ChatView', () => {
+@@ -4051,9 +4052,9 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      const status = view.getByRole('status')
      const content = runningContent(view.container)!
@@ -310,7 +310,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
      expect(status.getAttribute('aria-live')).toBe('polite')
      expect(status.getAttribute('aria-atomic')).toBe('true')
      expect(content.closest('[aria-live]')).toBeNull()
-@@ -3985,23 +3986,23 @@ describe('ChatView', () => {
+@@ -4066,23 +4067,23 @@ describe('ChatView', () => {
          role: 'user', source: { kind: 'user' },
        }] } })
      })
@@ -340,7 +340,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
      view.unmount()
      expect(vi.getTimerCount()).toBe(0)
    }))
-@@ -4013,15 +4014,15 @@ describe('ChatView', () => {
+@@ -4094,15 +4095,15 @@ describe('ChatView', () => {
      )
      const view = render(<h.ChatView {...h.props} />)
      const content = runningContent(view.container)!
@@ -360,7 +360,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
    }))
  
    it('the running clock reads hours once the turn passes an hour', withClock(3_600_000, () => {
-@@ -4033,14 +4034,14 @@ describe('ChatView', () => {
+@@ -4114,14 +4115,14 @@ describe('ChatView', () => {
      )
      const view = render(<h.ChatView {...h.props} />)
      const content = runningContent(view.container)!
@@ -379,8 +379,8 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
      view.unmount()
      expect(vi.getTimerCount()).toBe(0)
    }))
-@@ -4069,6 +4070,40 @@ describe('ChatView', () => {
-     expect(h.openView).toHaveBeenCalledWith('trajectory', 'a')
+@@ -4150,6 +4151,40 @@ describe('ChatView', () => {
+     expect(h.openView).toHaveBeenCalledWith('trajectory', { kind: 'tool-call', callId: 'a' })
    })
  
 +  it('opens a stored image attachment from its object path with the authorized image loader', async () => {
@@ -420,7 +420,7 @@ index 22eea617b7857c254b8d571869e54485b8f7a7be..26919e7f98b5a4a5430a4598faca2089
    it('shows a Host open refusal with the reason and retries the same path', async () => {
      const openFile = vi.fn<(path: string) => Promise<void>>()
        .mockRejectedValueOnce(new Error('xdg-open is not available'))
-@@ -4919,8 +4954,8 @@ describe('ChatView', () => {
+@@ -5004,8 +5039,8 @@ describe('ChatView', () => {
      const column = view.container.querySelector('[data-chat-flow]')!
      const status = column.querySelector('[data-chat-running]')
      expect([...column.children].filter(child => !child.hasAttribute('data-text-interaction-surface')).at(-1)).toBe(status)

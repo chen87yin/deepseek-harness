@@ -124,11 +124,13 @@ const pt = {
   'image.closePreview': 'Fechar visualização da imagem original',
 } as const
 
+/** Locale dictionaries keyed by the browser locale names used by the Client. */
 export const dictionaries = { zh, en, ja, es, fr, de, ru, pt }
 
+/** Keys owned by the downstream generated-media locale namespace. */
 export type EnterpriseMediaLocale = keyof typeof zh
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'enterprise.media': EnterpriseMediaLocale
   }

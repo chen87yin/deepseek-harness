@@ -1,7 +1,7 @@
 /** Large generated-image gallery owned by the downstream media plugin. */
 import { useCallback, useEffect, useState } from 'react'
-import { ImageLightbox } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { ImageLightbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { GeneratedImagesOwnerProps } from './contract.ts'
 import css from './GeneratedImages.module.css'
 

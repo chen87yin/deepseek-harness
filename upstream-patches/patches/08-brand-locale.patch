@@ -110,19 +110,19 @@ index 11ff789b8aa632caa1834faa9b23f8a68d0bebc7..581bf411b62fd0acf81a5f72a2c77b83
    'unknown': '未知',
    'none': '无',
 diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-index 8aff85d326027cd041c21575a1a57096c47e5b02..b24082d32fba907111a3b2f4d5939c1a26158d2c 100644
+index 0937c1f659e861f2779aff76e747928665124915..b79d584f601fbabdb1f83b2aa5b8073b7880fe94 100644
 --- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 +++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-@@ -104,7 +104,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
-       useContextMenu={contextMenuHook()} useResource={useResource}
+@@ -105,7 +105,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
        useWorkspaces={sel => sel(workspaceState)}
        {...allowAllAccess}
+       {...responsiveHooks()} {...themeHooks()}
 -      t={key => key === 'brand.localBuild' ? 'DSH Local Build' : key}
 +      t={key => key === 'brand.localBuild' ? '十禾经智 Local Build' : key}
      />
    )
    const utils = render(element())
-@@ -192,7 +192,7 @@ afterEach(() => {
+@@ -193,7 +193,7 @@ afterEach(() => {
  describe('AppFrame', () => {
    it('localizes the product title without a configured build title', () => {
      mountFrame()
@@ -131,7 +131,7 @@ index 8aff85d326027cd041c21575a1a57096c47e5b02..b24082d32fba907111a3b2f4d5939c1a
    })
  
    it('follows the selected durable Session title', () => {
-@@ -293,7 +293,7 @@ describe('AppFrame', () => {
+@@ -294,7 +294,7 @@ describe('AppFrame', () => {
        expect(instance.getSnapshot().layoutInfo).toBe(layoutInfo)
        expect(tracks(frame)).toEqual([280, 0])
        expect(selectedSession).toBe(sessionId)
@@ -159,10 +159,10 @@ index 0b39340f74044c8640ce498a0416c545330c6e8a..c116d96dce97caba51fbe6a88e8ddb8e
  
    it('keeps the product title across global panels and restores the latest Session title on return', () => {
 diff --git a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
-index ec09a73092fcb2a1563dec591c39ed613f436994..7553bbac389a41bf2916fd619cbf03e8ab73df70 100644
+index 1aa3fd6f99b2df7589c9414e22b3131be7919661..bfe344a43be9d035c70a9ed19d735e0196e291c6 100644
 --- a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
 +++ b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
-@@ -165,7 +165,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded
+@@ -174,7 +174,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded
                  <span
                    class="localBuildTitle"
                  >
@@ -171,7 +171,7 @@ index ec09a73092fcb2a1563dec591c39ed613f436994..7553bbac389a41bf2916fd619cbf03e8
                  </span>
                  <span
                    class="buildVersion"
-@@ -456,7 +456,7 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
+@@ -479,7 +479,7 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
                  <span
                    class="localBuildTitle"
                  >
@@ -180,7 +180,7 @@ index ec09a73092fcb2a1563dec591c39ed613f436994..7553bbac389a41bf2916fd619cbf03e8
                  </span>
                  <span
                    class="buildVersion"
-@@ -622,7 +622,7 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
+@@ -652,7 +652,7 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
                  <span
                    class="localBuildTitle"
                  >
@@ -190,10 +190,10 @@ index ec09a73092fcb2a1563dec591c39ed613f436994..7553bbac389a41bf2916fd619cbf03e8
                  <span
                    class="buildVersion"
 diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
-index 4ce129f5a980c1b84499cce56242681b37dacd37..68a75173be988d60b02150eb3f09954dd1bce147 100644
+index 96430de72d0c8519db88ffb2c55c47ee6d33689c..906c4dda01d9389d3199db83489af66753e04ffb 100644
 --- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 +++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
-@@ -277,7 +277,7 @@ describe('SidebarRoot shell', () => {
+@@ -290,7 +290,7 @@ describe('SidebarRoot shell', () => {
          options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
      />)
  
@@ -202,7 +202,7 @@ index 4ce129f5a980c1b84499cce56242681b37dacd37..68a75173be988d60b02150eb3f09954d
      expect(screen.getByText('1.2.3-rc.4-0123456-dirty')).toBeTruthy()
      expect(container.querySelector('svg')).not.toBeNull()
    })
-@@ -302,7 +302,7 @@ describe('SidebarRoot shell', () => {
+@@ -315,7 +315,7 @@ describe('SidebarRoot shell', () => {
          options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
      />)
  
@@ -211,7 +211,7 @@ index 4ce129f5a980c1b84499cce56242681b37dacd37..68a75173be988d60b02150eb3f09954d
      expect(screen.getByText(expected)).toBeTruthy()
    })
  
-@@ -333,11 +333,11 @@ describe('SidebarRoot shell', () => {
+@@ -346,11 +346,11 @@ describe('SidebarRoot shell', () => {
      vi.useFakeTimers()
  
      const copiedToasts = () => screen.queryAllByRole('alert').map(toast => toast.textContent)
@@ -225,7 +225,7 @@ index 4ce129f5a980c1b84499cce56242681b37dacd37..68a75173be988d60b02150eb3f09954d
      expect(screen.getByText('1.2.3-abcdef0')).toBeTruthy()
      act(() => { vi.advanceTimersByTime(4000) })
      expect(copiedToasts()).toEqual([])
-@@ -349,7 +349,7 @@ describe('SidebarRoot shell', () => {
+@@ -362,7 +362,7 @@ describe('SidebarRoot shell', () => {
      // The fallback mark copies too, and its click still reaches document.
      const documentClick = vi.fn()
      document.addEventListener('click', documentClick)
@@ -234,7 +234,7 @@ index 4ce129f5a980c1b84499cce56242681b37dacd37..68a75173be988d60b02150eb3f09954d
      await act(async () => { fireEvent.click(mark) })
      document.removeEventListener('click', documentClick)
      expect(documentClick).toHaveBeenCalledOnce()
-@@ -383,7 +383,7 @@ describe('SidebarRoot shell', () => {
+@@ -396,7 +396,7 @@ describe('SidebarRoot shell', () => {
          options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
      />)
  

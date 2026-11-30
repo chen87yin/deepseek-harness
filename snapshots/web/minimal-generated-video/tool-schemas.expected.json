@@ -2,7 +2,7 @@
   "initial": [
     {
       "name": "generate_image",
-      "description": "Generate images from a text prompt with the configured enterprise image model. Omit model to use the first image-generation model in the platform catalog.",
+      "description": "Generate an image from text, or edit an image already visible in the current conversation. Set sourcePosition to edit; omit it to generate.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -13,6 +13,10 @@
           "model": {
             "type": "string",
             "description": "Optional image-generation model ID from the enterprise platform catalog."
+          },
+          "sourcePosition": {
+            "type": "integer",
+            "description": "Optional one-based image position in the current conversation, counting backward from the most recent image. Set this to edit an existing image."
           },
           "size": {
             "type": "string",
@@ -26,25 +30,25 @@
     },
     {
       "name": "generate_video",
-      "description": "Generate a short video from a text prompt with the configured enterprise video model. Omit model to use the first video-generation model in the platform catalog.",
+      "description": "Create a video or animation from a text request. Use this tool for any request to generate, create, or animate a video or moving scene, including when the user names a video model or duration; do not answer that video generation is unavailable while this tool is available. Omit model unless the user names one.",
       "parameters": {
         "type": "object",
         "properties": {
           "prompt": {
             "type": "string",
-            "description": "Detailed video description, including subject, motion, camera, visual style, and audio expectations."
+            "description": "Detailed video description. Preserve requested subjects, motion, camera, visual style, aspect ratio, and audio; add only details needed to make the scene coherent."
           },
           "model": {
             "type": "string",
-            "description": "Optional video-generation model ID from the enterprise platform catalog."
+            "description": "Exact video-generation model ID named by the user, such as wan3.0-video. Omit to use the first video-generation model in the platform catalog."
           },
           "size": {
             "type": "string",
-            "description": "Optional provider-specific size or resolution such as 1280*720; omit to use the model default."
+            "description": "Provider-specific size or resolution such as 1280*720. Set when the user requests an aspect ratio or resolution; otherwise omit."
           },
           "seconds": {
             "type": "integer",
-            "description": "Optional duration from 2 through 30 seconds, or -1 when the provider supports automatic duration."
+            "description": "Duration from 2 through 30 seconds. Set the duration requested by the user; use -1 only when the user requests automatic duration."
           }
         },
         "required": [
@@ -82,19 +86,6 @@
         "required": [
           "file_path"
         ]
-      }
-    },
-    {
-      "name": "working_directory",
-      "description": "Read the current working directory, or change it with cd. Relative paths use the current directory. Existing shells and running processes keep their own directories.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "cd": {
-            "type": "string",
-            "description": "Existing directory to enter. Omit to read the current directory."
-          }
-        }
       }
     }
   ],

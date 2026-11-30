@@ -40,7 +40,7 @@ const zh = {
 }
 type Key = keyof typeof en
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { 'enterprise.account': Key }
 }
 

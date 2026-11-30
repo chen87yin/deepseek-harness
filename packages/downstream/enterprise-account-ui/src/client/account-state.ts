@@ -1,5 +1,5 @@
 /** Client-side enterprise account state shared by the sidebar launcher. */
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { EnterpriseAccountNotice, EnterpriseProfile } from '@deepseek-ai/dsh-enterprise-account/types'
 
 /** Render state for the authenticated enterprise account. */

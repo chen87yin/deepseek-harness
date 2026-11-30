@@ -1,6 +1,6 @@
 {
-  "name": "DeepSeek Harness",
-  "short_name": "DSH",
+  "name": "十禾经智 harness",
+  "short_name": "十禾经智",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

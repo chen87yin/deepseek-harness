@@ -1,6 +1,6 @@
 /** Generated-video player driven by the owning Tool row's authorized loader. */
 import { useCallback, useEffect, useState } from 'react'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import type { GeneratedVideoLoader } from './contract.ts'
 import css from './MessageVideos.module.css'

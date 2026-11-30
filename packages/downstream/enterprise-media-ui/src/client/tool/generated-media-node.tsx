@@ -7,7 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {
   InjectFace, PropsLocale, PropsRenderSlots, SessionProviderComponent,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface'
 import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import type { GeneratedVideoLoader } from '../contract.ts'

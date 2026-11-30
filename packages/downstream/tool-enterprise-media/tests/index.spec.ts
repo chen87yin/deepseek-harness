@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer'
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {
@@ -97,7 +97,8 @@ function fixture(
     name: input.name ?? 'generated-video.mp4',
     bytes: input.data.byteLength,
   }))
-  const ctx = {
+  const ctx = new Context()
+  Object.assign(ctx, {
     attachments: { readImage, saveImages, saveFile },
     enterpriseModelGateway: { editImage, generateImage, generateVideo },
     tools: {
@@ -107,7 +108,7 @@ function fixture(
         return async () => {}
       }),
     },
-  } as unknown as Context
+  })
   apply(ctx)
   if (definition === undefined || videoDefinition === undefined) {
     throw new Error('enterprise media tools were not registered')

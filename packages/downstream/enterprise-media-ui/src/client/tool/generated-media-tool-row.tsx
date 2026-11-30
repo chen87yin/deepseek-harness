@@ -1,6 +1,6 @@
 /** Compact downstream-owned Tool row for generated-media calls. */
 import type { ReactNode } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import css from './GeneratedMediaToolRow.module.css'
 

@@ -27,7 +27,7 @@ export interface GeneratedVideosOwnerProps {
 /** Exported attachment type re-used by tests and owners. */
 export type { ImageAttachmentRef }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Generated-image child: references and the authorized image loader. */
     'tool.call.generated-images': {

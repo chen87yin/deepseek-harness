@@ -6,7 +6,7 @@
 # Replaces: Downstream enterprise-brand Client plugin for runtime browser surfaces
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
-index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eeef359fad4 100644
+index adeb1d9d446b33e2eeae04313c7536407b73cac2..e2dd6339c4a719e693c0b19ef0c82b871002dabb 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -5,75 +5,75 @@
@@ -28,12 +28,12 @@ index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eee
    en: 127ea90553cb6af7
    zh: 7b1c5aec8558c684
 -/deepseek-harness-desktop/application-overview:
--  en: 7414f87908fbffaf
--  zh: 8ff4fc1d83879c25
+-  en: bb024020723a1462
+-  zh: 3c674d80accf1e59
 -/deepseek-harness-desktop/terminal-command:
 +/harness-desktop/application-overview:
-+  en: 16970c3ad294e377
-+  zh: 7e1958dcbbaf4ce5
++  en: 41a64f636b78b86b
++  zh: 74fd1f7012b77df1
 +/harness-desktop/terminal-command:
    en: 988bf8bb84cf7c9a
    zh: 28cefc949c7f52ce
@@ -49,16 +49,16 @@ index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eee
    zh: 506ea427d46bb38f
 -/deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
 +/harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
-   en: 764bdc09fa8f5701
-   zh: da7897e14434b43c
+   en: 238f59b85ded21d4
+   zh: 0f9a07e440594d10
 -/deepseek-harness-desktop/bundled-command-runtime:
 +/harness-desktop/bundled-command-runtime:
    en: 372297005b57a08b
    zh: 074a635ac17e4362
 -/deepseek-harness-desktop/installation-ownership:
 +/harness-desktop/installation-ownership:
-   en: 3d3b0e92079a4ef7
-   zh: 4ab572bf57f4c55c
+   en: b9eff63ca25bb96d
+   zh: 50feb6af9cb8c54d
 -/deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
 +/harness-desktop/installation-ownership/runtime-and-plugin-activation:
    en: 4951cd3ee659eb33
@@ -69,8 +69,8 @@ index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eee
    zh: 74f9100a39ec8c2f
 -/deepseek-harness-desktop/develop:
 +/harness-desktop/develop:
-   en: 4e4b26cfaaa098ee
-   zh: e0a2965606020041
+   en: 3918667164e0f93e
+   zh: 2e5c2f8de9e715ee
 -/deepseek-harness-desktop/develop/startup-onboarding:
 +/harness-desktop/develop/startup-onboarding:
    en: 67dc7ef3e293236a
@@ -89,20 +89,20 @@ index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eee
    zh: 45af1d593b7e1b64
 -/deepseek-harness-desktop/updates:
 +/harness-desktop/updates:
-   en: 8b0b9efeb83727ef
-   zh: 5ee95de48ceab392
+   en: e786e4a253786978
+   zh: 127352984ada8236
 -/deepseek-harness-desktop/updates/local-desktop-settings:
 +/harness-desktop/updates/local-desktop-settings:
-   en: dbe57394894b7368
-   zh: a3bb788c2ce631a4
+   en: 6782695647f032fa
+   zh: cc38ee72ffaef5ae
 -/deepseek-harness-desktop/updates/mandatory-update-policy:
 +/harness-desktop/updates/mandatory-update-policy:
-   en: 182a9c6705213e13
-   zh: 681762f83490f4c6
+   en: 6aa60c616822f03a
+   zh: 5050f169b0e1940e
 -/deepseek-harness-desktop/updates/local-updater-qualification:
 +/harness-desktop/updates/local-updater-qualification:
-   en: db5e898140a73d53
-   zh: 80a9d58c74b4bb24
+   en: 46e16d14db4d3382
+   zh: 661c49dda2706a8b
 -/deepseek-harness-desktop/low-level-development-overrides:
 +/harness-desktop/low-level-development-overrides:
    en: 8264b135871e8978
@@ -116,7 +116,7 @@ index 1336a701c617d5f35477c8bc0082d6ae25996fcf..d46441c0a1d261d24581df4051dd7eee
    en: 8e26b460ba31f21b
    zh: fbcd0307b3867125
 diff --git a/apps/desktop/README.md b/apps/desktop/README.md
-index af6f44dd177d452eef214f20de3ae784cd5612cd..58a36cf42bae63284faa8bb54ba82c314d8900d6 100644
+index c998faaaf00b06b2fc8c6b124e95bf2bc98b4d1e..2a19a61621ac5283d6a3945967d205635d661511 100644
 --- a/apps/desktop/README.md
 +++ b/apps/desktop/README.md
 @@ -2,7 +2,7 @@
@@ -150,7 +150,7 @@ index af6f44dd177d452eef214f20de3ae784cd5612cd..58a36cf42bae63284faa8bb54ba82c31
  The mandatory update confirmation includes the installation wait notice on Windows; macOS uses the shorter restart explanation.
  
 diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
-index 56161096b2f742f2c592b7b87f8693a8ceb8989a..41c390ddee3a99e2e6cec52d19f0d003f8b6710e 100644
+index 926c90c126f0f002e4894557b16d98e82b19bd53..5cc53bce2ad5cfdb4778d243dc1989e7adbcdec4 100644
 --- a/apps/desktop/README.zh.md
 +++ b/apps/desktop/README.zh.md
 @@ -2,7 +2,7 @@
@@ -304,7 +304,7 @@ index c593e5bdd8ec2ff406b936d89cfeb8d7d02a0fd1..a1c5c299eff3c43e16a42d7aafc5b968
  
  ## 采集与退出行为
 diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
-index 2973a6eaccbe3dff5fe807b4ea9bb4f6cad46352..eaf9816203447607184cec3402a69956afbceb08 100644
+index a19b1e60a8dd5887183c01af8e205355c195a7ba..2b1e0f3998e4738a4ea9befa7135d86d0efb0bea 100644
 --- a/apps/desktop/electron-builder.config.d.mts
 +++ b/apps/desktop/electron-builder.config.d.mts
 @@ -5,7 +5,7 @@ export interface DesktopElectronBuilderConfig {
@@ -4413,12 +4413,12 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
 diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
-index 228f07da880b886dd478781fc5cd56399d4f1488..fcd0fcb057d8c9b02d1a22a56029ff41dac3e252 100644
+index 2ece5d386969327319d45cd6880aab4936d51d4e..cc95bb45d01c4c1a275f0f21dd16013b7d4ee42b 100644
 --- a/apps/desktop/packaging/README.i18n.yaml
 +++ b/apps/desktop/packaging/README.i18n.yaml
 @@ -21,8 +21,8 @@
-   en: bdee4adb7916e6cc
-   zh: 2880c3594ebab7ab
+   en: 12dcd94e8d332b08
+   zh: ba304a623902c9be
  /desktop-packaging/configuration-and-local-builds:
 -  en: 5b4f0f80a117f202
 -  zh: ff05be196c181087
@@ -4439,10 +4439,10 @@ index 228f07da880b886dd478781fc5cd56399d4f1488..fcd0fcb057d8c9b02d1a22a56029ff41
    en: 1146bbc11be43960
    zh: 7c13543a0513c059
 diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
-index d8aa7714ee03dac6fa90d35027488ebc595e3881..476a63a0b4752feea7f7ce5fb3f70ab58329673b 100644
+index 47306206255cc65876a287e1c0a84bed7c7b4aa0..c0074f499797aa52e2d1fc8ae0efd7aa2b65ec9a 100644
 --- a/apps/desktop/packaging/README.md
 +++ b/apps/desktop/packaging/README.md
-@@ -69,7 +69,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`nightly` by default, or `sta
+@@ -69,7 +69,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`stable` by default, or `nigh
  
  ## Configuration and local builds
  
@@ -4461,7 +4461,7 @@ index d8aa7714ee03dac6fa90d35027488ebc595e3881..476a63a0b4752feea7f7ce5fb3f70ab5
  Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
  
 diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
-index bdffd46c99697416431fc74e5a783725529c1034..a135a7a02bc2e2d81d4bd24b5c6597df1b73fd27 100644
+index 2b552e22d11012fcca03817ccbbfdd829d39b9d3..8b594fe002c284c3b87022ea3b5a71f63da2a85b 100644
 --- a/apps/desktop/packaging/README.zh.md
 +++ b/apps/desktop/packaging/README.zh.md
 @@ -69,7 +69,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
@@ -25390,10 +25390,10 @@ index ff09b8b783952179ceb1e9bed7e4aee989176005..20d8fbb9c61e55b83fb5af79e7523cd9
      for (const [key, value] of Object.entries(values)) {
        execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index a777a0582e8b22e6bee9212188c320b148ea5df5..142974ca22f3caec512b19b5875feaa9844ff331 100644
+index 3478a30167fa6428a0e763a73dfb5e73ce9dca7c..417e2e8961d2959c94161d20fdae07bfe89f2ed8 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
-@@ -35,6 +35,19 @@ import {
+@@ -39,6 +39,19 @@ import {
    writeMacOSAppUpdateConfig,
  } from './macos-app-update-config.mjs'
  
@@ -25413,7 +25413,7 @@ index a777a0582e8b22e6bee9212188c320b148ea5df5..142974ca22f3caec512b19b5875feaa9
  /**
   * Create electron-builder configuration from one release environment.
   * @param {NodeJS.ProcessEnv} env - Packaging environment.
-@@ -106,21 +119,24 @@ export function createElectronBuilderConfig(
+@@ -109,21 +122,24 @@ export function createElectronBuilderConfig(
    const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
    const buildVersion = resolveDesktopBuildVersion(env, productVersion)
    const packaged = resolveDesktopBuildCommit(env)
@@ -25425,7 +25425,7 @@ index a777a0582e8b22e6bee9212188c320b148ea5df5..142974ca22f3caec512b19b5875feaa9
 +    protocols: [{ name: '十禾经智 harness', schemes: ['dsh'] }],
      extraMetadata: {
        dshDesktopAppId: appId,
-       dshDesktopUpdateChannel: update?.channel ?? 'nightly',
+       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
        ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
        ...buildVersion === productVersion ? {} : { version: buildVersion },
        ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
@@ -25441,7 +25441,7 @@ index a777a0582e8b22e6bee9212188c320b148ea5df5..142974ca22f3caec512b19b5875feaa9
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -169,7 +185,7 @@ export function createElectronBuilderConfig(
+@@ -175,7 +191,7 @@ export function createElectronBuilderConfig(
        // macOS matches the application locale against this bundle, not Electron Framework resources.
        extendInfo: {
          CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
@@ -25464,10 +25464,10 @@ index 23087c72e6f324e3625db6410773d30619bb0a24..e52ab8b6259bf0cb3d985cffbf44028d
    const zipApp = join(root, 'zip', basename(appPath))
    const dmgApp = join(root, 'dmg', basename(appPath))
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index ea244526d5186c5b50256297491d483589a694d5..8ebe28640dee78d69c554f360655fe9da715c8d2 100644
+index b0a8e7fbc9dc96f2b02b1da9730028f0395e1b17..7830fe705b22ef288fb03c56b7086f57dfaba1ba 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
-@@ -545,13 +545,13 @@ export async function packageTarget(
+@@ -546,13 +546,13 @@ export async function packageTarget(
    } else if (target.platform === 'darwin' && !invocation.unsigned && !invocation.skipNotarization) {
      await execute([...desktopElectronBuilderArguments(target, true), '--config.mac.notarize=false'], electronBuilderEnv)
      await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts'], targetEnv)
@@ -25998,7 +25998,7 @@ index 1e438dedf4ea74d2991fcbe30692507f33dae824..862a80f8b65bfbcec2f7d414df8ec14c
  
    it('packages every preload entry point the shell loads', async () => {
 diff --git a/apps/desktop/tests/macos-app-update-config.spec.ts b/apps/desktop/tests/macos-app-update-config.spec.ts
-index 23e255e48a845bfb2148f18d80b7a40265fcb8b3..1255610a3d2df7de232e4f53d82a62adb99d4465 100644
+index 4d944d05fb4ca53b4bc748284c30118a1ff65fab..6a8f8df5a174377e5967a2eebcfee22bf1ec3f4f 100644
 --- a/apps/desktop/tests/macos-app-update-config.spec.ts
 +++ b/apps/desktop/tests/macos-app-update-config.spec.ts
 @@ -15,7 +15,7 @@ const update = { publicUrl: 'https://desktop-updates.example.com/dsh-desk/feeds/
@@ -26024,7 +26024,7 @@ index 38fc57054c7ab84d5048e2905cde1dada1a8ba8d..d5082e8e75a7296e3c853acaa32402e8
    ['/usr/bin/codesign', ['--verify', '--deep', '--strict', '--verbose=2', appPath]],
    ['/usr/bin/codesign', ['--display', '--verbose=4', appPath]],
 diff --git a/apps/desktop/tests/macos-signature.spec.ts b/apps/desktop/tests/macos-signature.spec.ts
-index 261e755c3032253ed28b0a12ffada62d2b57cc62..25783118052500e8311d74d1d1631229c3f80735 100644
+index e35e8f4ab8e65532d981f860f317b9ab270d2fa4..7f86c7eb42f60619a602c1f3006185ccc0bf2374 100644
 --- a/apps/desktop/tests/macos-signature.spec.ts
 +++ b/apps/desktop/tests/macos-signature.spec.ts
 @@ -49,7 +49,7 @@ describe('desktop macOS release signature', () => {
@@ -26050,7 +26050,7 @@ index 4faea2d9e2f6bb15f27e46ca8fe263b2025d0945..eed4ea98be203daff821df44b8de9d1a
    return root
  }
 diff --git a/apps/desktop/tests/package-macos.spec.ts b/apps/desktop/tests/package-macos.spec.ts
-index e8fb5dcf34a40053200744c7271b0076fc8cd3e8..442a9bb325f453690ecc540e87621f043e60b909 100644
+index 03ff00f11e0544287e3ea226412f0b6aa52e9ff7..98b939ba63b38421a6eada4f96a328366a696338 100644
 --- a/apps/desktop/tests/package-macos.spec.ts
 +++ b/apps/desktop/tests/package-macos.spec.ts
 @@ -29,7 +29,7 @@ function barrier() {
@@ -26117,6 +26117,18 @@ index 11c3a48865919d6a53b6cb8a1f70c123ef2f0a63..db46808ed0ae5ecbe2a3cfb35f4cc541
    f.tray.dispose()
    f.tray.dispose()
    expect(f.native.destroy).toHaveBeenCalledOnce()
+diff --git a/apps/desktop/tests/welcome-startup.spec.ts b/apps/desktop/tests/welcome-startup.spec.ts
+index 9e365f932b7af59fb3942592197dec2131145cdf..decd6cf9735d642c8f9c886539b68e0d94ad9355 100644
+--- a/apps/desktop/tests/welcome-startup.spec.ts
++++ b/apps/desktop/tests/welcome-startup.spec.ts
+@@ -143,6 +143,7 @@ vi.mock('../src/welcome-backend.ts', () => ({
+         state.expiryListener = expired
+         return () => {}
+       },
++      scope: async () => null,
+       state: state.accountState,
+     },
+   }),
 diff --git a/apps/desktop/tests/windows-sign.spec.ts b/apps/desktop/tests/windows-sign.spec.ts
 index b76ca35d5ded06e5bb144062b3b613c8b8b6a3db..1279c57745f5eb42ede8ca200e9eb65a66edfd11 100644
 --- a/apps/desktop/tests/windows-sign.spec.ts

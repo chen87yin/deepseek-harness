@@ -6449,10 +6449,10 @@ index a63c46d54d2155a6f4654a067e403e060c340a55..0fdfb03024568ce480a3bd9bbe740ec1
      const failedUsages = (await platformCalls(page)).filter(call => call === 'open:usage').length - failedUsagesBefore
 diff --git a/apps/web/tests/brand-home.e2e.ts b/apps/web/tests/brand-home.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..49ff66cfbdf373dfb91acac3481a9881b2f42910
+index 0000000000000000000000000000000000000000..bf22a7e2cb048b15c136fe2c38316f59c729ed26
 --- /dev/null
 +++ b/apps/web/tests/brand-home.e2e.ts
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,77 @@
 +/** Keyless real-profile checks for the shipped product brand and theme switching. */
 +import { mkdir, mkdtemp } from 'node:fs/promises'
 +import { join } from 'node:path'
@@ -6463,6 +6463,8 @@ index 0000000000000000000000000000000000000000..49ff66cfbdf373dfb91acac3481a9881
 +import { ZH_BROWSER_LOCALE } from './support.ts'
 +
 +const artifacts = fileURLToPath(new URL('../../../.artifacts/brand-home/', import.meta.url))
++const brandPackage = fileURLToPath(new URL('../../../packages/downstream/enterprise-brand/package.json', import.meta.url))
++const overlay = fileURLToPath(new URL('./brand-home.overlay.yml', import.meta.url))
 +
 +describe('product brand in the default web profile', () => {
 +  let scaffold: WebScaffold
@@ -6474,7 +6476,11 @@ index 0000000000000000000000000000000000000000..49ff66cfbdf373dfb91acac3481a9881
 +  beforeAll(async () => {
 +    await mkdir(artifacts, { recursive: true })
 +    captureDir = await mkdtemp(join(artifacts, 'run-'))
-+    scaffold = await launchWebScaffold({ firstUse: true })
++    scaffold = await launchWebScaffold({
++      firstUse: true,
++      extraOverlayPath: overlay,
++      extraInstallAnchors: [brandPackage],
++    })
 +    browser = await chromium.launch()
 +    page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: ZH_BROWSER_LOCALE })
 +    consoleState = watchConsole(page)
@@ -6524,6 +6530,20 @@ index 0000000000000000000000000000000000000000..49ff66cfbdf373dfb91acac3481a9881
 +    expect(consoleState.warnings).toEqual([])
 +  })
 +})
+diff --git a/apps/web/tests/brand-home.overlay.yml b/apps/web/tests/brand-home.overlay.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..558ecaabff28da3a2dfef30baf1bb478fba0ccc5
+--- /dev/null
++++ b/apps/web/tests/brand-home.overlay.yml
+@@ -0,0 +1,8 @@
++# Product Web acceptance: replace the official sidebar and blank-home marks
++# with the downstream enterprise brand plugin.
++- id: ui-brand-official
++  disabled: true
++
++- insert:
++    - id: enterprise-brand
++      name: '@deepseek-ai/dsh-enterprise-brand'
 diff --git a/apps/web/tests/built-boot.expected.e2e.ts b/apps/web/tests/built-boot.expected.e2e.ts
 index 794b730bfbded4a31b48e3c17cf8e4189e92660c..6df3f4966d371b905066981758bfeee30d3a4b17 100644
 --- a/apps/web/tests/built-boot.expected.e2e.ts
@@ -6624,10 +6644,10 @@ index 10c5af7117b924b83465f90d5c2789718d4bf416..270c71ca47852ae48f877be7b6abf76c
        const sharedPrompt = prompt.replace(` ${CUSTOMIZATION_INTENT}`, '')
        console.info('Creator persona context increment', {
 diff --git a/apps/web/tests/desktop-onboarding.e2e.ts b/apps/web/tests/desktop-onboarding.e2e.ts
-index 058f4664571b1b09735da862ca7e266c8cce52c4..36b90c32ea2eb7a5511a0ae927727373cd86372c 100644
+index 92e901b4aa2aa2e94cc0b72a839b32201db6a780..c75980aa5dc4a2d522ca0b446d1851237d1294ca 100644
 --- a/apps/web/tests/desktop-onboarding.e2e.ts
 +++ b/apps/web/tests/desktop-onboarding.e2e.ts
-@@ -294,11 +294,11 @@ describe.skipIf(MODE === 'record')('web e2e: App-only desktop onboarding', () =>
+@@ -295,11 +295,11 @@ describe.skipIf(MODE === 'record')('web e2e: App-only desktop onboarding', () =>
      expect(await page.locator('[data-desktop-onboarding]').evaluate(element => getComputedStyle(element).filter)).toBe('none')
      expect(await page.getByRole('dialog').evaluate(element => getComputedStyle(element.previousElementSibling!).backdropFilter)).toBe('none')
      await page.getByRole('button', { name: '前往充值', exact: true }).click()
@@ -6830,7 +6850,7 @@ index e4403baf70d3f7fc9854bcfdf6f8bfa977d905ed..49efda2ab8a27d769a8280e40a4d5a61
 +  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 十禾经智 harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
    - button "安装" [disabled]
 diff --git a/apps/web/tests/expected/retained-steering/trajectory.expected.md b/apps/web/tests/expected/retained-steering/trajectory.expected.md
-index c453914925ce59b2c7fff8a4a6cafd88013470ad..8be7200e21a2e35d310aa498832f255cc715e30f 100644
+index 77f4f9d3a2ccebc8d36821d46a49b6be06e2c2b3..cd9200ca95ac30f2ee31a7389c1b7ff046400372 100644
 --- a/apps/web/tests/expected/retained-steering/trajectory.expected.md
 +++ b/apps/web/tests/expected/retained-steering/trajectory.expected.md
 @@ -9,9 +9,9 @@
@@ -6842,9 +6862,9 @@ index c453914925ce59b2c7fff8a4a6cafd88013470ad..8be7200e21a2e35d310aa498832f255c
        - cell "CONTEXT"
 -      - 'cell "<system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> dsh-doc: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skil…"'
 +      - 'cell "<system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> dsh-doc: Use when a task needs facts about 十禾经智 harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skil…"'
-     - 'row "CONTEXT, Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable."':
+     - 'row "CONTEXT, <system-reminder> Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable. </system-reminder>"':
        - cell "CONTEXT"
-       - 'cell "Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable."'
+       - 'cell "<system-reminder> Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable. </system-reminder>"'
 diff --git a/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md b/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md
 index cc84fced0a242f8c8ce181937d7760120ebbb341..29fbd9c9ea8678924f54e9b95263f2eca37bdae4 100644
 --- a/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md
@@ -6872,10 +6892,10 @@ index c939abbc92220b320c99721df2b8a160e81e93d9..7d3d92fbc5db3fd85cacbce5ec1938bd
                  },
 diff --git a/apps/web/tests/home-whale.e2e.ts b/apps/web/tests/home-whale.e2e.ts
 deleted file mode 100644
-index 6e0154acddd0a1f9923cf599f3801cfc4456198d..0000000000000000000000000000000000000000
+index 6787910a8181779fc304e98980842aae495c05b4..0000000000000000000000000000000000000000
 --- a/apps/web/tests/home-whale.e2e.ts
 +++ /dev/null
-@@ -1,201 +0,0 @@
+@@ -1,205 +0,0 @@
 -/** Keyless real-profile checks for the default official-home decoration and native input isolation. */
 -import { mkdir, mkdtemp } from 'node:fs/promises'
 -import { join } from 'node:path'
@@ -7031,6 +7051,9 @@ index 6e0154acddd0a1f9923cf599f3801cfc4456198d..00000000000000000000000000000000
 -      hiddenFromAssistiveTech: node.getAttribute('aria-hidden'),
 -      pointerEvents: getComputedStyle(node).pointerEvents,
 -      nativeComposer: document.querySelectorAll('[data-composer-seat]').length,
+-      scrollInChildrenOutlet: node.parentElement?.querySelector(
+-        ':scope > [data-slot-children="conversation.hero.frame"] > [data-conversation-scroll]',
+-      ) != null,
 -    }))
 -    expect(facts).toMatchInlineSnapshot(`
 -      {
@@ -7038,6 +7061,7 @@ index 6e0154acddd0a1f9923cf599f3801cfc4456198d..00000000000000000000000000000000
 -        "hiddenFromAssistiveTech": "true",
 -        "nativeComposer": 1,
 -        "pointerEvents": "none",
+-        "scrollInChildrenOutlet": true,
 -      }
 -    `)
 -    expect(consoleState.pageErrors).toEqual([])
@@ -7078,18 +7102,36 @@ index 6e0154acddd0a1f9923cf599f3801cfc4456198d..00000000000000000000000000000000
 -  })
 -})
 diff --git a/apps/web/tests/minimal-preset.snapshot.ts b/apps/web/tests/minimal-preset.snapshot.ts
-index 92884a7e327df5313a34114e6430201e69cfbccf..d007beb7dca082a28c38f1ad0749d16ab37c5434 100644
+index 5b25677c279e84d6d81e96d421a323c35079102c..cf3090eb1ac2f4e02b9e1b5fa109dd53bbd63c1d 100644
 --- a/apps/web/tests/minimal-preset.snapshot.ts
 +++ b/apps/web/tests/minimal-preset.snapshot.ts
-@@ -14,6 +14,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
- import type { Session } from '@deepseek-ai/dsh-session'
+@@ -15,6 +15,7 @@ import type { Session } from '@deepseek-ai/dsh-session'
  import type {} from '@deepseek-ai/dsh-agent-preset-registry'
  import type {} from '@deepseek-ai/dsh-system-prompt'
+ import { projectToolSchema } from '@deepseek-ai/dsh-tools'
 +import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
  import {
    acknowledgeReloadConnectionLoss,
    assertFixtureInventory,
-@@ -596,3 +597,151 @@ describe('minimal image reading', () => {
+@@ -35,6 +36,8 @@ import { expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailu
+ const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/minimal-preset', import.meta.url))
+ const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
+ const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
++const MEDIA_UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/enterprise-media-ui/package.json', import.meta.url))
++const MEDIA_UI_OVERLAY = fileURLToPath(new URL('./enterprise-media-streaming.overlay.yml', import.meta.url))
+ const MODE = webSnapshotMode()
+ const PROMPT = "Use the bash tool to run exactly: printf 'MINIMAL_BASH_CARD_OK\\n'. Then reply exactly MINIMAL_PRESET_REQUEST_OK and stop."
+ 
+@@ -406,6 +409,8 @@ describe('minimal image reading', () => {
+   beforeAll(async () => {
+     scaffold = await launchWebScaffold({
+       replayFixture: join(snapshotDir, 'session.v4.jsonl'), compareReplaySession: true, paceMs: 10,
++      extraOverlayPath: MEDIA_UI_OVERLAY,
++      extraInstallAnchors: [MEDIA_UI_PACKAGE],
+     })
+     await writeFile(join(scaffold.workspaceCwd, 'red.png'), Buffer.from(
+       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64',
+@@ -598,3 +603,154 @@ describe('minimal image reading', () => {
      ])
    })
  })
@@ -7105,6 +7147,8 @@ index 92884a7e327df5313a34114e6430201e69cfbccf..d007beb7dca082a28c38f1ad0749d16a
 +  beforeAll(async () => {
 +    scaffold = await launchWebScaffold({
 +      replayFixture: join(snapshotDir, 'session.v4.jsonl'), compareReplaySession: true, paceMs: 10,
++      extraOverlayPath: MEDIA_UI_OVERLAY,
++      extraInstallAnchors: [MEDIA_UI_PACKAGE],
 +    })
 +    handle = await scaffold.ctx.agents.create({
 +      sessionId: brandString<SessionId>('minimal-generated-image-smoke'),
@@ -7148,16 +7192,15 @@ index 92884a7e327df5313a34114e6430201e69cfbccf..d007beb7dca082a28c38f1ad0749d16a
 +    await page.locator('[role="treeitem"]').first().click()
 +    await page.locator('[role="treeitem"]').nth(1).click()
 +    await page.getByText('MINIMAL_GENERATED_IMAGE_OK', { exact: true }).waitFor()
-+    const card = page.locator('[data-tool="generate_image"]').first()
-+    await card.waitFor({ state: 'attached' })
-+    await expandOwningTurnProcess(page, card)
-+    const row = card.locator('[data-disclosure-row]')
-+    if (await row.getAttribute('aria-expanded') === 'false') await row.click()
-+    const preview = card.locator('img').first()
-+    await preview.waitFor()
++    const media = page.locator('[data-generated-media="image"]').first()
++    await media.waitFor({ state: 'attached' })
++    await expandOwningTurnProcess(page, media)
++    await media.waitFor({ state: 'visible' })
++    const preview = media.locator('img').first()
++    await preview.waitFor({ state: 'attached' })
 +    await expect.poll(() => preview.evaluate(img => img instanceof HTMLImageElement && img.naturalWidth)).toBe(1)
 +    await compareOrRefreshGolden(join(snapshotDir, 'ui.expected.md'),
-+      await captureStableAria(page, '[data-tool="generate_image"]', scaffold.workspaceCwd), MODE)
++      await captureStableAria(page, '[data-generated-media="image"]', scaffold.workspaceCwd), MODE)
 +    expect(tripwire.pageErrors).toEqual([])
 +    expect(tripwire.warnings).toEqual([])
 +  }, 60_000)
@@ -7180,6 +7223,8 @@ index 92884a7e327df5313a34114e6430201e69cfbccf..d007beb7dca082a28c38f1ad0749d16a
 +  beforeAll(async () => {
 +    scaffold = await launchWebScaffold({
 +      replayFixture: join(snapshotDir, 'session.v4.jsonl'), compareReplaySession: true, paceMs: 10,
++      extraOverlayPath: MEDIA_UI_OVERLAY,
++      extraInstallAnchors: [MEDIA_UI_PACKAGE],
 +    })
 +    handle = await scaffold.ctx.agents.create({
 +      sessionId: brandString<SessionId>('minimal-generated-video-smoke'),
@@ -7224,13 +7269,13 @@ index 92884a7e327df5313a34114e6430201e69cfbccf..d007beb7dca082a28c38f1ad0749d16a
 +    await page.locator('[role="treeitem"]').first().click()
 +    await page.locator('[role="treeitem"]').nth(1).click()
 +    await page.getByText('MINIMAL_GENERATED_VIDEO_OK', { exact: true }).waitFor()
-+    const card = page.locator('[data-tool="generate_video"]').first()
-+    await card.waitFor({ state: 'visible' })
-+    const row = card.locator('[data-disclosure-row]')
-+    expect(await row.getAttribute('aria-expanded')).toBeNull()
-+    await card.locator('video').first().waitFor({ state: 'visible' })
++    const media = page.locator('[data-generated-media="video"]').first()
++    await media.waitFor({ state: 'attached' })
++    await expandOwningTurnProcess(page, media)
++    await media.waitFor({ state: 'visible' })
++    await media.locator('video').first().waitFor({ state: 'visible' })
 +    await compareOrRefreshGolden(join(snapshotDir, 'ui.expected.md'),
-+      await captureStableAria(page, '[data-tool="generate_video"]', scaffold.workspaceCwd), MODE)
++      await captureStableAria(page, '[data-generated-media="video"]', scaffold.workspaceCwd), MODE)
 +    expect(tripwire.pageErrors).toEqual([])
 +    expect(tripwire.warnings).toEqual([])
 +  }, 60_000)
@@ -7484,10 +7529,10 @@ index e94cd28fd4b22351601e4fc55f8af4ba79455b03..1bb24ef2bcc2e4136fd5005c7ee621b6
        .split(REPO_ROOT).join('{{sourceRoot}}')
        .split(join(scaffold.workspaceCwd, 'workspace')).join('{{cwd}}')
 diff --git a/apps/web/tests/scaffold.ts b/apps/web/tests/scaffold.ts
-index a2c5c615175d662f7282dfbcf1704f97bdbd13c7..682cb39ac91a9bc2606a3ce0ed57954612aa6b6d 100644
+index 32171302c60a2c2dad5ca2cba354fb71f1261b42..e093d609542733cb46be14222685588705736ce4 100644
 --- a/apps/web/tests/scaffold.ts
 +++ b/apps/web/tests/scaffold.ts
-@@ -120,7 +120,7 @@ export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
+@@ -119,7 +119,7 @@ export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
  export const WELCOME_NOTICE_COPY = {
    zh: {
      title: '预览版说明',
@@ -7496,7 +7541,7 @@ index a2c5c615175d662f7282dfbcf1704f97bdbd13c7..682cb39ac91a9bc2606a3ce0ed579546
      continueLabel: '继续',
    },
  } as const
-@@ -1212,8 +1212,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
+@@ -1197,8 +1197,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
        let normalized = value
          .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
          // The checkout path and listener port differ per machine and run.

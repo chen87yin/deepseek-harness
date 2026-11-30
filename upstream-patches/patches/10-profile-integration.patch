@@ -6,7 +6,7 @@
 # Replaces: Downstream enterprise-auth-bundle composition for runtime
 # Verify: pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts apps/desktop/tests/project-manager.spec.ts
 diff --git a/packages/util/official-bundles/README.i18n.yaml b/packages/util/official-bundles/README.i18n.yaml
-index b58cb9c8e75e7d1f6e4aae25201c5ea2a2eb3c03..23705f588900c723e1be63c12ee8803de88348b8 100644
+index d3e758ed32d8b35c1e6867217e600c7b8a6f0355..096a6d59552dbc10bdd07a914d476b9722248445 100644
 --- a/packages/util/official-bundles/README.i18n.yaml
 +++ b/packages/util/official-bundles/README.i18n.yaml
 @@ -18,8 +18,8 @@
@@ -21,7 +21,7 @@ index b58cb9c8e75e7d1f6e4aae25201c5ea2a2eb3c03..23705f588900c723e1be63c12ee8803d
    en: 8d94e2b44efb9c1d
    zh: c049a19e471d188b
 diff --git a/packages/util/official-bundles/README.md b/packages/util/official-bundles/README.md
-index 9af85af79f507226e865b764222ef49248d02bf9..5ed1130f6183b7b601449a8a24dcc44f644bc432 100644
+index 65cd5045c5d934abf26cdc3e7f3091a77673547b..6aa82951da2a27e74dd2fc76cb9b386db0fbc572 100644
 --- a/packages/util/official-bundles/README.md
 +++ b/packages/util/official-bundles/README.md
 @@ -28,7 +28,7 @@ Edit this package when the installation's bundle selection or the plugin manager
@@ -34,7 +34,7 @@ index 9af85af79f507226e865b764222ef49248d02bf9..5ed1130f6183b7b601449a8a24dcc44f
  ### Optional and retired bundles
  
 diff --git a/packages/util/official-bundles/README.zh.md b/packages/util/official-bundles/README.zh.md
-index 91c0722cf7e6246e61d96c477bf0708634da947e..811fee560994ab184ac055a214ebb42a0c627a92 100644
+index ffbfa96f1efcee75ea1f5668d22dc7bebd377ae5..9e4988f78bd1873efb45fbbae097b7baf235aa7c 100644
 --- a/packages/util/official-bundles/README.zh.md
 +++ b/packages/util/official-bundles/README.zh.md
 @@ -28,7 +28,7 @@ kind: "package-library"
@@ -47,7 +47,7 @@ index 91c0722cf7e6246e61d96c477bf0708634da947e..811fee560994ab184ac055a214ebb42a
  ### 可选与已退役组合包
  
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index c8ab25e8df0bfec783eb70817a1a436d3c5d1539..572fae1092b58cce7dd1b1b14ec4b112d9e589ea 100644
+index 689ea0a57babd470a598dcd5c6539b12ec5bbcc3..1ab6c7cc3d028160a2bbb9f9b44883d4403bb2c0 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
 @@ -14,6 +14,13 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
@@ -65,10 +65,10 @@ index c8ab25e8df0bfec783eb70817a1a436d3c5d1539..572fae1092b58cce7dd1b1b14ec4b112
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
    },
 diff --git a/packages/util/official-bundles/tests/official-bundles.spec.ts b/packages/util/official-bundles/tests/official-bundles.spec.ts
-index 716355ffe66c05cf6cf8134ac6c2261a228d0f95..c0ac35619b1a54345b8b2161438649bf259721ff 100644
+index 6e97779b79094e76a7f54ab56ec782bb487bc098..fc3ee680164acaf1c23a7d467a223c5a5d48c3fb 100644
 --- a/packages/util/official-bundles/tests/official-bundles.spec.ts
 +++ b/packages/util/official-bundles/tests/official-bundles.spec.ts
-@@ -24,6 +24,9 @@ describe('Shipped profile templates', () => {
+@@ -45,6 +45,9 @@ describe('Shipped profile templates', () => {
      expect(PROFILE_TEMPLATES).toEqual({
        acp: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'] },
        web: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] },

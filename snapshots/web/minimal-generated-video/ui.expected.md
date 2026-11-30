@@ -1,2 +1,1 @@
-- text: Generate video A glossy red sphere rotating on a plain white background wan3.0-video · 832*480 · {{duration}} A glossy red sphere rotating on a plain white background
-- button "Inspect"
+- figure "Generate video": wan3.0-video · 832*480 · {{duration}}

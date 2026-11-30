@@ -386,6 +386,7 @@ const subsystemGroups = [
     ['workspace.md', '工作区', 'Workspaces'],
     ['settings.md', '用户设置', 'User settings'],
     ['credentials.md', '用户凭据', 'User credentials'],
+    ['enterprise-desktop.md', '企业桌面', 'Enterprise desktop'],
   ]],
 ] as const
 

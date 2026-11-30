@@ -1,8 +1,8 @@
 {
   "name": "@deepseek-ai/dsh-enterprise-brand",
   "description": "Downstream enterprise product branding for the Web and Desktop client",
-  "version": "0.2.2-rc.3",
-  "private": true,
+  "version": "0.2.3-alpha.3",
+  "publishConfig": { "access": "public" },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
@@ -49,8 +49,8 @@
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@testing-library/react": "^16.3.3",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "files": [
     "lib/index.js",

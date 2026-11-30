@@ -6,22 +6,22 @@
 # Replaces: safe-ai.harness.settings.client.hiddenProviderTagIds profile configuration
 # Verify: pnpm exec vitest run packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 diff --git a/packages/client/ui-settings-models/README.i18n.yaml b/packages/client/ui-settings-models/README.i18n.yaml
-index 525375e1490655940c8fff2e75cf77308acfaeb7..4a74d8b858bd39ba8d59fc9ccb07e91c21ef732c 100644
+index e7f002430712abe5a9008d04c36458608f6c3271..c300c7cb81bdf706d08bde811e66698b101578ad 100644
 --- a/packages/client/ui-settings-models/README.i18n.yaml
 +++ b/packages/client/ui-settings-models/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: d152484eb41ac6b4
    zh: 09388d293f9be9cb
  /deepseek-ai-dsh-client-ui-settings-models/use-this-package:
--  en: 64e10d0dd8ace682
--  zh: 077a415b3811939c
-+  en: 1f343a4229e3096f
-+  zh: 8a9170ed3cf1a8e5
+-  en: 2860318201a86096
+-  zh: 0db16b337340d4c9
++  en: b6132167ad0c7af7
++  zh: 15e667e301d5ec09
  /deepseek-ai-dsh-client-ui-settings-models/use-this-package/api-keys:
-   en: fa2cefbf8c4fdafe
-   zh: 3a4689591b50f6ea
+   en: 5a79f06ed1bb265c
+   zh: 440b5386379b12b9
 diff --git a/packages/client/ui-settings-models/README.md b/packages/client/ui-settings-models/README.md
-index 6f65e051bfe3fcd5e03eb2381301526e5642307e..9f940d0cf35dead732105a669b3ea09f96f2c6eb 100644
+index f22c6809f62889bb49a0b758b93c66148d8bed69..cdc355bc2738584816278e5ca00a8b451e5e5abe 100644
 --- a/packages/client/ui-settings-models/README.md
 +++ b/packages/client/ui-settings-models/README.md
 @@ -39,7 +39,7 @@ A provider with a stored catalog error remains visible with its diagnostic and e
@@ -34,7 +34,7 @@ index 6f65e051bfe3fcd5e03eb2381301526e5642307e..9f940d0cf35dead732105a669b3ea09f
  ### API keys
  
 diff --git a/packages/client/ui-settings-models/README.zh.md b/packages/client/ui-settings-models/README.zh.md
-index 880bf76686c1303c08c79d745edd34c49154802f..a58d109120409742e8ff3acfaea3a1741888376b 100644
+index 6278acd72649bcdcc58f73170cfeb10a24054d99..773707b67833e8e2f3d17f67ce4ecc0ddc8ae5bb 100644
 --- a/packages/client/ui-settings-models/README.zh.md
 +++ b/packages/client/ui-settings-models/README.zh.md
 @@ -39,7 +39,7 @@ kind: "package-reference"
@@ -47,10 +47,10 @@ index 880bf76686c1303c08c79d745edd34c49154802f..a58d109120409742e8ff3acfaea3a174
  ### API 密钥
  
 diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.tsx b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
-index 43517c183cd867d60cf2b7eb8a6890a036845785..f0bddb5732b279bbb46fb8c4c93eaca2e40dbd36 100644
+index 1d31bcb637de00ad96adb1512bd3a3a268dbe548..8f2a2833b4b66864ecf7be8f4e2bbc2bd96d4c38 100644
 --- a/packages/client/ui-settings-models/src/client/ModelsSection.tsx
 +++ b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
-@@ -51,6 +51,8 @@ export interface ModelsSectionInjected {
+@@ -53,6 +53,8 @@ export interface ModelsSectionInjected {
    schema: SettingsSchemaOperations
    /** Section copy. */
    t: (key: keyof typeof en) => string
@@ -59,7 +59,7 @@ index 43517c183cd867d60cf2b7eb8a6890a036845785..f0bddb5732b279bbb46fb8c4c93eaca2
  }
  
  /**
-@@ -236,16 +238,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
+@@ -250,16 +252,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
   * @returns the section, or null while the shell has not injected yet.
   */
  export function ModelsSection(props: ModelsSectionProps): ReactNode {
@@ -82,7 +82,7 @@ index 43517c183cd867d60cf2b7eb8a6890a036845785..f0bddb5732b279bbb46fb8c4c93eaca2
    const snapshot = injected.useSnapshot(value => value)
    const state = { ...snapshot, rows: snapshot.rows.map(row => row.entry.provider === 'deepseek-account'
      ? { ...row, entry: { ...row.entry, displayName: t('deepSeekAccount') } } : row) }
-@@ -470,7 +475,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
+@@ -488,7 +493,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                    {/* Only the adapter can tell a hand-declared route from a
                        shipped one it also has a stored profile for, so the tag
                        follows its answer and stays off when it gives none. */}
@@ -92,7 +92,7 @@ index 43517c183cd867d60cf2b7eb8a6890a036845785..f0bddb5732b279bbb46fb8c4c93eaca2
                      : null}
                    {/* The store keeps the account row only while the account lists models. */}
 diff --git a/packages/client/ui-settings-models/src/client/index.ts b/packages/client/ui-settings-models/src/client/index.ts
-index da6ef1637ee89c48ae0548adbd4dae5358c7e747..5ccb827492cf3d5e36cbb96e8906ee826eb47e96 100644
+index bc145331c4b7fccf511fac90067b3eb5a69378ae..dae9c787d24fcb46c57f3f4c788d08e96caaee60 100644
 --- a/packages/client/ui-settings-models/src/client/index.ts
 +++ b/packages/client/ui-settings-models/src/client/index.ts
 @@ -104,6 +104,7 @@ export function apply(ctx: ClientContext, config: SyncedConfig<ModelsConfig>): v
@@ -127,7 +127,7 @@ index 6d0341d4771edf63cd2e3d58017b9a32d43ca256..b720a2caf173528f03e2611658a5d7b0
 +  hiddenProviderTagIds?: Volatile<readonly string[]>
  }
 diff --git a/packages/client/ui-settings-models/tests/apply.client.spec.ts b/packages/client/ui-settings-models/tests/apply.client.spec.ts
-index b757044a466fa439a60a6932996e99cae00146d3..8982dd59d73427991cae152c457a45724474771e 100644
+index 44982aa5855f8afce284791ea23c1ec617a1b7f7..0d7f3defd4211be14d66e094a256de9a078ff5aa 100644
 --- a/packages/client/ui-settings-models/tests/apply.client.spec.ts
 +++ b/packages/client/ui-settings-models/tests/apply.client.spec.ts
 @@ -76,6 +76,9 @@ describe('ui-settings-models apply', () => {
@@ -160,7 +160,7 @@ index b757044a466fa439a60a6932996e99cae00146d3..8982dd59d73427991cae152c457a4572
        expect(source.getSnapshot()).toBe(true)
        const listener = vi.fn()
 diff --git a/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx b/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
-index a1daf15f9162c1ccf75acc223d4cd54d560238dc..de7f12ca00f0047c7379639e020509030780899a 100644
+index b49e243c9c1bb0af724ccbcbff3106d603ad4ddd..daae1457a3c55226fe6d9c68c72aeb214523ae20 100644
 --- a/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 +++ b/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 @@ -206,7 +206,10 @@ function firstMutate(mutate: ReturnType<typeof vi.fn>): MutateCall {
@@ -183,7 +183,7 @@ index a1daf15f9162c1ccf75acc223d4cd54d560238dc..de7f12ca00f0047c7379639e02050903
      renderSlot: () => null,
    }
    render(<ModelsSection {...injected} />)
-@@ -924,6 +928,12 @@ describe('endpoint interrogation', () => {
+@@ -1187,6 +1191,12 @@ describe('endpoint interrogation', () => {
  })
  
  describe('provider rows', () => {
@@ -196,7 +196,7 @@ index a1daf15f9162c1ccf75acc223d4cd54d560238dc..de7f12ca00f0047c7379639e02050903
    it('tags the routes the adapter declared, and only those', async () => {
      await mountSection({
        providers: {
-@@ -933,17 +943,25 @@ describe('provider rows', () => {
+@@ -1196,17 +1206,25 @@ describe('provider rows', () => {
        declaredRoutes: ['acme-gateway'],
      })
  

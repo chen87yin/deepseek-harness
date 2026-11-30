@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
@@ -10,11 +10,11 @@ import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import type { MessageImageLoader } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { dictionaries } from '../src/client/locale.ts'
 import { generatedVideoCardModel, generatedVideoResult } from '../src/client/tool/models/generated-video-card-model.ts'
 import { GeneratedVideoRow, generatedVideoToolview } from '../src/client/tool/toolviews/generated-video-row.tsx'
@@ -103,6 +103,8 @@ function rowProps(block: ToolResultNode): Parameters<typeof GeneratedVideoRow>[0
     reviewPanel: vi.fn(() => false),
     SessionProvider: ({ children }: { children?: import('react').ReactNode }) => <>{children}</>,
     t,
+    ...responsiveHooks(),
+    ...themeHooks(),
   } as Parameters<typeof GeneratedVideoRow>[0]
 }
 
@@ -164,13 +166,16 @@ describe('GeneratedVideoRow', () => {
 
   it('registers only the generate_video execution row', () => {
     const registered: { name: unknown; key?: unknown; children?: unknown }[] = []
-    const ctx = { slots: {
-      inject: (_name: string, callback: () => () => void) => callback(),
-      register: (options: { name: unknown; key?: unknown; children?: unknown }) => {
-        registered.push(options)
-        return () => undefined
+    const ctx = new Context()
+    Object.assign(ctx, {
+      slots: {
+        inject: (_name: string, callback: () => () => void) => callback(),
+        register: (options: { name: unknown; key?: unknown; children?: unknown }) => {
+          registered.push(options)
+          return () => undefined
+        },
       },
-    } } as unknown as Context
+    })
     generatedVideoToolview.apply(ctx)
     expect(registered).toEqual([{
       name: 'tool.call.toolview',

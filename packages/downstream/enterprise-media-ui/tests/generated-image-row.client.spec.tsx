@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
-import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { dictionaries } from '../src/client/locale.ts'
 import { generatedImageCardModel, generatedImageResult } from '../src/client/tool/models/generated-image-card-model.ts'
 import { GeneratedImageRow, generatedImageToolview } from '../src/client/tool/toolviews/generated-image-row.tsx'
@@ -55,13 +55,14 @@ function settled(overrides: Partial<ToolResultNode> = {}): ToolResultNode {
 function rowProps(block: ToolResultNode): Parameters<typeof GeneratedImageRow>[0] {
   const list = createSnapshotStore<SessionListState>({
     ids: [SID],
-    byId: { [SID]: { id: SID, displayTitle: 'generated', running: false, blank: false, updatedAt: 0, cwd: '/w/app' } },
-    current: SID,
+    byId: {
+      [SID]: {
+        id: SID, displayTitle: 'generated', running: false, blank: false, updatedAt: 0, cwd: '/w/app', retainedBy: {},
+      },
+    },
     phase: 'ready',
     projectionsBySession: {},
-    jobsBySession: {},
-    currentAddress: undefined,
-  } as unknown as SessionListState)
+  })
   return {
     useDisclosure,
     callId: block.callId,
@@ -95,6 +96,8 @@ function rowProps(block: ToolResultNode): Parameters<typeof GeneratedImageRow>[0
     reviewPanel: vi.fn(() => false),
     SessionProvider: ({ children }: { children?: import('react').ReactNode }) => <>{children}</>,
     t,
+    ...responsiveHooks(),
+    ...themeHooks(),
   } as Parameters<typeof GeneratedImageRow>[0]
 }
 
@@ -154,13 +157,16 @@ describe('GeneratedImageRow', () => {
 
   it('registers only the generate_image execution row', () => {
     const registered: { name: unknown; key?: unknown; children?: unknown }[] = []
-    const ctx = { slots: {
-      inject: (_name: string, callback: () => () => void) => callback(),
-      register: (options: { name: unknown; key?: unknown; children?: unknown }) => {
-        registered.push(options)
-        return () => undefined
+    const ctx = new Context()
+    Object.assign(ctx, {
+      slots: {
+        inject: (_name: string, callback: () => () => void) => callback(),
+        register: (options: { name: unknown; key?: unknown; children?: unknown }) => {
+          registered.push(options)
+          return () => undefined
+        },
       },
-    } } as unknown as Context
+    })
     generatedImageToolview.apply(ctx)
     expect(registered).toEqual([{
       name: 'tool.call.toolview',

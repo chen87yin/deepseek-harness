@@ -3005,22 +3005,22 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +
 +None.
 diff --git a/docs/subsystems/README.i18n.yaml b/docs/subsystems/README.i18n.yaml
-index 213de397545a12937da1d396e2f8a6bf92e21aa9..b0816b0a8263c12d8ebdcc0f6f5acd84105d89a5 100644
+index 6c721b0033306e837d0da1012ba5a52d88c869fe..6839427e8c8539e18c8a5d904e6c8f64e32b4675 100644
 --- a/docs/subsystems/README.i18n.yaml
 +++ b/docs/subsystems/README.i18n.yaml
 @@ -3,5 +3,5 @@
  # After editing either side, bring the other along and re-record with:
  #   pnpm run verify-translation-pairing --write docs/subsystems/README.md
  /subsystems:
--  en: 8e833255afdc9a87
--  zh: 89c2af912ed35a49
-+  en: afd8b7cd983dcc7d
-+  zh: 8d336737e97426d3
+-  en: fd635616a41b18ff
+-  zh: 121718fa711c3b62
++  en: 224ced034f9c8637
++  zh: 190f6f7f0a466263
 diff --git a/docs/subsystems/README.md b/docs/subsystems/README.md
-index 77dad38082695b35286825dec1ce3a14f4162398..1f9394b2628ccec1c2f1bea161b81a8225a5d866 100644
+index 5fb8f083fb43d1a13fd4a8f7c9f1cd71cf28c258..006da57751603cc99d01582d0420c6a35886050f 100644
 --- a/docs/subsystems/README.md
 +++ b/docs/subsystems/README.md
-@@ -25,6 +25,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures
+@@ -27,6 +27,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures
  | [settings.md](settings.md) | the user-settings seam: `SettingsNamespace` registration, layered resolution (defaults → composition `base` → user document), owner scopes, hot commits |
  | [credentials.md](credentials.md) | the credential seam: `CredentialRef` references (never values) in configuration, per-operation resolution, UI-safe `CredentialInfo`, provider source layers |
  | [account.md](account.md) | the DeepSeek account: browser sign-in state, the stored grant, Host-only request credentials for the account model route and the web providers, and the Platform session projection |
@@ -3029,10 +3029,10 @@ index 77dad38082695b35286825dec1ce3a14f4162398..1f9394b2628ccec1c2f1bea161b81a82
  | [feedback.md](feedback.md) | lifecycle-bound per-message feedback records, optimistic versions, sidecar persistence, and the Host Remote contract |
  | [session-title.md](session-title.md) | durable title snapshots, cited source-message seqs, and the asynchronous provider contract |
 diff --git a/docs/subsystems/README.zh.md b/docs/subsystems/README.zh.md
-index db3ba392a0f7dfcacabe3ded81ad8fbe23bf75f3..3b9932b3d92430b108e1114510f7422e482d718c 100644
+index afdd8b3256310d22399d1caf9b6543e409c3207e..fbc62cfa88ec7c32bb9b1a26971488bbfeeea44c 100644
 --- a/docs/subsystems/README.zh.md
 +++ b/docs/subsystems/README.zh.md
-@@ -25,6 +25,7 @@
+@@ -27,6 +27,7 @@
  | [settings.md](settings.zh.md) | 用户设置 seam：`SettingsNamespace` 注册、分层解析（默认值 → 组合 `base` → 用户文档）、owner scope、热提交 |
  | [credentials.md](credentials.zh.md) | 凭据 seam：配置中的 `CredentialRef` 引用（绝不含值）、按操作解析、对 UI 安全的 `CredentialInfo`、提供方来源层 |
  | [account.md](account.zh.md) | DeepSeek 账号：浏览器登录状态、已存授权、供账号模型路由与 Web 提供方使用的仅限 Host 的请求凭据，以及 Platform 会话投影 |
@@ -3834,26 +3834,26 @@ index 350185cc98d1cafdac26f48dc377384884eec284..f47c7b55ed83d30d4dfbcdd7b9ab223e
  
  [English](index.md) | 中文
 diff --git a/packages/README.i18n.yaml b/packages/README.i18n.yaml
-index 2b5b888801e076582a1e2d2240e8b3ee423223f4..6f5df9d2c9d098b1da9c4e858c918a7a4f45cfae 100644
+index ccf3c331cc152000f44b0799ad80f5fb9400b509..aad3df261a55fefbfa8c4aab8c6aeea0a9e93512 100644
 --- a/packages/README.i18n.yaml
 +++ b/packages/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: ffc55792d6e922e1
    zh: 83bd759638857e2d
  /packages/package-groups:
--  en: 55aa52a180231286
--  zh: 02298450fe422f21
-+  en: 740bfa1c69d1e350
-+  zh: 489a7bde129cc571
+-  en: bb77cfc44d013c92
+-  zh: 92b5e70b338816fe
++  en: b6a584c390c3bb34
++  zh: 5a2f531057befd56
  /packages/release-expectations:
    en: 236081c1659b25ab
    zh: 809110adf003802e
 diff --git a/packages/README.md b/packages/README.md
-index 79f10ba43b564ca70f010e10eaf994fe84d66cc8..34a0fb63453ea75548003a6e991e49d741ff45d5 100644
+index 82e6d20bc5e35e671dfdb7957844c464011856a9..e96b4d4b762eb0bc2041c58ce237680775bdd9c7 100644
 --- a/packages/README.md
 +++ b/packages/README.md
-@@ -81,6 +81,7 @@ Every package lives in exactly one group; new packages join existing groups, and
- | [`boot/`](boot/README.md) | Shared app-bin boot glue |
+@@ -82,6 +82,7 @@ Every package lives in exactly one group; new packages join existing groups, and
+ | [`shared-texture/`](shared-texture/README.md) | Abstract Host shared-texture service, Client bridge plugin, and renderer bridge types |
  | [`host/`](host/README.md) | Web GUI host services, directory picking, application launch, plugin inventory, and product telemetry |
  | [`client/`](client/README.md) | Web-GUI browser half: shell, wire, object services, slots, `ui-*` plugins |
 +| [`downstream/`](downstream/README.md) | Downstream-only integrations that mount as optional profiles without changing upstream providers |
@@ -3861,11 +3861,11 @@ index 79f10ba43b564ca70f010e10eaf994fe84d66cc8..34a0fb63453ea75548003a6e991e49d7
  | [`util/`](util/README.md) | Low-level utilities and data-only package lists shared across groups (`Branded<B>`, home/path helpers, timeout, retention, official bundle lists) |
  
 diff --git a/packages/README.zh.md b/packages/README.zh.md
-index f7d1a3d54f06f6700a4d8bd10c64a6ff67e8cd45..40d36cce70b04653bd2528c3ea77085759b10df6 100644
+index 59afeb5084a18a4b902036aa758834586f59772e..259c42aef89cea5b78c28d02cd8d451175fc88c5 100644
 --- a/packages/README.zh.md
 +++ b/packages/README.zh.md
-@@ -81,6 +81,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
- | [`boot/`](boot/README.zh.md) | 共享的 app bin 启动粘合层 |
+@@ -82,6 +82,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
+ | [`shared-texture/`](shared-texture/README.zh.md) | 抽象的 Host 共享纹理服务、Client 桥接插件及渲染器桥接类型 |
  | [`host/`](host/README.zh.md) | Web GUI 宿主服务、目录选择、应用启动、插件清单和产品遥测 |
  | [`client/`](client/README.zh.md) | web GUI 浏览器半侧：shell、协议层、对象服务、slot、`ui-*` 插件 |
 +| [`downstream/`](downstream/README.zh.md) | 以下游 profile 选择性挂载、且不修改上游提供方的下游专用集成 |
@@ -3873,37 +3873,25 @@ index f7d1a3d54f06f6700a4d8bd10c64a6ff67e8cd45..40d36cce70b04653bd2528c3ea770857
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index d6eda7ae2dc4aad7dffd73248ca6e1a9a01d1828..1f215ca228ba7f93b2851b164251e1c66209f867 100644
+index 6f7110245e2bd9835fa96fe0b3ec3751d6fae85d..ff877b0f198e5dc1d9a7ab646db31b2394a47edf 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-@@ -83,7 +83,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
- | `@deepseek-ai/dsh-client-ui-agent-team` | no | Web shared task board for a subagent tree |
- | `@deepseek-ai/dsh-client-ui-approval` | no | Approval composer takeover over the scoped Remote Event waterfall |
- | `@deepseek-ai/dsh-client-ui-attachment` | no | Dynamic attachment presentation plugin for conversation input, message-image, and trajectory image slots |
--| `@deepseek-ai/dsh-client-ui-brand-official` | no | Official DeepSeek Harness brand artwork and click-triggered home background |
-+| `@deepseek-ai/dsh-client-ui-brand-official` | no | Shihe Jingzhi Harness product brand artwork |
- | `@deepseek-ai/dsh-client-ui-chat` | no | Chat Conversation target, node definitions, renderers, and details surface |
- | `@deepseek-ai/dsh-client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
- | `@deepseek-ai/dsh-client-ui-connector-account` | no | Connector account surfaces: the Host registry CLI app plugins and MCP connectors register their accounts with, and the Plugins page section, title tag, activation prompt, and notices it serves over one Remote |
-@@ -199,6 +199,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
- | Package | Config | Description |
- |---|---|---|
- | `@deepseek-ai/dsh-authorization` | no | Authorization seam (ctx.authorization): plugin-owned flows that obtain a credential through a conversation with the human |
-+| `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
- | `@deepseek-ai/dsh-credentials-local` | yes | File-backed credentials provider ($DSH_HOME/.env under the live process environment) for the DeepSeek Harness |
- 
- ## deliverables
-@@ -216,6 +217,15 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -220,6 +220,20 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
- | `@deepseek-ai/dsh-tool-office` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
+ | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
  
 +## downstream
 +
 +| Package | Config | Description |
 +|---|---|---|
++| `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
 +| `@deepseek-ai/dsh-enterprise-account` | yes | Enterprise OIDC account authentication for Desktop |
 +| `@deepseek-ai/dsh-enterprise-account-ui` | no | Enterprise account launcher and sign-out UI |
++| `@deepseek-ai/dsh-enterprise-brand` | no | Downstream enterprise product branding for the Web and Desktop client |
++| `@deepseek-ai/dsh-enterprise-media` | yes | Downstream Host service for enterprise generated-media files |
++| `@deepseek-ai/dsh-enterprise-media-ui` | no | Downstream generated image and video presentation for the Web and Desktop client |
 +| `@deepseek-ai/dsh-enterprise-model-gateway` | yes | Enterprise Desktop model-gateway bootstrap and pi-ai provider bridge |
++| `@deepseek-ai/dsh-enterprise-model-startup` | no | Bound the initial enterprise model catalog synchronization during profile startup |
 +| `@deepseek-ai/dsh-tool-enterprise-media` | no | Model-facing enterprise image and video generation over the platform model catalog |
 +
  ## experimental
