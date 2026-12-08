@@ -8,7 +8,7 @@ import type {
 import type {
   InjectFace, PropsLocale, PropsRenderSlots, SessionProviderComponent,
 } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface'
+import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
 import type { VideoAttachmentRef } from '@deepseek-ai/dsh-enterprise-media'
 import type { GeneratedVideoLoader } from '../contract.ts'
 import { NS } from '../locale.ts'

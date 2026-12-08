@@ -47,7 +47,7 @@ index ffbfa96f1efcee75ea1f5668d22dc7bebd377ae5..9e4988f78bd1873efb45fbbae097b7ba
  ### 可选与已退役组合包
  
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index 689ea0a57babd470a598dcd5c6539b12ec5bbcc3..1ab6c7cc3d028160a2bbb9f9b44883d4403bb2c0 100644
+index 0362297ed0d3ec627f53b2712369447d4e7ad030..32658d7e7f5a2c4d03f5fd1b1fecb1fef288fffd 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
 @@ -14,6 +14,13 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {

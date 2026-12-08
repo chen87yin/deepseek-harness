@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-enterprise-media",
   "description": "Model-facing enterprise image and video generation over the platform model catalog",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

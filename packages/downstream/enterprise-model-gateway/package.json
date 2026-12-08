@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-enterprise-model-gateway",
   "description": "Enterprise Desktop model-gateway bootstrap and pi-ai provider bridge",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

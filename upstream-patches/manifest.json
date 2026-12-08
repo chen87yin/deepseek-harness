@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "custom-upstream-base-0.2.3-alpha.3",
+  "baseline": "custom-upstream-base-0.2.3-alpha.4",
   "tooling": [
     ".gitattributes",
     ".gitignore",

@@ -6,7 +6,7 @@
 # Replaces: No downstream responsibility
 # Verify: pnpm exec vitest run packages/boot/app-boot/tests/user-patches.spec.ts
 diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
-index ba2a3342f62c543297ca124283e02cfaaa6e43eb..ff915552cbac36bd3006284e431000298a1bb27d 100644
+index 3e9df70a85d6466134e9ec4b0cfb2265f168100c..46845b69080b985a52b2aec5e41c09588e2919ff 100644
 --- a/packages/boot/app-boot/src/index.ts
 +++ b/packages/boot/app-boot/src/index.ts
 @@ -281,7 +281,15 @@ export function loadLayeredEnv(
@@ -35,7 +35,7 @@ index ba2a3342f62c543297ca124283e02cfaaa6e43eb..ff915552cbac36bd3006284e43100029
    return entry
  }
  
-@@ -1225,8 +1233,9 @@ export async function auditStartupEntries(
+@@ -1308,8 +1316,9 @@ export async function auditStartupEntries(
    warn: (line: string) => void = line => void process.stderr.write(line),
  ): Promise<void> {
    const failures = await inactiveEntries(ctx)

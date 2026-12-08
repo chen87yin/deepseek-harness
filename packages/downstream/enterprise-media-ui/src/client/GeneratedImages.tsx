@@ -22,13 +22,16 @@ function ImageItem({
 }) {
   const attachment = 'attachment' in image ? image.attachment : undefined
   const preview = 'preview' in image ? image.preview : undefined
-  const [source, setSource] = useState<string | null>(() => preview !== undefined
-    ? preview.url
-    : attachment === undefined ? null : loadImage.peek?.(attachment) ?? null)
+  const [source, setSource] = useState<string | null>(() => {
+    if (preview !== undefined) return preview.url
+    return attachment === undefined ? null : loadImage.peek?.(attachment) ?? null
+  })
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [open, setOpen] = useState(false)
   const retry = useCallback(() => { setAttempt(value => value + 1) }, [])
+  const openPreview = useCallback(() => { setOpen(true) }, [])
+  const closePreview = useCallback(() => { setOpen(false) }, [])
   useEffect(() => {
     if (attachment === undefined) return
     let live = true
@@ -56,7 +59,7 @@ function ImageItem({
         className={css.frame}
         style={width === undefined || height === undefined ? undefined : generatedFit(width, height)}
         aria-label={t('image.openOriginalLabel', { label })}
-        onClick={() => { setOpen(true) }}
+        onClick={openPreview}
       >
         <img src={source} alt={label} width={width} height={height} />
       </button>
@@ -64,7 +67,7 @@ function ImageItem({
         src={source}
         alt={label}
         labels={{ dialog: t('image.preview'), close: t('image.closePreview') }}
-        onClose={() => { setOpen(false) }}
+        onClose={closePreview}
       />}
     </>
   )

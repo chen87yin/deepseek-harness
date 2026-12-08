@@ -3873,10 +3873,10 @@ index 59afeb5084a18a4b902036aa758834586f59772e..259c42aef89cea5b78c28d02cd8d4511
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index 6f7110245e2bd9835fa96fe0b3ec3751d6fae85d..ff877b0f198e5dc1d9a7ab646db31b2394a47edf 100644
+index 4749ff35645a8f9bed6c546fa526c456a54191cd..9020d769c97c1c82c528b7c99727b218ce670db2 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-@@ -220,6 +220,20 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -222,6 +222,20 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
  | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
  

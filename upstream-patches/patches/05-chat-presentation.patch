@@ -6,17 +6,17 @@
 # Replaces: Downstream generated-media UI for generated image results
 # Verify: pnpm exec vitest run packages/client/ui-chat/tests/chat-view.client.spec.tsx
 diff --git a/packages/client/ui-chat/README.i18n.yaml b/packages/client/ui-chat/README.i18n.yaml
-index 226abbb9497267fa41ed3b4a30541ca12c1f0cf3..c0d3dc0897fe8fe3a7e9d4b179304e7d8516b6bf 100644
+index c7e01418c18f6db1cdfd8d85eb7bf9102f39ddd3..176e43e316c0d90a897a54862cd15053e75c0ce7 100644
 --- a/packages/client/ui-chat/README.i18n.yaml
 +++ b/packages/client/ui-chat/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: 5ee429751fcbeb4f
    zh: 981a37018b6cae3a
  /deepseek-ai-dsh-client-ui-chat/reference-previews:
--  en: 3c16a373c6fe2b06
--  zh: d5285ae6ee3561dc
-+  en: 034d2edccbcbc1d6
-+  zh: d53499003ec187a0
+-  en: f5962452f4f3c633
+-  zh: f022bca0411a375a
++  en: b3bc8f6652cc979b
++  zh: b585974f60d93ed6
  /deepseek-ai-dsh-client-ui-chat/hidden-chat-rows:
    en: 9f31cb0c3cf9ab1e
    zh: d2379babf8db788e
@@ -33,15 +33,15 @@ index 226abbb9497267fa41ed3b4a30541ca12c1f0cf3..c0d3dc0897fe8fe3a7e9d4b179304e7d
 -  zh: cfe4e13d84d71f9b
 +  zh: d6b2b5965924cea2
  /deepseek-ai-dsh-client-ui-chat/scroll-ownership:
-   en: a78f34f9d3ec7c07
-   zh: 093a0d8ea50f1322
+   en: 1ffd972d8f95942d
+   zh: 5a0764e8a3a4f3be
 diff --git a/packages/client/ui-chat/README.md b/packages/client/ui-chat/README.md
-index 8c8342d22fbd284c0aa40fb387728e0c8396d1ad..4ee55dc1efa1d281c5f40c275248b4c9c6bb7238 100644
+index ee5f2976d4d3e9718710ed74012933d03ca60052..bbc6d836e1e133701da80df9c96e5798d993c7f4 100644
 --- a/packages/client/ui-chat/README.md
 +++ b/packages/client/ui-chat/README.md
 @@ -52,7 +52,7 @@ The session-scoped `conversation.chat.user.content` Factory renders only the use
  
- The official user and steering renderer declares the session-scoped `conversation.chat.user.before` chain slot at its `user` registration and renders it directly above the bubble with `renderSlotChain`; the `steering` registration shares the renderer without owning the seat. Owner props carry the durable message `source` and row `kind`; each entry’s `select` matches its own sources, and the first non-null result reaches the elected component as `matched`. No match displays no content. Entries own their markup and copy; Chat does not interpret message sources.
+ The official user and steering renderer declares the session-scoped `conversation.chat.user.before` chain slot at its `user` registration and renders it directly above the bubble with `renderSlotChain`; the `steering` registration shares the renderer without owning the seat. Owner props carry the durable message `source` and row `kind`; each entry’s `select` matches its own sources, and the first non-null result reaches the elected component as `matched`. No match displays no content. Entries own their markup and copy; Chat does not interpret message sources. The same `user` registration declares the session-scoped `conversation.chat.user-actions` list slot and renders it in the message's action row, after copy, for a durable user message; a steering message or a synthetic projection without a `messageId` renders none. Owner props carry the message id, so an entry acts on the message by identity.
  
 -Standalone Markdown images show contained previews and open the shared image lightbox; after settlement, an absolute local path loads as written and a relative one resolves against the Session’s current working directory, as a relative file link does. Image file links keep their sidebar activation and show a thumbnail after hover dwell or keyboard focus. Escape dismisses the thumbnail. Failed images retain a localized status and their description; no duplicate-image filtering is applied.
 +Standalone Markdown images show contained previews and open the shared image lightbox; local paths resolve against the viewed workspace after settlement. Image file mentions keep their sidebar activation and show a thumbnail after hover dwell or keyboard focus, except canonical attachment-object paths backed by a durable image reference in the viewed Session: those paths load through the Session-authorized image loader and open the same lightbox instead of the document preview. Escape dismisses the thumbnail or lightbox. Failed images retain a localized status and their description; no duplicate-image filtering is applied.
@@ -58,12 +58,12 @@ index 8c8342d22fbd284c0aa40fb387728e0c8396d1ad..4ee55dc1efa1d281c5f40c275248b4c9
  
  -----
 diff --git a/packages/client/ui-chat/README.zh.md b/packages/client/ui-chat/README.zh.md
-index 40540c80697845bfaa3363d24f99874d59458db6..d53de38af2a03bdcb2b548c60da007b1042e9a70 100644
+index f7558b966e6adc21b564a6756324ba40b51c7774..05f6f64c47b0a90b2ef8829274d2405a2282ea8a 100644
 --- a/packages/client/ui-chat/README.zh.md
 +++ b/packages/client/ui-chat/README.zh.md
 @@ -52,7 +52,7 @@ Session 作用域的 `conversation.chat.user.content` Factory 只渲染用户内
  
- 官方 user 与 steering 共用的渲染器在 `user` 注册项上声明 session-scoped `conversation.chat.user.before` chain slot，并在气泡上方直接通过 `renderSlotChain` 渲染；`steering` 注册项复用该渲染器但不拥有该槽位。owner props 携带 Session 记录的持久化消息 `source` 与行 `kind`；各条目的 `select` 匹配自己负责的来源，首个非 null 结果作为 `matched` 交给获选组件。无匹配时不显示内容。条目自行拥有标记和文案；Chat 不解析消息来源。
+ 官方 user 与 steering 共用的渲染器在 `user` 注册项上声明 session-scoped `conversation.chat.user.before` chain slot，并在气泡上方直接通过 `renderSlotChain` 渲染；`steering` 注册项复用该渲染器但不拥有该槽位。owner props 携带 Session 记录的持久化消息 `source` 与行 `kind`；各条目的 `select` 匹配自己负责的来源，首个非 null 结果作为 `matched` 交给获选组件。无匹配时不显示内容。条目自行拥有标记和文案；Chat 不解析消息来源。同一个 `user` 注册项还声明 session-scoped 的 `conversation.chat.user-actions` list slot，并在消息操作行里、复制之后渲染它，对象是持久化的用户消息；steering 消息或没有 `messageId` 的合成投影不渲染。owner props 携带消息 id，因此条目按身份对该消息进行操作。
  
 -独立的 Markdown 图片以内嵌预览显示，点击打开共享图片浮层；消息落定后，绝对本地路径按原样加载，相对路径与相对文件链接一样按 Session 的当前工作目录解析。图片文件链接保持点击打开侧栏，鼠标停留或键盘聚焦时显示缩略图，Esc 关闭缩略图。图片加载失败时保留本地化状态与图片说明；不执行重复图片过滤。
 +独立的 Markdown 图片以内嵌预览显示，点击打开共享图片浮层；本地路径在消息落定后基于当前查看的工作区解析。图片文件提及保持点击打开侧栏，鼠标停留或键盘聚焦时显示缩略图；若路径是当前查看 Session 中持久图片引用对应的规范附件对象，则改由 Session 授权的图片 loader 读取并打开同一浮层，而不是进入文档预览。Esc 关闭缩略图或浮层。图片加载失败时保留本地化状态与图片说明；不执行重复图片过滤。
@@ -89,7 +89,7 @@ index 40540c80697845bfaa3363d24f99874d59458db6..d53de38af2a03bdcb2b548c60da007b1
  助手收尾消息的复制与分支操作在默认内容字号下使用 16px SVG 框、固定 1px 描边与 28px 点击区域。SVG 框不会在 flex 行中收缩；图标与点击区域尺寸均跟随内容字号增量。
  
 diff --git a/packages/client/ui-chat/src/client/chat/ChatView.tsx b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-index d613e13901caf6059b9324dc86d48c16cf148311..0bf7f0f1abb9d97669f123362b9e3b932ab70e26 100644
+index 74143db45fcea5bad58c9761a63d9c2df8289f90..0c729a90fb012b93a554957fd08805cf29ddbad5 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatView.tsx
 +++ b/packages/client/ui-chat/src/client/chat/ChatView.tsx
 @@ -8,9 +8,10 @@ import type {
@@ -104,7 +104,7 @@ index d613e13901caf6059b9324dc86d48c16cf148311..0bf7f0f1abb9d97669f123362b9e3b93
  import { isAtOrOutside } from '../contract/group-tree.ts'
  import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
  import type { ChatSnapshot } from '../contract/snapshot.ts'
-@@ -144,12 +145,30 @@ export function ChatView({
+@@ -147,12 +148,30 @@ export function ChatView({
    const historyWasPartial = useSession(s => s.historyWasPartial)
    const [fileOpenError, setFileOpenError] = useState<{ path: string; message: string } | null>(null)
    const [fileOpenBusy, setFileOpenBusy] = useState(false)
@@ -135,7 +135,7 @@ index d613e13901caf6059b9324dc86d48c16cf148311..0bf7f0f1abb9d97669f123362b9e3b93
      setFileOpenBusy(true)
      void (options === undefined ? openFile(path) : openFile(path, options)).then(
        () => {
-@@ -169,13 +188,18 @@ export function ChatView({
+@@ -172,13 +191,18 @@ export function ChatView({
          setFileOpenBusy(false)
        },
      )
@@ -153,9 +153,9 @@ index d613e13901caf6059b9324dc86d48c16cf148311..0bf7f0f1abb9d97669f123362b9e3b93
 +    close: t('image.close'),
 +  }), [t])
  
-   const inboxSteering = useMemo(
-     () => inbox?.['next-step'].filter(message => message.source.kind === 'user') ?? [],
-@@ -325,6 +349,14 @@ export function ChatView({
+   const retryFileOpen = useCallback(() => {
+     if (fileOpenError !== null) requestOpenFile(fileOpenError.path)
+@@ -332,6 +356,14 @@ export function ChatView({
            t={t}
          />
        )}
@@ -248,7 +248,7 @@ index 4a677998f1927549b32cf5d9042e9bd631fcf9ad..181c8f4975bb97266e1f6bf5c8098b0a
    'chat.turnNavigation.jump': '跳转到第 {turn} 轮',
    'chat.turnNavigation.jumpLoad': '加载并跳转到第 {turn} 轮',
 diff --git a/packages/client/ui-chat/tests/chat-view.client.spec.tsx b/packages/client/ui-chat/tests/chat-view.client.spec.tsx
-index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56bacf9c254 100644
+index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b87b3e5f30 100644
 --- a/packages/client/ui-chat/tests/chat-view.client.spec.tsx
 +++ b/packages/client/ui-chat/tests/chat-view.client.spec.tsx
 @@ -5,6 +5,7 @@ import { ChatViewport } from '../src/client/chat/use-chat-viewport.ts'
@@ -259,7 +259,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
  import type { MessageId } from '@deepseek-ai/dsh-llm/types'
  import type { GlobalStandardProps, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
  import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-@@ -2169,7 +2170,7 @@ describe('ChatView', () => {
+@@ -2182,7 +2183,7 @@ describe('ChatView', () => {
      expect(writeText).toHaveBeenCalledWith('interrupt now')
      expect(within(pendingBubble as HTMLElement).queryByRole('button', { name: '在新对话中分支' })).toBeNull()
      expect(turnProcessControl(view.container)).toBeNull()
@@ -268,7 +268,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
      // The status stays on the running Turn's tail; the steering waiting for the next Step follows it.
      expect(view.getByRole('status').compareDocumentPosition(view.getByText('interrupt now'))
        & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
-@@ -3016,7 +3017,7 @@ describe('ChatView', () => {
+@@ -3029,7 +3030,7 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      expect(renderedFlowKinds(view.container)).toEqual(['user', 'turn-process', 'context'])
      expect(turnProcessControl(view.container)).toBeNull()
@@ -277,7 +277,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
      expect(view.container.querySelector('[data-chat-flow-kind="system-prompt"]')).toBeNull()
  
      act(() => {
-@@ -3163,7 +3164,7 @@ describe('ChatView', () => {
+@@ -3176,7 +3177,7 @@ describe('ChatView', () => {
      })
      const view = render(<h.ChatView {...h.props} />)
      expect(turnProcessControl(view.container)).toBeNull()
@@ -286,7 +286,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
      const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
      expect(processRow.getAttribute('hidden')).toBeNull()
  
-@@ -3989,9 +3990,9 @@ describe('ChatView', () => {
+@@ -4063,9 +4064,9 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      expect(view.getByTestId('tool-seat-r1')).toBeTruthy()
      expect(h.toolOwners[0]?.block).toMatchObject({ callId: 'r1', argsRaw: '{"command":"cmd-r1"}' })
@@ -298,7 +298,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
    }))
  
    it('keeps the Tool renderer mounted when a running call settles into log order', () => {
-@@ -4051,9 +4052,9 @@ describe('ChatView', () => {
+@@ -4125,9 +4126,9 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      const status = view.getByRole('status')
      const content = runningContent(view.container)!
@@ -310,7 +310,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
      expect(status.getAttribute('aria-live')).toBe('polite')
      expect(status.getAttribute('aria-atomic')).toBe('true')
      expect(content.closest('[aria-live]')).toBeNull()
-@@ -4066,23 +4067,23 @@ describe('ChatView', () => {
+@@ -4140,23 +4141,23 @@ describe('ChatView', () => {
          role: 'user', source: { kind: 'user' },
        }] } })
      })
@@ -340,7 +340,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
      view.unmount()
      expect(vi.getTimerCount()).toBe(0)
    }))
-@@ -4094,15 +4095,15 @@ describe('ChatView', () => {
+@@ -4168,15 +4169,15 @@ describe('ChatView', () => {
      )
      const view = render(<h.ChatView {...h.props} />)
      const content = runningContent(view.container)!
@@ -360,7 +360,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
    }))
  
    it('the running clock reads hours once the turn passes an hour', withClock(3_600_000, () => {
-@@ -4114,14 +4115,14 @@ describe('ChatView', () => {
+@@ -4188,14 +4189,14 @@ describe('ChatView', () => {
      )
      const view = render(<h.ChatView {...h.props} />)
      const content = runningContent(view.container)!
@@ -379,7 +379,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
      view.unmount()
      expect(vi.getTimerCount()).toBe(0)
    }))
-@@ -4150,6 +4151,40 @@ describe('ChatView', () => {
+@@ -4224,6 +4225,40 @@ describe('ChatView', () => {
      expect(h.openView).toHaveBeenCalledWith('trajectory', { kind: 'tool-call', callId: 'a' })
    })
  
@@ -420,7 +420,7 @@ index 0c26e3702ad7b92a88471393435cd8a28d7cc415..a822310716723e2e210dca2c8d55b56b
    it('shows a Host open refusal with the reason and retries the same path', async () => {
      const openFile = vi.fn<(path: string) => Promise<void>>()
        .mockRejectedValueOnce(new Error('xdg-open is not available'))
-@@ -5004,8 +5039,8 @@ describe('ChatView', () => {
+@@ -5078,8 +5113,8 @@ describe('ChatView', () => {
      const column = view.container.querySelector('[data-chat-flow]')!
      const status = column.querySelector('[data-chat-running]')
      expect([...column.children].filter(child => !child.hasAttribute('data-text-interaction-surface')).at(-1)).toBe(status)

@@ -6,22 +6,22 @@
 # Replaces: Downstream enterprise-model-startup provider synchronization
 # Verify: pnpm exec vitest run packages/client/ui-model-selection/tests/browser-plugin.client.spec.ts
 diff --git a/packages/client/ui-model-selection/README.i18n.yaml b/packages/client/ui-model-selection/README.i18n.yaml
-index 54a3aa2aff60506277db0d5fdff4916db6c52f82..4c80217a5ee5f679a7b491ab5966fcadf7ce3ec1 100644
+index e3fbe41070c1110c75add5bf4d6983d2106559db..0288db6ca22365a19c53d61997f75bf1456ec832 100644
 --- a/packages/client/ui-model-selection/README.i18n.yaml
 +++ b/packages/client/ui-model-selection/README.i18n.yaml
 @@ -30,8 +30,8 @@
    en: f4537e50ab2086e2
    zh: abff90e56f102612
  /deepseek-ai-dsh-client-ui-model-selection/understand-the-implementation:
--  en: 0c463df0aa20a740
--  zh: 31f63c4d9b824f61
-+  en: 02c3afb3eae2689c
-+  zh: dfb672da0c79d572
+-  en: 05cf9d8d269de11e
+-  zh: 6978627c573e2f4f
++  en: 5ab3e32a2b804e80
++  zh: a11992b3a2f45a05
  /deepseek-ai-dsh-client-ui-model-selection/further-exploration:
    en: 14acd4692e923480
    zh: ff89aed852aa0da8
 diff --git a/packages/client/ui-model-selection/README.md b/packages/client/ui-model-selection/README.md
-index f894abc4b3bd1693ea24d18459494b36c67e4f62..46d6d1c38d1fa3ec5d75c8958995fe232627f337 100644
+index f209f94f8299a7cc889d562a749cec48910348d5..d80bd405f78e200a67ffa8b0af6425277df56416 100644
 --- a/packages/client/ui-model-selection/README.md
 +++ b/packages/client/ui-model-selection/README.md
 @@ -73,7 +73,7 @@ Menus use the shared `MenuSurface` material, including the macOS backing for bac
@@ -31,10 +31,10 @@ index f894abc4b3bd1693ea24d18459494b36c67e4f62..46d6d1c38d1fa3ec5d75c8958995fe23
 -The composer `ModelSelect` and `/model` option builder share [provider ordering](src/client/provider-order.ts), while both searches use the shared [text search](../../util/text-search/README.md) within each provider. The command supplies optional groups through the [popupSelect API](../ui-commands/README.md#use-this-package); both entries use `MenuGroup` and rebuild its sticky observer when the rendered groups change. The command popup fills the composer overlay, while the button retains its compact menu.
 +The composer `ModelSelect` and `/model` option builder share [provider ordering](src/client/provider-order.ts), while both searches use the shared [text search](../../util/text-search/README.md) within each provider. The command supplies optional groups through the [popupSelect API](../ui-commands/README.md#use-this-package); both entries use `MenuGroup` and rebuild its sticky observer when the rendered groups change. The command popup fills the composer overlay, while the button retains its compact menu. Empty catalog results and transient catalog failures retry with bounded backoff, so a provider whose credential or catalog synchronization finishes just after first render appears without reopening the selector.
  
- Two entries over ONE per-session directory owned by `ModelDirectoryResolver` (`ctx.modelDirectories`): the `/model` popupSelect contribution (registered through `ctx.commandUi`) and the composer's named `conversation.input.model` seat both load the session's available directory through `session.modelCatalog` and submit through the same `ModelDirectory` instance, so a switch made in either entry is what the other shows next. Directory loads and selections share a generation counter so an older response never overwrites a newer one. The directory publishes the latest submitted selection as `pending` until it settles or a connection reset invalidates it; a connection reset drops every resident projection and repulls the Host-restored selection before display. Directories are per-session, resolved lazily, and disposed with the session scope; ordinary Sessions call `session.selectModel`, while local continuable subagents call `subagents.selectModelByUser` with the child Session id and read the child’s own `modelSelection` projection. Every resident directory refetches directly on forwarded `llm/adapters-updated`, `llm/models-updated`, `settings/document-updated`, and credential update events.
+ Two entries over ONE per-session directory owned by `ModelDirectoryResolver` (`ctx.modelDirectories`): the `/model` popupSelect contribution (registered through `ctx.commandUi`) and the composer's named `conversation.input.model` seat both load the session's available directory through `models.catalog` and submit through the same `ModelDirectory` instance, so a switch made in either entry is what the other shows next. Directory loads and selections share a generation counter so an older response never overwrites a newer one. The directory publishes the latest submitted selection as `pending` until it settles or a connection reset invalidates it; a connection reset drops every resident projection and repulls the Host-restored selection before display. Directories are per-session, resolved lazily, and disposed with the session scope; ordinary Sessions call `session.selectModel`, while local continuable subagents call `subagents.selectModelByUser` with the child Session id and read the child’s own `modelSelection` projection. Every resident directory refetches directly on forwarded `llm/adapters-updated`, `llm/models-updated`, `settings/document-updated`, and credential update events.
  
 diff --git a/packages/client/ui-model-selection/README.zh.md b/packages/client/ui-model-selection/README.zh.md
-index 694f5c619866c2d6c4ae2c3b662ba5979ef40853..02f7ea26ccd2628b7f4ece9d4f0dc779bd23c709 100644
+index a97dd5d95d42e5a7974733ca518c422dd1c8eb34..0354d5f75e2519d10f4c5fdb95059605c67f533a 100644
 --- a/packages/client/ui-model-selection/README.zh.md
 +++ b/packages/client/ui-model-selection/README.zh.md
 @@ -73,7 +73,7 @@ composer 菜单中的模型名称和推理等级均使用 400（regular）字重
@@ -44,14 +44,14 @@ index 694f5c619866c2d6c4ae2c3b662ba5979ef40853..02f7ea26ccd2628b7f4ece9d4f0dc779
 -composer 的 `ModelSelect` 与 `/model` 选项构建器共用[提供方排序](src/client/provider-order.ts)，两个搜索框均在每个提供方内使用共享的[文本搜索](../../util/text-search/README.zh.md)。命令通过 [popupSelect API](../ui-commands/README.zh.md#use-this-package) 提供可选分组；两个入口均使用 `MenuGroup`，并在渲染分组变化时重建其吸顶观察器。命令弹窗撑满 composer 浮层，按钮则保留紧凑菜单。
 +composer 的 `ModelSelect` 与 `/model` 选项构建器共用[提供方排序](src/client/provider-order.ts)，两个搜索框均在每个提供方内使用共享的[文本搜索](../../util/text-search/README.zh.md)。命令通过 [popupSelect API](../ui-commands/README.zh.md#use-this-package) 提供可选分组；两个入口均使用 `MenuGroup`，并在渲染分组变化时重建其吸顶观察器。命令弹窗撑满 composer 浮层，按钮则保留紧凑菜单。空目录结果和临时目录读取失败会按有界退避自动重试，因此提供方在首次渲染后不久才完成凭据或目录同步时，无需重新打开选择器即可显示。
  
- 两个入口共用一份由 `ModelDirectoryResolver`（`ctx.modelDirectories`）持有的会话级目录：`/model` popupSelect 贡献项（经 `ctx.commandUi` 注册）与 composer 的具名 `conversation.input.model` 位都经 `session.modelCatalog` 加载会话的可用目录、通过同一个 `ModelDirectory` 实例提交，因此任一入口所做的切换正是另一个入口接下来显示的。目录加载与选择共享一个代次计数器，旧响应不会覆盖新结果。目录把最近一次提交的选择发布为 `pending`，直到它完成或被连接重置作废；连接重置丢弃所有常驻投影，并在显示前重新拉取 Host 恢复的选择。目录按会话惰性解析，随会话作用域一并 dispose（资源释放）；普通 Session 调用 `session.selectModel`，本地可继续子代理携带子 Session id 调用 `subagents.selectModelByUser`，并读取子代理自身的 `modelSelection` 投影。每份常驻目录都会直接在转发的 `llm/adapters-updated`、`llm/models-updated`、`settings/document-updated` 与凭据更新事件上重拉。
+ 两个入口共用一份由 `ModelDirectoryResolver`（`ctx.modelDirectories`）持有的会话级目录：`/model` popupSelect 贡献项（经 `ctx.commandUi` 注册）与 composer 的具名 `conversation.input.model` 位都经 `models.catalog` 加载会话的可用目录、通过同一个 `ModelDirectory` 实例提交，因此任一入口所做的切换正是另一个入口接下来显示的。目录加载与选择共享一个代次计数器，旧响应不会覆盖新结果。目录把最近一次提交的选择发布为 `pending`，直到它完成或被连接重置作废；连接重置丢弃所有常驻投影，并在显示前重新拉取 Host 恢复的选择。目录按会话惰性解析，随会话作用域一并 dispose（资源释放）；普通 Session 调用 `session.selectModel`，本地可继续子代理携带子 Session id 调用 `subagents.selectModelByUser`，并读取子代理自身的 `modelSelection` 投影。每份常驻目录都会直接在转发的 `llm/adapters-updated`、`llm/models-updated`、`settings/document-updated` 与凭据更新事件上重拉。
  
 diff --git a/packages/client/ui-model-selection/src/client/catalog.ts b/packages/client/ui-model-selection/src/client/catalog.ts
-index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f68d72c7fc 100644
+index b599dbd3458563f77ffc70b24f2d478f0bcf26fa..b5fbef02e70fec59f4f99d3b55a6b3b1d693f448 100644
 --- a/packages/client/ui-model-selection/src/client/catalog.ts
 +++ b/packages/client/ui-model-selection/src/client/catalog.ts
-@@ -4,6 +4,9 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
- import type { ModelCatalog, ModelSelection, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
+@@ -5,6 +5,9 @@ import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
+ import type { ModelCatalog, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
  import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
  
 +/** Bounded retry delays while a Host generation is still synchronizing model providers. */
@@ -60,7 +60,7 @@ index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f6
  /** Observable lifecycle of the shared model catalog. */
  export interface ModelCatalogState {
    value: ModelCatalog | null
-@@ -33,12 +36,16 @@ export class ModelCatalogDirectory {
+@@ -34,12 +37,16 @@ export class ModelCatalogDirectory {
  
    private generation = 0
    private inflight: Promise<ModelCatalog> | undefined
@@ -68,7 +68,7 @@ index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f6
 +  private retryTimer: ReturnType<typeof setTimeout> | undefined
  
    /**
-    * @param ctx - the providing plugin's context, whose `remote.session`
+    * @param ctx - the providing plugin's context, whose `remote.models`
     * namespace carries the Host-generation catalog.
     */
 -  constructor(private readonly ctx: ClientContext) {}
@@ -78,7 +78,7 @@ index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f6
  
    /**
     * Return the current generation's catalog, sharing its one in-flight load.
-@@ -64,6 +71,11 @@ export class ModelCatalogDirectory {
+@@ -65,6 +72,11 @@ export class ModelCatalogDirectory {
            }
          }
          this.store.set({ value: response.value, status: 'ready', error: null })
@@ -90,7 +90,7 @@ index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f6
        }
        return response.value
      }).catch((error: unknown) => {
-@@ -72,6 +84,7 @@ export class ModelCatalogDirectory {
+@@ -73,6 +85,7 @@ export class ModelCatalogDirectory {
            draft.status = 'error'
            draft.error = error instanceof Error ? error.message : String(error)
          })
@@ -98,7 +98,7 @@ index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f6
        }
        throw error
      }).finally(() => {
-@@ -94,14 +107,35 @@ export class ModelCatalogDirectory {
+@@ -95,14 +108,35 @@ export class ModelCatalogDirectory {
  
    /** Invalidate and reload the catalog after a Host-side model input changes. */
    refresh(): void {
@@ -135,10 +135,10 @@ index cbc92642e7399aadfba380a0e87d8eb97c72b576..fe39520e748acdcbb09e0a914fa167f6
 +  }
  }
 diff --git a/packages/client/ui-model-selection/tests/browser-plugin.client.spec.ts b/packages/client/ui-model-selection/tests/browser-plugin.client.spec.ts
-index eb73664a30f362083d337fcad1894444a83e0cd6..98504e0c657cd505db3b6e1bd2082b43cef847ae 100644
+index c3e015d905d8eea4a883faf80bb81b76d7c26bf3..e41df55816e4f6d6c0f79938486c7202b60ef27e 100644
 --- a/packages/client/ui-model-selection/tests/browser-plugin.client.spec.ts
 +++ b/packages/client/ui-model-selection/tests/browser-plugin.client.spec.ts
-@@ -441,6 +441,54 @@ describe('ui-model-selection dual entry', () => {
+@@ -444,6 +444,54 @@ describe('ui-model-selection dual entry', () => {
      }
    })
  

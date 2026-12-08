@@ -8,7 +8,7 @@ import type { AccountClientMetadata, AccountView, SignInAttemptId } from '@deeps
 export type AccountInvoke = (request: { namespace: string; method: string; args: Record<string, unknown> }) => Promise<unknown>
 
 /** Decode the UI-safe state received across HTTP or WebSocket. @param value - wire value. @returns account projection. */
-export function accountView(value: unknown): AccountView {
+export function accountView(value: unknown, allowedHttpOrigin?: string): AccountView {
   if (typeof value !== 'object' || value === null || !('status' in value)
     || !['signed-out', 'credential-stored'].includes(String(value.status)) || !('attempt' in value)) {
     throw new Error('desktop account: invalid state')
@@ -18,8 +18,8 @@ export function accountView(value: unknown): AccountView {
     || !('topUpUrl' in value.links) || typeof value.links.topUpUrl !== 'string') {
     throw new Error('desktop account: invalid platform links')
   }
-  validateBrowserDestination(value.links.usageUrl)
-  validateBrowserDestination(value.links.topUpUrl)
+  validateBrowserDestination(value.links.usageUrl, allowedHttpOrigin)
+  validateBrowserDestination(value.links.topUpUrl, allowedHttpOrigin)
   const attempt = value.attempt
   if (attempt !== null && (typeof attempt !== 'object' || !('id' in attempt) || typeof attempt.id !== 'string'
     || !('phase' in attempt) || !['initializing', 'waiting-browser', 'exchanging', 'committing', 'succeeded', 'cancelled', 'expired', 'failed'].includes(String(attempt.phase))
@@ -29,7 +29,7 @@ export function accountView(value: unknown): AccountView {
     throw new Error('desktop account: invalid attempt')
   }
   if (attempt !== null && 'authorizeUrl' in attempt) {
-    validateBrowserDestination(String(attempt.authorizeUrl))
+    validateBrowserDestination(String(attempt.authorizeUrl), allowedHttpOrigin)
   }
   const parsed = value as AccountView
   return {
@@ -45,10 +45,11 @@ export function accountView(value: unknown): AccountView {
 }
 
 /** Only HTTP loopback or HTTPS destinations can leave the native app. */
-function validateBrowserDestination(value: string): void {
+function validateBrowserDestination(value: string, allowedHttpOrigin?: string): void {
   const url = new URL(value)
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:'))) {
+  const configuredHttp = url.protocol === 'http:' && url.origin === allowedHttpOrigin
+  if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:') || configuredHttp)) {
     throw new Error('desktop account: invalid browser destination')
   }
 }
@@ -57,6 +58,8 @@ function validateBrowserDestination(value: string): void {
 export interface DesktopAccountBackend {
   /** @returns current account snapshot. */
   state(): Promise<AccountView>
+  /** @returns stable account-local storage scope, or null while signed out. */
+  scope(): Promise<string | null>
   /** @param client - this window's identity and current language. @returns new or already-running login attempt. */
   start(client: AccountClientMetadata): Promise<AccountView>
   /** @param id - attempt to cancel. @returns cancellation or completed commit state. */
@@ -83,11 +86,18 @@ export interface DesktopAccountBackend {
  * @param cookie - Host authentication Cookie header for the account WebSocket.
  * @returns account operations; watch callers own their subscriptions.
  */
-export function desktopAccountBackend(origin: string, invoke: AccountInvoke, cookie: string): DesktopAccountBackend {
+export function desktopAccountBackend(origin: string, invoke: AccountInvoke, cookie: string,
+  namespace = 'account', allowedHttpOrigin?: string): DesktopAccountBackend {
   const call = async (method: string, args: Record<string, unknown> = {}): Promise<AccountView> =>
-    accountView(await invoke({ namespace: 'account', method, args }))
+    accountView(await invoke({ namespace, method, args }), allowedHttpOrigin)
   return {
     state: () => call('getState'),
+    async scope() {
+      const value = await invoke({ namespace, method: 'getAccountScope', args: {} })
+      if (value === null) return null
+      if (typeof value !== 'string' || !/^[a-f0-9]{64}$/u.test(value)) throw new Error('desktop account: invalid local scope')
+      return value
+    },
     start: client => call('startSignIn', { client, callbackOrigin: new URL(origin).origin, loginSource: 'desktop' }),
     cancel: attemptId => call('cancelSignIn', { attemptId }), signOut: client => call('signOut', { client }),
     watch(listener, failed, expired, onAnalyticsEnabledChanged) {
@@ -103,8 +113,8 @@ export function desktopAccountBackend(origin: string, invoke: AccountInvoke, coo
         socket = new WebSocket(url, { headers: { cookie, origin }, maxPayload: 65_536 })
         socket.on('open', () => {
           if (onAnalyticsEnabledChanged !== undefined) socket?.send(JSON.stringify({ type: 'open', streamId: analyticsPolicyStreamId, endpoint: 'productAnalytics/watchPolicy', payload: { args: {} } }))
-          socket?.send(JSON.stringify({ type: 'open', streamId: expiryStreamId, endpoint: 'account/watchExpiry', payload: { args: {} } }))
-          socket?.send(JSON.stringify({ type: 'open', streamId, endpoint: 'account/watch', payload: { args: {} } }))
+          socket?.send(JSON.stringify({ type: 'open', streamId: expiryStreamId, endpoint: `${namespace}/watchExpiry`, payload: { args: {} } }))
+          socket?.send(JSON.stringify({ type: 'open', streamId, endpoint: `${namespace}/watch`, payload: { args: {} } }))
         })
         socket.on('message', (data) => {
           try {
@@ -123,7 +133,7 @@ export function desktopAccountBackend(origin: string, invoke: AccountInvoke, coo
                 || (update.type !== 'snapshot' && update.type !== 'credentials-changed') || !('state' in update)) {
                 throw new Error('desktop account: invalid stream update')
               }
-              listener(accountView(update.state))
+              listener(accountView(update.state, allowedHttpOrigin))
             }
             else socket?.close()
           } catch { socket?.close() }

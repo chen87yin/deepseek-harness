@@ -6401,10 +6401,10 @@ index badf5c94f3fbd770c4e830405748e6342d3735fa..4c2e6a6f5f7fdf8d4e7781af1dfe5a89
    })
  })
 diff --git a/apps/web/tests/assembled-boot.ts b/apps/web/tests/assembled-boot.ts
-index a45ff684712501f8354b3b2e26bd53c56c7f28f1..48f9ef15b11771e70312881cfd769936a0ede005 100644
+index eddfb00bd960e771268c3a804b59c4af811cac57..762d5ea7ba34df5779a6c13f557d1190c29c7a08 100644
 --- a/apps/web/tests/assembled-boot.ts
 +++ b/apps/web/tests/assembled-boot.ts
-@@ -237,7 +237,7 @@ export function installAssembledBootEnv(): void {
+@@ -243,7 +243,7 @@ export function installAssembledBootEnv(): void {
      // locale setting, so pinning the navigator selects English.
      Object.defineProperty(navigator, 'languages', { value: ['en-US'], configurable: true })
      Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
@@ -6662,7 +6662,7 @@ index 92e901b4aa2aa2e94cc0b72a839b32201db6a780..c75980aa5dc4a2d522ca0b446d185123
      await expect.poll(() => balanceReads).toBeGreaterThan(readsBefore)
      await expect.poll(() => page.getByRole('button', { name: '下一步', exact: true }).isEnabled()).toBe(true)
 diff --git a/apps/web/tests/document-preview.e2e.ts b/apps/web/tests/document-preview.e2e.ts
-index 6476f8c20f7a4dcb531330e764b55ad2eee1a49b..7fb8c1adbcb61397873e0ba12d207aff213d3b0b 100644
+index a4dc0378efd54cc0b00d3414760c8db1b0d07441..af812648d42119b7fe35e95b708084abe0f6e6c8 100644
 --- a/apps/web/tests/document-preview.e2e.ts
 +++ b/apps/web/tests/document-preview.e2e.ts
 @@ -1311,7 +1311,7 @@ else process.exit(1);
@@ -7102,7 +7102,7 @@ index 6787910a8181779fc304e98980842aae495c05b4..00000000000000000000000000000000
 -  })
 -})
 diff --git a/apps/web/tests/minimal-preset.snapshot.ts b/apps/web/tests/minimal-preset.snapshot.ts
-index 5b25677c279e84d6d81e96d421a323c35079102c..cf3090eb1ac2f4e02b9e1b5fa109dd53bbd63c1d 100644
+index 872686515f17c59d294bd88c3bbef5649df5e515..8354c548ba45aebc8918f069f2d3ccd75708d26e 100644
 --- a/apps/web/tests/minimal-preset.snapshot.ts
 +++ b/apps/web/tests/minimal-preset.snapshot.ts
 @@ -15,6 +15,7 @@ import type { Session } from '@deepseek-ai/dsh-session'
@@ -7529,7 +7529,7 @@ index e94cd28fd4b22351601e4fc55f8af4ba79455b03..1bb24ef2bcc2e4136fd5005c7ee621b6
        .split(REPO_ROOT).join('{{sourceRoot}}')
        .split(join(scaffold.workspaceCwd, 'workspace')).join('{{cwd}}')
 diff --git a/apps/web/tests/scaffold.ts b/apps/web/tests/scaffold.ts
-index 32171302c60a2c2dad5ca2cba354fb71f1261b42..e093d609542733cb46be14222685588705736ce4 100644
+index 47f625adfee431b4a1053d079e39cc6356dff627..ec32a6c18b3e90e15a3ba5452b5a2d9b3d4bdb60 100644
 --- a/apps/web/tests/scaffold.ts
 +++ b/apps/web/tests/scaffold.ts
 @@ -119,7 +119,7 @@ export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
@@ -7541,7 +7541,7 @@ index 32171302c60a2c2dad5ca2cba354fb71f1261b42..e093d609542733cb46be142226855887
      continueLabel: '继续',
    },
  } as const
-@@ -1197,8 +1197,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
+@@ -1192,8 +1192,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
        let normalized = value
          .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
          // The checkout path and listener port differ per machine and run.
@@ -7553,7 +7553,7 @@ index 32171302c60a2c2dad5ca2cba354fb71f1261b42..e093d609542733cb46be142226855887
        return normalized
      })) as { type?: unknown; data?: { endpoint?: unknown } }
 diff --git a/apps/web/tests/smoke-real.e2e.ts b/apps/web/tests/smoke-real.e2e.ts
-index e2992e2a63796834832bd30761173c650d214039..e0abf6d930e6ccc23fd2070b6988e26a92814e66 100644
+index 987ef090768c8e067324e0265463bf7e1e4fd16b..a5186953451cd4b008b8261ea8098c04ee985bce 100644
 --- a/apps/web/tests/smoke-real.e2e.ts
 +++ b/apps/web/tests/smoke-real.e2e.ts
 @@ -481,7 +481,7 @@ describe('dsh web keyless CLI smoke', () => {
@@ -7579,7 +7579,7 @@ index 9c04d18de612f4271918d0fbf4d45d3dc3fa3bf3..2172476752150ced68e1b1f8b24333de
  const SEARCH_CREDENTIAL_REF = credentialRef('DSH_WEB_SEARCH_E2E_KEY')
  const SEARCH_CREDENTIAL = 'snapshot-search-key'
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index 7aa6d3ab5557d7cd26bd4e0651c9644f33500def..7ba1ce43d33e61f5f2bbecedd382fcdd265e7674 100644
+index dd93a2356247856d4589b573a9919ef99f8dce9c..235d7769afe33d24100f7a10b3dbcade550bce85 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -12,7 +12,7 @@ const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url)

@@ -15,6 +15,7 @@ import type { Session } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { projectToolSchema } from '@deepseek-ai/dsh-tools'
+import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
 import {
   acknowledgeReloadConnectionLoss,
   assertFixtureInventory,
@@ -35,6 +36,8 @@ import { expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailu
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/minimal-preset', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
+const MEDIA_UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/enterprise-media-ui/package.json', import.meta.url))
+const MEDIA_UI_OVERLAY = fileURLToPath(new URL('./enterprise-media-streaming.overlay.yml', import.meta.url))
 const MODE = webSnapshotMode()
 const PROMPT = "Use the bash tool to run exactly: printf 'MINIMAL_BASH_CARD_OK\\n'. Then reply exactly MINIMAL_PRESET_REQUEST_OK and stop."
 
@@ -406,6 +409,8 @@ describe('minimal image reading', () => {
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
       replayFixture: join(snapshotDir, 'session.v4.jsonl'), compareReplaySession: true, paceMs: 10,
+      extraOverlayPath: MEDIA_UI_OVERLAY,
+      extraInstallAnchors: [MEDIA_UI_PACKAGE],
     })
     await writeFile(join(scaffold.workspaceCwd, 'red.png'), Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64',
@@ -595,6 +600,157 @@ describe('minimal image reading', () => {
   it('keeps its snapshot inventory closed', async () => {
     await assertFixtureInventory(snapshotDir, [
       'session.v4.jsonl', 'system-prompt.expected.md', 'tool-schemas.expected.json', 'ui.expected.md', 'missing-image.expected.md',
+    ])
+  })
+})
+
+describe('minimal generated image', () => {
+  const snapshotDir = fileURLToPath(new URL('../../../snapshots/web/minimal-generated-image', import.meta.url))
+  const prompt = 'Use generate_image to make a red circle icon. Then reply exactly MINIMAL_GENERATED_IMAGE_OK and stop.'
+  let scaffold: WebScaffold
+  let handle: AgentHandle
+  let browser: Browser | undefined
+  let page: Page | undefined
+
+  beforeAll(async () => {
+    scaffold = await launchWebScaffold({
+      replayFixture: join(snapshotDir, 'session.v4.jsonl'), compareReplaySession: true, paceMs: 10,
+      extraOverlayPath: MEDIA_UI_OVERLAY,
+      extraInstallAnchors: [MEDIA_UI_PACKAGE],
+    })
+    handle = await scaffold.ctx.agents.create({
+      sessionId: brandString<SessionId>('minimal-generated-image-smoke'),
+      meta: { cwd: scaffold.workspaceCwd, agentPreset: 'minimal' },
+      agentOptions: { provider: 'deepseek-official', model: 'deepseek-v4-flash-vision-exp' },
+      setup: async (agentCtx) => {
+        await scaffold.ctx.agentPresets.mount(agentCtx, 'minimal')
+        agentCtx.provide('enterpriseModelGateway', {
+          generateImage: async () => ({
+            model: 'qwen-image-3.0-pro',
+            images: [{
+              data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64'),
+              mediaType: 'image/png',
+            }],
+          }),
+        } as never)
+        await agentCtx.plugin(ToolEnterpriseMedia).await()
+      },
+    })
+    handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'user' } }))
+    await handle.agent.whenIdle()
+  })
+
+  afterAll(async () => {
+    const failures: unknown[] = []
+    await page?.close().catch((error: unknown) => failures.push(error))
+    await browser?.close().catch((error: unknown) => failures.push(error))
+    await handle?.dispose().catch((error: unknown) => failures.push(error))
+    await scaffold?.close().catch((error: unknown) => failures.push(error))
+    if (failures.length === 1) throw failures[0]
+    if (failures.length > 1) throw new AggregateError(failures, 'minimal generated image teardown failed')
+  })
+
+  it('renders the generated image attachment and request facts', async () => {
+    onTestFailed(() => { if (page !== undefined) void saveFailureShot(page, 'web-minimal-generated-image') })
+    browser = await chromium.launch()
+    page = await newEnglishPage(browser)
+    const tripwire = watchConsole(page)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await page.locator('[role="treeitem"]').first().click()
+    await page.locator('[role="treeitem"]').nth(1).click()
+    await page.getByText('MINIMAL_GENERATED_IMAGE_OK', { exact: true }).waitFor()
+    const media = page.locator('[data-generated-media="image"]').first()
+    await media.waitFor({ state: 'attached' })
+    await expandOwningTurnProcess(page, media)
+    await media.waitFor({ state: 'visible' })
+    const preview = media.locator('img').first()
+    await preview.waitFor({ state: 'attached' })
+    await expect.poll(() => preview.evaluate(img => img instanceof HTMLImageElement && img.naturalWidth)).toBe(1)
+    await compareOrRefreshGolden(join(snapshotDir, 'ui.expected.md'),
+      await captureStableAria(page, '[data-generated-media="image"]', scaffold.workspaceCwd), MODE)
+    expect(tripwire.pageErrors).toEqual([])
+    expect(tripwire.warnings).toEqual([])
+  }, 60_000)
+
+  it('keeps its snapshot inventory closed', async () => {
+    await assertFixtureInventory(snapshotDir, [
+      'session.v4.jsonl', 'system-prompt.expected.md', 'tool-schemas.expected.json', 'ui.expected.md',
+    ])
+  })
+})
+
+describe('minimal generated video', () => {
+  const snapshotDir = fileURLToPath(new URL('../../../snapshots/web/minimal-generated-video', import.meta.url))
+  const prompt = 'Use generate_video to make a red sphere video. Then reply exactly MINIMAL_GENERATED_VIDEO_OK and stop.'
+  let scaffold: WebScaffold
+  let handle: AgentHandle
+  let browser: Browser | undefined
+  let page: Page | undefined
+
+  beforeAll(async () => {
+    scaffold = await launchWebScaffold({
+      replayFixture: join(snapshotDir, 'session.v4.jsonl'), compareReplaySession: true, paceMs: 10,
+      extraOverlayPath: MEDIA_UI_OVERLAY,
+      extraInstallAnchors: [MEDIA_UI_PACKAGE],
+    })
+    handle = await scaffold.ctx.agents.create({
+      sessionId: brandString<SessionId>('minimal-generated-video-smoke'),
+      meta: { cwd: scaffold.workspaceCwd, agentPreset: 'minimal' },
+      agentOptions: { provider: 'deepseek-official', model: 'deepseek-v4-flash-vision-exp' },
+      setup: async (agentCtx) => {
+        await scaffold.ctx.agentPresets.mount(agentCtx, 'minimal')
+        agentCtx.provide('enterpriseModelGateway', {
+          generateVideo: async () => ({
+            model: 'wan3.0-video',
+            video: {
+              data: Buffer.from('000000186674797069736f6d', 'hex'),
+              mediaType: 'video/mp4',
+              taskId: 'minimal-video-task',
+            },
+          }),
+        } as never)
+        await agentCtx.plugin(ToolEnterpriseMedia).await()
+      },
+    })
+    handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'user' } }))
+    await handle.agent.whenIdle()
+  })
+
+  afterAll(async () => {
+    const failures: unknown[] = []
+    await page?.close().catch((error: unknown) => failures.push(error))
+    await browser?.close().catch((error: unknown) => failures.push(error))
+    await handle?.dispose().catch((error: unknown) => failures.push(error))
+    await scaffold?.close().catch((error: unknown) => failures.push(error))
+    if (failures.length === 1) throw failures[0]
+    if (failures.length > 1) throw new AggregateError(failures, 'minimal generated video teardown failed')
+  })
+
+  it('renders the generated video attachment and request facts', async () => {
+    onTestFailed(() => { if (page !== undefined) void saveFailureShot(page, 'web-minimal-generated-video') })
+    browser = await chromium.launch()
+    page = await newEnglishPage(browser)
+    const tripwire = watchConsole(page)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await page.locator('[role="treeitem"]').first().click()
+    await page.locator('[role="treeitem"]').nth(1).click()
+    await page.getByText('MINIMAL_GENERATED_VIDEO_OK', { exact: true }).waitFor()
+    const media = page.locator('[data-generated-media="video"]').first()
+    await media.waitFor({ state: 'attached' })
+    await expandOwningTurnProcess(page, media)
+    await media.waitFor({ state: 'visible' })
+    await media.locator('video').first().waitFor({ state: 'visible' })
+    await compareOrRefreshGolden(join(snapshotDir, 'ui.expected.md'),
+      await captureStableAria(page, '[data-generated-media="video"]', scaffold.workspaceCwd), MODE)
+    expect(tripwire.pageErrors).toEqual([])
+    expect(tripwire.warnings).toEqual([])
+  }, 60_000)
+
+  it('keeps its snapshot inventory closed', async () => {
+    await assertFixtureInventory(snapshotDir, [
+      'session.v4.jsonl', 'system-prompt.expected.md', 'tool-schemas.expected.json', 'ui.expected.md',
     ])
   })
 })

@@ -126,10 +126,13 @@ function renderImages(value: ImageToolOutput, action: 'Generated' | 'Edited'): C
 }
 
 function imageName(prefix: 'generated' | 'edited', index: number, mediaType: ImageAttachmentRef['mediaType']): string {
-  const extension = mediaType === 'image/jpeg' ? 'jpg'
-    : mediaType === 'image/webp' ? 'webp'
-      : mediaType === 'image/gif' ? 'gif'
-        : 'png'
+  let extension: 'gif' | 'jpg' | 'png' | 'webp'
+  switch (mediaType) {
+    case 'image/jpeg': extension = 'jpg'; break
+    case 'image/webp': extension = 'webp'; break
+    case 'image/gif': extension = 'gif'; break
+    default: extension = 'png'
+  }
   return `${prefix}-image-${String(index + 1)}.${extension}`
 }
 

@@ -110,10 +110,10 @@ index 11ff789b8aa632caa1834faa9b23f8a68d0bebc7..581bf411b62fd0acf81a5f72a2c77b83
    'unknown': '未知',
    'none': '无',
 diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-index 0937c1f659e861f2779aff76e747928665124915..b79d584f601fbabdb1f83b2aa5b8073b7880fe94 100644
+index 5e7124b645d99a3b7d3db0ac5fb150f7db55af7c..349d10e0e684fb3b8d31c38599e37f8441fbda17 100644
 --- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 +++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-@@ -105,7 +105,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
+@@ -107,7 +107,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
        useWorkspaces={sel => sel(workspaceState)}
        {...allowAllAccess}
        {...responsiveHooks()} {...themeHooks()}
@@ -122,8 +122,8 @@ index 0937c1f659e861f2779aff76e747928665124915..b79d584f601fbabdb1f83b2aa5b8073b
      />
    )
    const utils = render(element())
-@@ -193,7 +193,7 @@ afterEach(() => {
- describe('AppFrame', () => {
+@@ -211,7 +211,7 @@ describe('AppFrame', () => {
+ 
    it('localizes the product title without a configured build title', () => {
      mountFrame()
 -    expect(document.title).toBe('DSH Local Build')
@@ -131,7 +131,7 @@ index 0937c1f659e861f2779aff76e747928665124915..b79d584f601fbabdb1f83b2aa5b8073b
    })
  
    it('follows the selected durable Session title', () => {
-@@ -294,7 +294,7 @@ describe('AppFrame', () => {
+@@ -312,7 +312,7 @@ describe('AppFrame', () => {
        expect(instance.getSnapshot().layoutInfo).toBe(layoutInfo)
        expect(tracks(frame)).toEqual([280, 0])
        expect(selectedSession).toBe(sessionId)

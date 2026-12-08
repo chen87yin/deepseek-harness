@@ -6,10 +6,10 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index 22e4ea463befe32afd94b4534376adfa7d64aebb..9289154f20a2b05680ad73f14d80b5a265e37d77 100644
+index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..abe08bee712454fc52651b454260c834e9af96df 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
-@@ -96,6 +96,20 @@
+@@ -111,6 +111,20 @@
        "@deepseek-ai/dsh-deepseek-account": ["./packages/account/deepseek-account/src/index.ts"],
        "@deepseek-ai/dsh-deepseek-account/types": ["./packages/account/deepseek-account/src/types.ts"],
        "@deepseek-ai/dsh-deepseek-account/client-metadata": ["./packages/account/deepseek-account/src/client-metadata.ts"],
@@ -31,10 +31,10 @@ index 22e4ea463befe32afd94b4534376adfa7d64aebb..9289154f20a2b05680ad73f14d80b5a2
        "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],
 diff --git a/tsconfig.client.json b/tsconfig.client.json
-index d28aaaef4ff04fe0c0567d785bf734d5e2040f61..f29e2ecfee76aac663f6411214f79ab32a546f1d 100644
+index a177af1fc6ec813efaecb8ca33560ab882affde2..0899460e497f010d5c514bd6a76e4a9c33f87813 100644
 --- a/tsconfig.client.json
 +++ b/tsconfig.client.json
-@@ -161,6 +161,9 @@
+@@ -165,6 +165,9 @@
      { "path": "./packages/client/ui-permission-presets" },
      { "path": "./packages/client/ui-plan" },
      { "path": "./packages/client/ui-settings-shell" },
@@ -45,10 +45,10 @@ index d28aaaef4ff04fe0c0567d785bf734d5e2040f61..f29e2ecfee76aac663f6411214f79ab3
      { "path": "./packages/experimental/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index 6a1ae500a90da85f800f7f356e83614f659aa023..eca363fc4419831b2297e92f14e5211ed3cf3315 100644
+index 64bdf320ad38b7a599cac88d1a581ed1c54cb1e0..be452a2e6ae4f5381d64c5206a72f6dc41ae1ce0 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -417,6 +417,14 @@
+@@ -431,6 +431,14 @@
  
      { "path": "./packages/account/deepseek-account" },
      { "path": "./packages/account/deepseek-auth" },

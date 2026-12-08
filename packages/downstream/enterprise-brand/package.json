@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-enterprise-brand",
   "description": "Downstream enterprise product branding for the Web and Desktop client",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": { "access": "public" },
   "repository": {
     "type": "git",

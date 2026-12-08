@@ -6,10 +6,10 @@
 # Replaces: No runtime responsibility; downstream enterprise-media owns the route
 # Verify: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts
 diff --git a/apps/web/package.json b/apps/web/package.json
-index 9e4674e3c379bc2f6d7f4b879fbea7977d63f314..ac82e5b4a125ec5ea1b709bcddaf7c6414d2ab0c 100644
+index a78371d9d474348f90aea34dd8c38fa650b4392c..0a6f4070a1519a57adb311cd5b451b666a70ecd9 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
-@@ -68,6 +68,7 @@
+@@ -66,6 +66,7 @@
      "vitest": "^4.1.11",
      "ws": "8.21.3",
      "@deepseek-ai/dsh-client-ui-theme": "workspace:*",
@@ -143,7 +143,7 @@ index 0000000000000000000000000000000000000000..715011227adc4e700ce6ce713682a418
 +    - id: enterprise-media-ui
 +      name: '@deepseek-ai/dsh-enterprise-media-ui'
 diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
-index 188967a24d04da0b37f6b91bc3aa63dfbd4910bf..d7ecefca14c63c9b5593617163d7921d88d79c3d 100644
+index 82360d52b82ec4c9d7cbb3c3b0fa3bfc8809ccfd..68aef9fb92a7e1cb99ef9a9ab8b079791208d09b 100644
 --- a/apps/web/tsconfig.json
 +++ b/apps/web/tsconfig.json
 @@ -28,7 +28,7 @@
@@ -155,7 +155,7 @@ index 188967a24d04da0b37f6b91bc3aa63dfbd4910bf..d7ecefca14c63c9b5593617163d7921d
      "tests/sidebar-drawer.e2e.ts",
      "tests/sidebar-fullscreen.e2e.ts",
      "tests/session-panel-layout.e2e.ts",
-@@ -81,6 +81,7 @@
+@@ -82,6 +82,7 @@
      "tests/scaffold-hermetic.e2e.ts",
      "tests/startup-rpc-budget.e2e.ts",
      "tests/minimal-preset.snapshot.ts",

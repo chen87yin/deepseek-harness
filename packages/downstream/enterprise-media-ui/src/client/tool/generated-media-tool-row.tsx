@@ -41,11 +41,10 @@ export function GeneratedMediaToolRow({
   const call = parsedArgs(block)
   const prompt = promptOf(block)
   const output = outputOf(block)
-  const state = !('kind' in block) && block.phase === 'preparing'
-    ? 'preparing'
-    : 'content' in block
-      ? block.isError ? 'error' : 'ok'
-      : 'running'
+  let state: 'preparing' | 'error' | 'ok' | 'running'
+  if (!('kind' in block) && block.phase === 'preparing') state = 'preparing'
+  else if ('content' in block) state = block.isError ? 'error' : 'ok'
+  else state = 'running'
   const expandable = call !== undefined || output !== undefined
   return (
     <details className={css.root} data-state={state} data-tool={toolName} aria-label={title}>
@@ -54,7 +53,7 @@ export function GeneratedMediaToolRow({
         <span className={css.title}>{title}</span>
         {prompt === undefined ? null : <span className={css.prompt}>{prompt}</span>}
       </summary>
-      {!expandable ? null : (
+      {expandable && (
         <div className={css.body}>
           {call === undefined ? null : (
             <>
