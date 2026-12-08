@@ -27,8 +27,6 @@ type WelcomeEventName = 'auth_page_view' | 'auth_page_click' | 'api_key_save_cli
 
 /** Host-owned operations used by the welcome window. */
 export interface WelcomeOperations {
-  /** Whether enterprise authentication is the only admitted entry route. */
-  readonly authRequired: boolean
   /** @param eventName - allowed welcome event. @param attributes - approved fields without credentials. */
   analytics?<K extends WelcomeEventName>(eventName: K, attributes: ProductEventMap[K]): Promise<void>
   /** @returns the Host's current effective collection policy. */
@@ -65,8 +63,6 @@ export type WelcomeApi = DesktopLocale & WelcomeOperations & {
 export interface WelcomeAuthentication {
   readonly loggedIn: boolean
   readonly hasApiKey: boolean
-  /** Deployment policy that disables API-key and later-setup admission. */
-  readonly enterpriseRequired?: boolean
 }
 
 /**
@@ -75,7 +71,5 @@ export interface WelcomeAuthentication {
  * @returns true only when neither authentication route is configured.
  */
 export function needsWelcome(authentication: WelcomeAuthentication): boolean {
-  return authentication.enterpriseRequired === true
-    ? !authentication.loggedIn
-    : !authentication.loggedIn && !authentication.hasApiKey
+  return !authentication.loggedIn && !authentication.hasApiKey
 }

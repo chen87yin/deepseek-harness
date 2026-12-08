@@ -281,15 +281,7 @@ export function loadLayeredEnv(
   ])
 }
 
-const BOOTSTRAP_INCLUDE = Symbol.for('@deepseek-ai/dsh-app-boot/bootstrap-include')
-
-const bootstrapIncludes = (globalThis as typeof globalThis & {
-  [BOOTSTRAP_INCLUDE]?: WeakMap<Context, Entry>
-})[BOOTSTRAP_INCLUDE] ??= new WeakMap<Context, Entry>()
-
-function rememberBootstrapInclude(ctx: Context, entry: Entry): void {
-  bootstrapIncludes.set(ctx, entry)
-}
+const bootstrapIncludes = new WeakMap<Context, Entry>()
 
 /** What a caller of {@link recomposeProfile} already did and requires. */
 export interface ProfileRecompositionOptions {
@@ -812,7 +804,7 @@ export async function mountRootInclude(
   const loader = ctx.get('loader')
   if (loader === undefined) return undefined
   const entry = loader.resolve(includeId)
-  rememberBootstrapInclude(ctx, entry)
+  bootstrapIncludes.set(ctx, entry)
   return entry
 }
 
@@ -1233,9 +1225,8 @@ export async function auditStartupEntries(
   warn: (line: string) => void = line => void process.stderr.write(line),
 ): Promise<void> {
   const failures = await inactiveEntries(ctx)
-  const bootstrap = bootstrapIncludes.get(ctx)
-  const required = new Set(failures.filter(failure =>
-    (failure.entry !== undefined && failure.entry === bootstrap) || requiredStartupEntryIds.has(failure.id)))
+  const required = new Set(failures.filter(failure => (failure.entry !== undefined && failure.entry === bootstrapIncludes.get(ctx))
+    || requiredStartupEntryIds.has(failure.id)))
   if (required.size > 0) {
     throw new StartupError(startupDiagnostic(binName, failures, required), failures.map(failure => ({
       id: failure.id, module: failure.name, required: required.has(failure),

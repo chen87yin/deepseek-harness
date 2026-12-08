@@ -13,9 +13,7 @@ import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
  * @param locale - shell-owned localized copy.
  * @returns sandboxed window options with a locale-only preload.
  */
-export function welcomeWindowOptions(
-  platform: NodeJS.Platform, locale: DesktopLocale, authRequired = false,
-): BrowserWindowConstructorOptions {
+export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopLocale): BrowserWindowConstructorOptions {
   return {
     width: 600,
     height: 700,
@@ -40,8 +38,7 @@ export function welcomeWindowOptions(
     } as const : {}),
     webPreferences: {
       preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),
-      additionalArguments: [`--dsh-welcome-locale=${locale.id}`,
-        ...(authRequired ? ['--dsh-welcome-auth-required=1'] : [])],
+      additionalArguments: [`--dsh-welcome-locale=${locale.id}`],
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -60,7 +57,7 @@ let disposeActiveHandlers: (() => void) | undefined
  * @returns the visible window; a failed load destroys it before rejecting.
  */
 export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
-  const options = welcomeWindowOptions(process.platform, locale, operations.authRequired)
+  const options = welcomeWindowOptions(process.platform, locale)
   const window = new BrowserWindow(options)
   disposeActiveHandlers?.()
   let active = true

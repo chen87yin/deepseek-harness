@@ -104,7 +104,6 @@ export function apply(ctx: ClientContext, config: SyncedConfig<ModelsConfig>): v
     operations,
     schema,
     t,
-    hiddenProviderTagIds: config.hiddenProviderTagIds?.get() ?? [],
   })
   const deepSeekOnboardingInjected = (): DeepSeekOnboardingInjected => ({
     track: (name, attributes) => ctx.get('productAnalytics')?.track(name, attributes),
