@@ -10574,6 +10574,25 @@ importers:
         specifier: workspace:*
         version: link:../../llm/llm
 
+  packages/downstream/merchant-report:
+    dependencies:
+      '@deepseek-ai/dsh-typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@deepseek-ai/dsh-enterprise-account':
+        specifier: workspace:*
+        version: link:../enterprise-account
+
   packages/downstream/tool-enterprise-media:
     devDependencies:
       '@deepseek-ai/cordis':

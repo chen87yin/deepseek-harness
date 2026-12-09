@@ -34,6 +34,7 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 | [`enterprise-model-startup/`](enterprise-model-startup/README.md) | Bounded enterprise-provider synchronization during profile startup |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.md) | Model-facing enterprise image and video generation with durable attachments |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.md) | Installable Desktop authentication profile layer |
+| [`merchant-report/`](merchant-report/README.md) | Merchant report HTTP integration and generated Client Remote contribution |
 
 -----
 
