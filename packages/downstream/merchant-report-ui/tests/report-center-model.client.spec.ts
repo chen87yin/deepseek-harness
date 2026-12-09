@@ -128,4 +128,29 @@ describe('report center model', () => {
 
     expect(model.jobs.getSnapshot().records.map(job => job.status)).toEqual(['SUCCEEDED'])
   })
+
+  it('keeps an established empty run page visible while another filter loads', async () => {
+    const service = remote()
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof service.listJobs>>>()
+    const model = new ReportCenterModel(service)
+    await model.refreshJobs({})
+    expect(model.jobs.getSnapshot().phase).toBe('ready')
+    service.listJobs.mockReturnValueOnce(pending.promise)
+
+    const refreshing = model.refreshJobs({ status: 'RUNNING' })
+    expect(model.jobs.getSnapshot()).toMatchObject({
+      phase: 'ready',
+      records: [],
+      error: null,
+    })
+
+    pending.resolve({
+      ok: true,
+      value: {
+        ok: true,
+        value: { records: [], total: 0, pageNumber: 1, pageSize: 20 },
+      },
+    })
+    await refreshing
+  })
 })

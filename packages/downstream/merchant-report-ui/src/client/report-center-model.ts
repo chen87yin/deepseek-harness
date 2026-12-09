@@ -97,7 +97,7 @@ export class ReportCenterModel {
     const request = ++this.catalogRequest
     const current = this.catalog.getSnapshot()
     this.catalog.set({
-      phase: current.reports.length === 0 ? 'loading' : current.phase,
+      phase: current.phase === 'ready' ? 'ready' : 'loading',
       reports: current.reports,
       error: null,
     })
@@ -152,7 +152,7 @@ export class ReportCenterModel {
   async refreshShops(): Promise<void> {
     const request = ++this.shopsRequest
     const current = this.shops.getSnapshot()
-    this.shops.set({ ...current, phase: current.records.length === 0 ? 'loading' : current.phase, error: null })
+    this.shops.set({ ...current, phase: current.phase === 'ready' ? 'ready' : 'loading', error: null })
     const remote = await this.remote.listShops()
     if (request !== this.shopsRequest) return
     if (!remote.ok) {
@@ -202,7 +202,7 @@ export class ReportCenterModel {
     const current = this.jobs.getSnapshot()
     this.jobs.set({
       ...current,
-      phase: current.records.length === 0 ? 'loading' : current.phase,
+      phase: current.phase === 'ready' ? 'ready' : 'loading',
       error: null,
     })
     const remote = await this.remote.listJobs(request)
