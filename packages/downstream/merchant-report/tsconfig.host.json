@@ -5,9 +5,11 @@
     "outDir": "lib/types",
     "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
   },
-  "files": ["src/protocol.ts", "src/types.ts"],
+  "files": ["src/client.ts", "src/index.ts", "src/protocol.ts", "src/types.ts"],
   "references": [
     { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../enterprise-account" },
     { "path": "../../typert/protocol" }
   ]
 }

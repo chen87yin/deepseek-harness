@@ -1,7 +1,16 @@
 /** Host and browser types for merchant report generation. */
 
+/** A Remote-safe JSON value accepted by report parameter schemas or frozen values. */
+export type MerchantReportJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly MerchantReportJsonValue[]
+  | { readonly [key: string]: MerchantReportJsonValue }
+
 /** A JSON object accepted by report parameter schemas or frozen parameter values. */
-export type MerchantReportJsonObject = Record<string, unknown>
+export type MerchantReportJsonObject = { readonly [key: string]: MerchantReportJsonValue }
 
 /** One enabled report sample and the tenant's shared selection state. */
 export interface MerchantReport {

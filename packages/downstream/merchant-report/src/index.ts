@@ -1,0 +1,120 @@
+/** Host merchant report service over the enterprise-authenticated HTTP API. */
+
+import type { Context } from '@deepseek-ai/cordis'
+import Schema from '@deepseek-ai/schemastery'
+import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type {} from '@deepseek-ai/dsh-enterprise-account'
+import { MerchantReportApi } from './client.ts'
+import type {
+  MerchantReport,
+  MerchantReportJobAccepted,
+  MerchantReportJobDetail,
+  MerchantReportJobListRequest,
+  MerchantReportJobPage,
+  MerchantReportResult,
+  MerchantReportSubmit,
+  MerchantShop,
+} from './types.ts'
+
+/** Deployment settings for the merchant report service. */
+export interface Config {
+  /** Absolute report API base URL, normally ending in `/api/v1`. */
+  readonly apiBaseUrl: string
+  /** Per-request timeout in milliseconds. */
+  readonly requestTimeoutMs?: number
+}
+
+const Config = Schema.object({
+  apiBaseUrl: Schema.string().required(),
+  requestTimeoutMs: Schema.number().min(1).max(120_000).default(30_000),
+})
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Merchant report operations for the authenticated tenant. */
+    merchantReport: MerchantReportService
+  }
+}
+
+/** Host merchant report capability exposed to the Client through generated Remote methods. */
+export class MerchantReportService extends TypertRemoteService {
+  static inject = ['enterpriseAccount']
+  static Config = Config
+  private readonly api: MerchantReportApi
+
+  /**
+   * @param ctx - Host context with the enterprise account service.
+   * @param config - report endpoint and timeout.
+   */
+  constructor(ctx: Context, config: Config) {
+    super(ctx, 'merchantReport')
+    const resolved = Config(config) as Required<Config>
+    this.api = new MerchantReportApi({
+      baseUrl: resolved.apiBaseUrl,
+      requestTimeoutMs: resolved.requestTimeoutMs,
+      access: {
+        resolve: async origin => await this.resolveToken(origin, false),
+        renew: async origin => await this.resolveToken(origin, true),
+      },
+    })
+  }
+
+  /** Load all enabled report samples and tenant selection state. */
+  @Remote
+  async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>> {
+    return await this.api.listReports()
+  }
+
+  /**
+   * Select or unselect one report for the tenant.
+   * @param id - report identity.
+   * @param selected - whether the report joins the tenant's used reports.
+   */
+  @Remote
+  async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>> {
+    return await this.api.setReportSelected(id, selected)
+  }
+
+  /** Load the current tenant's enabled shops. */
+  @Remote
+  async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>> {
+    return await this.api.listShops()
+  }
+
+  /**
+   * Submit one immediate report job.
+   * @param request - stable report, shop, parameter, and idempotency values.
+   */
+  @Remote
+  async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>> {
+    return await this.api.submitJob(request)
+  }
+
+  /**
+   * Load one page of report jobs.
+   * @param request - optional status and page bounds.
+   */
+  @Remote
+  async listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>> {
+    return await this.api.listJobs(request)
+  }
+
+  /**
+   * Load one report job with frozen parameters and available artifacts.
+   * @param id - report job identity.
+   */
+  @Remote
+  async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>> {
+    return await this.api.getJob(id)
+  }
+
+  private async resolveToken(origin: string, renew: boolean): Promise<{ accessToken: string } | undefined> {
+    const account = this.ctx.enterpriseAccount
+    const grant = renew
+      ? await account.renewAccessTokenForOrigin(origin)
+      : await account.resolveAccessTokenForOrigin(origin)
+    return grant === undefined ? undefined : { accessToken: grant.accessToken }
+  }
+}
+
+export default MerchantReportService

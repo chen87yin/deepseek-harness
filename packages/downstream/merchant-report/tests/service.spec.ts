@@ -1,0 +1,207 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  MerchantReportApi,
+  type MerchantReportAccess,
+  type MerchantReportFetch,
+} from '../src/client.ts'
+
+const baseUrl = 'https://merchant.example/api/v1'
+const origin = 'https://merchant.example'
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+function access(token = 'access-1'): MerchantReportAccess & {
+  renew: ReturnType<typeof vi.fn<MerchantReportAccess['renew']>>
+} {
+  return {
+    resolve: vi.fn(async requestedOrigin =>
+      requestedOrigin === origin ? { accessToken: token } : undefined),
+    renew: vi.fn(async requestedOrigin =>
+      requestedOrigin === origin ? { accessToken: 'access-2' } : undefined),
+  }
+}
+
+describe('merchant report API client', () => {
+  it('loads the report catalog with the current enterprise access token', async () => {
+    const requests: RequestInit[] = []
+    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
+      requests.push(init)
+      return jsonResponse(200, {
+        code: '00000',
+        message: '成功',
+        data: [{
+          id: '2130129613223895041',
+          report_name: '周报',
+          description: '生成客户周报',
+          parameter_schema: { type: 'object', properties: {} },
+          sort_order: 100,
+          selected: true,
+        }],
+      })
+    })
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+
+    await expect(api.listReports()).resolves.toMatchObject({
+      ok: true,
+      value: [{ id: '2130129613223895041', selected: true }],
+    })
+    expect(new Headers(requests[0]?.headers).get('authorization')).toBe('Bearer access-1')
+  })
+
+  it('uses PUT and DELETE for idempotent report selection', async () => {
+    const methods: string[] = []
+    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
+      methods.push(init?.method ?? 'GET')
+      return jsonResponse(200, { code: '00000', message: '成功', data: null })
+    })
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+
+    await expect(api.setReportSelected('report-1', true)).resolves.toEqual({ ok: true, value: null })
+    await expect(api.setReportSelected('report-1', false)).resolves.toEqual({ ok: true, value: null })
+    expect(methods).toEqual(['PUT', 'DELETE'])
+  })
+
+  it('submits the stable idempotency key and mapped request body', async () => {
+    let body: unknown
+    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
+      body = JSON.parse(String(init?.body))
+      return jsonResponse(202, {
+        code: '00000',
+        message: '成功',
+        data: { task_id: 'job-1', status: 'QUEUED', created_at: '2026-12-09T10:00:00Z' },
+      })
+    })
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+    const request = {
+      requestId: 'request-1',
+      reportId: 'report-1',
+      shopIds: ['shop-1'],
+      parameters: { date_period: { from: '2026-12-01', to: '2026-12-07' } },
+    } as const
+
+    await expect(api.submitJob(request)).resolves.toEqual({
+      ok: true,
+      value: { taskId: 'job-1', status: 'QUEUED', createdAt: '2026-12-09T10:00:00Z' },
+    })
+    await api.submitJob(request)
+    expect(body).toEqual(request)
+  })
+
+  it('clamps job pagination and forwards the status filter', async () => {
+    const urls: string[] = []
+    const fetcher: MerchantReportFetch = vi.fn(async (input) => {
+      urls.push(String(input))
+      return jsonResponse(200, {
+        code: '00000',
+        message: '成功',
+        data: { records: [], total: 0, page_number: 1, page_size: 100 },
+      })
+    })
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+
+    await api.listJobs({ status: 'RUNNING', pageNumber: 0, pageSize: 1000 })
+
+    const url = new URL(urls[0]!)
+    expect(url.searchParams.get('status')).toBe('RUNNING')
+    expect(url.searchParams.get('pageNumber')).toBe('1')
+    expect(url.searchParams.get('pageSize')).toBe('100')
+  })
+
+  it('loads one job detail by an encoded string ID', async () => {
+    const urls: string[] = []
+    const fetcher: MerchantReportFetch = vi.fn(async (input) => {
+      urls.push(String(input))
+      return jsonResponse(200, {
+        code: '00000',
+        message: '成功',
+        data: {
+          id: 'job/1',
+          report_id: 'report-1',
+          report_name: '周报',
+          status: 'SUCCEEDED',
+          error_code: null,
+          error_message: null,
+          created_at: '2026-12-09T10:00:00Z',
+          finished_at: '2026-12-09T10:01:00Z',
+          parameter_values: {},
+          shop_ids: ['shop-1'],
+          started_at: '2026-12-09T10:00:01Z',
+          artifacts: [],
+        },
+      })
+    })
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+
+    await api.getJob('job/1')
+    expect(urls[0]).toBe('https://merchant.example/api/v1/report-jobs/job%2F1')
+  })
+
+  it('refreshes once after HTTP 401 and retries with the renewed token', async () => {
+    const authorization: Array<string | null> = []
+    const tokens = access()
+    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
+      authorization.push(new Headers(init?.headers).get('authorization'))
+      return authorization.length === 1
+        ? jsonResponse(401, { code: 'A0301', message: '访问未授权', data: null })
+        : jsonResponse(200, { code: '00000', message: '成功', data: [] })
+    })
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: tokens, fetch: fetcher })
+
+    await expect(api.listReports()).resolves.toEqual({ ok: true, value: [] })
+    expect(tokens.renew).toHaveBeenCalledOnce()
+    expect(authorization).toEqual(['Bearer access-1', 'Bearer access-2'])
+  })
+
+  it('does not loop when the refreshed token is rejected again', async () => {
+    const fetcher: MerchantReportFetch = vi.fn(async () =>
+      jsonResponse(401, { code: 'A0301', message: '访问未授权', data: null }))
+    const tokens = access()
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: tokens, fetch: fetcher })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'A0301',
+      message: '访问未授权',
+      status: 401,
+    })
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(tokens.renew).toHaveBeenCalledOnce()
+  })
+
+  it('reports unavailable authentication without sending a request', async () => {
+    const fetcher = vi.fn<MerchantReportFetch>()
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      access: { resolve: async () => undefined, renew: async () => undefined },
+      fetch: fetcher,
+    })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/auth-unavailable',
+      message: '企业账号登录已失效，请重新登录',
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('maps request transport failures to a stable failure', async () => {
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      access: access(),
+      fetch: async () => { throw new TypeError('network down') },
+    })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/network',
+      message: '无法连接报表服务，请稍后重试',
+    })
+  })
+})

@@ -9,6 +9,7 @@ import type {
   MerchantReportJobDetail,
   MerchantReportJobPage,
   MerchantReportJsonObject,
+  MerchantReportJsonValue,
   MerchantReportResult,
   MerchantShop,
 } from './types.ts'
@@ -22,11 +23,24 @@ const protocolFailure: Extract<MerchantReportResult<never>, { readonly ok: false
 
 const optionalText = z.string().nullable().optional().transform(value => value ?? undefined)
 
+/** JSON value schema shared by report parameter descriptions and frozen values. */
+export const jsonValueSchema: z.ZodType<MerchantReportJsonValue> = z.lazy(() => z.union([
+  z.null(),
+  z.boolean(),
+  z.number(),
+  z.string(),
+  z.array(jsonValueSchema),
+  z.record(z.string(), jsonValueSchema),
+]))
+
+/** JSON object schema shared by report parameter descriptions and frozen values. */
+export const jsonObjectSchema = z.record(z.string(), jsonValueSchema)
+
 const reportWire = z.object({
   id: z.string().min(1),
   report_name: z.string(),
   description: optionalText,
-  parameter_schema: z.record(z.string(), z.unknown()),
+  parameter_schema: jsonObjectSchema,
   sort_order: z.number().int(),
   selected: z.boolean(),
 })
@@ -100,7 +114,7 @@ export const jobListSchema = z.object({
 
 /** Parsed report job detail. */
 export const jobDetailSchema = jobWire.extend({
-  parameter_values: z.record(z.string(), z.unknown()),
+  parameter_values: jsonObjectSchema,
   shop_ids: z.array(z.string()),
   started_at: optionalText,
   artifacts: z.array(artifactWire),
@@ -154,7 +168,7 @@ export function parseMerchantReportResponse<T>(
 }
 
 /** Parse a successful response whose business data is null. */
-export const voidSchema = z.null().transform((): void => undefined)
+export const voidSchema = z.null()
 
 function toJob(job: z.infer<typeof jobWire>): MerchantReportJob {
   return {

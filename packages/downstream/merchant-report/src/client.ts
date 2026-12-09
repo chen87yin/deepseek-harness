@@ -1,0 +1,191 @@
+/** Host-side HTTP client for the merchant report API. */
+
+import {
+  acceptedJobSchema,
+  jobDetailSchema,
+  jobListSchema,
+  parseMerchantReportResponse,
+  reportListSchema,
+  shopListSchema,
+  voidSchema,
+} from './protocol.ts'
+import type {
+  MerchantReportJobAccepted,
+  MerchantReportJobDetail,
+  MerchantReportJobListRequest,
+  MerchantReportJobPage,
+  MerchantReportResult,
+  MerchantReportSubmit,
+  MerchantReport,
+  MerchantShop,
+} from './types.ts'
+
+/** A non-secret access grant resolved for the report API origin. */
+export interface MerchantReportToken {
+  /** Bearer token for the current request. */
+  readonly accessToken: string
+}
+
+/** Enterprise account operations needed by the report HTTP client. */
+export interface MerchantReportAccess {
+  /** Resolve the current token for one exact origin. */
+  resolve(origin: string): Promise<MerchantReportToken | undefined>
+  /** Renew the token after the API rejects it. */
+  renew(origin: string): Promise<MerchantReportToken | undefined>
+}
+
+/** Fetch implementation accepted by the report client. */
+export type MerchantReportFetch = (input: string, init?: RequestInit) => Promise<Response>
+
+/** Configuration for the report HTTP client. */
+export interface MerchantReportApiOptions {
+  /** Report API base, normally ending in `/api/v1`. */
+  readonly baseUrl: string
+  /** Per-request timeout in milliseconds. */
+  readonly requestTimeoutMs: number
+  /** Enterprise account token operations. */
+  readonly access: MerchantReportAccess
+  /** Fetch override for tests or alternate runtimes. */
+  readonly fetch?: MerchantReportFetch
+}
+
+interface RequestOutcome {
+  readonly status: number
+  readonly payload: unknown
+}
+
+/** Stateless merchant report HTTP operations with one-request token refresh. */
+export class MerchantReportApi {
+  private readonly baseUrl: string
+  private readonly origin: string
+  private readonly access: MerchantReportAccess
+  private readonly fetcher: MerchantReportFetch
+
+  /** @param options - report endpoint, timeout, and enterprise token operations. */
+  constructor(private readonly options: MerchantReportApiOptions) {
+    const base = new URL(options.baseUrl)
+    if (base.protocol !== 'http:' && base.protocol !== 'https:') {
+      throw new TypeError('merchant-report: apiBaseUrl must use HTTP or HTTPS')
+    }
+    this.baseUrl = base.href.endsWith('/') ? base.href : `${base.href}/`
+    this.origin = base.origin
+    this.access = options.access
+    this.fetcher = options.fetch ?? (async (input, init) => await fetch(input, init))
+  }
+
+  /** Load all enabled report samples and tenant selection state. */
+  async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>> {
+    return await this.request('report-tasks', { method: 'GET' }, reportListSchema)
+  }
+
+  /**
+   * Select or unselect one report for the tenant.
+   * @param id - report identity.
+   * @param selected - whether the report joins the tenant's used reports.
+   */
+  async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>> {
+    return await this.request(`report-tasks/${encodeURIComponent(id)}/selection`, {
+      method: selected ? 'PUT' : 'DELETE',
+    }, voidSchema)
+  }
+
+  /** Load the current tenant's enabled shops. */
+  async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>> {
+    return await this.request('shops', { method: 'GET' }, shopListSchema)
+  }
+
+  /**
+   * Submit one immediate report job.
+   * @param request - stable report, shop, parameter, and idempotency values.
+   */
+  async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>> {
+    return await this.request('report-jobs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(request),
+    }, acceptedJobSchema)
+  }
+
+  /**
+   * Load one page of report jobs.
+   * @param request - optional status and page bounds.
+   */
+  async listJobs(request: MerchantReportJobListRequest = {}): Promise<MerchantReportResult<MerchantReportJobPage>> {
+    const query = new URLSearchParams()
+    if (request.status !== undefined) query.set('status', request.status)
+    query.set('pageNumber', String(pageNumber(request.pageNumber)))
+    query.set('pageSize', String(pageSize(request.pageSize)))
+    return await this.request(`report-jobs?${query.toString()}`, { method: 'GET' }, jobListSchema)
+  }
+
+  /**
+   * Load one report job with frozen parameters and available artifacts.
+   * @param id - report job identity.
+   */
+  async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>> {
+    return await this.request(`report-jobs/${encodeURIComponent(id)}`, { method: 'GET' }, jobDetailSchema)
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit,
+    schema: Parameters<typeof parseMerchantReportResponse<T>>[2],
+  ): Promise<MerchantReportResult<T>> {
+    const grant = await this.access.resolve(this.origin)
+    if (grant === undefined) return authUnavailable()
+
+    let outcome: RequestOutcome
+    try {
+      outcome = await this.perform(path, init, grant.accessToken)
+      if (outcome.status === 401) {
+        const renewed = await this.access.renew(this.origin)
+        if (renewed === undefined) return authUnavailable()
+        outcome = await this.perform(path, init, renewed.accessToken)
+      }
+    } catch (_error: unknown) {
+      return {
+        ok: false,
+        code: 'merchant-report/network',
+        message: '无法连接报表服务，请稍后重试',
+      }
+    }
+    return parseMerchantReportResponse(outcome.status, outcome.payload, schema)
+  }
+
+  private async perform(path: string, init: RequestInit, token: string): Promise<RequestOutcome> {
+    const response = await this.fetcher(new URL(path, this.baseUrl).href, {
+      ...init,
+      headers: {
+        accept: 'application/json',
+        ...init.headers,
+        authorization: `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(this.options.requestTimeoutMs),
+    })
+    let payload: unknown
+    try {
+      payload = await response.json()
+    } catch (_error: unknown) {
+      payload = undefined
+    }
+    return { status: response.status, payload }
+  }
+}
+
+function pageNumber(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 1
+  return Math.max(1, Math.trunc(value))
+}
+
+function pageSize(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 20
+  return Math.min(100, Math.max(1, Math.trunc(value)))
+}
+
+function authUnavailable(): MerchantReportResult<never> {
+  return {
+    ok: false,
+    code: 'merchant-report/auth-unavailable',
+    message: '企业账号登录已失效，请重新登录',
+  }
+}
