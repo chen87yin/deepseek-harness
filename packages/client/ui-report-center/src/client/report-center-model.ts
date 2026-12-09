@@ -55,6 +55,11 @@ type MerchantReportRemote = {
   getJob(id: string): Promise<RemoteResult<MerchantReportResult<MerchantReportJobDetail>>>
 }
 
+/** One selected run's loaded detail or visible failure. */
+export type ReportJobLoadResult =
+  | { readonly ok: true; readonly job: MerchantReportJobDetail }
+  | { readonly ok: false; readonly message: string }
+
 /** Owns report catalog and run-history data from the generated Remote namespace. */
 export class ReportCenterModel {
   /** Current report catalog. */
@@ -80,12 +85,16 @@ export class ReportCenterModel {
     records: [],
     error: null,
   })
+  private catalogRequest = 0
+  private jobsRequest = 0
+  private shopsRequest = 0
 
   /** @param remote - generated merchant report Remote methods. */
   constructor(private readonly remote: MerchantReportRemote) {}
 
   /** Reload the report catalog while retaining the last successful rows on failure. */
   async refreshCatalog(): Promise<void> {
+    const request = ++this.catalogRequest
     const current = this.catalog.getSnapshot()
     this.catalog.set({
       phase: current.reports.length === 0 ? 'loading' : current.phase,
@@ -93,6 +102,7 @@ export class ReportCenterModel {
       error: null,
     })
     const remote = await this.remote.listReports()
+    if (request !== this.catalogRequest) return
     if (!remote.ok) {
       this.catalog.set({
         phase: current.reports.length === 0 ? 'error' : current.phase,
@@ -140,9 +150,11 @@ export class ReportCenterModel {
 
   /** Reload the enabled shops available to the current tenant. */
   async refreshShops(): Promise<void> {
+    const request = ++this.shopsRequest
     const current = this.shops.getSnapshot()
     this.shops.set({ ...current, phase: current.records.length === 0 ? 'loading' : current.phase, error: null })
     const remote = await this.remote.listShops()
+    if (request !== this.shopsRequest) return
     if (!remote.ok) {
       this.shops.set({
         ...current,
@@ -186,6 +198,7 @@ export class ReportCenterModel {
     readonly pageNumber?: number
     readonly pageSize?: number
   } = {}): Promise<void> {
+    const query = ++this.jobsRequest
     const current = this.jobs.getSnapshot()
     this.jobs.set({
       ...current,
@@ -193,6 +206,7 @@ export class ReportCenterModel {
       error: null,
     })
     const remote = await this.remote.listJobs(request)
+    if (query !== this.jobsRequest) return
     if (!remote.ok) {
       this.jobs.set({
         ...current,
@@ -216,9 +230,12 @@ export class ReportCenterModel {
   /**
    * Load one run's detail.
    * @param id - report job identity.
+   * @returns the loaded detail or the visible Remote/backend failure.
    */
-  async loadJob(id: string): Promise<MerchantReportJobDetail | undefined> {
+  async loadJob(id: string): Promise<ReportJobLoadResult> {
     const remote = await this.remote.getJob(id)
-    return remote.ok && remote.value.ok ? remote.value.value : undefined
+    if (!remote.ok) return { ok: false, message: remote.error.message }
+    if (!remote.value.ok) return { ok: false, message: remote.value.message }
+    return { ok: true, job: remote.value.value }
   }
 }

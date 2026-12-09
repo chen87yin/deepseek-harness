@@ -1,6 +1,6 @@
 /** Report catalog and run-history page registered into the main panel. */
 
-import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import {
   Button,
@@ -16,7 +16,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { MerchantReportSubmit } from '@deepseek-ai/dsh-merchant-report/types'
 import type { MerchantReportJobDetail, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
 import type { ReportCenterCopyKey } from './locales.ts'
-import type { ReportCatalogSnapshot, ReportJobsSnapshot, ReportShopsSnapshot } from './report-center-model.ts'
+import type {
+  ReportCatalogSnapshot,
+  ReportJobLoadResult,
+  ReportJobsSnapshot,
+  ReportShopsSnapshot,
+} from './report-center-model.ts'
 import { ReportDetail } from './ReportDetail.tsx'
 import { GenerateReport, type GenerateReportOutcome } from './GenerateReport.tsx'
 import { JobDetail } from './JobDetail.tsx'
@@ -31,6 +36,7 @@ export interface ReportCenterInjected {
     readonly shops: HostObservable<ReportShopsSnapshot>
   }
   readonly onRefresh: () => Promise<void>
+  readonly onEnter: () => Promise<void>
   readonly onSelectReport: (id: string) => void
   readonly onSelectJob: (id: string) => void
   readonly onToggleUsed: (id: string, selected: boolean) => Promise<void>
@@ -43,7 +49,7 @@ export interface ReportCenterInjected {
     readonly pageNumber?: number
     readonly pageSize?: number
   }) => Promise<void>
-  readonly onLoadJob: (id: string) => Promise<MerchantReportJobDetail | undefined>
+  readonly onLoadJob: (id: string) => Promise<ReportJobLoadResult>
   readonly onRetryJob: (job: MerchantReportJobDetail) => void
   readonly onDownload: (url: string) => void
 }
@@ -56,6 +62,7 @@ export interface ReportCenterViewProps {
   readonly selectedReportId?: string | undefined
   readonly selectedJobId?: string | undefined
   readonly onRefresh: () => Promise<void>
+  readonly onEnter: () => Promise<void>
   readonly onSelectReport: (id: string) => void
   readonly onSelectJob: (id: string) => void
   readonly onToggleUsed: (id: string, selected: boolean) => void
@@ -67,10 +74,12 @@ export interface ReportCenterViewProps {
   readonly onSubmit: (request: MerchantReportSubmit) => Promise<GenerateReportOutcome>
   readonly onSubmitted: (taskId: string) => void
   readonly onLoadJobs: ReportCenterInjected['onLoadJobs']
+  readonly onRetryJobDetail: (id: string) => void
   readonly onRetryJob: ReportCenterInjected['onRetryJob']
   readonly onDownload: ReportCenterInjected['onDownload']
   readonly jobDetail?: MerchantReportJobDetail | undefined
   readonly jobDetailLoading?: boolean | undefined
+  readonly jobDetailError?: string | undefined
   readonly pendingReportId?: string | undefined
   readonly generatingReportId?: string | undefined
 }
@@ -117,6 +126,7 @@ export function ReportCenterView({
   selectedReportId,
   selectedJobId,
   onRefresh,
+  onEnter,
   onSelectReport,
   onSelectJob,
   onToggleUsed,
@@ -128,10 +138,12 @@ export function ReportCenterView({
   onSubmit,
   onSubmitted,
   onLoadJobs,
+  onRetryJobDetail,
   onRetryJob,
   onDownload,
   jobDetail,
   jobDetailLoading = false,
+  jobDetailError,
   pendingReportId,
   generatingReportId,
 }: ReportCenterViewProps): ReactNode {
@@ -139,6 +151,12 @@ export function ReportCenterView({
   const [search, setSearch] = useState('')
   const [usedOnly, setUsedOnly] = useState(false)
   const [jobStatus, setJobStatus] = useState<MerchantReportJobStatus>()
+  const entered = useRef(false)
+  useEffect(() => {
+    if (entered.current) return
+    entered.current = true
+    void onEnter()
+  }, [onEnter])
   const searchChanged = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     setSearch(event.target.value)
   }, [])
@@ -205,13 +223,19 @@ export function ReportCenterView({
     onStartGenerate(report.id)
     setView('reports')
   }, [jobDetail, onRetryJob, onSelectReport, onStartGenerate, snapshot.reports])
+  const retrySelectedJobDetail = useCallback((): void => {
+    if (selectedJobId !== undefined) onRetryJobDetail(selectedJobId)
+  }, [onRetryJobDetail, selectedJobId])
 
   const reportsLabel = `${t('tab.reports')} ${String(snapshot.reports.length)}`
   const jobsLabel = `${t('tab.jobs')} ${String(jobs.total)}`
+  const hasDetail = view === 'reports'
+    ? selectedReport !== undefined
+    : selectedJobId !== undefined
 
   return (
     <section className={css.page} aria-label={t('title')} data-testid="report-center-page">
-      <div className={clsx(css.layout, selectedReport !== undefined && css.hasDetail)}>
+      <div className={clsx(css.layout, hasDetail && css.hasDetail)}>
         <div className={css.listPane}>
           <div className={css.content}>
             <header className={css.heading}>
@@ -297,17 +321,19 @@ export function ReportCenterView({
             )}
           </div>
         </div>
-        {view === 'jobs' && jobDetail !== undefined ? (
+        {view === 'jobs' && selectedJobId !== undefined ? (
           <JobDetail
             job={jobDetail}
             shops={shops.records}
             t={t}
             loading={jobDetailLoading}
+            error={jobDetailError}
             onClose={onCloseDetail}
+            onRetryLoad={retrySelectedJobDetail}
             onRetry={retryJob}
             onDownload={onDownload}
           />
-        ) : selectedReport !== undefined && generatingReportId === selectedReport.id ? (
+        ) : view === 'reports' && selectedReport !== undefined && generatingReportId === selectedReport.id ? (
           <GenerateReport
             report={selectedReport}
             shops={shops.records}
@@ -316,7 +342,7 @@ export function ReportCenterView({
             onCancel={onCancelGenerate}
             onSubmitted={submitted}
           />
-        ) : selectedReport !== undefined && (
+        ) : view === 'reports' && selectedReport !== undefined && (
           <ReportDetail
             report={selectedReport}
             t={t}
@@ -343,7 +369,23 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
   const [pendingReportId, setPendingReportId] = useState<string | undefined>()
   const [generatingReportId, setGeneratingReportId] = useState<string | undefined>()
   const [jobDetail, setJobDetail] = useState<MerchantReportJobDetail>()
+  const [jobDetailError, setJobDetailError] = useState<string>()
   const [jobDetailLoading, setJobDetailLoading] = useState(false)
+  const loadJobDetail = useCallback((id: string): void => {
+    setJobDetail(undefined)
+    setJobDetailError(undefined)
+    setJobDetailLoading(true)
+    void actions.onLoadJob(id).then((result) => {
+      if (result.ok) {
+        setJobDetail(result.job)
+      } else {
+        setJobDetailError(result.message)
+      }
+    }).finally(() => { setJobDetailLoading(false) })
+  }, [actions])
+  const retryJobDetail = useCallback((id: string): void => {
+    loadJobDetail(id)
+  }, [loadJobDetail])
   const selectReport = useCallback((id: string): void => {
     setSelectedJobId(undefined)
     setSelectedReportId(id)
@@ -352,13 +394,9 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
   const selectJob = useCallback((id: string): void => {
     setSelectedReportId(undefined)
     setSelectedJobId(id)
-    setJobDetail(undefined)
-    setJobDetailLoading(true)
     actions.onSelectJob(id)
-    void actions.onLoadJob(id).then((detail) => {
-      setJobDetail(detail)
-    }).finally(() => { setJobDetailLoading(false) })
-  }, [actions])
+    loadJobDetail(id)
+  }, [actions, loadJobDetail])
   const toggleUsed = useCallback((id: string, selected: boolean): void => {
     setPendingReportId(id)
     void actions.onToggleUsed(id, selected).finally(() => {
@@ -367,8 +405,11 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
   }, [actions])
   const closeDetail = useCallback((): void => {
     setSelectedReportId(undefined)
+    setSelectedJobId(undefined)
     setGeneratingReportId(undefined)
     setJobDetail(undefined)
+    setJobDetailError(undefined)
+    setJobDetailLoading(false)
     actions.onCloseDetail()
   }, [actions])
   const startGenerate = useCallback((id: string): void => {
@@ -382,11 +423,8 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     setSelectedReportId(undefined)
     setSelectedJobId(taskId)
     actions.onSubmitted(taskId)
-    setJobDetailLoading(true)
-    void actions.onLoadJob(taskId).then((detail) => {
-      setJobDetail(detail)
-    }).finally(() => { setJobDetailLoading(false) })
-  }, [actions])
+    loadJobDetail(taskId)
+  }, [actions, loadJobDetail])
   return <ReportCenterView
     snapshot={snapshot}
     jobs={jobs}
@@ -395,6 +433,7 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     selectedJobId={selectedJobId}
     t={t}
     onRefresh={actions.onRefresh}
+    onEnter={actions.onEnter}
     onSelectReport={selectReport}
     onSelectJob={selectJob}
     onToggleUsed={toggleUsed}
@@ -403,10 +442,12 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     onSubmit={actions.onSubmit}
     onSubmitted={submitted}
     onLoadJobs={actions.onLoadJobs}
+    onRetryJobDetail={retryJobDetail}
     onRetryJob={actions.onRetryJob}
     onDownload={actions.onDownload}
     jobDetail={jobDetail}
     jobDetailLoading={jobDetailLoading}
+    jobDetailError={jobDetailError}
     onCloseDetail={closeDetail}
     onOpenLatestJob={actions.onOpenLatestJob}
     pendingReportId={pendingReportId}

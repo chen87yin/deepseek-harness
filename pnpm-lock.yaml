@@ -10655,6 +10655,12 @@ importers:
       '@deepseek-ai/dsh-client-ui-report-center':
         specifier: workspace:*
         version: link:../../client/ui-report-center
+      '@deepseek-ai/dsh-enterprise-account':
+        specifier: workspace:*
+        version: link:../enterprise-account
+      '@deepseek-ai/dsh-file-reference':
+        specifier: workspace:*
+        version: link:../../context/file-reference
       '@deepseek-ai/dsh-merchant-report':
         specifier: workspace:*
         version: link:../merchant-report

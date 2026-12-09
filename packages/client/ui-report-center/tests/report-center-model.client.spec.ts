@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { MerchantReportJobPage, MerchantReportResult } from '@deepseek-ai/dsh-merchant-report/types'
 import { ReportCenterModel } from '../src/client/report-center-model.ts'
 
 const initialReport = {
@@ -15,11 +17,22 @@ function remote() {
       ok: true as const,
       value: { ok: true as const, value: [{ ...initialReport, selected: true }] },
     })),
-    setReportSelected: vi.fn(async () => ({
+    setReportSelected: vi.fn(async (): Promise<RemoteResult<MerchantReportResult<null>>> => ({
       ok: true as const,
       value: { ok: true as const, value: null },
     })),
-    listJobs: vi.fn(async () => ({
+    listShops: vi.fn(async () => ({
+      ok: true as const,
+      value: { ok: true as const, value: [] },
+    })),
+    submitJob: vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        ok: true as const,
+        value: { taskId: 'job-1', status: 'QUEUED' as const, createdAt: '2026-12-09T10:00:00Z' },
+      },
+    })),
+    listJobs: vi.fn(async (): Promise<RemoteResult<MerchantReportResult<MerchantReportJobPage>>> => ({
       ok: true as const,
       value: { ok: true as const, value: { records: [], total: 0, pageNumber: 1, pageSize: 20 } },
     })),
@@ -58,5 +71,61 @@ describe('report center model', () => {
       error: '报表任务已停用',
     })
     expect(service.listReports).toHaveBeenCalledOnce()
+  })
+
+  it('returns the visible failure when one run detail cannot load', async () => {
+    const model = new ReportCenterModel(remote())
+
+    await expect(model.loadJob('missing')).resolves.toEqual({ ok: false, message: '任务不存在' })
+  })
+
+  it('ignores an older run page that resolves after the latest filter', async () => {
+    const service = remote()
+    const stale = Promise.withResolvers<Awaited<ReturnType<typeof service.listJobs>>>()
+    service.listJobs.mockReturnValueOnce(stale.promise)
+    service.listJobs.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        ok: true,
+        value: {
+          records: [{
+            id: 'job-2',
+            reportId: 'report-1',
+            reportName: '周报',
+            status: 'SUCCEEDED',
+            createdAt: '2026-12-09T11:00:00Z',
+          }],
+          total: 1,
+          pageNumber: 1,
+          pageSize: 20,
+        },
+      },
+    })
+    const model = new ReportCenterModel(service)
+
+    const olderRequest = model.refreshJobs({ status: 'FAILED' })
+    const latestRequest = model.refreshJobs({ status: 'SUCCEEDED' })
+    await latestRequest
+    stale.resolve({
+      ok: true,
+      value: {
+        ok: true,
+        value: {
+          records: [{
+            id: 'job-1',
+            reportId: 'report-1',
+            reportName: '周报',
+            status: 'FAILED',
+            createdAt: '2026-12-09T10:00:00Z',
+          }],
+          total: 1,
+          pageNumber: 1,
+          pageSize: 20,
+        },
+      },
+    })
+    await olderRequest
+
+    expect(model.jobs.getSnapshot().records.map(job => job.status)).toEqual(['SUCCEEDED'])
   })
 })

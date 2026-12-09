@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for 2026-12-09-merchant-report-downstream-plugins.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-09-merchant-report-downstream-plugins.md
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins:
+  en: ae88c127193dd517
+  zh: 1f71c5a52aa77fd4
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/problem:
+  en: f862e8dba28f6473
+  zh: 527e40bc6dce2f4b
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/decision:
+  en: a15c7c13f167e5ac
+  zh: 63bcc2ef60c2f344
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/decision/separate-host-client-and-bundle-packages:
+  en: cd022a2911a924c5
+  zh: 3a33d06d054d3648
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/decision/the-server-owns-shared-selection-and-validation:
+  en: 77d6bfa4c901ae56
+  zh: b6c3810df15107f3
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/decision/queries-follow-page-entry-and-explicit-refresh:
+  en: 96ff4a3c8d16e8df
+  zh: cad787deaadbe4c1
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/decision/artifacts-leave-the-application-boundary:
+  en: b35cb64b1dd21fff
+  zh: 24de0a00f04225d1
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/decision/the-bundle-restates-every-typert-contributor-it-needs:
+  en: a1e08880c81c08b7
+  zh: f79939929cbe7f08
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/alternatives-considered:
+  en: 0aa9672255d52189
+  zh: 9cc1363835a52419
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/consequences:
+  en: d9f63d7eafc0cb2e
+  zh: 6616cf832278c3a5
+/agent-note-merchant-reports-as-downstream-host-and-client-plugins/testing:
+  en: 39bf788106407720
+  zh: 073343254e95733c

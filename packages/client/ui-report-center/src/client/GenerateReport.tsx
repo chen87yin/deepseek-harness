@@ -1,6 +1,6 @@
 /** Report generation form with schema-driven fields and stable request retries. */
 
-import { useCallback, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode, type SyntheticEvent } from 'react'
 import {
   Button,
   Checkbox,
@@ -74,7 +74,7 @@ export function GenerateReport({
     setRequestId(undefined)
   }, [])
 
-  const submit = useCallback((event: FormEvent): void => {
+  const submit = useCallback((event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
     if (submitting) return
     const built = buildParameterValues(fields, values)

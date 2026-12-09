@@ -11,6 +11,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MerchantReport, MerchantReportJob } from '@deepseek-ai/dsh-merchant-report/types'
 import type { ReportCenterCopyKey } from './locales.ts'
+import { jobStatusKey } from './job-list.ts'
 import css from './ReportCenterPage.module.css'
 
 /** Inputs for the report detail panel. */
@@ -85,7 +86,7 @@ export function ReportDetail({
             <IconClockOutlineRegular size={16} />
             <span>{latestJob.reportName ?? latestJob.reportId}</span>
             <Tag tone={latestJob.status === 'SUCCEEDED' ? 'success' : latestJob.status === 'FAILED' ? 'danger' : 'info'}>
-              {latestJob.status}
+              {t(jobStatusKey(latestJob.status))}
             </Tag>
           </Button>
         )}

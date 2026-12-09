@@ -1,8 +1,18 @@
 /** Pure formatting and URL-safety helpers for report run history. */
 
-import type { MerchantReportArtifact, MerchantReportJsonObject, MerchantShop } from '@deepseek-ai/dsh-merchant-report/types'
+import type {
+  MerchantReportArtifact,
+  MerchantReportJobStatus,
+  MerchantReportJsonObject,
+  MerchantShop,
+} from '@deepseek-ai/dsh-merchant-report/types'
+import type { ReportCenterCopyKey } from './locales.ts'
 
-/** Whether an artifact URL may be opened by the Client. */
+/**
+ * Whether an artifact URL may be opened by the Client.
+ * @param value - direct artifact URL from the report service.
+ * @returns whether the URL parses and uses HTTP or HTTPS.
+ */
 export function safeArtifactUrl(value: string): boolean {
   try {
     const url = new URL(value)
@@ -12,28 +22,67 @@ export function safeArtifactUrl(value: string): boolean {
   }
 }
 
-/** Keep only artifacts whose direct download URL uses HTTP(S). */
+/**
+ * Keep only artifacts whose direct download URL uses HTTP(S).
+ * @param artifacts - artifacts returned for one successful run.
+ * @returns artifacts safe for an external download action.
+ */
 export function safeArtifacts(
   artifacts: readonly MerchantReportArtifact[],
 ): readonly MerchantReportArtifact[] {
   return artifacts.filter(artifact => safeArtifactUrl(artifact.downloadUrl))
 }
 
-/** Resolve frozen shop IDs to current shop names, retaining unknown IDs. */
+/**
+ * Resolve frozen shop IDs to current shop names, retaining unknown IDs.
+ * @param ids - shop identities frozen at submission.
+ * @param shops - current shop catalog.
+ * @returns display names aligned with the frozen IDs.
+ */
 export function shopNames(ids: readonly string[], shops: readonly MerchantShop[]): readonly string[] {
   return ids.map(id => shops.find(shop => shop.id === id)?.name ?? id)
 }
 
-/** Format frozen parameters as a readable single value for the detail panel. */
-export function formatParameterSummary(parameters: MerchantReportJsonObject): string {
+/** Localized templates used to format frozen parameter values. */
+export interface ParameterSummaryFormat {
+  /** Template containing `{key}` and `{value}`. */
+  readonly entry: string
+  /** Template containing `{from}` and `{to}`. */
+  readonly range: string
+}
+
+/**
+ * Format frozen parameters as readable text for the detail panel.
+ * @param parameters - parameter object frozen at submission.
+ * @param format - localized entry, range, and list templates.
+ * @returns one line per parameter.
+ */
+export function formatParameterSummary(parameters: MerchantReportJsonObject, format: ParameterSummaryFormat): string {
   const entries = Object.entries(parameters).map(([key, value]) => {
     const object = objectValue(value)
     if (typeof object?.from === 'string' && typeof object.to === 'string') {
-      return `${key}: ${object.from} 至 ${object.to}`
+      const range = format.range.replace('{from}', object.from).replace('{to}', object.to)
+      return format.entry.replace('{key}', key).replace('{value}', range)
     }
-    return `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`
+    return format.entry
+      .replace('{key}', key)
+      .replace('{value}', typeof value === 'string' ? value : JSON.stringify(value))
   })
   return entries.join('\n')
+}
+
+/**
+ * Resolve a wire status to its localized copy key.
+ * @param status - report job lifecycle state.
+ * @returns report-center copy key for the status label.
+ */
+export function jobStatusKey(status: MerchantReportJobStatus): ReportCenterCopyKey {
+  switch (status) {
+    case 'QUEUED': return 'status.queued'
+    case 'RUNNING': return 'status.running'
+    case 'SUCCEEDED': return 'status.succeeded'
+    case 'FAILED': return 'status.failed'
+  }
 }
 
 function objectValue(

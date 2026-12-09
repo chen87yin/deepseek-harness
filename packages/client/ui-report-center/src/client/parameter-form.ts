@@ -143,10 +143,15 @@ export function buildParameterValues(
         values[field.key] = Number(value)
         break
       case 'json':
-        values[field.key] = JSON.parse(String(value)) as MerchantReportJsonValue
+        if (typeof value === 'string') {
+          values[field.key] = JSON.parse(value) as MerchantReportJsonValue
+        }
         break
-      default:
-        values[field.key] = String(value)
+      case 'text':
+      case 'date':
+      case 'enum':
+        if (typeof value === 'string') values[field.key] = value
+        break
     }
   }
   return { ok: true, value: values }

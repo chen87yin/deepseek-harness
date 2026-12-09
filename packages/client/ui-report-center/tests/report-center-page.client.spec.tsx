@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ReportCenterView, type ReportCenterViewProps } from '../src/client/ReportCenterPage.tsx'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
+import {
+  ReportCenterPage,
+  ReportCenterView,
+  type ReportCenterPageProps,
+  type ReportCenterViewProps,
+} from '../src/client/ReportCenterPage.tsx'
 import { en } from '../src/client/locales.ts'
 
 const reports = [
@@ -34,9 +41,10 @@ function view(overrides: Partial<ReportCenterViewProps> = {}) {
     jobs: { phase: 'ready', records: [], total: 0, pageNumber: 1, pageSize: 20, error: null },
     shops: { phase: 'ready', records: [], error: null },
     onRefresh: vi.fn(),
+    onEnter: vi.fn(async () => undefined),
     onSelectReport: vi.fn(),
     onSelectJob: vi.fn(),
-    onToggleUsed: vi.fn(async () => undefined),
+    onToggleUsed: vi.fn(),
     onCloseDetail: vi.fn(),
     onOpenLatestJob: vi.fn(),
     onStartGenerate: vi.fn(),
@@ -44,13 +52,70 @@ function view(overrides: Partial<ReportCenterViewProps> = {}) {
     onSubmit: vi.fn(async () => ({ ok: true as const, taskId: 'job-1' })),
     onSubmitted: vi.fn(),
     onLoadJobs: vi.fn(async () => undefined),
+    onRetryJobDetail: vi.fn(),
     onRetryJob: vi.fn(),
     onDownload: vi.fn(),
+    jobDetailError: undefined,
     selectedReportId: undefined,
     selectedJobId: undefined,
     ...overrides,
   }
   return { props, ...render(<ReportCenterView {...props} />) }
+}
+
+function page() {
+  const catalog = createSnapshotStore({
+    phase: 'ready' as const,
+    reports,
+    error: null,
+  })
+  const jobs = createSnapshotStore({
+    phase: 'ready' as const,
+    records: [{
+      id: 'job-1',
+      reportId: 'report-1',
+      reportName: '周报',
+      status: 'SUCCEEDED' as const,
+      createdAt: '2026-12-09T10:00:00Z',
+    }],
+    total: 1,
+    pageNumber: 1,
+    pageSize: 20,
+    error: null,
+  })
+  const shops = createSnapshotStore({ phase: 'ready' as const, records: [], error: null })
+  const props = {
+    useCatalog: bindSnapshotSelector(catalog),
+    useJobs: bindSnapshotSelector(jobs),
+    useShops: bindSnapshotSelector(shops),
+    t: (key: keyof typeof en) => en[key],
+    onRefresh: vi.fn(async () => undefined),
+    onEnter: vi.fn(async () => undefined),
+    onSelectReport: vi.fn(),
+    onSelectJob: vi.fn(),
+    onToggleUsed: vi.fn(async () => undefined),
+    onCloseDetail: vi.fn(),
+    onOpenLatestJob: vi.fn(),
+    onSubmit: vi.fn(async () => ({ ok: true as const, taskId: 'job-1' })),
+    onSubmitted: vi.fn(),
+    onLoadJobs: vi.fn(async () => undefined),
+    onLoadJob: vi.fn(async () => ({
+      ok: true as const,
+      job: {
+        id: 'job-1',
+        reportId: 'report-1',
+        reportName: '周报',
+        status: 'SUCCEEDED' as const,
+        createdAt: '2026-12-09T10:00:00Z',
+        parameterValues: {},
+        shopIds: [],
+        artifacts: [],
+      },
+    })),
+    onRetryJob: vi.fn(),
+    onDownload: vi.fn(),
+  } as ReportCenterPageProps
+  return render(<ReportCenterPage {...props} />)
 }
 
 describe('report center view', () => {
@@ -90,6 +155,13 @@ describe('report center view', () => {
     expect(screen.getByRole('status', { name: en['list.loading'] })).not.toBeNull()
   })
 
+  it('loads report-center data when the page enters', async () => {
+    const onEnter = vi.fn(async () => undefined)
+    view({ onEnter })
+
+    await vi.waitFor(() => { expect(onEnter).toHaveBeenCalledOnce() })
+  })
+
   it('keeps populated reports visible after refresh failure and offers retry', async () => {
     const user = userEvent.setup()
     const onRefresh = vi.fn()
@@ -119,6 +191,16 @@ describe('report center view', () => {
     expect(screen.getByRole('button', { name: en['detail.generate'] })).not.toBeNull()
   })
 
+  it('does not keep report details visible in the run-history view', async () => {
+    const user = userEvent.setup()
+    view({ selectedReportId: 'report-1' })
+
+    await user.click(screen.getByRole('tab', { name: `${en['tab.jobs']} 0` }))
+
+    expect(screen.queryByRole('complementary', { name: en['detail.title'] })).toBeNull()
+    expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
+  })
+
   it('switches the selected report detail into the generation form', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))
@@ -138,5 +220,50 @@ describe('report center view', () => {
       reportId: 'report-1',
       shopIds: ['shop-1'],
     }))
+  })
+
+  it('keeps a run-detail shell visible while a selected run loads', async () => {
+    const user = userEvent.setup()
+    view({
+      selectedJobId: 'job-1',
+      selectedReportId: undefined,
+      jobDetail: undefined,
+      jobDetailLoading: true,
+    })
+    await user.click(screen.getByRole('tab', { name: `${en['tab.jobs']} 0` }))
+
+    expect(screen.getByRole('complementary', { name: en['jobs.detailTitle'] })).not.toBeNull()
+    expect(screen.getByRole('status', { name: en['list.jobsLoading'] })).not.toBeNull()
+  })
+
+  it('shows a retry action when a selected run cannot load', async () => {
+    const user = userEvent.setup()
+    const onRetryJobDetail = vi.fn()
+    view({
+      selectedJobId: 'job-1',
+      selectedReportId: undefined,
+      jobDetail: undefined,
+      jobDetailLoading: false,
+      jobDetailError: '任务不存在',
+      onRetryJobDetail,
+    })
+    await user.click(screen.getByRole('tab', { name: `${en['tab.jobs']} 0` }))
+
+    expect(screen.getByRole('alert').textContent).toContain('任务不存在')
+    await user.click(screen.getByRole('button', { name: en['action.retry'] }))
+    expect(onRetryJobDetail).toHaveBeenCalledWith('job-1')
+  })
+
+  it('closes run details back to the run list', async () => {
+    const user = userEvent.setup()
+    page()
+
+    await user.click(screen.getByRole('tab', { name: `${en['tab.jobs']} 1` }))
+    await user.click(screen.getByRole('button', { name: '周报' }))
+    expect(await screen.findByRole('complementary', { name: en['jobs.detailTitle'] })).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en['jobs.close'] }))
+
+    expect(screen.queryByRole('complementary', { name: en['jobs.detailTitle'] })).toBeNull()
+    expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
   })
 })

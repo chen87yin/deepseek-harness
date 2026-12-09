@@ -17,7 +17,7 @@ import { ReportCenterModel } from './report-center-model.ts'
 const PANEL_ID = 'report-center'
 
 /** Services required before the report page registers. */
-export const inject = ['slots', 'locale', 'remote.merchantReport']
+export const inject = ['slots', 'locale', 'remote', 'remote.merchantReport']
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -34,13 +34,18 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'report-center: dictionaries')
   const model = new ReportCenterModel(ctx.remote.merchantReport)
   const t = ctx.locale.bind(NS)
-  void model.refreshCatalog()
-  void model.refreshShops()
-  void model.refreshJobs({})
+  const onEnter = async (): Promise<void> => {
+    await Promise.all([
+      model.refreshCatalog(),
+      model.refreshShops(),
+      model.refreshJobs({}),
+    ])
+  }
 
   const injected = (): ReportCenterInjected => ({
     hooks: { catalog: model.catalog, jobs: model.jobs, shops: model.shops },
     onRefresh: () => model.refreshCatalog(),
+    onEnter,
     onSelectReport: () => undefined,
     onSelectJob: () => undefined,
     onToggleUsed: async (id, selected) => { await model.setReportSelected(id, selected) },

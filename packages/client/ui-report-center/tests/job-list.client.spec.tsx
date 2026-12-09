@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -59,6 +59,16 @@ describe('report job list', () => {
     list({ onSelect })
     await user.click(screen.getByRole('button', { name: '周报' }))
     expect(onSelect).toHaveBeenCalledWith('job-1')
+  })
+
+  it('renders localized status labels instead of wire enums', () => {
+    list()
+
+    const rows = screen.getByRole('list', { name: en['tab.jobs'] })
+    expect(within(rows).getByText(en['status.succeeded'])).not.toBeNull()
+    expect(within(rows).getByText(en['status.failed'])).not.toBeNull()
+    expect(within(rows).queryByText('SUCCEEDED')).toBeNull()
+    expect(within(rows).queryByText('FAILED')).toBeNull()
   })
 
   it('moves between pages only when another page exists', async () => {

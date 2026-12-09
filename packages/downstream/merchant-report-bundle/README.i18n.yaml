@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/merchant-report-bundle/README.md
+/:
+  en: 3bc3a39b4cb24395
+  zh: 64bac4b363920eaf
+/deepseek-ai-dsh-merchant-report-bundle:
+  en: 556adfc4423e2de1
+  zh: 0b5fa939f7c17e2a
+/deepseek-ai-dsh-merchant-report-bundle/summary:
+  en: 1b56a7ed292d68fb
+  zh: 845e6df8c5272004
+/deepseek-ai-dsh-merchant-report-bundle/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-merchant-report-bundle/use-this-package:
+  en: d641d475a099a11a
+  zh: 592c2f33a99f4be8
+/deepseek-ai-dsh-merchant-report-bundle/understand-the-implementation:
+  en: a96a667f682077cd
+  zh: d718aea029b36189
+/deepseek-ai-dsh-merchant-report-bundle/further-exploration:
+  en: dadeac2a47966e0e
+  zh: c989d5185e4b9ea8
+/deepseek-ai-dsh-merchant-report-bundle/model-experience:
+  en: 3b4f92bade922eeb
+  zh: 306e9ea29d2d9489
+/deepseek-ai-dsh-merchant-report-bundle/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 549ab4bd42766195
+/deepseek-ai-dsh-merchant-report-bundle/known-limitations-and-deferred-work:
+  en: 90b455a802f10073
+  zh: 3e79b8de683a1e27
+/deepseek-ai-dsh-merchant-report-bundle/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

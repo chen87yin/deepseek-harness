@@ -65,6 +65,27 @@ describe('merchant report protocol', () => {
     })
   })
 
+  it('orders report samples by their client display order', () => {
+    const result = reportListSchema.parse([
+      {
+        id: 'report-2',
+        report_name: '月报',
+        parameter_schema: { type: 'object' },
+        sort_order: 20,
+        selected: false,
+      },
+      {
+        id: 'report-1',
+        report_name: '周报',
+        parameter_schema: { type: 'object' },
+        sort_order: 10,
+        selected: true,
+      },
+    ])
+
+    expect(result.map(report => report.id)).toEqual(['report-1', 'report-2'])
+  })
+
   it('maps enabled shops without converting their IDs to numbers', () => {
     const result = parseMerchantReportResponse(200, {
       code: '00000',

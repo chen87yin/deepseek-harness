@@ -80,14 +80,16 @@ const acceptedWire = z.object({
 })
 
 /** Parsed report catalog. */
-export const reportListSchema = z.array(reportWire).transform((reports): MerchantReport[] => reports.map(report => ({
-  id: report.id,
-  name: report.report_name,
-  ...(report.description === undefined ? {} : { description: report.description }),
-  parameterSchema: report.parameter_schema,
-  sortOrder: report.sort_order,
-  selected: report.selected,
-})))
+export const reportListSchema = z.array(reportWire)
+  .transform((reports): MerchantReport[] => reports.map(report => ({
+    id: report.id,
+    name: report.report_name,
+    ...(report.description === undefined ? {} : { description: report.description }),
+    parameterSchema: report.parameter_schema,
+    sortOrder: report.sort_order,
+    selected: report.selected,
+  })))
+  .transform(reports => reports.toSorted((left, right) => left.sortOrder - right.sortOrder))
 
 /** Parsed shop catalog. */
 export const shopListSchema = z.object({

@@ -6,6 +6,7 @@ import { Button, Pill, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MerchantReportJob, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
 import type { ReportCenterCopyKey } from './locales.ts'
 import type { ReportJobsSnapshot } from './report-center-model.ts'
+import { jobStatusKey } from './job-list.ts'
 import css from './ReportCenterPage.module.css'
 
 /** Inputs for the report run list. */
@@ -55,6 +56,7 @@ export function JobList({
       {jobs.records.map(job => <JobRow
         key={job.id}
         job={job}
+        t={t}
         selected={selectedJobId === job.id}
         onSelect={onSelect}
       />)}
@@ -96,8 +98,9 @@ function StatusFilter({ status, label, active, onStatusChange }: {
   return <Pill active={active} onClick={select}>{label}</Pill>
 }
 
-function JobRow({ job, selected, onSelect }: {
+function JobRow({ job, t, selected, onSelect }: {
   readonly job: MerchantReportJob
+  readonly t: (key: ReportCenterCopyKey) => string
   readonly selected: boolean
   readonly onSelect: (id: string) => void
 }): ReactNode {
@@ -114,7 +117,7 @@ function JobRow({ job, selected, onSelect }: {
         <span className={css.rowTitle}>{job.reportName ?? job.reportId}</span>
         <span className={css.rowDescription}>{job.createdAt}</span>
       </span>
-      <Tag tone={jobTone(job.status)}>{job.status}</Tag>
+      <Tag tone={jobTone(job.status)}>{t(jobStatusKey(job.status))}</Tag>
     </Button>
   </li>
 }

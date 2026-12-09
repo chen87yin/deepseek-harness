@@ -1,6 +1,7 @@
 - id: typert-loader
   config:
     packages:
+      - '@deepseek-ai/dsh-file-reference'
       - '@deepseek-ai/dsh-enterprise-account'
       - '@deepseek-ai/dsh-merchant-report'
 

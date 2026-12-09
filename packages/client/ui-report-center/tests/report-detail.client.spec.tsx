@@ -72,5 +72,7 @@ describe('report detail', () => {
     })
     await user.click(screen.getByRole('button', { name: en['detail.latestRun'] }))
     expect(onOpenLatestJob).toHaveBeenCalledWith('job-1')
+    expect(screen.getByText(en['status.succeeded'])).not.toBeNull()
+    expect(screen.queryByText('SUCCEEDED')).toBeNull()
   })
 })

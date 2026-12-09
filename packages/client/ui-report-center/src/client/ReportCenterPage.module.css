@@ -1,4 +1,6 @@
 .page {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   min-height: 0;
   height: 100%;
   overflow: auto;
@@ -7,15 +9,26 @@
 }
 
 .content {
+  box-sizing: border-box;
   width: min(980px, 100%);
   margin: 0 auto;
   padding: 36px 32px 56px;
 }
 
 .layout {
-  display: grid;
-  grid-template-columns: minmax(420px, 1fr) minmax(340px, 420px);
   min-height: 0;
+}
+
+.layout.hasDetail {
+  height: 100%;
+  min-height: 100%;
+}
+
+@media (width >= 768px) {
+  .layout.hasDetail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  }
 }
 
 .listPane {
@@ -64,14 +77,14 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: .5px solid var(--dsw-alias-border-l3);
-  border-radius: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-1);
   list-style: none;
 }
 
 .reportList li + li {
-  border-top: .5px solid var(--dsw-alias-border-l3);
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .reportRow {
@@ -83,10 +96,6 @@
   padding: 12px 14px;
   border-radius: 0;
   text-align: start;
-}
-
-.reportRow:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .selected {
@@ -128,13 +137,13 @@
   gap: 8px;
   padding: 14px;
   margin-bottom: 12px;
-  border: .5px solid var(--dsw-alias-border-l3);
-  border-radius: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
 }
 
 .loading span {
   height: 14px;
-  border-radius: 5px;
+  border-radius: var(--dsw-radius-xs);
   background: var(--dsw-alias-bg-module-platform);
 }
 
@@ -154,7 +163,7 @@
   padding: 10px 12px;
   margin-bottom: 12px;
   border: 1px solid var(--dsw-alias-state-error-primary);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   color: var(--dsw-alias-state-error-primary);
 }
 
@@ -167,7 +176,7 @@
 .detail {
   min-width: 0;
   padding: 28px 26px 40px;
-  border-left: .5px solid var(--dsw-alias-border-l3);
+  border-left: 0.5px solid var(--dsw-alias-border-l3);
   background: var(--dsw-alias-bg-layer-1);
 }
 
@@ -205,8 +214,8 @@
   justify-content: space-between;
   gap: 14px;
   padding: 12px 13px;
-  border: .5px solid var(--dsw-alias-border-l3);
-  border-radius: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-module-platform);
 }
 
@@ -230,7 +239,7 @@
   gap: 8px;
   margin-top: 22px;
   padding-top: 18px;
-  border-top: .5px solid var(--dsw-alias-border-l3);
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .sectionLabel {
@@ -301,8 +310,8 @@
   min-height: 92px;
   resize: vertical;
   padding: 9px 10px;
-  border: .5px solid var(--dsw-alias-border-l3);
-  border-radius: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
   outline: none;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
@@ -310,8 +319,8 @@
 }
 
 .jsonField:focus-visible {
-  border-color: var(--dsw-alias-state-business-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent);
+  outline: 2px solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
 }
 
 .fieldError {
@@ -379,8 +388,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border: .5px solid var(--dsw-alias-border-l3);
-  border-radius: 9px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
 }
 
 .artifact div {
@@ -432,6 +441,12 @@
     min-height: 100%;
     padding: 24px 20px 40px;
     border-left: 0;
+  }
+}
+
+@media (hover: hover) {
+  .reportRow:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 

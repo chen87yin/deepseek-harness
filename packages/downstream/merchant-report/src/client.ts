@@ -54,6 +54,8 @@ interface RequestOutcome {
   readonly payload: unknown
 }
 
+const MAXIMUM_RESPONSE_BYTES = 2 * 1024 * 1024
+
 /** Stateless merchant report HTTP operations with one-request token refresh. */
 export class MerchantReportApi {
   private readonly baseUrl: string
@@ -73,7 +75,10 @@ export class MerchantReportApi {
     this.fetcher = options.fetch ?? (async (input, init) => await fetch(input, init))
   }
 
-  /** Load all enabled report samples and tenant selection state. */
+  /**
+   * Load all enabled report samples and tenant selection state.
+   * @returns the validated report catalog or a typed failure.
+   */
   async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>> {
     return await this.request('report-tasks', { method: 'GET' }, reportListSchema)
   }
@@ -82,6 +87,7 @@ export class MerchantReportApi {
    * Select or unselect one report for the tenant.
    * @param id - report identity.
    * @param selected - whether the report joins the tenant's used reports.
+   * @returns the accepted selection represented by `null`, or a typed failure.
    */
   async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>> {
     return await this.request(`report-tasks/${encodeURIComponent(id)}/selection`, {
@@ -89,7 +95,10 @@ export class MerchantReportApi {
     }, voidSchema)
   }
 
-  /** Load the current tenant's enabled shops. */
+  /**
+   * Load the current tenant's enabled shops.
+   * @returns the validated shop catalog or a typed failure.
+   */
   async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>> {
     return await this.request('shops', { method: 'GET' }, shopListSchema)
   }
@@ -97,6 +106,7 @@ export class MerchantReportApi {
   /**
    * Submit one immediate report job.
    * @param request - stable report, shop, parameter, and idempotency values.
+   * @returns the accepted job identity and initial state, or a typed failure.
    */
   async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>> {
     return await this.request('report-jobs', {
@@ -109,6 +119,7 @@ export class MerchantReportApi {
   /**
    * Load one page of report jobs.
    * @param request - optional status and page bounds.
+   * @returns the validated job page or a typed failure.
    */
   async listJobs(request: MerchantReportJobListRequest = {}): Promise<MerchantReportResult<MerchantReportJobPage>> {
     const query = new URLSearchParams()
@@ -121,6 +132,7 @@ export class MerchantReportApi {
   /**
    * Load one report job with frozen parameters and available artifacts.
    * @param id - report job identity.
+   * @returns the validated job detail or a typed failure.
    */
   async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>> {
     return await this.request(`report-jobs/${encodeURIComponent(id)}`, { method: 'GET' }, jobDetailSchema)
@@ -131,45 +143,96 @@ export class MerchantReportApi {
     init: RequestInit,
     schema: Parameters<typeof parseMerchantReportResponse<T>>[2],
   ): Promise<MerchantReportResult<T>> {
-    const grant = await this.access.resolve(this.origin)
+    let grant: MerchantReportToken | undefined
+    try {
+      grant = await this.access.resolve(this.origin)
+    } catch (_error: unknown) {
+      return authRefreshFailed()
+    }
     if (grant === undefined) return authUnavailable()
 
     let outcome: RequestOutcome
     try {
       outcome = await this.perform(path, init, grant.accessToken)
-      if (outcome.status === 401) {
-        const renewed = await this.access.renew(this.origin)
-        if (renewed === undefined) return authUnavailable()
-        outcome = await this.perform(path, init, renewed.accessToken)
-      }
     } catch (_error: unknown) {
-      return {
-        ok: false,
-        code: 'merchant-report/network',
-        message: '无法连接报表服务，请稍后重试',
+      return networkFailure()
+    }
+    if (outcome.status === 401) {
+      let renewed: MerchantReportToken | undefined
+      try {
+        renewed = await this.access.renew(this.origin)
+      } catch (_error: unknown) {
+        return authRefreshFailed()
+      }
+      if (renewed === undefined) return authUnavailable()
+      try {
+        outcome = await this.perform(path, init, renewed.accessToken)
+      } catch (_error: unknown) {
+        return networkFailure()
       }
     }
     return parseMerchantReportResponse(outcome.status, outcome.payload, schema)
   }
 
   private async perform(path: string, init: RequestInit, token: string): Promise<RequestOutcome> {
+    const headers = new Headers(init.headers)
+    headers.set('accept', 'application/json')
+    headers.set('authorization', `Bearer ${token}`)
     const response = await this.fetcher(new URL(path, this.baseUrl).href, {
       ...init,
-      headers: {
-        accept: 'application/json',
-        ...init.headers,
-        authorization: `Bearer ${token}`,
-      },
+      headers,
       signal: AbortSignal.timeout(this.options.requestTimeoutMs),
     })
-    let payload: unknown
-    try {
-      payload = await response.json()
-    } catch (_error: unknown) {
-      payload = undefined
-    }
+    const payload = await boundedJson(response)
     return { status: response.status, payload }
   }
+}
+
+async function boundedJson(response: Response): Promise<unknown> {
+  const declaredLength = response.headers.get('content-length')
+  if (declaredLength !== null && Number(declaredLength) > MAXIMUM_RESPONSE_BYTES) {
+    await cancelBody(response)
+    return undefined
+  }
+  const body = response.body
+  if (body === null) return undefined
+  const reader = body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAXIMUM_RESPONSE_BYTES) {
+        await reader.cancel().catch((_cancelError: unknown) => {
+          // Rejecting the bounded payload does not depend on stream cancellation succeeding.
+        })
+        return undefined
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  if (size === 0) return undefined
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes).replace(/^\uFEFF/u, ''))
+  } catch (_error: unknown) {
+    return undefined
+  }
+}
+
+async function cancelBody(response: Response): Promise<void> {
+  await response.body?.cancel().catch((_cancelError: unknown) => {
+    // The content-length check alone rejects the payload.
+  })
 }
 
 function pageNumber(value: number | undefined): number {
@@ -187,5 +250,21 @@ function authUnavailable(): MerchantReportResult<never> {
     ok: false,
     code: 'merchant-report/auth-unavailable',
     message: '企业账号登录已失效，请重新登录',
+  }
+}
+
+function authRefreshFailed(): MerchantReportResult<never> {
+  return {
+    ok: false,
+    code: 'merchant-report/auth-refresh',
+    message: '企业账号暂时无法刷新，请稍后重试',
+  }
+}
+
+function networkFailure(): MerchantReportResult<never> {
+  return {
+    ok: false,
+    code: 'merchant-report/network',
+    message: '无法连接报表服务，请稍后重试',
   }
 }

@@ -47,7 +47,7 @@ function form(overrides: Partial<ComponentProps<typeof GenerateReport>> = {}) {
     t: key => en[key],
     onCancel: vi.fn(),
     createRequestId: () => `request-${++sequence}`,
-    onSubmit: vi.fn(async () => ({ ok: true, taskId: 'job-1' })),
+    onSubmit: vi.fn(async () => ({ ok: true as const, taskId: 'job-1' })),
     ...overrides,
   }
   return { props, ...render(<GenerateReport {...props} />) }
@@ -84,7 +84,7 @@ describe('generate report form', () => {
 
   it('keeps values and request ID after a failed submission', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn()
+    const onSubmit = vi.fn<ComponentProps<typeof GenerateReport>['onSubmit']>()
       .mockResolvedValueOnce({ ok: false, message: '服务繁忙' })
       .mockResolvedValueOnce({ ok: true, taskId: 'job-1' })
     form({ onSubmit })
@@ -94,7 +94,7 @@ describe('generate report form', () => {
     await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
     await user.click(screen.getByRole('button', { name: en['form.submit'] }))
     expect(screen.getByRole('alert').textContent).toContain('服务繁忙')
-    expect((screen.getByLabelText(en['form.from']) as HTMLInputElement).value).toBe('2026-12-01')
+    expect(screen.getByLabelText<HTMLInputElement>(en['form.from']).value).toBe('2026-12-01')
     await user.click(screen.getByRole('button', { name: en['form.submit'] }))
 
     expect(onSubmit.mock.calls[0]?.[0].requestId).toBe('request-1')

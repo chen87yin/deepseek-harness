@@ -29,8 +29,8 @@ function access(token = 'access-1'): MerchantReportAccess & {
 describe('merchant report API client', () => {
   it('loads the report catalog with the current enterprise access token', async () => {
     const requests: RequestInit[] = []
-    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
-      requests.push(init)
+    const fetcher: MerchantReportFetch = vi.fn(async (_input: string, init?: RequestInit) => {
+      requests.push(init ?? {})
       return jsonResponse(200, {
         code: '00000',
         message: '成功',
@@ -55,7 +55,7 @@ describe('merchant report API client', () => {
 
   it('uses PUT and DELETE for idempotent report selection', async () => {
     const methods: string[] = []
-    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
+    const fetcher: MerchantReportFetch = vi.fn(async (_input: string, init?: RequestInit) => {
       methods.push(init?.method ?? 'GET')
       return jsonResponse(200, { code: '00000', message: '成功', data: null })
     })
@@ -68,8 +68,9 @@ describe('merchant report API client', () => {
 
   it('submits the stable idempotency key and mapped request body', async () => {
     let body: unknown
-    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
-      body = JSON.parse(String(init?.body))
+    const fetcher: MerchantReportFetch = vi.fn(async (_input: string, init?: RequestInit) => {
+      if (typeof init?.body !== 'string') throw new Error('expected JSON request text')
+      body = JSON.parse(init.body)
       return jsonResponse(202, {
         code: '00000',
         message: '成功',
@@ -144,7 +145,7 @@ describe('merchant report API client', () => {
   it('refreshes once after HTTP 401 and retries with the renewed token', async () => {
     const authorization: Array<string | null> = []
     const tokens = access()
-    const fetcher: MerchantReportFetch = vi.fn(async (_input, init) => {
+    const fetcher: MerchantReportFetch = vi.fn(async (_input: string, init?: RequestInit) => {
       authorization.push(new Headers(init?.headers).get('authorization'))
       return authorization.length === 1
         ? jsonResponse(401, { code: 'A0301', message: '访问未授权', data: null })
@@ -190,6 +191,44 @@ describe('merchant report API client', () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 
+  it('maps a transient token resolution failure to a retryable authentication result', async () => {
+    const fetcher = vi.fn<MerchantReportFetch>()
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      access: {
+        resolve: async () => { throw new Error('temporary OIDC refresh failure') },
+        renew: async () => undefined,
+      },
+      fetch: fetcher,
+    })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/auth-refresh',
+      message: '企业账号暂时无法刷新，请稍后重试',
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('maps a transient token renewal failure after HTTP 401 without reporting a report-network failure', async () => {
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      access: {
+        resolve: async () => ({ accessToken: 'access-1' }),
+        renew: async () => { throw new Error('temporary OIDC refresh failure') },
+      },
+      fetch: async () => jsonResponse(401, { code: 'A0301', message: '访问未授权', data: null }),
+    })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/auth-refresh',
+      message: '企业账号暂时无法刷新，请稍后重试',
+    })
+  })
+
   it('maps request transport failures to a stable failure', async () => {
     const api = new MerchantReportApi({
       baseUrl,
@@ -202,6 +241,50 @@ describe('merchant report API client', () => {
       ok: false,
       code: 'merchant-report/network',
       message: '无法连接报表服务，请稍后重试',
+    })
+  })
+
+  it('aborts a request when its configured timeout expires', async () => {
+    let signal: AbortSignal | undefined
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 5,
+      access: access(),
+      fetch: async (_input, init) => await new Promise<Response>((_resolve, reject) => {
+        signal = init?.signal ?? undefined
+        signal?.addEventListener('abort', () => { reject(new Error('aborted')) }, { once: true })
+      }),
+    })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/network',
+      message: '无法连接报表服务，请稍后重试',
+    })
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it('rejects an oversized response instead of accepting its payload', async () => {
+    const oversized = JSON.stringify({
+      code: '00000',
+      message: '成功',
+      data: [],
+    }).padEnd(2 * 1024 * 1024 + 1, ' ')
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      access: access(),
+      fetch: async () => new Response(oversized, {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    })
+
+    await expect(api.listReports()).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/protocol',
+      message: '报表服务返回了无法识别的数据',
+      status: 200,
     })
   })
 })

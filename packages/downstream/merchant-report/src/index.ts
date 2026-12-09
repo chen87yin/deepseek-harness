@@ -59,7 +59,10 @@ export class MerchantReportService extends TypertRemoteService {
     })
   }
 
-  /** Load all enabled report samples and tenant selection state. */
+  /**
+   * Load all enabled report samples and tenant selection state.
+   * @returns the validated report catalog or a typed failure.
+   */
   @Remote
   async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>> {
     return await this.api.listReports()
@@ -69,13 +72,17 @@ export class MerchantReportService extends TypertRemoteService {
    * Select or unselect one report for the tenant.
    * @param id - report identity.
    * @param selected - whether the report joins the tenant's used reports.
+   * @returns the accepted selection represented by `null`, or a typed failure.
    */
   @Remote
   async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>> {
     return await this.api.setReportSelected(id, selected)
   }
 
-  /** Load the current tenant's enabled shops. */
+  /**
+   * Load the current tenant's enabled shops.
+   * @returns the validated shop catalog or a typed failure.
+   */
   @Remote
   async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>> {
     return await this.api.listShops()
@@ -84,6 +91,7 @@ export class MerchantReportService extends TypertRemoteService {
   /**
    * Submit one immediate report job.
    * @param request - stable report, shop, parameter, and idempotency values.
+   * @returns the accepted job identity and initial state, or a typed failure.
    */
   @Remote
   async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>> {
@@ -93,6 +101,7 @@ export class MerchantReportService extends TypertRemoteService {
   /**
    * Load one page of report jobs.
    * @param request - optional status and page bounds.
+   * @returns the validated job page or a typed failure.
    */
   @Remote
   async listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>> {
@@ -102,6 +111,7 @@ export class MerchantReportService extends TypertRemoteService {
   /**
    * Load one report job with frozen parameters and available artifacts.
    * @param id - report job identity.
+   * @returns the validated job detail or a typed failure.
    */
   @Remote
   async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>> {

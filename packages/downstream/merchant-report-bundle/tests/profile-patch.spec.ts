@@ -23,7 +23,7 @@ function rows(value: unknown): ProfileRow[] {
 describe('merchant report bundle', () => {
   it('mounts the Host and Client plugins and registers the Host Remote package', () => {
     const schema = yaml.DEFAULT_SCHEMA.extend([
-      new Type('tag:yaml.org,2002:js', { kind: 'scalar', construct: value => value }),
+      new Type('tag:yaml.org,2002:js', { kind: 'scalar', construct: (value: unknown) => String(value) }),
     ])
     const patch = rows(yaml.load(
       readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8'),
@@ -33,6 +33,7 @@ describe('merchant report bundle', () => {
       id: 'typert-loader',
       config: {
         packages: [
+          '@deepseek-ai/dsh-file-reference',
           '@deepseek-ai/dsh-enterprise-account',
           '@deepseek-ai/dsh-merchant-report',
         ],
@@ -55,6 +56,8 @@ describe('merchant report bundle', () => {
     expect(manifest).toMatchObject({
       dsh: { bundle: { patch: './cordis.patch.yml' } },
       dependencies: {
+        '@deepseek-ai/dsh-enterprise-account': 'workspace:*',
+        '@deepseek-ai/dsh-file-reference': 'workspace:*',
         '@deepseek-ai/dsh-merchant-report': 'workspace:*',
         '@deepseek-ai/dsh-client-ui-report-center': 'workspace:*',
       },

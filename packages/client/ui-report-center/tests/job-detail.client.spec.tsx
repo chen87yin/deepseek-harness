@@ -51,8 +51,10 @@ describe('report job detail', () => {
     detail()
     expect(screen.getByText('南窗物香氛旗舰店')).not.toBeNull()
     expect(screen.getByText((_content, element) =>
-      element?.textContent === 'date_period: 2026-12-01 至 2026-12-07')).not.toBeNull()
+      element?.textContent === 'date_period: 2026-12-01 to 2026-12-07')).not.toBeNull()
     expect(screen.getAllByRole('button', { name: en['artifact.download'] })).toHaveLength(3)
+    expect(screen.getByText(en['status.succeeded'])).not.toBeNull()
+    expect(screen.queryByText('SUCCEEDED')).toBeNull()
   })
 
   it('shows a failed run and offers retry', async () => {
