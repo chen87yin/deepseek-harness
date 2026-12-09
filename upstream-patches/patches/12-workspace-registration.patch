@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..abe08bee712454fc52651b454260c834e9af96df 100644
+index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..1876d9f9244ed754624048e0959e2ff1106e6879 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
 @@ -111,6 +111,20 @@
@@ -30,35 +30,57 @@ index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..abe08bee712454fc52651b454260c834
        "@deepseek-ai/dsh-experimental-speech-to-text": ["./packages/experimental/speech-to-text/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],
+@@ -623,6 +637,9 @@
+       "@deepseek-ai/dsh-mcp-client": ["./packages/mcp/mcp-client/src"],
+       "@deepseek-ai/dsh-mcp-manager": ["./packages/mcp/mcp-manager/src"],
+       "@deepseek-ai/dsh-mcp-resources": ["./packages/mcp/mcp-resources/src"],
++      "@deepseek-ai/dsh-merchant-report": ["./packages/downstream/merchant-report/src"],
++      "@deepseek-ai/dsh-merchant-report-bundle": ["./packages/downstream/merchant-report-bundle/src"],
++      "@deepseek-ai/dsh-merchant-report-ui": ["./packages/downstream/merchant-report-ui/src"],
+       "@deepseek-ai/dsh-message-feedback": ["./packages/feedback/message-feedback/src"],
+       "@deepseek-ai/dsh-message-quotes": ["./packages/session/message-quotes/src"],
+       "@deepseek-ai/dsh-native-command": ["./packages/util/native-command/src"],
 diff --git a/tsconfig.client.json b/tsconfig.client.json
-index a177af1fc6ec813efaecb8ca33560ab882affde2..0899460e497f010d5c514bd6a76e4a9c33f87813 100644
+index a177af1fc6ec813efaecb8ca33560ab882affde2..c51be6202d16d73404280dcd11e758d41a6618e0 100644
 --- a/tsconfig.client.json
 +++ b/tsconfig.client.json
-@@ -165,6 +165,9 @@
+@@ -165,6 +165,11 @@
      { "path": "./packages/client/ui-permission-presets" },
      { "path": "./packages/client/ui-plan" },
      { "path": "./packages/client/ui-settings-shell" },
 +    { "path": "./packages/downstream/enterprise-account-ui/tsconfig.client.json" },
++    { "path": "./packages/downstream/merchant-report-ui" },
++    { "path": "./packages/downstream/merchant-report/tsconfig.client.json" },
 +    { "path": "./packages/downstream/enterprise-brand" },
 +    { "path": "./packages/downstream/enterprise-media-ui" },
      { "path": "./packages/client/ui-settings-agent-loop" },
      { "path": "./packages/experimental/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index 64bdf320ad38b7a599cac88d1a581ed1c54cb1e0..be452a2e6ae4f5381d64c5206a72f6dc41ae1ce0 100644
+index 64bdf320ad38b7a599cac88d1a581ed1c54cb1e0..c5dbafeadbe2d0e31cd5acc1245337942dc6d060 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -431,6 +431,14 @@
+@@ -295,6 +295,7 @@
+     "apps/web/tests/feishu-connection.e2e.ts",
+     "apps/web/tests/client-isolation.e2e.ts",
+     "apps/web/tests/environment-directory-browser.e2e.ts",
++    "apps/web/tests/report-center.e2e.ts",
+     "apps/web/stress-tests/reasoning-chunks.stress.ts",
+     "apps/cli/tests/**/*.ts",
+     "apps/plugin-market-generator/tests/**/*.ts",
+@@ -431,6 +432,16 @@
  
      { "path": "./packages/account/deepseek-account" },
      { "path": "./packages/account/deepseek-auth" },
 +    { "path": "./packages/downstream/credentials-keyring" },
 +    { "path": "./packages/downstream/enterprise-account" },
++    { "path": "./packages/downstream/merchant-report/tsconfig.host.json" },
 +    { "path": "./packages/downstream/enterprise-media" },
 +    { "path": "./packages/downstream/enterprise-model-gateway" },
 +    { "path": "./packages/downstream/enterprise-model-startup" },
 +    { "path": "./packages/downstream/tool-enterprise-media" },
 +    { "path": "./packages/downstream/enterprise-auth-bundle" },
++    { "path": "./packages/downstream/merchant-report-bundle" },
 +    { "path": "./packages/downstream/enterprise-account-ui/tsconfig.host.json" },
      { "path": "./packages/client/ui-deliverables/tsconfig.host.json" },
      { "path": "./vendor/cosmokit" },

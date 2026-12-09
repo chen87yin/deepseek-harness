@@ -48,7 +48,7 @@ The patch updates the existing `typert-loader` package list and inserts `merchan
 ## Further Exploration
 
 - [Merchant report Host](../merchant-report/README.md) owns the authenticated API.
-- [Report center UI](../../client/ui-report-center/README.md) owns the Client page.
+- [Report center UI](../merchant-report-ui/README.md) owns the Client page.
 - [Web application bundle](../../bundle/web-app/README.md) supplies the shell slots used by the UI.
 
 <a id="model-experience"></a>

@@ -92,7 +92,9 @@
         "apps/web/package.json",
         "apps/web/tsconfig.json",
         "apps/web/tests/enterprise-media-streaming.e2e.ts",
-        "apps/web/tests/enterprise-media-streaming.overlay.yml"
+        "apps/web/tests/enterprise-media-streaming.overlay.yml",
+        "apps/web/tests/fixtures/plugins/report-center-account/**",
+        "apps/web/tests/report-center.e2e.ts"
       ]
     },
     {
@@ -106,7 +108,6 @@
       "verify": "pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts",
       "include": [
         "apps/web/package.json",
-        "apps/web/tsconfig.json",
         "apps/web/tests/enterprise-media-streaming.e2e.ts",
         "apps/web/tests/enterprise-media-streaming.overlay.yml"
       ],
@@ -212,6 +213,7 @@
         "scripts/gen-tool-catalog.ts",
         "scripts/project-doc-site.spec.ts",
         "scripts/rescope-vendor.ts",
+        "scripts/translation-pairing.manifest.json",
         "scripts/verify-package-readme-model-experience.ts"
       ],
       "exclude": []
@@ -261,6 +263,22 @@
         "packages/README.i18n.yaml",
         "packages/preset/agent-preset/skills/dsh-doc/references/packages.md",
         "website/docs.ts"
+      ],
+      "exclude": []
+    },
+    {
+      "id": "14-merchant-report-acceptance",
+      "file": "patches/14-merchant-report-acceptance.patch",
+      "title": "Merchant report browser acceptance",
+      "concern": "Exercise the downstream merchant report Host and Client plugins through the real Web composition",
+      "owner": "apps/web",
+      "reason": "The browser harness owns the Loader scaffold, authenticated page, and cross-package acceptance test; downstream packages cannot instantiate that application composition themselves.",
+      "replaces": "No runtime responsibility; merchant-report and merchant-report-ui own the runtime behavior",
+      "verify": "pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/report-center.e2e.ts",
+      "include": [
+        "apps/web/tests/fixtures/plugins/report-center-account/**",
+        "apps/web/tests/report-center.e2e.ts",
+        "apps/web/tsconfig.json"
       ],
       "exclude": []
     }

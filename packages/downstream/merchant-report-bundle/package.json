@@ -36,10 +36,10 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-client-ui-report-center": "workspace:*",
     "@deepseek-ai/dsh-enterprise-account": "workspace:*",
     "@deepseek-ai/dsh-file-reference": "workspace:*",
-    "@deepseek-ai/dsh-merchant-report": "workspace:*"
+    "@deepseek-ai/dsh-merchant-report": "workspace:*",
+    "@deepseek-ai/dsh-merchant-report-ui": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

@@ -34,6 +34,18 @@ describe('downstream package boundary', () => {
     }])
   })
 
+  it('rejects the merchant report UI package under the upstream Client group', async () => {
+    const root = await fixture({
+      'packages/client/ui-report-center': '@deepseek-ai/dsh-merchant-report-ui',
+    })
+
+    await expect(verifyDownstreamBoundary(root)).resolves.toEqual([{
+      packageName: '@deepseek-ai/dsh-merchant-report-ui',
+      path: 'packages/client/ui-report-center',
+      reason: 'downstream-owned packages must live under packages/downstream',
+    }])
+  })
+
   it('accepts the same package under packages/downstream', async () => {
     const root = await fixture({
       'packages/downstream/credentials-keyring': '@deepseek-ai/dsh-credentials-keyring',

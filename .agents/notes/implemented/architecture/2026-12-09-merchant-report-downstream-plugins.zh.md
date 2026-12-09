@@ -12,7 +12,9 @@ Status: implemented
 
 ### 分离 Host、Client 与 bundle 包
 
-[`@deepseek-ai/dsh-merchant-report`](../../../../packages/downstream/merchant-report/README.zh.md) 拥有企业认证 HTTP 集成，并贡献生成的 `ctx.remote.merchantReport` Client Remote 声明。[`@deepseek-ai/dsh-client-ui-report-center`](../../../../packages/client/ui-report-center/README.zh.md) 通过 slots 贡献侧栏入口和主页面。[`@deepseek-ai/dsh-merchant-report-bundle`](../../../../packages/downstream/merchant-report-bundle/README.zh.md) 挂载这两行，并将 Host 包加入 `typert-loader.packages`。UI 只类型导入 Remote 声明，无法接触企业 Token。
+[`@deepseek-ai/dsh-merchant-report`](../../../../packages/downstream/merchant-report/README.zh.md) 拥有企业认证 HTTP 集成，并贡献生成的 `ctx.remote.merchantReport` Client Remote 声明。[`@deepseek-ai/dsh-merchant-report-ui`](../../../../packages/downstream/merchant-report-ui/README.zh.md) 通过 slots 贡献侧栏入口和主页面。[`@deepseek-ai/dsh-merchant-report-bundle`](../../../../packages/downstream/merchant-report-bundle/README.zh.md) 挂载这两行，并将 Host 包加入 `typert-loader.packages`。UI 只类型导入 Remote 声明，无法接触企业 Token。
+
+三个运行时包都位于 `packages/downstream`；上游 `apps/web` 树只通过受审计的 `14-merchant-report-acceptance` 补丁拥有浏览器验收 fixture 和测试。
 
 Host 为 API origin 解析 Token、发送请求，并在 HTTP 401 后刷新 Token 重试一次。每个成功响应都通过有上限的 JSON 读取器解码并由 Zod 校验；超过 2 MiB 的响应会作为协议失败拒绝，而不是被当成空结果接受。后端错误码和信息保持为类型化结果，Client 不根据本地化消息文字分支。
 

@@ -12,7 +12,9 @@ Merchants need to discover the report samples their tenant has selected, generat
 
 ### Separate Host, Client, and bundle packages
 
-[`@deepseek-ai/dsh-merchant-report`](../../../../packages/downstream/merchant-report/README.md) owns the enterprise-authenticated HTTP integration and contributes the generated `ctx.remote.merchantReport` Client Remote declaration. [`@deepseek-ai/dsh-client-ui-report-center`](../../../../packages/client/ui-report-center/README.md) contributes the sidebar entry and main page through slots. [`@deepseek-ai/dsh-merchant-report-bundle`](../../../../packages/downstream/merchant-report-bundle/README.md) mounts both rows and adds the Host package to `typert-loader.packages`. The UI imports the Remote declaration type-only and cannot reach the enterprise token.
+[`@deepseek-ai/dsh-merchant-report`](../../../../packages/downstream/merchant-report/README.md) owns the enterprise-authenticated HTTP integration and contributes the generated `ctx.remote.merchantReport` Client Remote declaration. [`@deepseek-ai/dsh-merchant-report-ui`](../../../../packages/downstream/merchant-report-ui/README.md) contributes the sidebar entry and main page through slots. [`@deepseek-ai/dsh-merchant-report-bundle`](../../../../packages/downstream/merchant-report-bundle/README.md) mounts both rows and adds the Host package to `typert-loader.packages`. The UI imports the Remote declaration type-only and cannot reach the enterprise token.
+
+All three runtime packages live under `packages/downstream`; the upstream `apps/web` tree owns only the browser acceptance fixture and test through the audited `14-merchant-report-acceptance` patch.
 
 The Host resolves the token for the API origin, sends the request, and retries one HTTP 401 after renewing the token. Every successful payload is decoded through a bounded JSON reader and validated with Zod; a response above 2 MiB is rejected as a protocol failure instead of being accepted as an empty result. Backend codes and messages remain typed results, so the Client does not branch on localized message text.
 

@@ -24,7 +24,10 @@ const DOWNSTREAM_PACKAGE_NAMES = new Set([
   '@deepseek-ai/dsh-credentials-keyring',
   '@deepseek-ai/dsh-tool-enterprise-media',
 ])
-const DOWNSTREAM_PACKAGE_PREFIX = '@deepseek-ai/dsh-enterprise-'
+const DOWNSTREAM_PACKAGE_PREFIXES = [
+  '@deepseek-ai/dsh-enterprise-',
+  '@deepseek-ai/dsh-merchant-report',
+] as const
 
 async function manifests(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true })
@@ -45,7 +48,7 @@ async function manifests(directory: string): Promise<string[]> {
 }
 
 function downstreamOwned(name: string): boolean {
-  return DOWNSTREAM_PACKAGE_NAMES.has(name) || name.startsWith(DOWNSTREAM_PACKAGE_PREFIX)
+  return DOWNSTREAM_PACKAGE_NAMES.has(name) || DOWNSTREAM_PACKAGE_PREFIXES.some(prefix => name.startsWith(prefix))
 }
 
 /**

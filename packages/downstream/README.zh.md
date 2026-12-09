@@ -35,6 +35,7 @@ kind: "package-group"
 | [`tool-enterprise-media/`](tool-enterprise-media/README.zh.md) | 面向模型的企业图片与视频生成及持久附件 |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.zh.md) | 可安装的 Desktop 认证 profile 层 |
 | [`merchant-report/`](merchant-report/README.zh.md) | 商户报表 HTTP 集成与生成的 Client Remote 贡献 |
+| [`merchant-report-ui/`](merchant-report-ui/README.zh.md) | 商户报表目录、生成表单与运行记录 UI |
 | [`merchant-report-bundle/`](merchant-report-bundle/README.zh.md) | 商户报表 Host 与 Client 插件的可安装 profile 层 |
 
 -----

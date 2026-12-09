@@ -3,7 +3,7 @@ description: "浏览商户报表样例，管理租户已使用报表，立即生
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-report-center
+# @deepseek-ai/dsh-merchant-report-ui
 
 [English](README.md) | 中文
 
@@ -40,9 +40,9 @@ Client 报表页订阅由自身模型维护的目录、店铺和任务快照。�
 <a id="further-exploration"></a>
 ## 延伸阅读
 
-- [商户报表 Host](../../downstream/merchant-report/README.zh.md) 负责 API 访问与响应校验。
-- [商户报表 Bundle](../../downstream/merchant-report-bundle/README.zh.md) 将两个插件作为同一 profile 层安装。
-- [UI 基础组件](../ui-primitives/README.zh.md) 提供共享控件和图标。
+- [商户报表 Host](../merchant-report/README.zh.md) 负责 API 访问与响应校验。
+- [商户报表 Bundle](../merchant-report-bundle/README.zh.md) 将两个插件作为同一 profile 层安装。
+- [UI 基础组件](../../client/ui-primitives/README.zh.md) 提供共享控件和图标。
 
 <a id="model-experience"></a>
 ## 模型体验

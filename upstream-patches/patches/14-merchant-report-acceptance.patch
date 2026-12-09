@@ -1,0 +1,318 @@
+# Upstream patch: 14-merchant-report-acceptance
+# Title: Merchant report browser acceptance
+# Concern: Exercise the downstream merchant report Host and Client plugins through the real Web composition
+# Owner: apps/web
+# Reason: The browser harness owns the Loader scaffold, authenticated page, and cross-package acceptance test; downstream packages cannot instantiate that application composition themselves.
+# Replaces: No runtime responsibility; merchant-report and merchant-report-ui own the runtime behavior
+# Verify: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/report-center.e2e.ts
+diff --git a/apps/web/tests/fixtures/plugins/report-center-account/index.js b/apps/web/tests/fixtures/plugins/report-center-account/index.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..59dc74282ee088ec3d627475ebbdcbe591374209
+--- /dev/null
++++ b/apps/web/tests/fixtures/plugins/report-center-account/index.js
+@@ -0,0 +1,25 @@
++/** Deterministic enterprise-account adapter for the merchant report browser scenario. */
++
++/**
++ * Provide the token surface consumed by the merchant report Host plugin.
++ * @param ctx - fixture plugin context.
++ */
++export function apply(ctx) {
++  const grant = {
++    resolveAccessTokenForOrigin: async origin => ({
++      accessToken: 'report-test-token',
++      accessTokenExpiresAt: Date.now() + 60_000,
++      userId: 'report-test-user',
++      tenantId: 'report-test-tenant',
++      origin,
++    }),
++    renewAccessTokenForOrigin: async origin => ({
++      accessToken: 'report-test-token-renewed',
++      accessTokenExpiresAt: Date.now() + 60_000,
++      userId: 'report-test-user',
++      tenantId: 'report-test-tenant',
++      origin,
++    }),
++  }
++  ctx.provide('enterpriseAccount', grant)
++}
+diff --git a/apps/web/tests/fixtures/plugins/report-center-account/package.json b/apps/web/tests/fixtures/plugins/report-center-account/package.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..92d6ceaaeee1caa9eb0b8a1f2c88cec6bf3c346d
+--- /dev/null
++++ b/apps/web/tests/fixtures/plugins/report-center-account/package.json
+@@ -0,0 +1,10 @@
++{
++  "name": "@fixture/report-center-account",
++  "version": "0.0.1",
++  "private": true,
++  "type": "module",
++  "main": "index.js",
++  "exports": {
++    ".": "./index.js"
++  }
++}
+diff --git a/apps/web/tests/report-center.e2e.ts b/apps/web/tests/report-center.e2e.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..85aff9234b0ade79001517f099097141bc3ec521
+--- /dev/null
++++ b/apps/web/tests/report-center.e2e.ts
+@@ -0,0 +1,227 @@
++// Real-composition coverage for the merchant report Host and Client plugins.
++import { createServer, type Server } from 'node:http'
++import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import type { AddressInfo } from 'node:net'
++import { chromium, type Browser, type Page } from 'playwright'
++import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
++import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
++import { newEnglishPage, saveFailureShot } from './support.ts'
++
++const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report/package.json', import.meta.url))
++const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report-ui/package.json', import.meta.url))
++const ACCOUNT_PACKAGE = fileURLToPath(new URL('./fixtures/plugins/report-center-account/package.json', import.meta.url))
++
++describe('web e2e: merchant report center', () => {
++  let server: Server
++  let scaffold: WebScaffold
++  let browser: Browser
++  let page: Page
++  let tripwire: ReturnType<typeof watchConsole>
++  let baseUrl: string
++  let selected = false
++  let submitted = false
++
++  beforeAll(async () => {
++    server = createServer((request, response) => {
++      const url = new URL(request.url ?? '/', 'http://127.0.0.1')
++      const send = (status: number, body: unknown): void => {
++        response.writeHead(status, { 'content-type': 'application/json' })
++        response.end(JSON.stringify(body))
++      }
++      if (request.method === 'GET' && url.pathname === '/api/v1/report-tasks') {
++        send(200, {
++          code: '00000',
++          message: '成功',
++          data: [{
++            id: 'report-1',
++            report_name: '周报',
++            description: '汇总每周经营数据',
++            parameter_schema: {
++              type: 'object',
++              required: ['date_period'],
++              properties: {
++                date_period: {
++                  type: 'object',
++                  title: '取数周期',
++                  required: ['from', 'to'],
++                  properties: {
++                    from: { type: 'string', format: 'date' },
++                    to: { type: 'string', format: 'date' },
++                  },
++                },
++              },
++            },
++            sort_order: 10,
++            selected,
++          }],
++        })
++        return
++      }
++      if ((request.method === 'PUT' || request.method === 'DELETE') && url.pathname === '/api/v1/report-tasks/report-1/selection') {
++        selected = request.method === 'PUT'
++        send(200, { code: '00000', message: '成功', data: null })
++        return
++      }
++      if (request.method === 'GET' && url.pathname === '/api/v1/shops') {
++        send(200, {
++          code: '00000',
++          message: '成功',
++          data: {
++            records: [{
++              shop_id: 'shop-1',
++              shop_name: '测试店铺',
++              status: 'ENABLED',
++              platform_accounts: [{ platform: 'TAOBAO' }],
++            }],
++            total: 1,
++            page_number: 1,
++            page_size: 10,
++          },
++        })
++        return
++      }
++      if (request.method === 'POST' && url.pathname === '/api/v1/report-jobs') {
++        submitted = true
++        send(202, {
++          code: '00000',
++          message: '成功',
++          data: { task_id: 'job-1', status: 'QUEUED', created_at: '2026-12-09T10:00:00Z' },
++        })
++        return
++      }
++      if (request.method === 'GET' && url.pathname === '/api/v1/report-jobs') {
++        const records = submitted ? [{
++          id: 'job-1',
++          report_id: 'report-1',
++          report_name: '周报',
++          status: 'SUCCEEDED',
++          error_code: null,
++          error_message: null,
++          created_at: '2026-12-09T10:00:00Z',
++          finished_at: '2026-12-09T10:01:00Z',
++        }] : []
++        send(200, {
++          code: '00000',
++          message: '成功',
++          data: { records, total: records.length, page_number: 1, page_size: 20 },
++        })
++        return
++      }
++      if (request.method === 'GET' && url.pathname === '/api/v1/report-jobs/job-1') {
++        send(200, {
++          code: '00000',
++          message: '成功',
++          data: {
++            id: 'job-1',
++            report_id: 'report-1',
++            report_name: '周报',
++            status: 'SUCCEEDED',
++            error_code: null,
++            error_message: null,
++            created_at: '2026-12-09T10:00:00Z',
++            finished_at: '2026-12-09T10:01:00Z',
++            parameter_values: { date_period: { from: '2026-12-01', to: '2026-12-07' } },
++            shop_ids: ['shop-1'],
++            started_at: '2026-12-09T10:00:01Z',
++            artifacts: ['HTML', 'MARKDOWN', 'JSON'].map(type => ({
++              type,
++              file_name: type === 'HTML' ? 'report.html' : type === 'MARKDOWN' ? 'data.md' : 'data.json',
++              content_type: type === 'HTML' ? 'text/html' : type === 'MARKDOWN' ? 'text/markdown' : 'application/json',
++              size_bytes: 100,
++              download_url: `${baseUrl}/files/${type.toLowerCase()}`,
++            })),
++          },
++        })
++        return
++      }
++      response.writeHead(404)
++      response.end()
++    })
++    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve) })
++    baseUrl = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
++    const directory = mkdtempSync(join(tmpdir(), 'dsh-report-center-e2e-'))
++    const overlay = join(directory, 'overlay.yml')
++    writeFileSync(overlay, [
++      '- id: typert-loader',
++      '  config:',
++      "    packages: ['@deepseek-ai/dsh-file-reference', '@deepseek-ai/dsh-merchant-report']",
++      '- insert:',
++      '    - id: report-center-test-account',
++      '      name: "@fixture/report-center-account"',
++      '    - id: merchant-report',
++      '      name: "@deepseek-ai/dsh-merchant-report"',
++      '      config:',
++      `        apiBaseUrl: ${baseUrl}/api/v1`,
++      '    - id: merchant-report-ui',
++      '      name: "@deepseek-ai/dsh-merchant-report-ui"',
++      '',
++    ].join('\n'))
++    scaffold = await launchWebScaffold({
++      extraOverlayPath: overlay,
++      extraInstallAnchors: [ACCOUNT_PACKAGE, HOST_PACKAGE, UI_PACKAGE],
++    })
++    browser = await chromium.launch()
++    page = await newEnglishPage(browser)
++    tripwire = watchConsole(page)
++    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
++    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
++  }, 120_000)
++
++  afterAll(async () => {
++    await browser?.close()
++    await scaffold?.close()
++    await new Promise<void>((resolve) => { server?.close(() => { resolve() }) })
++  })
++
++  it('selects, generates, refreshes, and exposes downloadable artifacts', async () => {
++    onTestFailed(() => saveFailureShot(page, 'web-e2e-report-center'))
++    await page.getByRole('button', { name: 'Report center', exact: true }).click()
++    const report = page.getByRole('button', { name: '周报', exact: true })
++    await report.waitFor()
++    await captureReportCenter(page, 'catalog-desktop-light')
++    await report.click()
++    const detail = page.getByLabel('Report details', { exact: true })
++    await captureReportCenter(page, 'reports-desktop-light')
++    const usage = detail.getByRole('switch', { name: 'Use this report', exact: true })
++    await usage.click()
++    await expect.poll(() => detail.getByText('Used', { exact: true }).count()).toBe(1)
++    await detail.getByRole('button', { name: 'Generate report', exact: true }).click()
++    await page.getByRole('checkbox', { name: '测试店铺', exact: true }).check()
++    await page.getByLabel('From', { exact: true }).fill('2026-12-01')
++    await page.getByLabel('To', { exact: true }).fill('2026-12-07')
++    await page.getByRole('button', { name: 'Generate', exact: true }).click()
++    await page.getByLabel('Run details', { exact: true }).waitFor()
++    expect(await page.getByRole('button', { name: 'Download', exact: true }).count()).toBe(3)
++    await captureReportCenter(page, 'run-detail-desktop-light')
++    await page.emulateMedia({ colorScheme: 'dark' })
++    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(true)
++    await captureReportCenter(page, 'run-detail-desktop-dark')
++    await page.setViewportSize({ width: 390, height: 844 })
++    await page.getByRole('button', { name: 'Close run details', exact: true }).click()
++    await page.getByRole('tab', { name: /^Reports / }).click()
++    await captureReportCenter(page, 'catalog-narrow-dark')
++    await report.click()
++    await expect.poll(() => page.evaluate(() =>
++      document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
++    await captureReportCenter(page, 'reports-narrow-dark')
++    await page.getByRole('button', { name: 'Generate report', exact: true }).click()
++    await captureReportCenter(page, 'generate-narrow-dark')
++    await page.emulateMedia({ colorScheme: 'light' })
++    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
++    await captureReportCenter(page, 'generate-narrow-light')
++    expect(tripwire.pageErrors).toEqual([])
++  })
++})
++
++async function captureReportCenter(page: Page, name: string): Promise<void> {
++  const directory = process.env.DSH_UI_CAPTURE_DIR
++  if (directory === undefined) return
++  mkdirSync(directory, { recursive: true })
++  await page.screenshot({
++    path: join(directory, `report-center-${name}.png`),
++    animations: 'disabled',
++  })
++}
+diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
+index 82360d52b82ec4c9d7cbb3c3b0fa3bfc8809ccfd..cf2bd52e65eddc82e9b91c57d3cb447d62130dbf 100644
+--- a/apps/web/tsconfig.json
++++ b/apps/web/tsconfig.json
+@@ -28,7 +28,7 @@
+     "tests/pairing-recovery.e2e.ts",
+     "tests/remote-connection.e2e.ts",
+     "tests/remote-connection-fixture.ts",
+-    "tests/home-whale.e2e.ts",
++    "tests/brand-home.e2e.ts",
+     "tests/sidebar-drawer.e2e.ts",
+     "tests/sidebar-fullscreen.e2e.ts",
+     "tests/session-panel-layout.e2e.ts",
+@@ -82,6 +82,7 @@
+     "tests/scaffold-hermetic.e2e.ts",
+     "tests/startup-rpc-budget.e2e.ts",
+     "tests/minimal-preset.snapshot.ts",
++    "tests/enterprise-media-streaming.e2e.ts",
+     "tests/message-feedback-protocol.snapshot.ts",
+     "tests/preset-migration.snapshot.ts",
+     "tests/session-send-message.snapshot.ts",
+@@ -306,7 +307,8 @@
+     "tests/tencent-docs-oauth-fixture.ts",
+     "tests/feishu-connection.e2e.ts",
+     "tests/client-isolation.e2e.ts",
+-    "tests/environment-directory-browser.e2e.ts"
++    "tests/environment-directory-browser.e2e.ts",
++    "tests/report-center.e2e.ts"
+   ],
+   "references": [
+     { "path": "../../packages/experimental/auto-review" },

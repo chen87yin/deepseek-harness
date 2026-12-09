@@ -48,7 +48,7 @@ dsh plugin --profile desktop remove @deepseek-ai/dsh-merchant-report-bundle
 ## 延伸阅读
 
 - [商户报表 Host](../merchant-report/README.zh.md) 负责认证 API。
-- [报表中心 UI](../../client/ui-report-center/README.zh.md) 负责 Client 页面。
+- [报表中心 UI](../merchant-report-ui/README.zh.md) 负责 Client 页面。
 - [Web 应用 Bundle](../../bundle/web-app/README.zh.md) 提供 UI 使用的 shell Slots。
 
 <a id="model-experience"></a>

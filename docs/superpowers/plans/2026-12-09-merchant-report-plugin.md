@@ -93,17 +93,17 @@
 ### Task 4: Report Center Shell and Catalog
 
 **Files:**
-- Create: `packages/client/ui-report-center/package.json`
-- Create: `packages/client/ui-report-center/tsconfig.json`
-- Create: `packages/client/ui-report-center/tsdown.config.ts`
-- Create: `packages/client/ui-report-center/src/index.ts`
-- Create: `packages/client/ui-report-center/src/client/index.ts`
-- Create: `packages/client/ui-report-center/src/client/ReportCenterPage.tsx`
-- Create: `packages/client/ui-report-center/src/client/ReportCenterPage.module.css`
-- Create: `packages/client/ui-report-center/src/client/report-center-store.ts`
-- Create: `packages/client/ui-report-center/src/client/locales.ts`
-- Create: `packages/client/ui-report-center/tests/report-center-page.client.spec.tsx`
-- Create: `packages/client/ui-report-center/tests/apply.client.spec.ts`
+- Create: `packages/downstream/merchant-report-ui/package.json`
+- Create: `packages/downstream/merchant-report-ui/tsconfig.json`
+- Create: `packages/downstream/merchant-report-ui/tsdown.config.ts`
+- Create: `packages/downstream/merchant-report-ui/src/index.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/index.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
+- Create: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.module.css`
+- Create: `packages/downstream/merchant-report-ui/src/client/report-center-store.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/locales.ts`
+- Create: `packages/downstream/merchant-report-ui/tests/report-center-page.client.spec.tsx`
+- Create: `packages/downstream/merchant-report-ui/tests/apply.client.spec.ts`
 - Modify: `tsconfig.client.json`
 - Modify: `packages/client/README.md`
 
@@ -119,12 +119,12 @@
 ### Task 5: Report Detail and Selection
 
 **Files:**
-- Create: `packages/client/ui-report-center/src/client/ReportDetail.tsx`
-- Create: `packages/client/ui-report-center/src/client/report-detail.ts`
-- Create: `packages/client/ui-report-center/tests/report-detail.client.spec.tsx`
-- Modify: `packages/client/ui-report-center/src/client/ReportCenterPage.tsx`
-- Modify: `packages/client/ui-report-center/src/client/ReportCenterPage.module.css`
-- Modify: `packages/client/ui-report-center/src/client/locales.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/ReportDetail.tsx`
+- Create: `packages/downstream/merchant-report-ui/src/client/report-detail.ts`
+- Create: `packages/downstream/merchant-report-ui/tests/report-detail.client.spec.tsx`
+- Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
+- Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.module.css`
+- Modify: `packages/downstream/merchant-report-ui/src/client/locales.ts`
 
 **Interfaces:**
 - Consumes: selected report and `setReportSelected` callback.
@@ -138,12 +138,12 @@
 ### Task 6: Dynamic Generation Form
 
 **Files:**
-- Create: `packages/client/ui-report-center/src/client/parameter-form.ts`
-- Create: `packages/client/ui-report-center/src/client/GenerateReport.tsx`
-- Create: `packages/client/ui-report-center/tests/parameter-form.spec.ts`
-- Create: `packages/client/ui-report-center/tests/generate-report.client.spec.tsx`
-- Modify: `packages/client/ui-report-center/src/client/ReportCenterPage.tsx`
-- Modify: `packages/client/ui-report-center/src/client/locales.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/parameter-form.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/GenerateReport.tsx`
+- Create: `packages/downstream/merchant-report-ui/tests/parameter-form.spec.ts`
+- Create: `packages/downstream/merchant-report-ui/tests/generate-report.client.spec.tsx`
+- Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
+- Modify: `packages/downstream/merchant-report-ui/src/client/locales.ts`
 
 **Interfaces:**
 - Consumes: `MerchantReport.parameterSchema`, shops, and `submitJob`.
@@ -157,13 +157,13 @@
 ### Task 7: Job List and Artifact Detail
 
 **Files:**
-- Create: `packages/client/ui-report-center/src/client/JobList.tsx`
-- Create: `packages/client/ui-report-center/src/client/JobDetail.tsx`
-- Create: `packages/client/ui-report-center/src/client/job-list.ts`
-- Create: `packages/client/ui-report-center/tests/job-list.client.spec.tsx`
-- Create: `packages/client/ui-report-center/tests/job-detail.client.spec.tsx`
-- Modify: `packages/client/ui-report-center/src/client/ReportCenterPage.tsx`
-- Modify: `packages/client/ui-report-center/src/client/locales.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/JobList.tsx`
+- Create: `packages/downstream/merchant-report-ui/src/client/JobDetail.tsx`
+- Create: `packages/downstream/merchant-report-ui/src/client/job-list.ts`
+- Create: `packages/downstream/merchant-report-ui/tests/job-list.client.spec.tsx`
+- Create: `packages/downstream/merchant-report-ui/tests/job-detail.client.spec.tsx`
+- Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
+- Modify: `packages/downstream/merchant-report-ui/src/client/locales.ts`
 
 **Interfaces:**
 - Consumes: job list/detail Remote methods and shop names.
@@ -179,8 +179,8 @@
 **Files:**
 - Create: `packages/downstream/merchant-report/README.md`
 - Create: `packages/downstream/merchant-report/README.zh.md`
-- Create: `packages/client/ui-report-center/README.md`
-- Create: `packages/client/ui-report-center/README.zh.md`
+- Create: `packages/downstream/merchant-report-ui/README.md`
+- Create: `packages/downstream/merchant-report-ui/README.zh.md`
 - Create: `packages/downstream/merchant-report-bundle/README.md`
 - Create: `packages/downstream/merchant-report-bundle/README.zh.md`
 - Create: `apps/web/tests/report-center.e2e.ts`
@@ -203,7 +203,7 @@
 **Files:**
 - Modify only files required by verification failures.
 
-- [ ] Run `pnpm exec vitest run packages/downstream/merchant-report packages/downstream/merchant-report-bundle packages/client/ui-report-center`; expect pass.
+- [ ] Run `pnpm exec vitest run packages/downstream/merchant-report packages/downstream/merchant-report-bundle packages/downstream/merchant-report-ui`; expect pass.
 - [ ] Run `pnpm run test:gui`; expect pass.
 - [ ] Run `pnpm run build:artifacts` followed by `pnpm run build:check`; expect pass.
 - [ ] Run `pnpm run test:docs` after README changes; expect pass.

@@ -47,7 +47,7 @@ describe('merchant report bundle', () => {
     }))
     expect(inserted).toContainEqual(expect.objectContaining({
       id: 'merchant-report-ui',
-      name: '@deepseek-ai/dsh-client-ui-report-center',
+      name: '@deepseek-ai/dsh-merchant-report-ui',
     }))
   })
 
@@ -59,7 +59,7 @@ describe('merchant report bundle', () => {
         '@deepseek-ai/dsh-enterprise-account': 'workspace:*',
         '@deepseek-ai/dsh-file-reference': 'workspace:*',
         '@deepseek-ai/dsh-merchant-report': 'workspace:*',
-        '@deepseek-ai/dsh-client-ui-report-center': 'workspace:*',
+        '@deepseek-ai/dsh-merchant-report-ui': 'workspace:*',
       },
     })
   })

@@ -3,7 +3,7 @@ description: "Browse merchant report samples, manage the tenant's used reports, 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-report-center
+# @deepseek-ai/dsh-merchant-report-ui
 
 English | [中文](README.zh.md)
 
@@ -40,9 +40,9 @@ The Client-facing report page subscribes to catalog, shop, and job snapshots own
 <a id="further-exploration"></a>
 ## Further Exploration
 
-- [Merchant report Host](../../downstream/merchant-report/README.md) owns API access and response validation.
-- [Merchant report bundle](../../downstream/merchant-report-bundle/README.md) installs both plugins as one profile layer.
-- [UI primitives](../ui-primitives/README.md) owns the shared controls and icons.
+- [Merchant report Host](../merchant-report/README.md) owns API access and response validation.
+- [Merchant report bundle](../merchant-report-bundle/README.md) installs both plugins as one profile layer.
+- [UI primitives](../../client/ui-primitives/README.md) owns the shared controls and icons.
 
 <a id="model-experience"></a>
 ## Model Experience

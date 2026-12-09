@@ -27,7 +27,7 @@ Add an immediate-run merchant report center to Desktop without modifying upstrea
 ## Packages
 
 - `packages/downstream/merchant-report`: Host service plus generated Client Remote contribution.
-- `packages/client/ui-report-center`: Client presentation and interaction plugin.
+- `packages/downstream/merchant-report-ui`: Client presentation and interaction plugin.
 - `packages/downstream/merchant-report-bundle`: optional profile layer that mounts the two plugins.
 
 The UI plugin imports Remote declarations type-only. It does not import the Host implementation or receive the enterprise access token.

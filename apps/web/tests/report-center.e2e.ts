@@ -11,7 +11,7 @@ import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
 const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report/package.json', import.meta.url))
-const UI_PACKAGE = fileURLToPath(new URL('../../../packages/client/ui-report-center/package.json', import.meta.url))
+const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report-ui/package.json', import.meta.url))
 const ACCOUNT_PACKAGE = fileURLToPath(new URL('./fixtures/plugins/report-center-account/package.json', import.meta.url))
 
 describe('web e2e: merchant report center', () => {
@@ -156,7 +156,7 @@ describe('web e2e: merchant report center', () => {
       '      config:',
       `        apiBaseUrl: ${baseUrl}/api/v1`,
       '    - id: merchant-report-ui',
-      '      name: "@deepseek-ai/dsh-client-ui-report-center"',
+      '      name: "@deepseek-ai/dsh-merchant-report-ui"',
       '',
     ].join('\n'))
     scaffold = await launchWebScaffold({

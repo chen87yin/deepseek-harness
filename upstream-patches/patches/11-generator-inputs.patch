@@ -543,15 +543,31 @@ index 84a5d55b4c7609013429c13c43674c2b371faedd..8478b35f76724f138ddd450873cac344
    // The codemod's positive and negative fixtures contain both package spellings.
    { file: 'scripts/rescope-vendor.spec.ts', upstream: RENAMES.map(rename => rename.upstream), fixture: true },
    // Asserts the vendored-manifest table, which gains an upstream-name column.
+diff --git a/scripts/translation-pairing.manifest.json b/scripts/translation-pairing.manifest.json
+index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..a0bd5a13c843823789c1193ee5647c35236773cc 100644
+--- a/scripts/translation-pairing.manifest.json
++++ b/scripts/translation-pairing.manifest.json
+@@ -8,6 +8,8 @@
+     "docs/cordis-api/inherited.md",
+     "docs/i18n/style-samples.md",
+     "docs/i18n/terminology.md",
+-    "docs/i18n/translation-prompt.md"
++    "docs/i18n/translation-prompt.md",
++    "docs/superpowers/plans/2026-12-09-merchant-report-plugin.md",
++    "docs/superpowers/specs/2026-12-09-merchant-report-plugin-design.md"
+   ]
+ }
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index 76ca273d7e79da34d8802523fbca09b5d8e9133f..5db3bd245c1b026a9e6d068a7eb1ad4e292106e0 100644
+index 76ca273d7e79da34d8802523fbca09b5d8e9133f..a5fe02a2fec3aba3bb463c7ae0c23088aae03328 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
-@@ -93,6 +93,13 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -93,6 +93,15 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/host/product-telemetry-otel': { kind: 'none', reason: 'The plugin exports explicit analytics records without contributing model context.' },
    'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
    'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
 +  'packages/downstream/enterprise-account': { kind: 'none', reason: 'Enterprise OIDC authentication supplies Desktop admission and account identity without contributing model input.' },
++  'packages/downstream/merchant-report': { kind: 'none', reason: 'Merchant report API access and Client UI state add no model context or tools.' },
++  'packages/downstream/merchant-report-bundle': { kind: 'none', reason: 'The bundle mounts report UI and API plugins without contributing model context.' },
 +  'packages/downstream/enterprise-model-gateway': { kind: 'none', reason: 'The bridge supplies provider discovery and credentials without contributing model input.' },
 +  'packages/downstream/enterprise-auth-bundle': { kind: 'none', reason: 'The bundle changes Desktop authentication composition without contributing model input.' },
 +  'packages/downstream/enterprise-account-ui': { kind: 'none', reason: 'The account launcher presents identity and sign-out controls without contributing model input.' },
@@ -561,7 +577,15 @@ index 76ca273d7e79da34d8802523fbca09b5d8e9133f..5db3bd245c1b026a9e6d068a7eb1ad4e
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -264,6 +271,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -125,6 +134,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+   'packages/mcp/mcp-manager': { kind: 'indirect', reason: 'The manager only mounts and disposes dsh-mcp-client instances; those instances own every model-facing tool and schema.' },
+   'packages/client/ui-jobs': { kind: 'none', reason: 'Browser-side presentation of host-observed output; touches no prompt, message, schema, stream, or tool result.' },
+   'packages/client/ui-session-panel': { kind: 'none', reason: 'Browser-side summary of Session facts the Client already holds; touches no prompt, message, schema, stream, or tool result.' },
++  'packages/downstream/merchant-report-ui': { kind: 'none', reason: 'Merchant report browsing, generation, and run history remain in Host and Client UI state.' },
+   'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to dsh-tool-bash.' },
+   'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed DSH_* facts through the shell tools (dsh-tool-bash/dsh-tool-pwsh); it registers no prompt or schema of its own.' },
+   'packages/shell/bash-local': { kind: 'indirect', reason: 'The executor backend delegates model rendering to dsh-tool-bash.' },
+@@ -264,6 +274,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },

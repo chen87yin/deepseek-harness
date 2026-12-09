@@ -12,4 +12,4 @@
         apiBaseUrl: !!js process.env.DSH_MERCHANT_REPORT_API_BASE
 
     - id: merchant-report-ui
-      name: '@deepseek-ai/dsh-client-ui-report-center'
+      name: '@deepseek-ai/dsh-merchant-report-ui'
