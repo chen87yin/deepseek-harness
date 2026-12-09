@@ -201,6 +201,20 @@ describe('report center view', () => {
     expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
   })
 
+  it('switches tabs with the arrow keys and moves focus with the selection', async () => {
+    const user = userEvent.setup()
+    view()
+    const reportsTab = screen.getByRole('tab', { name: `${en['tab.reports']} 2` })
+    const jobsTab = screen.getByRole('tab', { name: `${en['tab.jobs']} 0` })
+
+    reportsTab.focus()
+    await user.keyboard('{ArrowRight}')
+
+    expect(jobsTab.getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(jobsTab)
+    expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
+  })
+
   it('switches the selected report detail into the generation form', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))

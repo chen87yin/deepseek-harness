@@ -1,6 +1,15 @@
 /** Report catalog and run-history page registered into the main panel. */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import clsx from 'clsx'
 import {
   Button,
@@ -8,7 +17,6 @@ import {
   IconDataOutlineRegular,
   IconRefreshOutlineRegular,
   Input,
-  SegmentedTabs,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -226,6 +234,17 @@ export function ReportCenterView({
   const retrySelectedJobDetail = useCallback((): void => {
     if (selectedJobId !== undefined) onRetryJobDetail(selectedJobId)
   }, [onRetryJobDetail, selectedJobId])
+  const changeView = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const tabs = event.currentTarget.parentElement
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : index === 0 ? 1 : 0
+    const nextTab = tabs?.children.item(next)
+    if (!(nextTab instanceof HTMLButtonElement)) return
+    nextTab.focus()
+    setView(next === 0 ? 'reports' : 'jobs')
+  }, [])
 
   const reportsLabel = `${t('tab.reports')} ${String(snapshot.reports.length)}`
   const jobsLabel = `${t('tab.jobs')} ${String(jobs.total)}`
@@ -250,17 +269,23 @@ export function ReportCenterView({
               </Button>
             </header>
 
-            <SegmentedTabs
-              size="sm"
-              className={css.tabs}
-              label={t('tabs.label')}
-              value={view}
-              onChange={setView}
-              items={[
-                { value: 'reports', label: reportsLabel, id: 'report-center-tab-reports', panelId: 'report-center-panel-reports' },
-                { value: 'jobs', label: jobsLabel, id: 'report-center-tab-jobs', panelId: 'report-center-panel-jobs' },
-              ]}
-            />
+            <div className={css.tabs} role="tablist" aria-label={t('tabs.label')}>
+              {([
+                ['reports', reportsLabel, 'report-center-tab-reports', 'report-center-panel-reports'],
+                ['jobs', jobsLabel, 'report-center-tab-jobs', 'report-center-panel-jobs'],
+              ] as const).map(([value, label, id, panelId], index) => <button
+                key={value}
+                type="button"
+                role="tab"
+                id={id}
+                aria-controls={panelId}
+                aria-selected={view === value}
+                tabIndex={view === value ? 0 : -1}
+                className={css.tab}
+                onClick={() => { setView(value) }}
+                onKeyDown={(event) => { changeView(event, index) }}
+              >{label}</button>)}
+            </div>
 
             {view === 'reports' ? (
               <div
