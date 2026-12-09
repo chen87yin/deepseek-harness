@@ -1,0 +1,14 @@
+- id: typert-loader
+  config:
+    packages:
+      - '@deepseek-ai/dsh-enterprise-account'
+      - '@deepseek-ai/dsh-merchant-report'
+
+- insert:
+    - id: merchant-report
+      name: '@deepseek-ai/dsh-merchant-report'
+      config:
+        apiBaseUrl: !!js process.env.DSH_MERCHANT_REPORT_API_BASE
+
+    - id: merchant-report-ui
+      name: '@deepseek-ai/dsh-client-ui-report-center'

@@ -439,6 +439,7 @@
     { "path": "./packages/downstream/enterprise-model-startup" },
     { "path": "./packages/downstream/tool-enterprise-media" },
     { "path": "./packages/downstream/enterprise-auth-bundle" },
+    { "path": "./packages/downstream/merchant-report-bundle" },
     { "path": "./packages/downstream/enterprise-account-ui/tsconfig.host.json" },
     { "path": "./packages/client/ui-deliverables/tsconfig.host.json" },
     { "path": "./vendor/cosmokit" },

@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { JobList } from '../src/client/JobList.tsx'
+import { en } from '../src/client/locales.ts'
+
+const records = [
+  {
+    id: 'job-1',
+    reportId: 'report-1',
+    reportName: '周报',
+    status: 'SUCCEEDED',
+    createdAt: '2026-12-09T10:00:00Z',
+  },
+  {
+    id: 'job-2',
+    reportId: 'report-2',
+    reportName: '月报',
+    status: 'FAILED',
+    createdAt: '2026-12-08T10:00:00Z',
+    errorCode: 'RPA_TIMEOUT',
+    errorMessage: '超时',
+  },
+] as const
+
+afterEach(cleanup)
+
+function list(overrides: Partial<ComponentProps<typeof JobList>> = {}) {
+  const props: ComponentProps<typeof JobList> = {
+    t: key => en[key],
+    jobs: { phase: 'ready', records, total: 24, pageNumber: 1, pageSize: 20, error: null },
+    status: undefined,
+    selectedJobId: undefined,
+    onStatusChange: vi.fn(),
+    onPageChange: vi.fn(),
+    onRefresh: vi.fn(),
+    onSelect: vi.fn(),
+    ...overrides,
+  }
+  return { props, ...render(<JobList {...props} />) }
+}
+
+describe('report job list', () => {
+  it('renders every status filter and selects a filter', async () => {
+    const user = userEvent.setup()
+    const onStatusChange = vi.fn()
+    list({ onStatusChange })
+    expect(screen.getAllByRole('button', { name: en['jobs.filter.all'] }).length).toBe(1)
+    await user.click(screen.getByRole('button', { name: en['status.failed'] }))
+    expect(onStatusChange).toHaveBeenCalledWith('FAILED')
+  })
+
+  it('selects a job row', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    list({ onSelect })
+    await user.click(screen.getByRole('button', { name: '周报' }))
+    expect(onSelect).toHaveBeenCalledWith('job-1')
+  })
+
+  it('moves between pages only when another page exists', async () => {
+    const user = userEvent.setup()
+    const onPageChange = vi.fn()
+    list({ onPageChange })
+    await user.click(screen.getByRole('button', { name: en['jobs.next'] }))
+    expect(onPageChange).toHaveBeenCalledWith(2)
+  })
+})

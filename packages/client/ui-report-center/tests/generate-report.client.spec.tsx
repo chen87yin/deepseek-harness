@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { GenerateReport } from '../src/client/GenerateReport.tsx'
+import { en } from '../src/client/locales.ts'
+
+const report = {
+  id: 'report-1',
+  name: '周报',
+  description: '汇总每周经营数据',
+  parameterSchema: {
+    type: 'object',
+    required: ['date_period'],
+    properties: {
+      date_period: {
+        type: 'object',
+        title: '取数周期',
+        required: ['from', 'to'],
+        properties: {
+          from: { type: 'string', format: 'date' },
+          to: { type: 'string', format: 'date' },
+        },
+      },
+    },
+  },
+  sortOrder: 10,
+  selected: true,
+} as const
+
+const shops = [{
+  id: 'shop-1',
+  name: '南窗物香氛旗舰店',
+  status: 'ENABLED',
+  platforms: ['TAOBAO'],
+}] as const
+
+afterEach(cleanup)
+
+function form(overrides: Partial<ComponentProps<typeof GenerateReport>> = {}) {
+  let sequence = 0
+  const props: ComponentProps<typeof GenerateReport> = {
+    report,
+    shops,
+    t: key => en[key],
+    onCancel: vi.fn(),
+    createRequestId: () => `request-${++sequence}`,
+    onSubmit: vi.fn(async () => ({ ok: true, taskId: 'job-1' })),
+    ...overrides,
+  }
+  return { props, ...render(<GenerateReport {...props} />) }
+}
+
+describe('generate report form', () => {
+  it('requires at least one shop before submitting', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))
+    form({ onSubmit })
+
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+    expect(screen.getByText(en['form.selectShop'])).not.toBeNull()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('submits selected shops and the nested date range', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))
+    form({ onSubmit })
+
+    await user.click(screen.getByRole('checkbox', { name: '南窗物香氛旗舰店' }))
+    await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
+    await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      requestId: 'request-1',
+      reportId: 'report-1',
+      shopIds: ['shop-1'],
+      parameters: { date_period: { from: '2026-12-01', to: '2026-12-07' } },
+    })
+  })
+
+  it('keeps values and request ID after a failed submission', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+      .mockResolvedValueOnce({ ok: false, message: '服务繁忙' })
+      .mockResolvedValueOnce({ ok: true, taskId: 'job-1' })
+    form({ onSubmit })
+
+    await user.click(screen.getByRole('checkbox', { name: '南窗物香氛旗舰店' }))
+    await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
+    await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+    expect(screen.getByRole('alert').textContent).toContain('服务繁忙')
+    expect((screen.getByLabelText(en['form.from']) as HTMLInputElement).value).toBe('2026-12-01')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+
+    expect(onSubmit.mock.calls[0]?.[0].requestId).toBe('request-1')
+    expect(onSubmit.mock.calls[1]?.[0].requestId).toBe('request-1')
+  })
+})

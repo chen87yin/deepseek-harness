@@ -1,0 +1,468 @@
+/** Report catalog and run-history page registered into the main panel. */
+
+import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
+import clsx from 'clsx'
+import {
+  Button,
+  Checkbox,
+  IconDataOutlineRegular,
+  IconRefreshOutlineRegular,
+  Input,
+  SegmentedTabs,
+  Tag,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import type { MerchantReportSubmit } from '@deepseek-ai/dsh-merchant-report/types'
+import type { MerchantReportJobDetail, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
+import type { ReportCenterCopyKey } from './locales.ts'
+import type { ReportCatalogSnapshot, ReportJobsSnapshot, ReportShopsSnapshot } from './report-center-model.ts'
+import { ReportDetail } from './ReportDetail.tsx'
+import { GenerateReport, type GenerateReportOutcome } from './GenerateReport.tsx'
+import { JobDetail } from './JobDetail.tsx'
+import { JobList } from './JobList.tsx'
+import css from './ReportCenterPage.module.css'
+
+/** Injected data and commands for the report center page. */
+export interface ReportCenterInjected {
+  readonly hooks: {
+    readonly catalog: HostObservable<ReportCatalogSnapshot>
+    readonly jobs: HostObservable<ReportJobsSnapshot>
+    readonly shops: HostObservable<ReportShopsSnapshot>
+  }
+  readonly onRefresh: () => Promise<void>
+  readonly onSelectReport: (id: string) => void
+  readonly onSelectJob: (id: string) => void
+  readonly onToggleUsed: (id: string, selected: boolean) => Promise<void>
+  readonly onCloseDetail: () => void
+  readonly onOpenLatestJob: (id: string) => void
+  readonly onSubmit: (request: MerchantReportSubmit) => Promise<GenerateReportOutcome>
+  readonly onSubmitted: (taskId: string) => void
+  readonly onLoadJobs: (request: {
+    readonly status?: MerchantReportJobStatus
+    readonly pageNumber?: number
+    readonly pageSize?: number
+  }) => Promise<void>
+  readonly onLoadJob: (id: string) => Promise<MerchantReportJobDetail | undefined>
+  readonly onRetryJob: (job: MerchantReportJobDetail) => void
+  readonly onDownload: (url: string) => void
+}
+
+/** Plain view inputs shared by the slot wrapper and component tests. */
+export interface ReportCenterViewProps {
+  readonly t: (key: ReportCenterCopyKey) => string
+  readonly snapshot: ReportCatalogSnapshot
+  readonly jobs: ReportJobsSnapshot
+  readonly selectedReportId?: string | undefined
+  readonly selectedJobId?: string | undefined
+  readonly onRefresh: () => Promise<void>
+  readonly onSelectReport: (id: string) => void
+  readonly onSelectJob: (id: string) => void
+  readonly onToggleUsed: (id: string, selected: boolean) => void
+  readonly onCloseDetail: () => void
+  readonly onOpenLatestJob: (id: string) => void
+  readonly shops: ReportShopsSnapshot
+  readonly onStartGenerate: (id: string) => void
+  readonly onCancelGenerate: () => void
+  readonly onSubmit: (request: MerchantReportSubmit) => Promise<GenerateReportOutcome>
+  readonly onSubmitted: (taskId: string) => void
+  readonly onLoadJobs: ReportCenterInjected['onLoadJobs']
+  readonly onRetryJob: ReportCenterInjected['onRetryJob']
+  readonly onDownload: ReportCenterInjected['onDownload']
+  readonly jobDetail?: MerchantReportJobDetail | undefined
+  readonly jobDetailLoading?: boolean | undefined
+  readonly pendingReportId?: string | undefined
+  readonly generatingReportId?: string | undefined
+}
+
+/** Slot-bound report center page. */
+export type ReportCenterPageProps = PropsRuntime<'main'>
+  & InjectFace<ReportCenterInjected>
+  & PropsLocale<'reportCenter'>
+
+type View = 'reports' | 'jobs'
+
+function ReportRow({ report, selected, t, onSelect }: {
+  readonly report: ReportCenterViewProps['snapshot']['reports'][number]
+  readonly selected: boolean
+  readonly t: (key: ReportCenterCopyKey) => string
+  readonly onSelect: (id: string) => void
+}): ReactNode {
+  const select = useCallback((): void => { onSelect(report.id) }, [onSelect, report.id])
+  return <li>
+    <Button
+      variant="ghost"
+      className={clsx(css.reportRow, selected && css.selected)}
+      aria-label={report.name}
+      aria-expanded={selected}
+      onClick={select}
+    >
+      <IconDataOutlineRegular className={css.rowIcon} size={18} />
+      <span className={css.rowText}>
+        <span className={css.rowTitle}>{report.name}</span>
+        {report.description !== undefined && <span className={css.rowDescription}>{report.description}</span>}
+      </span>
+      <Tag tone={report.selected ? 'success' : 'neutral'}>
+        {t(report.selected ? 'status.used' : 'status.unused')}
+      </Tag>
+    </Button>
+  </li>
+}
+
+/** Render the report catalog and run-history views. */
+export function ReportCenterView({
+  t,
+  snapshot,
+  jobs,
+  selectedReportId,
+  selectedJobId,
+  onRefresh,
+  onSelectReport,
+  onSelectJob,
+  onToggleUsed,
+  onCloseDetail,
+  onOpenLatestJob,
+  shops,
+  onStartGenerate,
+  onCancelGenerate,
+  onSubmit,
+  onSubmitted,
+  onLoadJobs,
+  onRetryJob,
+  onDownload,
+  jobDetail,
+  jobDetailLoading = false,
+  pendingReportId,
+  generatingReportId,
+}: ReportCenterViewProps): ReactNode {
+  const [view, setView] = useState<View>('reports')
+  const [search, setSearch] = useState('')
+  const [usedOnly, setUsedOnly] = useState(false)
+  const [jobStatus, setJobStatus] = useState<MerchantReportJobStatus>()
+  const searchChanged = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    setSearch(event.target.value)
+  }, [])
+
+  const visibleReports = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase()
+    return snapshot.reports.filter((report) => {
+      if (usedOnly && !report.selected) return false
+      if (query === '') return true
+      return report.name.toLocaleLowerCase().includes(query)
+        || report.description?.toLocaleLowerCase().includes(query) === true
+    })
+  }, [search, snapshot.reports, usedOnly])
+  const selectedReport = snapshot.reports.find(report => report.id === selectedReportId)
+  const latestJob = selectedReport === undefined
+    ? undefined
+    : jobs.records.find(job => job.reportId === selectedReport.id)
+
+  const refresh = useCallback((): void => {
+    if (view === 'reports') {
+      void onRefresh()
+    } else {
+      void onLoadJobs(jobRequest(jobStatus, jobs.pageNumber, jobs.pageSize))
+    }
+  }, [
+    jobStatus,
+    jobs.pageNumber,
+    jobs.pageSize,
+    onLoadJobs,
+    onRefresh,
+    view,
+  ])
+  const submitted = useCallback((taskId: string): void => {
+    onSubmitted(taskId)
+    setView('jobs')
+  }, [onSubmitted])
+  const openLatest = useCallback((id: string): void => {
+    onOpenLatestJob(id)
+    onSelectJob(id)
+    setView('jobs')
+  }, [onOpenLatestJob, onSelectJob])
+  const toggleSelectedUsed = useCallback((selected: boolean): void => {
+    if (selectedReport !== undefined) onToggleUsed(selectedReport.id, selected)
+  }, [onToggleUsed, selectedReport])
+  const generateSelected = useCallback((): void => {
+    if (selectedReport !== undefined) onStartGenerate(selectedReport.id)
+  }, [onStartGenerate, selectedReport])
+  const changeJobStatus = useCallback((status: MerchantReportJobStatus | undefined): void => {
+    setJobStatus(status)
+    void onLoadJobs(jobRequest(status, 1))
+  }, [onLoadJobs])
+  const changeJobPage = useCallback((pageNumber: number): void => {
+    void onLoadJobs(jobRequest(jobStatus, pageNumber))
+  }, [jobStatus, onLoadJobs])
+  const refreshJobs = useCallback((): void => {
+    void onLoadJobs(jobRequest(jobStatus, jobs.pageNumber))
+  }, [jobStatus, jobs.pageNumber, onLoadJobs])
+  const retryJob = useCallback((): void => {
+    if (jobDetail === undefined) return
+    const report = snapshot.reports.find(item => item.id === jobDetail.reportId)
+    if (report === undefined) return
+    onRetryJob(jobDetail)
+    onSelectReport(report.id)
+    onStartGenerate(report.id)
+    setView('reports')
+  }, [jobDetail, onRetryJob, onSelectReport, onStartGenerate, snapshot.reports])
+
+  const reportsLabel = `${t('tab.reports')} ${String(snapshot.reports.length)}`
+  const jobsLabel = `${t('tab.jobs')} ${String(jobs.total)}`
+
+  return (
+    <section className={css.page} aria-label={t('title')} data-testid="report-center-page">
+      <div className={clsx(css.layout, selectedReport !== undefined && css.hasDetail)}>
+        <div className={css.listPane}>
+          <div className={css.content}>
+            <header className={css.heading}>
+              <h1>{t('title')}</h1>
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<IconRefreshOutlineRegular size={14} />}
+                onClick={refresh}
+              >
+                {t('action.refresh')}
+              </Button>
+            </header>
+
+            <SegmentedTabs
+              size="sm"
+              className={css.tabs}
+              label={t('tabs.label')}
+              value={view}
+              onChange={setView}
+              items={[
+                { value: 'reports', label: reportsLabel, id: 'report-center-tab-reports', panelId: 'report-center-panel-reports' },
+                { value: 'jobs', label: jobsLabel, id: 'report-center-tab-jobs', panelId: 'report-center-panel-jobs' },
+              ]}
+            />
+
+            {view === 'reports' ? (
+              <div
+                id="report-center-panel-reports"
+                role="tabpanel"
+                aria-labelledby="report-center-tab-reports"
+                className={css.panel}
+              >
+                <div className={css.tools}>
+                  <Input
+                    type="search"
+                    aria-label={t('search.label')}
+                    placeholder={t('search.placeholder')}
+                    value={search}
+                    onChange={searchChanged}
+                  />
+                  <Checkbox
+                    label={t('filter.usedOnly')}
+                    checked={usedOnly}
+                    onChange={setUsedOnly}
+                  />
+                </div>
+                <CatalogFeedback snapshot={snapshot} t={t} onRetry={onRefresh} />
+                <ul className={css.reportList} aria-label={t('list.label')}>
+                  {visibleReports.map(report => <ReportRow
+                    key={report.id}
+                    report={report}
+                    selected={selectedReportId === report.id}
+                    t={t}
+                    onSelect={onSelectReport}
+                  />)}
+                </ul>
+                {snapshot.phase === 'ready' && visibleReports.length === 0 && (
+                  <div className={css.empty} role="status">
+                    {search.trim() !== '' || usedOnly ? t('list.noMatches') : t('list.empty')}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div
+                id="report-center-panel-jobs"
+                role="tabpanel"
+                aria-labelledby="report-center-tab-jobs"
+                className={css.panel}
+              >
+                <JobsFeedback jobs={jobs} t={t} />
+                <JobList
+                  t={t}
+                  jobs={jobs}
+                  status={jobStatus}
+                  selectedJobId={selectedJobId}
+                  onStatusChange={changeJobStatus}
+                  onPageChange={changeJobPage}
+                  onRefresh={refreshJobs}
+                  onSelect={onSelectJob}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+        {view === 'jobs' && jobDetail !== undefined ? (
+          <JobDetail
+            job={jobDetail}
+            shops={shops.records}
+            t={t}
+            loading={jobDetailLoading}
+            onClose={onCloseDetail}
+            onRetry={retryJob}
+            onDownload={onDownload}
+          />
+        ) : selectedReport !== undefined && generatingReportId === selectedReport.id ? (
+          <GenerateReport
+            report={selectedReport}
+            shops={shops.records}
+            t={t}
+            onSubmit={onSubmit}
+            onCancel={onCancelGenerate}
+            onSubmitted={submitted}
+          />
+        ) : selectedReport !== undefined && (
+          <ReportDetail
+            report={selectedReport}
+            t={t}
+            pending={pendingReportId === selectedReport.id}
+            latestJob={latestJob}
+            onToggleUsed={toggleSelectedUsed}
+            onGenerate={generateSelected}
+            onClose={onCloseDetail}
+            onOpenLatestJob={openLatest}
+          />
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Bind the report center model to the main-panel component. */
+export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions }: ReportCenterPageProps): ReactNode {
+  const snapshot = useCatalog(value => value)
+  const jobs = useJobs(value => value)
+  const shops = useShops(value => value)
+  const [selectedReportId, setSelectedReportId] = useState<string | undefined>()
+  const [selectedJobId, setSelectedJobId] = useState<string | undefined>()
+  const [pendingReportId, setPendingReportId] = useState<string | undefined>()
+  const [generatingReportId, setGeneratingReportId] = useState<string | undefined>()
+  const [jobDetail, setJobDetail] = useState<MerchantReportJobDetail>()
+  const [jobDetailLoading, setJobDetailLoading] = useState(false)
+  const selectReport = useCallback((id: string): void => {
+    setSelectedJobId(undefined)
+    setSelectedReportId(id)
+    actions.onSelectReport(id)
+  }, [actions])
+  const selectJob = useCallback((id: string): void => {
+    setSelectedReportId(undefined)
+    setSelectedJobId(id)
+    setJobDetail(undefined)
+    setJobDetailLoading(true)
+    actions.onSelectJob(id)
+    void actions.onLoadJob(id).then((detail) => {
+      setJobDetail(detail)
+    }).finally(() => { setJobDetailLoading(false) })
+  }, [actions])
+  const toggleUsed = useCallback((id: string, selected: boolean): void => {
+    setPendingReportId(id)
+    void actions.onToggleUsed(id, selected).finally(() => {
+      setPendingReportId(current => current === id ? undefined : current)
+    })
+  }, [actions])
+  const closeDetail = useCallback((): void => {
+    setSelectedReportId(undefined)
+    setGeneratingReportId(undefined)
+    setJobDetail(undefined)
+    actions.onCloseDetail()
+  }, [actions])
+  const startGenerate = useCallback((id: string): void => {
+    setGeneratingReportId(id)
+  }, [])
+  const cancelGenerate = useCallback((): void => {
+    setGeneratingReportId(undefined)
+  }, [])
+  const submitted = useCallback((taskId: string): void => {
+    setGeneratingReportId(undefined)
+    setSelectedReportId(undefined)
+    setSelectedJobId(taskId)
+    actions.onSubmitted(taskId)
+    setJobDetailLoading(true)
+    void actions.onLoadJob(taskId).then((detail) => {
+      setJobDetail(detail)
+    }).finally(() => { setJobDetailLoading(false) })
+  }, [actions])
+  return <ReportCenterView
+    snapshot={snapshot}
+    jobs={jobs}
+    shops={shops}
+    selectedReportId={selectedReportId}
+    selectedJobId={selectedJobId}
+    t={t}
+    onRefresh={actions.onRefresh}
+    onSelectReport={selectReport}
+    onSelectJob={selectJob}
+    onToggleUsed={toggleUsed}
+    onStartGenerate={startGenerate}
+    onCancelGenerate={cancelGenerate}
+    onSubmit={actions.onSubmit}
+    onSubmitted={submitted}
+    onLoadJobs={actions.onLoadJobs}
+    onRetryJob={actions.onRetryJob}
+    onDownload={actions.onDownload}
+    jobDetail={jobDetail}
+    jobDetailLoading={jobDetailLoading}
+    onCloseDetail={closeDetail}
+    onOpenLatestJob={actions.onOpenLatestJob}
+    pendingReportId={pendingReportId}
+    generatingReportId={generatingReportId}
+  />
+}
+
+function CatalogFeedback({ snapshot, t, onRetry }: {
+  readonly snapshot: ReportCatalogSnapshot
+  readonly t: (key: ReportCenterCopyKey) => string
+  readonly onRetry: () => Promise<void>
+}): ReactNode {
+  const retry = useCallback((): void => { void onRetry() }, [onRetry])
+  if (snapshot.phase === 'loading') {
+    return <div className={css.loading} role="status" aria-label={t('list.loading')}>
+      <span /><span /><span />
+    </div>
+  }
+  if (snapshot.phase === 'error') {
+    return <div className={css.error} role="alert">
+      <span>{snapshot.error ?? t('error.load')}</span>
+      <Button variant="outline" size="sm" onClick={retry}>
+        {t('action.retry')}
+      </Button>
+    </div>
+  }
+  return null
+}
+
+function JobsFeedback({ jobs, t }: {
+  readonly jobs: ReportJobsSnapshot
+  readonly t: (key: ReportCenterCopyKey) => string
+}): ReactNode {
+  if (jobs.phase === 'loading') {
+    return <div className={css.loading} role="status" aria-label={t('list.jobsLoading')}>
+      <span /><span /><span />
+    </div>
+  }
+  if (jobs.phase === 'error') {
+    return <div className={css.error} role="alert">{jobs.error ?? t('error.jobs')}</div>
+  }
+  return null
+}
+
+function jobRequest(
+  status: MerchantReportJobStatus | undefined,
+  pageNumber: number,
+  pageSize?: number,
+): {
+  readonly status?: MerchantReportJobStatus
+  readonly pageNumber: number
+  readonly pageSize?: number
+} {
+  return {
+    ...(status === undefined ? {} : { status }),
+    pageNumber,
+    ...(pageSize === undefined ? {} : { pageSize }),
+  }
+}
