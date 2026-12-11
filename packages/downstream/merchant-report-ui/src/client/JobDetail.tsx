@@ -13,7 +13,7 @@ import type {
   MerchantReportJobDetail,
   MerchantShop,
 } from '@deepseek-ai/dsh-merchant-report/types'
-import { formatParameterSummary, jobStatusKey, safeArtifacts, shopNames } from './job-list.ts'
+import { formatParameterSummary, jobStatusKey, jobStatusTone, safeArtifacts, shopNames } from './job-list.ts'
 import type { ReportCenterCopyKey } from './locales.ts'
 import css from './ReportCenterPage.module.css'
 
@@ -47,7 +47,7 @@ export function JobDetail({
     <div className={css.detailHeader}>
       <div className={css.detailTitleGroup}>
         <h2>{job?.reportName ?? job?.reportId ?? t('jobs.detailTitle')}</h2>
-        {job !== undefined && <Tag tone={job.status === 'SUCCEEDED' ? 'success' : job.status === 'FAILED' ? 'danger' : 'info'}>
+        {job !== undefined && <Tag tone={jobStatusTone(job.status)}>
           {t(jobStatusKey(job.status))}
         </Tag>}
       </div>
@@ -81,7 +81,7 @@ export function JobDetail({
         })}</dd>
       </dl>
 
-      {job.status === 'FAILED' && <>
+      {(job.status === 'FAILED' || job.status === 'CANCELED') && <>
         <div className={css.sectionLabel}>{t('jobs.error')}</div>
         <div className={css.error} role="alert">{job.errorMessage ?? job.errorCode ?? t('error.jobs')}</div>
         <Button variant="outline" className={css.retryButton} onClick={onRetry}>{t('jobs.retry')}</Button>

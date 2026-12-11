@@ -52,7 +52,7 @@ const shopWire = z.object({
   platform_accounts: z.array(z.object({ platform: z.string() })).default([]),
 })
 
-const jobStatus = z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED'])
+const jobStatus = z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELED'])
 
 const jobWire = z.object({
   id: z.string().min(1),

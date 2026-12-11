@@ -71,6 +71,33 @@ describe('report job list', () => {
     expect(within(rows).queryByText('FAILED')).toBeNull()
   })
 
+  it('renders and filters canceled runs', async () => {
+    const user = userEvent.setup()
+    const onStatusChange = vi.fn()
+    list({
+      onStatusChange,
+      jobs: {
+        phase: 'ready',
+        records: [{
+          id: 'job-3',
+          reportId: 'report-1',
+          reportName: '周报',
+          status: 'CANCELED',
+          createdAt: '2026-12-09T09:57:16Z',
+        }],
+        total: 1,
+        pageNumber: 1,
+        pageSize: 20,
+        error: null,
+      },
+    })
+
+    expect(within(screen.getByRole('list', { name: en['tab.jobs'] }))
+      .getByText(en['status.canceled'])).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: en['status.canceled'] }))
+    expect(onStatusChange).toHaveBeenCalledWith('CANCELED')
+  })
+
   it('moves between pages only when another page exists', async () => {
     const user = userEvent.setup()
     const onPageChange = vi.fn()

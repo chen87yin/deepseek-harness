@@ -41,7 +41,7 @@ export interface MerchantShop {
 }
 
 /** Report job lifecycle state. */
-export type MerchantReportJobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+export type MerchantReportJobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED'
 
 /** One report job row without detail fields. */
 export interface MerchantReportJob {

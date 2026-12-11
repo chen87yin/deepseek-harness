@@ -152,6 +152,40 @@ describe('merchant report protocol', () => {
     })
   })
 
+  it('accepts a canceled report job in a page', () => {
+    const result = parseMerchantReportResponse(200, {
+      code: '00000',
+      message: '成功',
+      data: {
+        records: [{
+          id: 'job-canceled',
+          report_id: 'report-1',
+          report_name: '店铺周报',
+          status: 'CANCELED',
+          error_code: 'REPORT_JOB_CANCELED',
+          error_message: '任务已由平台管理员取消',
+          created_at: '2026-12-09T09:57:16Z',
+          finished_at: '2026-12-09T09:59:16Z',
+        }],
+        total: 1,
+        page_number: 1,
+        page_size: 20,
+      },
+    }, jobListSchema)
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        records: [{
+          id: 'job-canceled',
+          status: 'CANCELED',
+          errorCode: 'REPORT_JOB_CANCELED',
+        }],
+        total: 1,
+      },
+    })
+  })
+
   it('maps all three downloadable artifacts from job detail', () => {
     const result = parseMerchantReportResponse(200, {
       code: '00000',

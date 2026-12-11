@@ -6,7 +6,7 @@ import { Button, Pill, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MerchantReportJob, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
 import type { ReportCenterCopyKey } from './locales.ts'
 import type { ReportJobsSnapshot } from './report-center-model.ts'
-import { jobStatusKey } from './job-list.ts'
+import { jobStatusKey, jobStatusTone } from './job-list.ts'
 import css from './ReportCenterPage.module.css'
 
 /** Inputs for the report run list. */
@@ -27,6 +27,7 @@ const statuses = [
   ['RUNNING', 'status.running'],
   ['SUCCEEDED', 'status.succeeded'],
   ['FAILED', 'status.failed'],
+  ['CANCELED', 'status.canceled'],
 ] as const
 
 /** Render run status filters, rows, and page controls. */
@@ -117,16 +118,7 @@ function JobRow({ job, t, selected, onSelect }: {
         <span className={css.rowTitle}>{job.reportName ?? job.reportId}</span>
         <span className={css.rowDescription}>{job.createdAt}</span>
       </span>
-      <Tag tone={jobTone(job.status)}>{t(jobStatusKey(job.status))}</Tag>
+      <Tag tone={jobStatusTone(job.status)}>{t(jobStatusKey(job.status))}</Tag>
     </Button>
   </li>
-}
-
-function jobTone(status: MerchantReportJobStatus): 'success' | 'warning' | 'info' | 'danger' {
-  switch (status) {
-    case 'SUCCEEDED': return 'success'
-    case 'RUNNING': return 'info'
-    case 'QUEUED': return 'warning'
-    case 'FAILED': return 'danger'
-  }
 }

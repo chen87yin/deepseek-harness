@@ -82,6 +82,22 @@ export function jobStatusKey(status: MerchantReportJobStatus): ReportCenterCopyK
     case 'RUNNING': return 'status.running'
     case 'SUCCEEDED': return 'status.succeeded'
     case 'FAILED': return 'status.failed'
+    case 'CANCELED': return 'status.canceled'
+  }
+}
+
+/**
+ * Resolve a job state to the shared tag tone.
+ * @param status - report job lifecycle state.
+ * @returns semantic tag tone for the state.
+ */
+export function jobStatusTone(status: MerchantReportJobStatus): 'success' | 'warning' | 'info' | 'danger' | 'neutral' {
+  switch (status) {
+    case 'QUEUED': return 'warning'
+    case 'RUNNING': return 'info'
+    case 'SUCCEEDED': return 'success'
+    case 'FAILED': return 'danger'
+    case 'CANCELED': return 'neutral'
   }
 }
 
