@@ -891,7 +891,7 @@ index 0000000000000000000000000000000000000000..de0dd288cfb9f95b0775b66d70ceec7f
 +单元测试覆盖 Schema 映射、未知 JSON 参数、表单保留与 request ID、状态筛选、本地化标签、详情加载失败、选择后刷新、单次 401 刷新、超大响应、排序和 profile 组合。真实 Host/Client/账号组合的浏览器场景覆盖报表选择、生成、运行详情、下载操作、浅色与深色主题，以及 390px 视口无页面级横向滚动。
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..9a14c6b58d25f8edc3feee637c3ccd5e63b1b9db
+index 0000000000000000000000000000000000000000..3035e8d8339b9dc3f353775b623841ff4a5d798f
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 @@ -0,0 +1,25 @@
@@ -906,8 +906,8 @@ index 0000000000000000000000000000000000000000..9a14c6b58d25f8edc3feee637c3ccd5e
 +  en: 47f5276c33dbf500
 +  zh: 4d024f9661c10972
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/decision:
-+  en: 743823c9fcb45061
-+  zh: d95dd30a2312527d
++  en: c1cc7ad14d39e9dc
++  zh: 7df496371ab440fa
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/verified-workflow:
 +  en: d9e696e0f2bc9cc0
 +  zh: 7077a18e76a56fe5
@@ -922,10 +922,10 @@ index 0000000000000000000000000000000000000000..9a14c6b58d25f8edc3feee637c3ccd5e
 +  zh: 58037d25dd599843
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..518e1162442f9d0b54e7436bd17ae3b08f94338a
+index 0000000000000000000000000000000000000000..57c4f510b99461db8acdf0985309cf30e3a7fb98
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,42 @@
 +# Agent Note: Downstream isolation and auditable upstream patches
 +
 +Status: implemented
@@ -940,7 +940,9 @@ index 0000000000000000000000000000000000000000..518e1162442f9d0b54e7436bd17ae3b0
 +
 +Downstream runtime code lives under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around that tree but never edit it directly. Each downstream package owns its configuration, README, tests, and snapshots.
 +
-+Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.2.3-alpha.2` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, or non-applying ownership.
++Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.2.3-alpha.4` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, stale, or non-applying ownership.
++
++Root and subtree agent instructions require an extension-point, downstream-package, or audited-patch decision before behavior changes. `pnpm run hygiene` and the CI static checks run `verify-downstream-boundary` and `verify-upstream-patches`. The pre-commit hook runs the same checks. The boundary check derives new package ownership from the diff against the recorded official baseline, and the patch check compares each stored patch byte-for-byte with the current upstream diff before verifying that it applies.
 +
 +The extraction moved the OS keyring provider, enterprise brand, generated-media UI, and enterprise model startup into downstream packages. The authenticated `/api/enterprise-media` route streams `ctx.attachments.readFileStream` bytes with Range support, so the retired `session-controller.fileAttachment`, `UiConversation.videoUrl`, and base64 video transport are not patched.
 +
@@ -968,10 +970,10 @@ index 0000000000000000000000000000000000000000..518e1162442f9d0b54e7436bd17ae3b0
 +Desktop branding, installer assets, the desktop authentication shell, and `hiddenProviderTagIds` still require patches because no complete extension point exists. Changes outside patched files can also break behavior, so targeted tests and live acceptance remain mandatory after every upstream merge.
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..14938bf2c75acdcd39245edff4decb1e1a08cab7
+index 0000000000000000000000000000000000000000..f5a04f07dc0a6c93c43498bfc24165e0a7f212c3
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,42 @@
 +# Agent Note: 下游隔离与可审计的上游补丁
 +
 +Status: implemented
@@ -986,7 +988,9 @@ index 0000000000000000000000000000000000000000..14938bf2c75acdcd39245edff4decb1e
 +
 +下游运行时代码位于 `packages/downstream`，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在该目录旁增加文件，但不能直接编辑它。每个下游包拥有自己的配置、README、测试和快照。
 +
-+不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.3-alpha.2` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复或无法应用的归属。
++不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.3-alpha.4` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复、陈旧或无法应用的归属。
++
++根目录和子目录的 agent 指令要求在改变行为前，先决定使用扩展点、下游包，还是经过审计的补丁。`pnpm run hygiene` 和 CI 静态检查会运行 `verify-downstream-boundary` 与 `verify-upstream-patches`，pre-commit 钩子也会运行相同检查。边界检查根据相对已记录官方基线的 diff 推导新包的归属；补丁检查先逐字节比较每个已存补丁与当前上游 diff，再验证其可应用性。
 +
 +抽离把操作系统 Keyring 提供方、企业品牌、生成媒体 UI 和企业模型启动移入下游包。认证的 `/api/enterprise-media` 路由流式读取 `ctx.attachments.readFileStream` 字节并支持 Range，因此已退役的 `session-controller.fileAttachment`、`UiConversation.videoUrl` 和 base64 视频传输都不再进入补丁。
 +

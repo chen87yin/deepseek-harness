@@ -22,37 +22,37 @@ afterEach(async () => {
 })
 
 describe('downstream package boundary', () => {
-  it('rejects a downstream-owned package under an upstream group', async () => {
+  it('rejects any new package under an upstream group', async () => {
     const root = await fixture({
-      'packages/credentials/credentials-keyring': '@deepseek-ai/dsh-credentials-keyring',
+      'packages/client/unrelated-feature': '@deepseek-ai/dsh-unrelated-feature',
     })
 
-    await expect(verifyDownstreamBoundary(root)).resolves.toEqual([{
-      packageName: '@deepseek-ai/dsh-credentials-keyring',
-      path: 'packages/credentials/credentials-keyring',
-      reason: 'downstream-owned packages must live under packages/downstream',
+    await expect(verifyDownstreamBoundary(root, { baselinePackagePaths: new Set() })).resolves.toEqual([{
+      packageName: '@deepseek-ai/dsh-unrelated-feature',
+      path: 'packages/client/unrelated-feature',
+      reason: 'new packages must live under packages/downstream unless the recorded official baseline already contains them',
     }])
   })
 
-  it('rejects the merchant report UI package under the upstream Client group', async () => {
+  it('accepts a package that already exists in the official baseline', async () => {
     const root = await fixture({
-      'packages/client/ui-report-center': '@deepseek-ai/dsh-merchant-report-ui',
-    })
-
-    await expect(verifyDownstreamBoundary(root)).resolves.toEqual([{
-      packageName: '@deepseek-ai/dsh-merchant-report-ui',
-      path: 'packages/client/ui-report-center',
-      reason: 'downstream-owned packages must live under packages/downstream',
-    }])
-  })
-
-  it('accepts the same package under packages/downstream', async () => {
-    const root = await fixture({
-      'packages/downstream/credentials-keyring': '@deepseek-ai/dsh-credentials-keyring',
       'packages/client/official': '@deepseek-ai/dsh-client-official',
     })
 
-    await expect(verifyDownstreamBoundary(root)).resolves.toEqual([])
+    await expect(verifyDownstreamBoundary(root, {
+      baselinePackagePaths: new Set(['packages/client/official/package.json']),
+    })).resolves.toEqual([])
+  })
+
+  it('accepts any package name under packages/downstream', async () => {
+    const root = await fixture({
+      'packages/downstream/new-feature': '@deepseek-ai/dsh-new-feature',
+      'packages/client/official': '@deepseek-ai/dsh-client-official',
+    })
+
+    await expect(verifyDownstreamBoundary(root, {
+      baselinePackagePaths: new Set(['packages/client/official/package.json']),
+    })).resolves.toEqual([])
   })
 
   it('rejects fork-added media transport APIs outside the downstream package', async () => {

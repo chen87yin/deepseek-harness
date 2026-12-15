@@ -1,7 +1,16 @@
 /** Manifest parsing, coverage, generation, and application for audited upstream patches. */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 /** One concern-scoped upstream patch entry. */
 export interface UpstreamPatchEntry {
@@ -51,12 +60,32 @@ export interface CoverageViolation {
   readonly patchIds: readonly string[]
 }
 
+/** One manifest patch rendered from the current upstream diff. */
+export interface RenderedUpstreamPatch {
+  /** Manifest entry that owns the rendered patch. */
+  readonly entry: UpstreamPatchEntry
+  /** Complete patch bytes, including the audit header. */
+  readonly bytes: Buffer
+}
+
+/** Failure to keep a stored patch byte-identical to its current upstream diff. */
+export interface PatchFreshnessViolation {
+  /** Repository-relative patch path from the manifest. */
+  readonly file: string
+  /** Why the stored patch is not current. */
+  readonly reason: 'missing' | 'stale'
+}
+
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function stringArrayValue(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every(item => typeof item === 'string')
+}
+
 function stringArray(value: unknown, field: string): readonly string[] {
-  if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) {
+  if (!stringArrayValue(value)) {
     throw new Error(`upstream patches: ${field} must be an array of strings`)
   }
   return value
@@ -142,6 +171,19 @@ function managedPath(path: string, manifest: UpstreamPatchManifest): boolean {
 }
 
 /**
+ * List changed paths that need audited upstream-patch ownership.
+ * @param changed - repository-relative changed paths.
+ * @param manifest - validated patch manifest.
+ * @returns changed paths outside downstream-owned, tooling, and generated paths.
+ */
+export function upstreamChangedFiles(
+  changed: readonly string[],
+  manifest: UpstreamPatchManifest,
+): string[] {
+  return changed.filter(path => !managedPath(path, manifest))
+}
+
+/**
  * Assign every changed upstream file to exactly one patch.
  * @param changed - repository-relative paths changed from the baseline.
  * @param manifest - validated patch manifest.
@@ -152,8 +194,7 @@ export function checkCoverage(
   manifest: UpstreamPatchManifest,
 ): CoverageViolation[] {
   const violations: CoverageViolation[] = []
-  for (const path of changed) {
-    if (managedPath(path, manifest)) continue
+  for (const path of upstreamChangedFiles(changed, manifest)) {
     const patchIds = manifest.patches
       .filter(patch => patch.include.some(pattern => matchesPath(pattern, path))
         && !patch.exclude.some(pattern => matchesPath(pattern, path)))
@@ -184,11 +225,14 @@ export function changedFiles(root: string, manifest: UpstreamPatchManifest): str
     cwd: root,
     encoding: 'utf8',
   }).split(/\r?\n/u).filter(line => line !== '')
-  const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
+  return [...new Set([...tracked, ...untrackedFiles(root)])].sort()
+}
+
+function untrackedFiles(root: string): string[] {
+  return execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
     cwd: root,
     encoding: 'utf8',
   }).split(/\r?\n/u).filter(line => line !== '')
-  return [...new Set([...tracked, ...untracked])].sort()
 }
 
 function filesForPatch(
@@ -199,6 +243,100 @@ function filesForPatch(
   return changed.filter(path => patch.include.some(pattern => matchesPath(pattern, path))
     && !patch.exclude.some(pattern => matchesPath(pattern, path))
     && !managedPath(path, manifest))
+}
+
+function withRepositoryIndexCopy<T>(
+  root: string,
+  manifest: UpstreamPatchManifest,
+  changed: readonly string[],
+  action: (env: NodeJS.ProcessEnv) => T,
+): T {
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-upstream-patches-'))
+  try {
+    const sourceIndex = execFileSync('git', ['rev-parse', '--git-path', 'index'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim()
+    const targetIndex = join(directory, 'index')
+    copyFileSync(resolve(root, sourceIndex), targetIndex)
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      GIT_INDEX_FILE: targetIndex,
+    }
+    const untracked = new Set(untrackedFiles(root))
+    const files = [...new Set(manifest.patches.flatMap(patch => filesForPatch(changed, manifest, patch)))]
+      .filter(path => untracked.has(path))
+    for (let index = 0; index < files.length; index += 80) {
+      execFileSync('git', ['add', '-N', '--', ...files.slice(index, index + 80)], { cwd: root, env })
+    }
+    return action(env)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+}
+
+function patchHeader(patch: UpstreamPatchEntry): Buffer {
+  return Buffer.from([
+    `# Upstream patch: ${patch.id}`,
+    `# Title: ${patch.title}`,
+    `# Concern: ${patch.concern}`,
+    `# Owner: ${patch.owner}`,
+    `# Reason: ${patch.reason}`,
+    `# Replaces: ${patch.replaces}`,
+    `# Verify: ${patch.verify}`,
+    '',
+  ].join('\n'))
+}
+
+/**
+ * Render every manifest patch from the current upstream diff without changing the repository index.
+ * @param root - repository root.
+ * @param manifest - validated patch manifest.
+ * @param changed - current changed paths, used by tests and explicit callers.
+ * @returns manifest entries with their expected complete patch bytes in patch order.
+ */
+export function renderPatches(
+  root: string,
+  manifest: UpstreamPatchManifest,
+  changed = changedFiles(root, manifest),
+): RenderedUpstreamPatch[] {
+  const violations = checkCoverage(changed, manifest)
+  if (violations.length > 0) {
+    throw new Error(`upstream patches: coverage failed\n${violations.map(item => `${item.reason}: ${item.path} [${item.patchIds.join(', ')}]`).join('\n')}`)
+  }
+  return withRepositoryIndexCopy(root, manifest, changed, env => manifest.patches.map((patch) => {
+    const files = filesForPatch(changed, manifest, patch)
+    if (files.length === 0) throw new Error(`upstream patches: ${patch.id} matches no changed files`)
+    const diff = execFileSync('git', [
+      'diff', '--binary', '--no-ext-diff', '--full-index', manifest.baseline, '--', ...files,
+    ], { cwd: root, env, maxBuffer: 128 * 1024 * 1024 })
+    if (diff.byteLength === 0) throw new Error(`upstream patches: ${patch.id} has an empty diff`)
+    return { entry: patch, bytes: Buffer.concat([patchHeader(patch), diff]) }
+  }))
+}
+
+/**
+ * Verify that every stored patch exists and exactly matches its current upstream diff.
+ * @param root - repository root.
+ * @param manifest - validated patch manifest.
+ * @param changed - current changed paths, used by tests and explicit callers.
+ * @returns stale or missing patches in manifest order.
+ */
+export function checkPatchFreshness(
+  root: string,
+  manifest: UpstreamPatchManifest,
+  changed = changedFiles(root, manifest),
+): PatchFreshnessViolation[] {
+  const violations: PatchFreshnessViolation[] = []
+  for (const rendered of renderPatches(root, manifest, changed)) {
+    const path = join(root, 'upstream-patches', rendered.entry.file)
+    if (!existsSync(path)) {
+      violations.push({ file: rendered.entry.file, reason: 'missing' })
+    } else if (!readFileSync(path).equals(rendered.bytes)) {
+      violations.push({ file: rendered.entry.file, reason: 'stale' })
+    }
+  }
+  return violations
 }
 
 /**
@@ -213,39 +351,11 @@ export function generatePatches(
   manifest: UpstreamPatchManifest,
   changed = changedFiles(root, manifest),
 ): string[] {
-  const violations = checkCoverage(changed, manifest)
-  if (violations.length > 0) {
-    throw new Error(`upstream patches: coverage failed\n${violations.map(item => `${item.reason}: ${item.path} [${item.patchIds.join(', ')}]`).join('\n')}`)
-  }
   const written: string[] = []
   mkdirSync(join(root, 'upstream-patches', 'patches'), { recursive: true })
-  for (const patch of manifest.patches) {
-    const files = filesForPatch(changed, manifest, patch)
-    if (files.length === 0) throw new Error(`upstream patches: ${patch.id} matches no changed files`)
-    const untracked = new Set(execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).split(/\r?\n/u).filter(line => line !== ''))
-    const intent = files.filter(file => untracked.has(file))
-    for (let index = 0; index < intent.length; index += 80) {
-      execFileSync('git', ['add', '-N', '--', ...intent.slice(index, index + 80)], { cwd: root })
-    }
-    const diff = execFileSync('git', [
-      'diff', '--binary', '--no-ext-diff', '--full-index', manifest.baseline, '--', ...files,
-    ], { cwd: root, maxBuffer: 128 * 1024 * 1024 })
-    if (diff.byteLength === 0) throw new Error(`upstream patches: ${patch.id} has an empty diff`)
-    const header = [
-      `# Upstream patch: ${patch.id}`,
-      `# Title: ${patch.title}`,
-      `# Concern: ${patch.concern}`,
-      `# Owner: ${patch.owner}`,
-      `# Reason: ${patch.reason}`,
-      `# Replaces: ${patch.replaces}`,
-      `# Verify: ${patch.verify}`,
-      '',
-    ].join('\n')
-    writeFileSync(join(root, 'upstream-patches', patch.file), Buffer.concat([Buffer.from(header), diff]))
-    written.push(patch.file)
+  for (const rendered of renderPatches(root, manifest, changed)) {
+    writeFileSync(join(root, 'upstream-patches', rendered.entry.file), rendered.bytes)
+    written.push(rendered.entry.file)
   }
   return written
 }

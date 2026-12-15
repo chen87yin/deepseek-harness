@@ -281,6 +281,25 @@
         "apps/web/tsconfig.json"
       ],
       "exclude": []
+    },
+    {
+      "id": "15-downstream-isolation-enforcement",
+      "file": "patches/15-downstream-isolation-enforcement.patch",
+      "title": "Downstream isolation documentation and automatic gates",
+      "concern": "Require extension-point, downstream-package, or audited-patch ownership before behavior changes and reject boundary or patch drift automatically",
+      "owner": "repository",
+      "reason": "Root agent entrypoints, package scripts, aggregate gates, and pre-commit hooks are upstream-owned integration files; a fresh official merge would otherwise lose enforcement even though the verifier implementation lives under scripts/downstream.",
+      "replaces": "No runtime responsibility; scripts/downstream and the two subtree AGENTS.md files own the verifier and package rules",
+      "verify": "pnpm exec vitest run scripts/downstream/verify-downstream-boundary.spec.ts scripts/downstream/upstream-patches.spec.ts scripts/run-gates.spec.ts",
+      "include": [
+        "AGENTS.md",
+        "lefthook.yml",
+        "package.json",
+        "packages/AGENTS.md",
+        "scripts/run-gates.spec.ts",
+        "scripts/run-gates.ts"
+      ],
+      "exclude": []
     }
   ],
   "generated": [

@@ -12,7 +12,9 @@ Status: implemented
 
 下游运行时代码位于 `packages/downstream`，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在该目录旁增加文件，但不能直接编辑它。每个下游包拥有自己的配置、README、测试和快照。
 
-不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.3-alpha.2` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复或无法应用的归属。
+不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.3-alpha.4` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复、陈旧或无法应用的归属。
+
+根目录和子目录的 agent 指令要求在改变行为前，先决定使用扩展点、下游包，还是经过审计的补丁。`pnpm run hygiene` 和 CI 静态检查会运行 `verify-downstream-boundary` 与 `verify-upstream-patches`，pre-commit 钩子也会运行相同检查。边界检查根据相对已记录官方基线的 diff 推导新包的归属；补丁检查先逐字节比较每个已存补丁与当前上游 diff，再验证其可应用性。
 
 抽离把操作系统 Keyring 提供方、企业品牌、生成媒体 UI 和企业模型启动移入下游包。认证的 `/api/enterprise-media` 路由流式读取 `ctx.attachments.readFileStream` 字节并支持 Range，因此已退役的 `session-controller.fileAttachment`、`UiConversation.videoUrl` 和 base64 视频传输都不再进入补丁。
 

@@ -43,6 +43,7 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 <a id="related-documentation"></a>
 ## Related documentation
 
+- [Downstream package rules](AGENTS.md) - placement, extension-point use, and local verification.
 - [Enterprise desktop subsystem](../../docs/subsystems/enterprise-desktop.md) - public account types, service and event ownership, and runtime boundaries.
 - [Enterprise desktop authentication and model gateway](../../docs/enterprise-desktop-authentication.md) - end-to-end OIDC, model gateway, storage, and Desktop integration contract.
 

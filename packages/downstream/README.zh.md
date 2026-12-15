@@ -43,6 +43,7 @@ kind: "package-group"
 <a id="related-documentation"></a>
 ## 相关文档
 
+- [下游包规则](AGENTS.md) - 放置位置、扩展点使用和本地验证。
 - [企业桌面子系统](../../docs/subsystems/enterprise-desktop.zh.md) - 公开账号类型、服务与事件所有权和运行时边界。
 - [企业桌面认证与模型网关](../../docs/enterprise-desktop-authentication.zh.md) - OIDC、模型网关、存储和 Desktop 的端到端集成约定。
 

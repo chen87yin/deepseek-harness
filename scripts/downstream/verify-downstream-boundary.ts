@@ -1,6 +1,8 @@
-/** Reject downstream-owned packages placed inside upstream package groups. */
+/** Reject new packages outside the downstream directory and obsolete upstream media APIs. */
+import { execFileSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
+import { loadManifest } from './upstream-patches.ts'
 
 /** One package that violates the downstream source boundary. */
 export interface BoundaryViolation {
@@ -20,53 +22,76 @@ export interface ObsoleteMediaApi {
   readonly marker: string
 }
 
-const DOWNSTREAM_PACKAGE_NAMES = new Set([
-  '@deepseek-ai/dsh-credentials-keyring',
-  '@deepseek-ai/dsh-tool-enterprise-media',
-])
-const DOWNSTREAM_PACKAGE_PREFIXES = [
-  '@deepseek-ai/dsh-enterprise-',
-  '@deepseek-ai/dsh-merchant-report',
-] as const
+/** Inputs that let callers provide baseline package paths without reading Git. */
+export interface DownstreamBoundaryOptions {
+  /** Repository-relative `package.json` paths present in the recorded official baseline. */
+  readonly baselinePackagePaths?: ReadonlySet<string>
+}
 
-async function manifests(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true })
-  const found: string[] = []
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === 'node_modules' || entry.name === 'lib') continue
-    const path = join(directory, entry.name)
-    if (entry.name === 'downstream' && directory.endsWith(`${sep}packages`)) continue
-    try {
-      await readFile(join(path, 'package.json'))
-      found.push(path)
-      continue
-    } catch {
-      found.push(...await manifests(path))
+interface PackageManifest {
+  readonly packageName: string
+  readonly path: string
+  readonly manifestPath: string
+}
+
+async function packageManifests(packagesRoot: string): Promise<PackageManifest[]> {
+  const found: PackageManifest[] = []
+  for (const group of await readdir(packagesRoot, { withFileTypes: true })) {
+    if (!group.isDirectory() || group.name === 'downstream' || group.name === 'node_modules') continue
+    const groupDirectory = join(packagesRoot, group.name)
+    for (const entry of await readdir(groupDirectory, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const directory = join(groupDirectory, entry.name)
+      let source: string
+      try {
+        source = await readFile(join(directory, 'package.json'), 'utf8')
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue
+        throw error
+      }
+      const manifest: unknown = JSON.parse(source)
+      if (typeof manifest !== 'object' || manifest === null || !('name' in manifest)
+        || typeof manifest.name !== 'string') continue
+      const path = relative(packagesRoot, directory).split(sep).join('/')
+      found.push({
+        packageName: manifest.name,
+        path: `packages/${path}`,
+        manifestPath: `packages/${path}/package.json`,
+      })
     }
   }
   return found
 }
 
-function downstreamOwned(name: string): boolean {
-  return DOWNSTREAM_PACKAGE_NAMES.has(name) || DOWNSTREAM_PACKAGE_PREFIXES.some(prefix => name.startsWith(prefix))
+function baselinePackagePaths(root: string, baseline: string): Set<string> {
+  const output = execFileSync('git', ['ls-tree', '-r', '--name-only', baseline, '--', 'packages'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  return new Set(output.split(/\r?\n/u).filter(path =>
+    /^packages\/[^/]+\/[^/]+\/package\.json$/u.test(path) && !path.startsWith('packages/downstream/')))
 }
 
 /**
- * Find downstream-owned packages outside the dedicated source directory.
+ * Find packages added outside the dedicated downstream directory since the recorded official baseline.
  * @param root - repository root containing `packages/`.
+ * @param options - optional preloaded baseline package paths for isolated tests.
  * @returns violations ordered by package path.
  */
-export async function verifyDownstreamBoundary(root: string): Promise<BoundaryViolation[]> {
+export async function verifyDownstreamBoundary(
+  root: string,
+  options: DownstreamBoundaryOptions = {},
+): Promise<BoundaryViolation[]> {
   const packagesRoot = join(root, 'packages')
+  const baseline = options.baselinePackagePaths
+    ?? baselinePackagePaths(root, loadManifest(root).baseline)
   const violations: BoundaryViolation[] = []
-  for (const directory of await manifests(packagesRoot)) {
-    const manifest: unknown = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'))
-    if (typeof manifest !== 'object' || manifest === null || !('name' in manifest)
-      || typeof manifest.name !== 'string' || !downstreamOwned(manifest.name)) continue
+  for (const manifest of await packageManifests(packagesRoot)) {
+    if (baseline.has(manifest.manifestPath)) continue
     violations.push({
-      packageName: manifest.name,
-      path: relative(root, directory).split(sep).join('/'),
-      reason: 'downstream-owned packages must live under packages/downstream',
+      packageName: manifest.packageName,
+      path: manifest.path,
+      reason: 'new packages must live under packages/downstream unless the recorded official baseline already contains them',
     })
   }
   return violations.sort((left, right) => left.path.localeCompare(right.path))

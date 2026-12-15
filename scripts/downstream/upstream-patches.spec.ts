@@ -1,6 +1,16 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach } from 'vitest'
 import { describe, expect, it } from 'vitest'
 import {
-  checkCoverage, matchesPath, parseManifest, type UpstreamPatchManifest,
+  checkCoverage,
+  checkPatchFreshness,
+  matchesPath,
+  parseManifest,
+  renderPatches,
+  type UpstreamPatchManifest,
 } from './upstream-patches.ts'
 
 function manifest(include: readonly string[], generated: readonly string[] = []): UpstreamPatchManifest {
@@ -21,6 +31,36 @@ function manifest(include: readonly string[], generated: readonly string[] = [])
       include,
       exclude: [],
     }],
+  }
+}
+
+const roots: string[] = []
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+function git(root: string, args: string[]): string {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+}
+
+function gitFixture(): { root: string; manifest: UpstreamPatchManifest } {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-upstream-patches-'))
+  roots.push(root)
+  git(root, ['init'])
+  git(root, ['config', 'user.email', 'patches@example.test'])
+  git(root, ['config', 'user.name', 'Patch Test'])
+  mkdirSync(join(root, 'apps'), { recursive: true })
+  writeFileSync(join(root, 'apps', 'tracked.txt'), 'before\n')
+  git(root, ['add', 'apps/tracked.txt'])
+  git(root, ['commit', '-m', 'baseline'])
+  git(root, ['tag', 'custom-test-base'])
+  return {
+    root,
+    manifest: {
+      ...manifest(['apps/**']),
+      baseline: 'custom-test-base',
+    },
   }
 }
 
@@ -90,5 +130,25 @@ describe('upstream patch manifest', () => {
         exclude: [],
       }],
     })).toThrow('ordered by id')
+  })
+
+  it('detects a stored patch that no longer matches the current upstream diff', () => {
+    const fixture = gitFixture()
+    writeFileSync(join(fixture.root, 'apps', 'tracked.txt'), 'after\n')
+    writeFileSync(join(fixture.root, 'apps', 'new.txt'), 'new\n')
+
+    const rendered = renderPatches(fixture.root, fixture.manifest)
+    mkdirSync(join(fixture.root, 'upstream-patches', 'patches'), { recursive: true })
+    writeFileSync(join(fixture.root, 'upstream-patches', rendered[0]!.entry.file), rendered[0]!.bytes)
+
+    expect(git(fixture.root, ['diff', '--cached', '--name-only'])).toBe('')
+    expect(rendered[0]!.bytes.toString()).toContain('diff --git a/apps/new.txt b/apps/new.txt')
+    expect(checkPatchFreshness(fixture.root, fixture.manifest)).toEqual([])
+
+    writeFileSync(join(fixture.root, 'apps', 'new.txt'), 'changed again\n')
+    expect(checkPatchFreshness(fixture.root, fixture.manifest)).toEqual([{
+      file: 'patches/01-one.patch',
+      reason: 'stale',
+    }])
   })
 })
