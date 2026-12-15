@@ -293,34 +293,3 @@ index 0000000000000000000000000000000000000000..77f5f9e512b9ed39de5facc35e029849
 +    animations: 'disabled',
 +  })
 +}
-diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
-index 82360d52b82ec4c9d7cbb3c3b0fa3bfc8809ccfd..cf2bd52e65eddc82e9b91c57d3cb447d62130dbf 100644
---- a/apps/web/tsconfig.json
-+++ b/apps/web/tsconfig.json
-@@ -28,7 +28,7 @@
-     "tests/pairing-recovery.e2e.ts",
-     "tests/remote-connection.e2e.ts",
-     "tests/remote-connection-fixture.ts",
--    "tests/home-whale.e2e.ts",
-+    "tests/brand-home.e2e.ts",
-     "tests/sidebar-drawer.e2e.ts",
-     "tests/sidebar-fullscreen.e2e.ts",
-     "tests/session-panel-layout.e2e.ts",
-@@ -82,6 +82,7 @@
-     "tests/scaffold-hermetic.e2e.ts",
-     "tests/startup-rpc-budget.e2e.ts",
-     "tests/minimal-preset.snapshot.ts",
-+    "tests/enterprise-media-streaming.e2e.ts",
-     "tests/message-feedback-protocol.snapshot.ts",
-     "tests/preset-migration.snapshot.ts",
-     "tests/session-send-message.snapshot.ts",
-@@ -306,7 +307,8 @@
-     "tests/tencent-docs-oauth-fixture.ts",
-     "tests/feishu-connection.e2e.ts",
-     "tests/client-isolation.e2e.ts",
--    "tests/environment-directory-browser.e2e.ts"
-+    "tests/environment-directory-browser.e2e.ts",
-+    "tests/report-center.e2e.ts"
-   ],
-   "references": [
-     { "path": "../../packages/experimental/auto-review" },

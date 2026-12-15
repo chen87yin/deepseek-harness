@@ -79,9 +79,9 @@ export const generatedMediaDefinition: ConversationNodeDefinition<GeneratedMedia
     return data === null ? null : { id: String(event.data.message.source.callId), role: 'start' }
   },
   start: (_context, match) => {
-    if (match.event.type !== 'tool/result') throw new Error('generated-media start requires tool/result')
+    if (match.event.type !== 'tool/result') throw /* plain-error: Conversation node start only accepts a matched tool/result event. */ new Error('generated-media start requires tool/result')
     const data = resultData(match.event.data.message.content, match.event.data.meta)
-    if (data === null) throw new Error('generated-media start requires supported media output')
+    if (data === null) throw /* plain-error: A matched generated-media node requires supported media output. */ new Error('generated-media start requires supported media output')
     return data
   },
   update: context => context.state,

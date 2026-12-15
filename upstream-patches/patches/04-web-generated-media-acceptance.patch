@@ -6,10 +6,10 @@
 # Replaces: No runtime responsibility; downstream enterprise-media owns the route
 # Verify: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts
 diff --git a/apps/web/package.json b/apps/web/package.json
-index a78371d9d474348f90aea34dd8c38fa650b4392c..0a6f4070a1519a57adb311cd5b451b666a70ecd9 100644
+index 6e6101662bcd59a3f337f0def9dc9d58519ad508..85d0b82760c511b66e2193713abe4e33848e0967 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
-@@ -66,6 +66,7 @@
+@@ -67,6 +67,7 @@
      "vitest": "^4.1.11",
      "ws": "8.21.3",
      "@deepseek-ai/dsh-client-ui-theme": "workspace:*",

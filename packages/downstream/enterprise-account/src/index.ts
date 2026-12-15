@@ -175,9 +175,9 @@ export class EnterpriseAccount extends TypertRemoteService {
   async getAccountScope(): Promise<string | null> {
     const record = await this.ctx.credentials.readRecord(KEY)
     if (record === undefined) return null
-    if (record.kind !== 'grant') throw new Error('enterprise-account: invalid credential record')
+    if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
     const session = parseSession(record.payload)
-    if (session === undefined) throw new Error('enterprise-account: invalid session payload')
+    if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
     return createHash('sha256').update(`${session.issuer}\0${session.userId}`).digest('hex')
   }
 
@@ -189,9 +189,9 @@ export class EnterpriseAccount extends TypertRemoteService {
   async getProfile(): Promise<EnterpriseProfile | null> {
     const record = await this.ctx.credentials.readRecord(KEY)
     if (record === undefined) return null
-    if (record.kind !== 'grant') throw new Error('enterprise-account: invalid credential record')
+    if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
     const session = parseSession(record.payload)
-    if (session === undefined) throw new Error('enterprise-account: invalid session payload')
+    if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
     return {
       identity: { issuer: session.issuer, userId: session.userId, tenantId: session.tenantId },
       ...session.profile,
@@ -286,14 +286,14 @@ export class EnterpriseAccount extends TypertRemoteService {
     void client
     void loginSource
     const origin = new URL(callbackOrigin)
-    if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1') throw new Error('enterprise-account: callback must be loopback HTTP')
+    if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1') throw /* plain-error: Non-loopback callback violates the Desktop login protocol. */ new Error('enterprise-account: callback must be loopback HTTP')
     if (this.attempt !== undefined && !['succeeded', 'cancelled', 'expired', 'failed'].includes(this.attempt.state.view.phase)) return this.getState()
     const controller = new AbortController()
     const state = { view: { id: randomUUID() as SignInAttemptId, phase: 'initializing' as const } }
     const attempt: Attempt = { id: state.view.id, controller, state, done: Promise.resolve() }
     this.attempt = attempt
     attempt.done = this.ctx.authorization.begin({ key: KEY, signal: controller.signal,
-      interaction: { notify: () => undefined, prompt: () => Promise.reject(new Error('enterprise-account: prompts unsupported')) },
+      interaction: { notify: () => undefined, prompt: () => Promise.reject(/* plain-error: Enterprise OIDC does not use interactive authorization prompts. */ new Error('enterprise-account: prompts unsupported')) },
     }).then((outcome) => {
       this.update(attempt, { phase: outcome.status === 'authorized' ? 'succeeded' : 'cancelled' })
     }).catch((error: unknown) => {
@@ -429,9 +429,9 @@ export class EnterpriseAccount extends TypertRemoteService {
   private async readSession(): Promise<PersistedEnterpriseSessionV1 | undefined> {
     const record = await this.ctx.credentials.readRecord(KEY)
     if (record === undefined) return undefined
-    if (record.kind !== 'grant') throw new Error('enterprise-account: invalid credential record')
+    if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
     const session = parseSession(record.payload)
-    if (session === undefined) throw new Error('enterprise-account: invalid session payload')
+    if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
     return session
   }
 
@@ -532,9 +532,9 @@ export class EnterpriseAccount extends TypertRemoteService {
 
   private async run(session: AuthorizationSession): Promise<void> {
     const attempt = this.attempt
-    if (attempt === undefined) throw new Error('enterprise-account: missing attempt')
+    if (attempt === undefined) throw /* plain-error: Login run is only started after an attempt is installed. */ new Error('enterprise-account: missing attempt')
     const webServer = this.ctx.get('webServer')
-    if (webServer === undefined) throw new Error('enterprise-account: web server unavailable')
+    if (webServer === undefined) throw /* plain-error: Login attempt settlement maps this failure to the public failed phase. */ new Error('enterprise-account: web server unavailable')
     const origin = new URL(webServer.getOrigin())
     const redirectUri = new URL('/oauth/callback', origin).href
     const pkce = createPkceTransaction()
@@ -556,7 +556,7 @@ export class EnterpriseAccount extends TypertRemoteService {
         state: pkce.state, nonce: pkce.nonce, challenge: pkce.challenge })
       this.update(attempt, { phase: 'waiting-browser', authorizeUrl: url, expiresAt: Date.now() + this.attemptTimeoutMs })
       const received = await Promise.race([code.promise,
-        new Promise<never>((_, reject) => setTimeout(() => { reject(new Error('enterprise-account: expired')) }, this.attemptTimeoutMs))])
+        new Promise<never>((_, reject) => setTimeout(() => { reject(/* plain-error: Attempt timeout is caught and mapped to the expired login phase. */ new Error('enterprise-account: expired')) }, this.attemptTimeoutMs))])
       attempt.controller.signal.throwIfAborted()
       this.update(attempt, { phase: 'exchanging' })
       const tokens = await exchangeCode(metadata, {

@@ -13,6 +13,19 @@ flowchart LR
   svc_remoteConfig["ctx.remoteConfig<br/>Remote configuration"]
   pkg_client_remote_connection["client-remote-connection"]
   svc_remoteConnection["ctx.remoteConnection<br/>Remote browser login"]
+  pkg_enterprise_account["enterprise-account"]
+  svc_enterpriseAccount["ctx.enterpriseAccount<br/>Enterprise OIDC account"]
+  pkg_enterprise_account_ui["enterprise-account-ui"]
+  pkg_enterprise_model_gateway["enterprise-model-gateway"]
+  svc_enterpriseModelGateway["ctx.enterpriseModelGateway<br/>Enterprise model-gateway bridge"]
+  pkg_tool_enterprise_media["tool-enterprise-media"]
+  pkg_llm_pi_ai["llm-pi-ai"]
+  pkg_enterprise_media["enterprise-media"]
+  svc_enterpriseMedia["ctx.enterpriseMedia<br/>Enterprise generated-media file route"]
+  pkg_enterprise_media_ui["enterprise-media-ui"]
+  pkg_merchant_report["merchant-report"]
+  svc_merchantReport["ctx.merchantReport<br/>Merchant report Host integration"]
+  pkg_merchant_report_ui["merchant-report-ui"]
   pkg_action_cards["action-cards"]
   svc_actionCards["ctx.actionCards<br/>Optional action cards"]
   pkg_creation_recommendations["creation-recommendations"]
@@ -132,7 +145,6 @@ flowchart LR
   svc_attachments["ctx.attachments<br/>Durable binary attachment storage"]
   pkg_attachment_local["attachment-local"]
   pkg_api_session_controller["api-session-controller"]
-  pkg_llm_pi_ai["llm-pi-ai"]
   pkg_llm_deepseek["llm-deepseek"]
   pkg_client_file_upload["client-file-upload"]
   svc_fileUploads["ctx.fileUploads<br/>Agent-scoped staged file uploads"]
@@ -207,6 +219,7 @@ flowchart LR
   pkg_credentials["credentials"]
   svc_credentials["ctx.credentials<br/>Credential seam"]
   pkg_credentials_local["credentials-local"]
+  pkg_credentials_keyring["credentials-keyring"]
   pkg_deepseek_auth["deepseek-auth"]
   pkg_deepseek_account["deepseek-account"]
   svc_deepseekAccount["ctx.deepseekAccount<br/>DeepSeek account"]
@@ -439,6 +452,7 @@ flowchart LR
   pkg_cordis_host_runner --> svc_cordisInspect
   pkg_cordis_host_runner --> svc_dynamicCordisRunner
   pkg_credentials --> svc_credentials
+  pkg_credentials_keyring --> svc_credentials
   pkg_credentials_local --> svc_credentials
   pkg_cua --> svc_cuaAccess
   pkg_cua --> svc_cuaCompanionLauncher
@@ -449,6 +463,9 @@ flowchart LR
   pkg_deepseek_chat_import --> svc_deepseekChatImport
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_device_hub --> svc_deviceHub
+  pkg_enterprise_account --> svc_enterpriseAccount
+  pkg_enterprise_media --> svc_enterpriseMedia
+  pkg_enterprise_model_gateway --> svc_enterpriseModelGateway
   pkg_exec_host --> svc_execHosts
   pkg_exec_host_local --> svc_execHosts
   pkg_exec_host_ssh --> svc_execHosts
@@ -504,6 +521,7 @@ flowchart LR
   pkg_mcp_client --> svc_mcpResources
   pkg_mcp_manager --> svc_mcpManager
   pkg_mcp_resources --> svc_mcpResources
+  pkg_merchant_report --> svc_merchantReport
   pkg_message_feedback --> svc_messageFeedback
   pkg_office_kit --> svc_officeKit
   pkg_otel --> svc_otel
@@ -638,6 +656,11 @@ flowchart LR
   svc_deepseekLlmApiExtensions --> pkg_llm_deepseek
   svc_directoryPicker --> pkg_api_workspace_controller
   svc_dynamicCordisRunner --> pkg_tool_cordis
+  svc_enterpriseAccount --> pkg_enterprise_account_ui
+  svc_enterpriseAccount --> pkg_enterprise_model_gateway
+  svc_enterpriseMedia --> pkg_enterprise_media_ui
+  svc_enterpriseModelGateway --> pkg_llm_pi_ai
+  svc_enterpriseModelGateway --> pkg_tool_enterprise_media
   svc_execHostOption --> pkg_tool_exec_host
   svc_fileUploads --> pkg_api_session_controller
   svc_forge --> pkg_experimental_client_ui_forge
@@ -662,6 +685,7 @@ flowchart LR
   svc_lsp --> pkg_tool_lsp
   svc_mcpClientHost --> pkg_mcp_manager
   svc_mcpResources --> pkg_mcp_resources
+  svc_merchantReport --> pkg_merchant_report_ui
   svc_officeKit --> pkg_client_ui_sidebar_documentpreview
   svc_officeKit --> pkg_tool_document
   svc_otel --> pkg_host_product_telemetry_otel
@@ -807,6 +831,10 @@ flowchart LR
 | `ctx.deviceHub` | `service` | [`device-hub`](../packages/host/device-hub) | - | - | - | Associates authenticated Peers with device identities and counts live browser streams for the owner’s device list. |
 | `ctx.remoteConfig` | `core` | [`remote-config`](../packages/boot/remote-config) | - | - | - | Retrieves and persists validated configuration by default on Desktop; consumers own the resulting product behavior. |
 | `ctx.remoteConnection` | `service` | [`client-remote-connection`](../packages/client/remote-connection) | - | - | - | Owns QR invitations, approved pairing requests, Remote browser credentials and the anonymous login document; its Client provides approval controls and an independent Token-link shortcut. |
+| `ctx.enterpriseAccount` | `service` | [`enterprise-account`](../packages/downstream/enterprise-account) | - | [`enterprise-account-ui`](../packages/downstream/enterprise-account-ui), [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway) | - | Owns browser authorization, Host-only access grants, safe account state, and definitive session expiry for the single enterprise issuer. |
+| `ctx.enterpriseModelGateway` | `service` | [`enterprise-model-gateway`](../packages/downstream/enterprise-model-gateway) | - | [`tool-enterprise-media`](../packages/downstream/tool-enterprise-media), [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | Consumes enterprise account grants, projects chat models into pi-ai, and generates images from platform catalog models. |
+| `ctx.enterpriseMedia` | `service` | [`enterprise-media`](../packages/downstream/enterprise-media) | - | [`enterprise-media-ui`](../packages/downstream/enterprise-media-ui) | - | Serves authenticated generated-video bytes and byte ranges from the durable attachment store. |
+| `ctx.merchantReport` | `service` | [`merchant-report`](../packages/downstream/merchant-report) | - | [`merchant-report-ui`](../packages/downstream/merchant-report-ui) | - | Uses the enterprise account grant to expose typed report catalog, shop, job submission, and artifact operations; the optional merchant-report-bundle mounts the Host service and Client page. |
 | `ctx.actionCards` | `service` | [`action-cards`](../packages/interaction/action-cards) | - | [`creation-recommendations`](../packages/extensions/creation-recommendations), [`client-ui-action-cards`](../packages/client/ui-action-cards) | - | Owns card state, user actions and status notices; card kinds register their actions and handlers. |
 | `ctx.pluginRecommendations` | `service` | [`plugin-recommendations`](../packages/extensions/plugin-recommendations) | - | [`client-ui-plugin-recommendations`](../packages/client/ui-plugin-recommendations) | - | Reads the current catalog text of an official plugin card and enables the plugin through the profile plugin manager after a click. |
 | `ctx.deepseekChatImport` | `service` | [`deepseek-chat-import`](../packages/account/deepseek-chat-import) | - | - | - | Serves the owner-only routes that import each conversation of a DeepSeek chat export as a Session, from an upload or from the signed-in account, and the limits the browser reads first. |
@@ -876,7 +904,7 @@ flowchart LR
 | `ctx.configEditor` | `core` | [`config-editor`](../packages/boot/config-editor) | - | [`settings`](../packages/settings/settings), [`agent-default-model`](../packages/core/agent-default-model) | - | Persists profile config patches under the application file lock and HMR queue, then reconciles Loader entries. |
 | `ctx.settings` | `core` | [`settings`](../packages/settings/settings) | - | [`api-settings-controller`](../packages/api/settings-controller) | - | Forms project volatile Config fields from active profile entries and delegate validated edits to config-editor. Plugins consume their own Config references. |
 | `ctx.subagentModelSelection` | `core` | [`tool-subagent`](../packages/subagent/tool-subagent) | - | [`tool-subagent`](../packages/subagent/tool-subagent) | - | Owns the default-off settings namespace that Agent-scoped delegation tools sample when composing a new top-level Session. |
-| `ctx.credentials` | `seam` | [`credentials`](../packages/credentials/credentials) | [`credentials-local`](../packages/credentials/credentials-local) | [`api-settings-controller`](../packages/api/settings-controller), [`deepseek-auth`](../packages/account/deepseek-auth), [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage. |
+| `ctx.credentials` | `seam` | [`credentials`](../packages/credentials/credentials) | [`credentials-local`](../packages/credentials/credentials-local), [`credentials-keyring`](../packages/downstream/credentials-keyring) | [`api-settings-controller`](../packages/api/settings-controller), [`deepseek-auth`](../packages/account/deepseek-auth), [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage. |
 | `ctx.deepseekAccount` | `service` | [`deepseek-account`](../packages/account/deepseek-account) | - | [`deepseek-auth`](../packages/account/deepseek-auth), [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) | - | The Host owns browser authorization and local credentials and releases per-request credentials to DeepSeek request authentication; the account model route registers its running-task report, and UI consumers receive state without tokens. |
 | `ctx.deepseekAuth` | `service` | [`deepseek-auth`](../packages/account/deepseek-auth) | - | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account), [`llm-deepseek-api-key`](../packages/llm/llm-deepseek-api-key), [`web-deepseek-api`](../packages/web/web-deepseek-api), [`web-search-deepseek`](../packages/web/web-search-deepseek) | - | Every DeepSeek API consumer names the credential kinds its API accepts; the service orders the API key and the account sign-in by billing, binds each to its deployment, and releases request headers. |
 | `ctx.authorization` | `seam` | [`authorization`](../packages/credentials/authorization) | - | [`llm-pi-ai`](../packages/llm/llm-pi-ai) | - | Flows are registered by the plugin that knows how to obtain one credential and keyed by the record they write; the seam owns the conversation and the one-attempt-per-key lifecycle, never the protocol. |

@@ -891,7 +891,7 @@ index 0000000000000000000000000000000000000000..de0dd288cfb9f95b0775b66d70ceec7f
 +单元测试覆盖 Schema 映射、未知 JSON 参数、表单保留与 request ID、状态筛选、本地化标签、详情加载失败、选择后刷新、单次 401 刷新、超大响应、排序和 profile 组合。真实 Host/Client/账号组合的浏览器场景覆盖报表选择、生成、运行详情、下载操作、浅色与深色主题，以及 390px 视口无页面级横向滚动。
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..3035e8d8339b9dc3f353775b623841ff4a5d798f
+index 0000000000000000000000000000000000000000..43d87ebd2ad4f5c574ccdbb9d19463223af73052
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 @@ -0,0 +1,25 @@
@@ -906,8 +906,8 @@ index 0000000000000000000000000000000000000000..3035e8d8339b9dc3f353775b623841ff
 +  en: 47f5276c33dbf500
 +  zh: 4d024f9661c10972
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/decision:
-+  en: c1cc7ad14d39e9dc
-+  zh: 7df496371ab440fa
++  en: 91bc5710766be6dd
++  zh: 1d0c3894823c5b4f
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/verified-workflow:
 +  en: d9e696e0f2bc9cc0
 +  zh: 7077a18e76a56fe5
@@ -922,7 +922,7 @@ index 0000000000000000000000000000000000000000..3035e8d8339b9dc3f353775b623841ff
 +  zh: 58037d25dd599843
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..57c4f510b99461db8acdf0985309cf30e3a7fb98
+index 0000000000000000000000000000000000000000..781ef02c8cb96fbd52bceb8664b1658fb3f79738
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 @@ -0,0 +1,42 @@
@@ -940,7 +940,7 @@ index 0000000000000000000000000000000000000000..57c4f510b99461db8acdf0985309cf30
 +
 +Downstream runtime code lives under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around that tree but never edit it directly. Each downstream package owns its configuration, README, tests, and snapshots.
 +
-+Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.2.3-alpha.4` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, stale, or non-applying ownership.
++Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.3.0-rc.2` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, stale, or non-applying ownership.
 +
 +Root and subtree agent instructions require an extension-point, downstream-package, or audited-patch decision before behavior changes. `pnpm run hygiene` and the CI static checks run `verify-downstream-boundary` and `verify-upstream-patches`. The pre-commit hook runs the same checks. The boundary check derives new package ownership from the diff against the recorded official baseline, and the patch check compares each stored patch byte-for-byte with the current upstream diff before verifying that it applies.
 +
@@ -970,7 +970,7 @@ index 0000000000000000000000000000000000000000..57c4f510b99461db8acdf0985309cf30
 +Desktop branding, installer assets, the desktop authentication shell, and `hiddenProviderTagIds` still require patches because no complete extension point exists. Changes outside patched files can also break behavior, so targeted tests and live acceptance remain mandatory after every upstream merge.
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f5a04f07dc0a6c93c43498bfc24165e0a7f212c3
+index 0000000000000000000000000000000000000000..42f68767351eb19c8d092de088b9da1d1f963b8c
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 @@ -0,0 +1,42 @@
@@ -988,7 +988,7 @@ index 0000000000000000000000000000000000000000..f5a04f07dc0a6c93c43498bfc24165e0
 +
 +下游运行时代码位于 `packages/downstream`，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在该目录旁增加文件，但不能直接编辑它。每个下游包拥有自己的配置、README、测试和快照。
 +
-+不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.2.3-alpha.4` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复、陈旧或无法应用的归属。
++不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.3.0-rc.2` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复、陈旧或无法应用的归属。
 +
 +根目录和子目录的 agent 指令要求在改变行为前，先决定使用扩展点、下游包，还是经过审计的补丁。`pnpm run hygiene` 和 CI 静态检查会运行 `verify-downstream-boundary` 与 `verify-upstream-patches`，pre-commit 钩子也会运行相同检查。边界检查根据相对已记录官方基线的 diff 推导新包的归属；补丁检查先逐字节比较每个已存补丁与当前上游 diff，再验证其可应用性。
 +
@@ -3184,19 +3184,19 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +
 +None.
 diff --git a/docs/subsystems/README.i18n.yaml b/docs/subsystems/README.i18n.yaml
-index 6c721b0033306e837d0da1012ba5a52d88c869fe..6839427e8c8539e18c8a5d904e6c8f64e32b4675 100644
+index d844b8b618f2ebe8de21a15a8b5be856641fbfff..64966b0f55bdf97024e000326bc577c72d27c1e2 100644
 --- a/docs/subsystems/README.i18n.yaml
 +++ b/docs/subsystems/README.i18n.yaml
 @@ -3,5 +3,5 @@
  # After editing either side, bring the other along and re-record with:
  #   pnpm run verify-translation-pairing --write docs/subsystems/README.md
  /subsystems:
--  en: fd635616a41b18ff
--  zh: 121718fa711c3b62
-+  en: 224ced034f9c8637
-+  zh: 190f6f7f0a466263
+-  en: 812f7a07f3f1ed37
+-  zh: 46843fef6fb81ab2
++  en: 014d17094eca1ac2
++  zh: dfff31547de95902
 diff --git a/docs/subsystems/README.md b/docs/subsystems/README.md
-index 5fb8f083fb43d1a13fd4a8f7c9f1cd71cf28c258..006da57751603cc99d01582d0420c6a35886050f 100644
+index a29a928f40ef03d5e5f258e6f697a8190d353944..3c2adfe68b7075a1bdbc85940f6767acf4b35c5c 100644
 --- a/docs/subsystems/README.md
 +++ b/docs/subsystems/README.md
 @@ -27,6 +27,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures
@@ -3208,7 +3208,7 @@ index 5fb8f083fb43d1a13fd4a8f7c9f1cd71cf28c258..006da57751603cc99d01582d0420c6a3
  | [feedback.md](feedback.md) | lifecycle-bound per-message feedback records, optimistic versions, sidecar persistence, and the Host Remote contract |
  | [session-title.md](session-title.md) | durable title snapshots, cited source-message seqs, and the asynchronous provider contract |
 diff --git a/docs/subsystems/README.zh.md b/docs/subsystems/README.zh.md
-index afdd8b3256310d22399d1caf9b6543e409c3207e..fbc62cfa88ec7c32bb9b1a26971488bbfeeea44c 100644
+index 6f6946942e3b8552bb654dfd99d17871e3d13750..470bca4dd03b1a35678d37b62277266ed8414315 100644
 --- a/docs/subsystems/README.zh.md
 +++ b/docs/subsystems/README.zh.md
 @@ -27,6 +27,7 @@
@@ -3221,7 +3221,7 @@ index afdd8b3256310d22399d1caf9b6543e409c3207e..fbc62cfa88ec7c32bb9b1a26971488bb
  | [session-title.md](session-title.zh.md) | 持久标题快照、被引用的来源消息 seq 与异步提供方约定 |
 diff --git a/docs/subsystems/enterprise-desktop.i18n.yaml b/docs/subsystems/enterprise-desktop.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..4d0b5876a83a315dc84a3937741a3e2a1bb3f1ca
+index 0000000000000000000000000000000000000000..bb5c8a0197a4df84c8494cc50ff823e60aed893e
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.i18n.yaml
 @@ -0,0 +1,13 @@
@@ -3230,8 +3230,8 @@ index 0000000000000000000000000000000000000000..4d0b5876a83a315dc84a3937741a3e2a
 +# After editing either side, bring the other along and re-record with:
 +#   pnpm run verify-translation-pairing --write docs/subsystems/enterprise-desktop.md
 +/enterprise-desktop-identity:
-+  en: 0abf46f665aa433f
-+  zh: 79a6e544730ee22c
++  en: 14fcf3cf70516e51
++  zh: 6a14fcafac74e048
 +/enterprise-desktop-identity/public-types:
 +  en: b41ffb2ea82d80b9
 +  zh: 09a5dc13306ff9ea
@@ -3240,15 +3240,17 @@ index 0000000000000000000000000000000000000000..4d0b5876a83a315dc84a3937741a3e2a
 +  zh: 8fd9d33b19a24fb2
 diff --git a/docs/subsystems/enterprise-desktop.md b/docs/subsystems/enterprise-desktop.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..000521cd9a014e7b762577f90339ea51f771f12b
+index 0000000000000000000000000000000000000000..40bdbeb03e16ee5b575c62972fc9483b85d3e182
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.md
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,378 @@
 +# Enterprise desktop identity
 +
 +English | [中文](enterprise-desktop.zh.md)
 +
-+[`@deepseek-ai/dsh-enterprise-account`](../../packages/downstream/enterprise-account/README.md) owns enterprise OIDC login, same-origin access grants, safe account state, and definitive session expiry. [`@deepseek-ai/dsh-enterprise-model-gateway`](../../packages/downstream/enterprise-model-gateway/README.md) consumes the Host-only access grant to install an account-scoped model route. The end-to-end protocol is in [Enterprise desktop authentication and model gateway](../enterprise-desktop-authentication.md).
++[`@deepseek-ai/dsh-enterprise-account`](../../packages/downstream/enterprise-account/README.md) owns enterprise OIDC login, same-origin access grants, safe account state, and definitive session expiry. [`@deepseek-ai/dsh-enterprise-model-gateway`](../../packages/downstream/enterprise-model-gateway/README.md) consumes the Host-only access grant to install an account-scoped model route. [`@deepseek-ai/dsh-merchant-report`](../../packages/downstream/merchant-report/README.md) consumes that grant for the enterprise-authenticated `ctx.merchantReport` service. The end-to-end protocol is in [Enterprise desktop authentication and model gateway](../enterprise-desktop-authentication.md).
++
++The merchant report service publishes `MerchantReport`, `MerchantShop`, `MerchantReportJobStatus`, `MerchantReportJob`, `MerchantReportJobPage`, `MerchantReportArtifactType`, `MerchantReportArtifact`, `MerchantReportJobDetail`, `MerchantReportSubmit`, `MerchantReportJobAccepted`, `MerchantReportJobListRequest`, and `MerchantReportResult` from its [package contract](../../packages/downstream/merchant-report/README.md).
 +
 +Source: [`packages/downstream/enterprise-account/src/types.ts`](../../packages/downstream/enterprise-account/src/types.ts)
 +
@@ -3458,7 +3460,7 @@ index 0000000000000000000000000000000000000000..000521cd9a014e7b762577f90339ea51
 +@Remote({ name: 'watchExpiry', mode: 'stream' }) async *watchExpiry(signal: AbortSignal): AsyncIterable<'session-expired'>
 +```
 +
-+Types: [AccountClientMetadata](credentials.md) · [SignInAttemptId](credentials.md)
++Types: [AccountClientMetadata](account.md) · [SignInAttemptId](account.md)
 +
 +Source: [`packages/downstream/enterprise-account/src/index.ts`](../../packages/downstream/enterprise-account/src/index.ts)
 +
@@ -3526,6 +3528,57 @@ index 0000000000000000000000000000000000000000..000521cd9a014e7b762577f90339ea51
 +
 +Source: [`packages/downstream/enterprise-model-gateway/src/index.ts`](../../packages/downstream/enterprise-model-gateway/src/index.ts)
 +
++<a id="ctxmerchantreport--merchantreportservice"></a>
++
++### `ctx.merchantReport` — `MerchantReportService`
++
++Host merchant report capability exposed to the Client through generated Remote methods.
++
++```ts cordis-catalog
++/**
++ * Load all enabled report samples and tenant selection state.
++ * @returns the validated report catalog or a typed failure.
++ */
++@Remote async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>>
++
++/**
++ * Select or unselect one report for the tenant.
++ * @param id - report identity.
++ * @param selected - whether the report joins the tenant's used reports.
++ * @returns the accepted selection represented by `null`, or a typed failure.
++ */
++@Remote async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>>
++
++/**
++ * Load the current tenant's enabled shops.
++ * @returns the validated shop catalog or a typed failure.
++ */
++@Remote async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>>
++
++/**
++ * Submit one immediate report job.
++ * @param request - stable report, shop, parameter, and idempotency values.
++ * @returns the accepted job identity and initial state, or a typed failure.
++ */
++@Remote async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>>
++
++/**
++ * Load one page of report jobs.
++ * @param request - optional status and page bounds.
++ * @returns the validated job page or a typed failure.
++ */
++@Remote async listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>>
++
++/**
++ * Load one report job with frozen parameters and available artifacts.
++ * @param id - report job identity.
++ * @returns the validated job detail or a typed failure.
++ */
++@Remote async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>>
++```
++
++Source: [`packages/downstream/merchant-report/src/index.ts`](../../packages/downstream/merchant-report/src/index.ts)
++
 +<a id="enterprise-account-events"></a>
 +
 +### `enterprise-account/*` events
@@ -3571,15 +3624,17 @@ index 0000000000000000000000000000000000000000..000521cd9a014e7b762577f90339ea51
 +<!-- END GENERATED cordis-surface -->
 diff --git a/docs/subsystems/enterprise-desktop.zh.md b/docs/subsystems/enterprise-desktop.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..881f03979a6b650982ab63d5ba6eedee6a62fdaa
+index 0000000000000000000000000000000000000000..82227cec48bd541c1ee6836381dcf45cddda15f9
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.zh.md
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,378 @@
 +# 企业桌面身份
 +
 +[English](enterprise-desktop.md) | 中文
 +
-+[`@deepseek-ai/dsh-enterprise-account`](../../packages/downstream/enterprise-account/README.zh.md) 管理企业 OIDC 登录、同源 access grant、安全账号状态和确定性会话过期。[`@deepseek-ai/dsh-enterprise-model-gateway`](../../packages/downstream/enterprise-model-gateway/README.zh.md) 使用仅 Host 可见的 access grant 安装账号级模型路由。端到端协议位于[企业桌面认证与模型网关](../enterprise-desktop-authentication.zh.md)。
++[`@deepseek-ai/dsh-enterprise-account`](../../packages/downstream/enterprise-account/README.zh.md) 管理企业 OIDC 登录、同源 access grant、安全账号状态和确定性会话过期。[`@deepseek-ai/dsh-enterprise-model-gateway`](../../packages/downstream/enterprise-model-gateway/README.zh.md) 使用仅 Host 可见的 access grant 安装账号级模型路由。[`@deepseek-ai/dsh-merchant-report`](../../packages/downstream/merchant-report/README.zh.md) 使用该授权提供经企业认证的 `ctx.merchantReport` 服务。端到端协议位于[企业桌面认证与模型网关](../enterprise-desktop-authentication.zh.md)。
++
++商户报表服务从[包约定](../../packages/downstream/merchant-report/README.zh.md)公开 `MerchantReport`、`MerchantShop`、`MerchantReportJobStatus`、`MerchantReportJob`、`MerchantReportJobPage`、`MerchantReportArtifactType`、`MerchantReportArtifact`、`MerchantReportJobDetail`、`MerchantReportSubmit`、`MerchantReportJobAccepted`、`MerchantReportJobListRequest` 和 `MerchantReportResult`。
 +
 +Source: [`packages/downstream/enterprise-account/src/types.ts`](../../packages/downstream/enterprise-account/src/types.ts)
 +
@@ -3789,7 +3844,7 @@ index 0000000000000000000000000000000000000000..881f03979a6b650982ab63d5ba6eedee
 +@Remote({ name: 'watchExpiry', mode: 'stream' }) async *watchExpiry(signal: AbortSignal): AsyncIterable<'session-expired'>
 +```
 +
-+Types: [AccountClientMetadata](credentials.zh.md) · [SignInAttemptId](credentials.zh.md)
++Types: [AccountClientMetadata](account.zh.md) · [SignInAttemptId](account.zh.md)
 +
 +Source: [`packages/downstream/enterprise-account/src/index.ts`](../../packages/downstream/enterprise-account/src/index.ts)
 +
@@ -3856,6 +3911,57 @@ index 0000000000000000000000000000000000000000..881f03979a6b650982ab63d5ba6eedee
 +```
 +
 +Source: [`packages/downstream/enterprise-model-gateway/src/index.ts`](../../packages/downstream/enterprise-model-gateway/src/index.ts)
++
++<a id="ctxmerchantreport--merchantreportservice"></a>
++
++### `ctx.merchantReport` — `MerchantReportService`
++
++Host merchant report capability exposed to the Client through generated Remote methods.
++
++```ts cordis-catalog
++/**
++ * Load all enabled report samples and tenant selection state.
++ * @returns the validated report catalog or a typed failure.
++ */
++@Remote async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>>
++
++/**
++ * Select or unselect one report for the tenant.
++ * @param id - report identity.
++ * @param selected - whether the report joins the tenant's used reports.
++ * @returns the accepted selection represented by `null`, or a typed failure.
++ */
++@Remote async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>>
++
++/**
++ * Load the current tenant's enabled shops.
++ * @returns the validated shop catalog or a typed failure.
++ */
++@Remote async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>>
++
++/**
++ * Submit one immediate report job.
++ * @param request - stable report, shop, parameter, and idempotency values.
++ * @returns the accepted job identity and initial state, or a typed failure.
++ */
++@Remote async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>>
++
++/**
++ * Load one page of report jobs.
++ * @param request - optional status and page bounds.
++ * @returns the validated job page or a typed failure.
++ */
++@Remote async listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>>
++
++/**
++ * Load one report job with frozen parameters and available artifacts.
++ * @param id - report job identity.
++ * @returns the validated job detail or a typed failure.
++ */
++@Remote async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>>
++```
++
++Source: [`packages/downstream/merchant-report/src/index.ts`](../../packages/downstream/merchant-report/src/index.ts)
 +
 +<a id="enterprise-account-events"></a>
 +
@@ -4013,26 +4119,26 @@ index 350185cc98d1cafdac26f48dc377384884eec284..f47c7b55ed83d30d4dfbcdd7b9ab223e
  
  [English](index.md) | 中文
 diff --git a/packages/README.i18n.yaml b/packages/README.i18n.yaml
-index ccf3c331cc152000f44b0799ad80f5fb9400b509..aad3df261a55fefbfa8c4aab8c6aeea0a9e93512 100644
+index 66f6743e6b12935a36c874b4947a6a7dca3b4085..4be44a390ac0d84cbf919a93279f9f684bbd1049 100644
 --- a/packages/README.i18n.yaml
 +++ b/packages/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: ffc55792d6e922e1
    zh: 83bd759638857e2d
  /packages/package-groups:
--  en: bb77cfc44d013c92
--  zh: 92b5e70b338816fe
-+  en: b6a584c390c3bb34
-+  zh: 5a2f531057befd56
+-  en: 1dca5fa77692153e
+-  zh: 5c35a4feb1084627
++  en: e76afb2e7d167003
++  zh: fb847081e8727aaf
  /packages/release-expectations:
    en: 236081c1659b25ab
    zh: 809110adf003802e
 diff --git a/packages/README.md b/packages/README.md
-index 82e6d20bc5e35e671dfdb7957844c464011856a9..e96b4d4b762eb0bc2041c58ce237680775bdd9c7 100644
+index ca658578971f2d7819937182d66e6b2b2986ad98..48c7fa3f68b64b9eb5b77ca46b8f788d3ffc6e29 100644
 --- a/packages/README.md
 +++ b/packages/README.md
 @@ -82,6 +82,7 @@ Every package lives in exactly one group; new packages join existing groups, and
- | [`shared-texture/`](shared-texture/README.md) | Abstract Host shared-texture service, Client bridge plugin, and renderer bridge types |
+ | [`shared-texture/`](shared-texture/README.md) | Shared GPU textures and native frame forwarding to Desktop |
  | [`host/`](host/README.md) | Web GUI host services, directory picking, application launch, plugin inventory, and product telemetry |
  | [`client/`](client/README.md) | Web-GUI browser half: shell, wire, object services, slots, `ui-*` plugins |
 +| [`downstream/`](downstream/README.md) | Downstream-only integrations that mount as optional profiles without changing upstream providers |
@@ -4040,11 +4146,11 @@ index 82e6d20bc5e35e671dfdb7957844c464011856a9..e96b4d4b762eb0bc2041c58ce2376807
  | [`util/`](util/README.md) | Low-level utilities and data-only package lists shared across groups (`Branded<B>`, home/path helpers, timeout, retention, official bundle lists) |
  
 diff --git a/packages/README.zh.md b/packages/README.zh.md
-index 59afeb5084a18a4b902036aa758834586f59772e..259c42aef89cea5b78c28d02cd8d451175fc88c5 100644
+index a28f056b82dd7b067112e4c38111aad7b88d85d2..9c90325f2cf9bb58d48c96c4b1502a442439a342 100644
 --- a/packages/README.zh.md
 +++ b/packages/README.zh.md
 @@ -82,6 +82,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
- | [`shared-texture/`](shared-texture/README.zh.md) | 抽象的 Host 共享纹理服务、Client 桥接插件及渲染器桥接类型 |
+ | [`shared-texture/`](shared-texture/README.zh.md) | GPU 纹理共享及向 Desktop 转发原生画面 |
  | [`host/`](host/README.zh.md) | Web GUI 宿主服务、目录选择、应用启动、插件清单和产品遥测 |
  | [`client/`](client/README.zh.md) | web GUI 浏览器半侧：shell、协议层、对象服务、slot、`ui-*` 插件 |
 +| [`downstream/`](downstream/README.zh.md) | 以下游 profile 选择性挂载、且不修改上游提供方的下游专用集成 |
@@ -4052,10 +4158,10 @@ index 59afeb5084a18a4b902036aa758834586f59772e..259c42aef89cea5b78c28d02cd8d4511
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index 4749ff35645a8f9bed6c546fa526c456a54191cd..9020d769c97c1c82c528b7c99727b218ce670db2 100644
+index 6a440a05c6f651174fd4c592cd7243d7479e804d..b170b70e1d208c46c2ce57260057c3277d7a915a 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-@@ -222,6 +222,20 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -232,6 +232,23 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
  | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
  
@@ -4071,16 +4177,19 @@ index 4749ff35645a8f9bed6c546fa526c456a54191cd..9020d769c97c1c82c528b7c99727b218
 +| `@deepseek-ai/dsh-enterprise-media-ui` | no | Downstream generated image and video presentation for the Web and Desktop client |
 +| `@deepseek-ai/dsh-enterprise-model-gateway` | yes | Enterprise Desktop model-gateway bootstrap and pi-ai provider bridge |
 +| `@deepseek-ai/dsh-enterprise-model-startup` | no | Bound the initial enterprise model catalog synchronization during profile startup |
++| `@deepseek-ai/dsh-merchant-report` | yes | Merchant report generation service and typed Client Remote contribution |
++| `@deepseek-ai/dsh-merchant-report-bundle` | no | Installable merchant report center profile layer |
++| `@deepseek-ai/dsh-merchant-report-ui` | no | Merchant report catalog, generation, and run history UI |
 +| `@deepseek-ai/dsh-tool-enterprise-media` | no | Model-facing enterprise image and video generation over the platform model catalog |
 +
  ## experimental
  
  | Package | Config | Description |
 diff --git a/website/docs.ts b/website/docs.ts
-index 81c9b9148055148624a69962ff3af0bf7ab63be5..292f0ec71efbb3c545fa759505d54ed0b354d7d2 100644
+index 2223264b5d9452feac3883c10b186d7486c5c53d..b8a074eb9e446e4bd8634c6b74c13e576f07baaf 100644
 --- a/website/docs.ts
 +++ b/website/docs.ts
-@@ -386,6 +386,7 @@ const subsystemGroups = [
+@@ -411,6 +411,7 @@ const subsystemGroups = [
      ['workspace.md', '工作区', 'Workspaces'],
      ['settings.md', '用户设置', 'User settings'],
      ['credentials.md', '用户凭据', 'User credentials'],

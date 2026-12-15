@@ -6,48 +6,48 @@
 # Replaces: Downstream enterprise-auth-bundle composition for runtime
 # Verify: pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts apps/desktop/tests/project-manager.spec.ts
 diff --git a/packages/util/official-bundles/README.i18n.yaml b/packages/util/official-bundles/README.i18n.yaml
-index d3e758ed32d8b35c1e6867217e600c7b8a6f0355..096a6d59552dbc10bdd07a914d476b9722248445 100644
+index c0ddbfca9b96fbdd89eeddcaf0ff55d116daf236..0be72264020e39c77084f2ebb9f169fa4dad6a52 100644
 --- a/packages/util/official-bundles/README.i18n.yaml
 +++ b/packages/util/official-bundles/README.i18n.yaml
 @@ -18,8 +18,8 @@
    en: 1cb89d16a6de115c
    zh: 75925ae7a16278ad
  /deepseek-ai-dsh-official-bundles/use-this-package/profile-templates:
--  en: 60ef21314c76c3ec
--  zh: f769091957235e12
-+  en: bf0435474a3cea29
-+  zh: 592067b7658f6621
+-  en: ee8158459db6d555
+-  zh: d1a8c7acef95f4c3
++  en: f97acbd4869cb5c0
++  zh: b19ebc360260fc88
  /deepseek-ai-dsh-official-bundles/use-this-package/optional-and-retired-bundles:
    en: 8d94e2b44efb9c1d
    zh: c049a19e471d188b
 diff --git a/packages/util/official-bundles/README.md b/packages/util/official-bundles/README.md
-index 65cd5045c5d934abf26cdc3e7f3091a77673547b..6aa82951da2a27e74dd2fc76cb9b386db0fbc572 100644
+index c20caa38b6c3cf49410e56709761f2e08adb5f98..732fdaaf3a63e9a584a45f645e3bf426f22d6ad8 100644
 --- a/packages/util/official-bundles/README.md
 +++ b/packages/util/official-bundles/README.md
 @@ -28,7 +28,7 @@ Edit this package when the installation's bundle selection or the plugin manager
  
  ### Profile templates
  
--`PROFILE_TEMPLATES` maps each shipped profile name (`web`, `headless`, `acp`, `sdk`, `sdk-minimal`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template.
-+`PROFILE_TEMPLATES` maps each shipped profile name (`desktop`, `web`, `headless`, `acp`, `sdk`, `sdk-minimal`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template.
+-`PROFILE_TEMPLATES` maps each shipped profile name (`web`, `headless`, `acp`, `sdk`, `sdk-preset`, `sdk-minimal`, `cua-mcp`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template.
++`PROFILE_TEMPLATES` maps each shipped profile name (`desktop`, `web`, `headless`, `acp`, `sdk`, `sdk-preset`, `sdk-minimal`, `cua-mcp`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template.
  
  ### Optional and retired bundles
  
 diff --git a/packages/util/official-bundles/README.zh.md b/packages/util/official-bundles/README.zh.md
-index ffbfa96f1efcee75ea1f5668d22dc7bebd377ae5..9e4988f78bd1873efb45fbbae097b7baf235aa7c 100644
+index cf8e87cdc730fda83d8fbfc714db236960989fdb..05befbba0528ed4b2984f0e3087043029fe3b80b 100644
 --- a/packages/util/official-bundles/README.zh.md
 +++ b/packages/util/official-bundles/README.zh.md
 @@ -28,7 +28,7 @@ kind: "package-library"
  
  ### Profile 模板
  
--`PROFILE_TEMPLATES` 把每个随附 profile 名称（`web`、`headless`、`acp`、`sdk`、`sdk-minimal`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。
-+`PROFILE_TEMPLATES` 把每个随附 profile 名称（`desktop`、`web`、`headless`、`acp`、`sdk`、`sdk-minimal`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。
+-`PROFILE_TEMPLATES` 把每个随附 profile 名称（`web`、`headless`、`acp`、`sdk`、`sdk-preset`、`sdk-minimal`、`cua-mcp`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。
++`PROFILE_TEMPLATES` 把每个随附 profile 名称（`desktop`、`web`、`headless`、`acp`、`sdk`、`sdk-preset`、`sdk-minimal`、`cua-mcp`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。
  
  ### 可选与已退役组合包
  
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index 0362297ed0d3ec627f53b2712369447d4e7ad030..32658d7e7f5a2c4d03f5fd1b1fecb1fef288fffd 100644
+index 27a240e94c84526fa9b746d595c04a80b0e91efb..48254a936298aca12532408200aaac2a7cf0c512 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
 @@ -14,6 +14,13 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
@@ -64,8 +64,20 @@ index 0362297ed0d3ec627f53b2712369447d4e7ad030..32658d7e7f5a2c4d03f5fd1b1fecb1fe
    headless: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
    },
+diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
+index eba57e054f06c6b8207a1116aa8b4c16b11742aa..28fabbb982e0f1250c273bcd0d46197d6aefaca7 100644
+--- a/packages/util/official-bundles/src/plugin-manager.ts
++++ b/packages/util/official-bundles/src/plugin-manager.ts
+@@ -25,6 +25,7 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
+ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
+   '@deepseek-ai/dsh-base',
+   '@deepseek-ai/dsh-web-app',
++  '@deepseek-ai/dsh-enterprise-auth-bundle',
+   '@deepseek-ai/dsh-desktop-host',
+   '@deepseek-ai/dsh-headless',
+   '@deepseek-ai/dsh-sdk-app',
 diff --git a/packages/util/official-bundles/tests/official-bundles.spec.ts b/packages/util/official-bundles/tests/official-bundles.spec.ts
-index 6e97779b79094e76a7f54ab56ec782bb487bc098..fc3ee680164acaf1c23a7d467a223c5a5d48c3fb 100644
+index 54d97566ef16be2f9b870f785673f9f006f73aec..5b9a0cbc08db7368922ad7a3b4701e5035c6213d 100644
 --- a/packages/util/official-bundles/tests/official-bundles.spec.ts
 +++ b/packages/util/official-bundles/tests/official-bundles.spec.ts
 @@ -45,6 +45,9 @@ describe('Shipped profile templates', () => {
@@ -77,4 +89,4 @@ index 6e97779b79094e76a7f54ab56ec782bb487bc098..fc3ee680164acaf1c23a7d467a223c5a
 +      },
        headless: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] },
        sdk: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-sdk-app'] },
-       'sdk-minimal': { bundles: ['@deepseek-ai/dsh-sdk-minimal'] },
+       'sdk-preset': { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-sdk-app', '@deepseek-ai/dsh-sdk-preset'] },

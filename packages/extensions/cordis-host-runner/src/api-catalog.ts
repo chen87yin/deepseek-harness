@@ -1580,6 +1580,137 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'enterpriseAccount',
+    summary: 'Enterprise account lifecycle and safe Remote state.',
+    description: 'Enterprise account lifecycle and safe Remote state.',
+    methods: [
+      {
+        signature: '@Remote async getState(): Promise<EnterpriseAccountView>',
+        description: 'Read the current safe account state.',
+        parameters: [],
+        returns: 'current safe account state.',
+      },
+      {
+        signature: '@Remote async getAccountScope(): Promise<string | null>',
+        description: 'Read the authenticated account\'s local storage scope.',
+        parameters: [],
+        returns: 'stable local storage scope for the authenticated issuer and user, or null when signed out.',
+      },
+      {
+        signature: '@Remote async getProfile(): Promise<EnterpriseProfile | null>',
+        description: 'Read the current enterprise profile.',
+        parameters: [],
+        returns: 'the authenticated enterprise profile, or null while signed out.',
+      },
+      {
+        signature: '@Remote async getNotice(): Promise<EnterpriseAccountNotice | null>',
+        description: 'Read the current non-secret account notice.',
+        parameters: [],
+        returns: 'the current notice, or null while signed out or without one.',
+      },
+      {
+        signature: 'setAccountNotice(notice: Omit<EnterpriseAccountNotice, \'sequence\'> | null): void',
+        description: 'Publish or clear one non-secret account notice.',
+        parameters: [{ name: 'notice', description: 'notice fields without sequence, or null to clear.' }],
+      },
+      {
+        signature: 'async resolveAccessTokenForOrigin(origin: string): Promise<EnterpriseAccessGrant | undefined>',
+        description: 'Resolve the Host-only access grant for a request to the exact issuer origin.',
+        parameters: [{ name: 'origin', description: 'intended HTTP API origin.' }],
+        returns: 'the access grant, or undefined for another origin or a signed-out account.',
+        throws: ['{@link EnterpriseOidcError} when an expiring grant cannot be renewed temporarily.'],
+      },
+      {
+        signature: 'async renewAccessTokenForOrigin(origin: string): Promise<EnterpriseAccessGrant | undefined>',
+        description: 'Renew the current enterprise session for a request to the exact issuer origin. Transient renewal failures reject; only no session or definitive rejection resolves to undefined.',
+        parameters: [{ name: 'origin', description: 'intended HTTP API origin.' }],
+        returns: 'the renewed access grant for that origin.',
+      },
+      {
+        signature: '@Remote async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: \'web\' | \'desktop\'): Promise<EnterpriseAccountView>',
+        description: 'Start or join one browser authorization attempt.',
+        parameters: [{ name: 'client', description: 'caller metadata accepted for Desktop wire compatibility.' }, { name: 'callbackOrigin', description: 'browser-accessible loopback origin.' }, { name: 'loginSource', description: 'initiating UI accepted for Desktop wire compatibility.' }],
+        returns: 'state after creating the attempt.',
+      },
+      {
+        signature: '@Remote async cancelSignIn(attemptId: SignInAttemptId): Promise<EnterpriseAccountView>',
+        description: 'Cancel one local attempt.',
+        parameters: [{ name: 'attemptId', description: 'attempt identity.' }],
+        returns: 'state after cancellation settles.',
+      },
+      {
+        signature: '@Remote async signOut(client?: AccountClientMetadata): Promise<EnterpriseAccountView>',
+        description: 'Remove the local session and revoke its refresh token best-effort.',
+        parameters: [{ name: 'client', description: 'caller metadata accepted for Desktop wire compatibility.' }],
+        returns: 'signed-out state.',
+      },
+      {
+        signature: '@Remote({ name: \'watch\', mode: \'stream\' }) async *watch(signal: AbortSignal): AsyncIterable<EnterpriseAccountUpdate>',
+        description: 'Stream account updates.',
+        parameters: [{ name: 'signal', description: 'subscription lifetime.' }],
+        returns: 'initial and subsequent states.',
+      },
+      {
+        signature: '@Remote({ name: \'watchExpiry\', mode: \'stream\' }) async *watchExpiry(signal: AbortSignal): AsyncIterable<\'session-expired\'>',
+        description: 'Stream definitive enterprise-session expiry without replay.',
+        parameters: [{ name: 'signal', description: 'subscription lifetime.' }],
+        returns: 'expiry notifications observed after subscription.',
+      },
+    ],
+  },
+  {
+    key: 'enterpriseMedia',
+    summary: 'Host-side generated-media file server.',
+    description: 'Host-side generated-media file server.',
+    methods: [],
+  },
+  {
+    key: 'enterpriseModelGateway',
+    summary: 'Fetch and refresh the account\'s model-gateway endpoint, key, and catalog, then provide chat routes plus image and video generation.',
+    description: 'Fetch and refresh the account\'s model-gateway endpoint, key, and catalog, then provide chat routes plus image and video generation. Tokens and keys stay on the Host; the renderer receives only provider metadata through settings.',
+    methods: [
+      {
+        signature: 'refresh(): Promise<void>',
+        description: 'Refresh the gateway endpoint, key, and discovered model catalog. Concurrent callers share one in-flight request.',
+        parameters: [],
+        returns: 'after credentials, the pi-ai provider route, and generation catalog are current.',
+      },
+      {
+        signature: 'getCatalog(): EnterpriseModelCatalog | undefined',
+        description: 'Read the complete validated platform catalog retained by the Host.',
+        parameters: [],
+        returns: 'the current catalog, including non-chat generation models, or undefined before the first success.',
+      },
+      {
+        signature: 'async generateImage(request: GenerateImageRequest): Promise<GenerateImageResult>',
+        description: 'Generate images with one catalog model and the current account gateway key.',
+        parameters: [{ name: 'request', description: 'prompt, optional exact image model and provider size, and caller cancellation.' }],
+        returns: 'the selected model and validated generated image bytes.',
+        throws: ['EnterpriseGatewayError when no image model or gateway key is available, the gateway rejects the request, or a refreshed key is rejected again.'],
+      },
+      {
+        signature: 'async editImage(request: EditImageRequest): Promise<GenerateImageResult>',
+        description: 'Edit one or more source images with a catalog image-generation model and the current gateway key.',
+        parameters: [{ name: 'request', description: 'prompt, source images, optional exact model and provider size, and caller cancellation.' }],
+        returns: 'the selected model and validated edited image bytes.',
+        throws: ['EnterpriseGatewayError when no image model or gateway key is available, the gateway rejects the request, or a refreshed key is rejected again.'],
+      },
+      {
+        signature: 'async generateVideo(request: GenerateVideoRequest): Promise<GenerateVideoResult>',
+        description: 'Generate a video with one catalog model and the current account gateway key.',
+        parameters: [{ name: 'request', description: 'prompt, optional exact video model, provider size and duration, and caller cancellation.' }],
+        returns: 'the selected model and the validated completed video.',
+        throws: ['EnterpriseGatewayError when no video model or gateway key is available, the generation fails, times out, or a refreshed key is rejected again.'],
+      },
+      {
+        signature: 'async clear(): Promise<void>',
+        description: 'Remove this plugin\'s provider route and account gateway credential.',
+        parameters: [],
+        returns: 'after both removals settle.',
+      },
+    ],
+  },
+  {
     key: 'execHostOption',
     summary: 'Serves the New Session execution-host option.',
     description: 'Serves the New Session execution-host option. The execution hosts and the Session\'s selection come from `ctx.toolExecHosts`, whose `set()` validates the host and its directory and appends the Session\'s `workspace-root/change`; the directory menu reads the host through ExecHostFiles.',
@@ -3462,6 +3593,49 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Register one server and expose resource tools while that scope has providers.',
         parameters: [{ name: 'server', description: 'configured server name, unique in this scope.' }, { name: 'provider', description: 'connection-owned resource operations.' }],
         returns: 'the effect disposer for this exact registration.',
+      },
+    ],
+  },
+  {
+    key: 'merchantReport',
+    summary: 'Host merchant report capability exposed to the Client through generated Remote methods.',
+    description: 'Host merchant report capability exposed to the Client through generated Remote methods.',
+    methods: [
+      {
+        signature: '@Remote async listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>>',
+        description: 'Load all enabled report samples and tenant selection state.',
+        parameters: [],
+        returns: 'the validated report catalog or a typed failure.',
+      },
+      {
+        signature: '@Remote async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>>',
+        description: 'Select or unselect one report for the tenant.',
+        parameters: [{ name: 'id', description: 'report identity.' }, { name: 'selected', description: 'whether the report joins the tenant\'s used reports.' }],
+        returns: 'the accepted selection represented by `null`, or a typed failure.',
+      },
+      {
+        signature: '@Remote async listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>>',
+        description: 'Load the current tenant\'s enabled shops.',
+        parameters: [],
+        returns: 'the validated shop catalog or a typed failure.',
+      },
+      {
+        signature: '@Remote async submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>>',
+        description: 'Submit one immediate report job.',
+        parameters: [{ name: 'request', description: 'stable report, shop, parameter, and idempotency values.' }],
+        returns: 'the accepted job identity and initial state, or a typed failure.',
+      },
+      {
+        signature: '@Remote async listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>>',
+        description: 'Load one page of report jobs.',
+        parameters: [{ name: 'request', description: 'optional status and page bounds.' }],
+        returns: 'the validated job page or a typed failure.',
+      },
+      {
+        signature: '@Remote async getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>>',
+        description: 'Load one report job with frozen parameters and available artifacts.',
+        parameters: [{ name: 'id', description: 'report job identity.' }],
+        returns: 'the validated job detail or a typed failure.',
       },
     ],
   },
@@ -6842,6 +7016,30 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'change', description: 'domain, table (`\'\'` for global), key (`\'\'` for global), operation discriminant, and on `put` the new snapshot.' }],
   },
   {
+    name: 'enterprise-account/credentials-changed',
+    mode: 'emit',
+    signature: '\'enterprise-account/credentials-changed\'(): void',
+    summary: 'The stored enterprise access grant or public identity changed.',
+    description: 'The stored enterprise access grant or public identity changed. @mode emit',
+    parameters: [],
+  },
+  {
+    name: 'enterprise-account/session-expired',
+    mode: 'emit',
+    signature: '\'enterprise-account/session-expired\'(): void',
+    summary: 'The stored enterprise session can no longer be refreshed.',
+    description: 'The stored enterprise session can no longer be refreshed. @mode emit',
+    parameters: [],
+  },
+  {
+    name: 'enterprise-account/signed-out',
+    mode: 'emit',
+    signature: '\'enterprise-account/signed-out\'(): void',
+    summary: 'Local enterprise session ended after explicit sign-out or a definitive rejection.',
+    description: 'Local enterprise session ended after explicit sign-out or a definitive rejection. @mode emit',
+    parameters: [],
+  },
+  {
     name: 'exec-hosts/change',
     mode: 'emit',
     signature: '\'exec-hosts/change\'(): void',
@@ -7453,10 +7651,6 @@ export const EVENT_API: readonly EventApiEntry[] = [
 
 /** Shapes of every exported type the Service and Event signatures reference (transitively), sorted by name. */
 export const TYPE_API: readonly TypeApiEntry[] = [
-  {
-    name: 'AccountClientMetadata',
-    declaration: 'export interface AccountClientMetadata {\n    readonly version: string;\n    readonly locale: string;\n    readonly timezoneOffsetSeconds: number;\n}',
-  },
   {
     name: 'AccountDetails',
     declaration: 'export interface AccountDetails {\n    readonly profile: {\n        readonly status: \'ready\';\n        readonly value: AccountProfile;\n    } | {\n        readonly status: \'failed\';\n    };\n    readonly balance: {\n        readonly status: \'ready\';\n        readonly value: readonly AccountWallet[];\n        readonly bonusWallets: readonly AccountWallet[];\n    } | {\n        readonly status: \'failed\';\n    };\n}',
@@ -8858,6 +9052,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'EditImageRequest',
+    declaration: 'export interface EditImageRequest {\n    readonly prompt: string;\n    readonly images: readonly GatewayImageInput[];\n    readonly model?: string;\n    readonly size?: string;\n    readonly signal?: AbortSignal;\n}',
+  },
+  {
     name: 'EncodedFileAttachment',
     declaration: 'export interface EncodedFileAttachment {\n    data: string;\n    name?: string;\n}',
   },
@@ -8872,6 +9070,66 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EnteredWorktree',
     declaration: 'export interface EnteredWorktree {\n    path: string;\n    branch?: string;\n    repositoryRoot: string;\n}',
+  },
+  {
+    name: 'EnterpriseAccessGrant',
+    declaration: 'export interface EnterpriseAccessGrant {\n    readonly accessToken: string;\n    readonly accessTokenExpiresAt: number;\n    readonly userId: EnterpriseUserId;\n    readonly tenantId: TenantId;\n}',
+  },
+  {
+    name: 'EnterpriseAccountNotice',
+    declaration: 'export interface EnterpriseAccountNotice {\n    readonly kind: \'model-gateway-refresh-paused\';\n    readonly sequence: number;\n}',
+  },
+  {
+    name: 'EnterpriseAccountUpdate',
+    declaration: 'export interface EnterpriseAccountUpdate {\n    readonly type: \'snapshot\' | \'credentials-changed\';\n    readonly state: EnterpriseAccountView;\n}',
+  },
+  {
+    name: 'EnterpriseAccountView',
+    declaration: 'export interface EnterpriseAccountView {\n    readonly status: \'signed-out\' | \'credential-stored\';\n    readonly links: {\n        readonly usageUrl: string;\n        readonly topUpUrl: string;\n    };\n    readonly attempt: EnterpriseSignInAttempt | null;\n}',
+  },
+  {
+    name: 'EnterpriseAuthErrorCode',
+    declaration: 'export type EnterpriseAuthErrorCode = \'no-response\' | \'network\' | \'protocol\' | \'expired\' | \'storage\';',
+  },
+  {
+    name: 'EnterpriseCatalogModel',
+    declaration: 'export interface EnterpriseCatalogModel {\n    readonly id: string;\n    readonly name?: string | undefined;\n    readonly selectableInChat: boolean;\n    readonly capabilities: EnterpriseModelCapabilities;\n    readonly inputModalities: readonly EnterpriseModelModality[];\n    readonly outputModalities: readonly EnterpriseModelModality[];\n    readonly contextWindow?: number | undefined;\n    readonly maxOutputTokens?: number | undefined;\n    readonly reasoning?: EnterpriseModelReasoning | undefined;\n}',
+  },
+  {
+    name: 'EnterpriseIdentity',
+    declaration: 'export interface EnterpriseIdentity {\n    readonly issuer: string;\n    readonly userId: EnterpriseUserId;\n    readonly tenantId: TenantId;\n}',
+  },
+  {
+    name: 'EnterpriseModelCapabilities',
+    declaration: 'export interface EnterpriseModelCapabilities {\n    readonly chat: boolean;\n    readonly toolCalling: boolean;\n    readonly reasoning: boolean;\n    readonly imageGeneration: boolean;\n    readonly videoGeneration: boolean;\n}',
+  },
+  {
+    name: 'EnterpriseModelCatalog',
+    declaration: 'export interface EnterpriseModelCatalog {\n    readonly catalogVersion: string;\n    readonly models: readonly EnterpriseCatalogModel[];\n}',
+  },
+  {
+    name: 'EnterpriseModelModality',
+    declaration: 'export type EnterpriseModelModality = \'text\' | \'image\' | \'audio\' | \'video\';',
+  },
+  {
+    name: 'EnterpriseModelReasoning',
+    declaration: 'export interface EnterpriseModelReasoning {\n    readonly defaultEffort: EnterpriseReasoningEffort;\n    readonly efforts: Partial<Record<EnterpriseReasoningEffort, string | null>>;\n}',
+  },
+  {
+    name: 'EnterpriseProfile',
+    declaration: 'export interface EnterpriseProfile {\n    readonly identity: EnterpriseIdentity;\n    readonly displayName: string;\n    readonly username?: string;\n    readonly email?: string;\n    readonly avatarUrl?: string;\n}',
+  },
+  {
+    name: 'EnterpriseReasoningEffort',
+    declaration: 'export type EnterpriseReasoningEffort = \'off\' | \'minimal\' | \'low\' | \'medium\' | \'high\' | \'xhigh\' | \'max\';',
+  },
+  {
+    name: 'EnterpriseSignInAttempt',
+    declaration: 'export interface EnterpriseSignInAttempt {\n    readonly id: SignInAttemptId;\n    readonly phase: \'initializing\' | \'waiting-browser\' | \'exchanging\' | \'committing\' | \'succeeded\' | \'cancelled\' | \'expired\' | \'failed\';\n    readonly authorizeUrl?: string;\n    readonly expiresAt?: number;\n    readonly errorCode?: EnterpriseAuthErrorCode;\n}',
+  },
+  {
+    name: 'EnterpriseUserId',
+    declaration: 'export type EnterpriseUserId = Branded<\'EnterpriseUserId\'>;',
   },
   {
     name: 'EnterWorktreeRequest',
@@ -9538,8 +9796,44 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface FsWriteOutcome {\n    operation: \'create\' | \'update\';\n    version: FsVersion;\n    before: string | null;\n    after: string;\n}',
   },
   {
+    name: 'GatewayImageInput',
+    declaration: 'export interface GatewayImageInput {\n    readonly data: Uint8Array;\n    readonly mediaType: GeneratedImageMediaType;\n    readonly name?: string;\n}',
+  },
+  {
+    name: 'GeneratedImage',
+    declaration: 'export interface GeneratedImage {\n    readonly data: Uint8Array;\n    readonly mediaType: GeneratedImageMediaType;\n    readonly revisedPrompt?: string;\n}',
+  },
+  {
+    name: 'GeneratedImageMediaType',
+    declaration: 'export type GeneratedImageMediaType = \'image/png\' | \'image/jpeg\' | \'image/webp\' | \'image/gif\';',
+  },
+  {
+    name: 'GeneratedVideo',
+    declaration: 'export interface GeneratedVideo {\n    readonly data: Uint8Array;\n    readonly mediaType: GeneratedVideoMediaType;\n    readonly taskId: string;\n}',
+  },
+  {
+    name: 'GeneratedVideoMediaType',
+    declaration: 'export type GeneratedVideoMediaType = \'video/mp4\' | \'video/webm\';',
+  },
+  {
+    name: 'GenerateImageRequest',
+    declaration: 'export interface GenerateImageRequest {\n    readonly prompt: string;\n    readonly model?: string;\n    readonly size?: string;\n    readonly signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'GenerateImageResult',
+    declaration: 'export interface GenerateImageResult {\n    readonly model: string;\n    readonly images: readonly GeneratedImage[];\n}',
+  },
+  {
     name: 'GenerateOptions',
     declaration: 'export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: RequestMessage[];\n    system?: string;\n    tools?: ToolSchema[];\n    toolHistory?: ToolHistory;\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: Purpose;\n}',
+  },
+  {
+    name: 'GenerateVideoRequest',
+    declaration: 'export interface GenerateVideoRequest {\n    readonly prompt: string;\n    readonly model?: string;\n    readonly size?: string;\n    readonly seconds?: number;\n    readonly signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'GenerateVideoResult',
+    declaration: 'export interface GenerateVideoResult {\n    readonly model: string;\n    readonly video: GeneratedVideo;\n}',
   },
   {
     name: 'GenericCallView',
@@ -10576,6 +10870,62 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'McpServerRegistration',
     declaration: 'export type McpServerRegistration = Omit<EntryInput, \'enabled\'>;',
+  },
+  {
+    name: 'MerchantReport',
+    declaration: 'export interface MerchantReport {\n    readonly id: string;\n    readonly name: string;\n    readonly description?: string;\n    readonly parameterSchema: MerchantReportJsonObject;\n    readonly sortOrder: number;\n    readonly selected: boolean;\n}',
+  },
+  {
+    name: 'MerchantReportArtifact',
+    declaration: 'export interface MerchantReportArtifact {\n    readonly type: MerchantReportArtifactType;\n    readonly fileName: string;\n    readonly contentType: string;\n    readonly sizeBytes: number;\n    readonly downloadUrl: string;\n}',
+  },
+  {
+    name: 'MerchantReportArtifactType',
+    declaration: 'export type MerchantReportArtifactType = \'HTML\' | \'MARKDOWN\' | \'JSON\';',
+  },
+  {
+    name: 'MerchantReportJob',
+    declaration: 'export interface MerchantReportJob {\n    readonly id: string;\n    readonly reportId: string;\n    readonly reportName?: string;\n    readonly status: MerchantReportJobStatus;\n    readonly errorCode?: string;\n    readonly errorMessage?: string;\n    readonly createdAt: string;\n    readonly finishedAt?: string;\n}',
+  },
+  {
+    name: 'MerchantReportJobAccepted',
+    declaration: 'export interface MerchantReportJobAccepted {\n    readonly taskId: string;\n    readonly status: \'QUEUED\';\n    readonly createdAt: string;\n}',
+  },
+  {
+    name: 'MerchantReportJobDetail',
+    declaration: 'export interface MerchantReportJobDetail extends MerchantReportJob {\n    readonly parameterValues: MerchantReportJsonObject;\n    readonly shopIds: readonly string[];\n    readonly startedAt?: string;\n    readonly artifacts: readonly MerchantReportArtifact[];\n}',
+  },
+  {
+    name: 'MerchantReportJobListRequest',
+    declaration: 'export interface MerchantReportJobListRequest {\n    readonly status?: MerchantReportJobStatus;\n    readonly pageNumber?: number;\n    readonly pageSize?: number;\n}',
+  },
+  {
+    name: 'MerchantReportJobPage',
+    declaration: 'export interface MerchantReportJobPage {\n    readonly records: readonly MerchantReportJob[];\n    readonly total: number;\n    readonly pageNumber: number;\n    readonly pageSize: number;\n}',
+  },
+  {
+    name: 'MerchantReportJobStatus',
+    declaration: 'export type MerchantReportJobStatus = \'QUEUED\' | \'RUNNING\' | \'SUCCEEDED\' | \'FAILED\' | \'CANCELED\';',
+  },
+  {
+    name: 'MerchantReportJsonObject',
+    declaration: 'export type MerchantReportJsonObject = {\n    readonly [key: string]: MerchantReportJsonValue;\n};',
+  },
+  {
+    name: 'MerchantReportJsonValue',
+    declaration: 'export type MerchantReportJsonValue = null | boolean | number | string | readonly MerchantReportJsonValue[] | {\n    readonly [key: string]: MerchantReportJsonValue;\n};',
+  },
+  {
+    name: 'MerchantReportResult',
+    declaration: 'export type MerchantReportResult<T> = {\n    readonly ok: true;\n    readonly value: T;\n} | {\n    readonly ok: false;\n    readonly code: string;\n    readonly message: string;\n    readonly status?: number;\n};',
+  },
+  {
+    name: 'MerchantReportSubmit',
+    declaration: 'export interface MerchantReportSubmit {\n    readonly requestId: string;\n    readonly reportId: string;\n    readonly shopIds: readonly string[];\n    readonly parameters: MerchantReportJsonObject;\n}',
+  },
+  {
+    name: 'MerchantShop',
+    declaration: 'export interface MerchantShop {\n    readonly id: string;\n    readonly name: string;\n    readonly status: string;\n    readonly platforms: readonly string[];\n}',
   },
   {
     name: 'Mergeability',
@@ -12766,10 +13116,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SidechatForkValue {\n    readonly sessionId: SessionId;\n}',
   },
   {
-    name: 'SignInAttemptId',
-    declaration: 'export type SignInAttemptId = Branded<\'SignInAttemptId\'>;',
-  },
-  {
     name: 'SignInAttemptView',
     declaration: 'export interface SignInAttemptView {\n    readonly id: SignInAttemptId;\n    readonly phase: \'initializing\' | \'waiting-browser\' | \'exchanging\' | \'committing\' | \'succeeded\' | \'cancelled\' | \'expired\' | \'failed\';\n    readonly authorizeUrl?: string;\n    readonly expiresAt?: number;\n    readonly errorCode?: SignInErrorCode;\n}',
   },
@@ -13296,6 +13642,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TeamTaskView',
     declaration: 'export interface TeamTaskView {\n    readonly id: TeamTaskId;\n    readonly revision: number;\n    readonly subject: string;\n    readonly description: string;\n    readonly status: TeamTaskStatus;\n    readonly blockedBy: TeamTaskId[];\n    readonly writeScopes: string[];\n    readonly ownerId?: SessionId;\n    readonly ownerName?: string;\n    readonly ready: boolean;\n    readonly writeScopeWarnings: string[];\n}',
+  },
+  {
+    name: 'TenantId',
+    declaration: 'export type TenantId = Branded<\'TenantId\'>;',
   },
   {
     name: 'TerminalBackend',

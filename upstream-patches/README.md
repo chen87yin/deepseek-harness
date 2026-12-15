@@ -6,7 +6,7 @@ This directory stores the unavoidable edits to upstream files as ordered, indepe
 
 Maintainer rules live in [AGENTS.md](AGENTS.md). The verification command rejects unassigned or multiply assigned paths, missing or stale patch files, and a patch set that no longer matches the current diff from the recorded baseline.
 
-The immutable `custom-upstream-base-0.2.3-alpha.4` tag names the official commit the patches target. Push the tag with the custom branch so a fresh clone can verify and apply the patch set.
+The immutable `custom-upstream-base-0.3.0-rc.2` tag names the official commit the patches target. Push the tag with the custom branch so a fresh clone can verify and apply the patch set.
 
 Apply the complete set after checking out or merging the baseline:
 

@@ -143,6 +143,7 @@ vi.mock('../src/welcome-backend.ts', () => ({
         state.expiryListener = expired
         return () => {}
       },
+      scope: async () => null,
       state: state.accountState,
     },
   }),

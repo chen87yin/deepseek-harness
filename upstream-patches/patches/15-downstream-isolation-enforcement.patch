@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility; scripts/downstream and the two subtree AGENTS.md files own the verifier and package rules
 # Verify: pnpm exec vitest run scripts/downstream/verify-downstream-boundary.spec.ts scripts/downstream/upstream-patches.spec.ts scripts/run-gates.spec.ts
 diff --git a/AGENTS.md b/AGENTS.md
-index 47236f2313a2f003c6312ab5700f2a946c4f01f9..cfeada5042fea7a7e4c9c3cec37a82dd2dca7816 100644
+index c8e84d67ef2f7d0f932ac38e3cb507bed54f5f65..833fc205058e2c0dd39136e6615592b236579a9a 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -8,6 +8,8 @@ DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.
@@ -18,39 +18,6 @@ index 47236f2313a2f003c6312ab5700f2a946c4f01f9..cfeada5042fea7a7e4c9c3cec37a82dd
  ## Pre-stable APIs and released Session data
  
  Public APIs are pre-stable; update every consumer. Follow [version/status](docs/session-format-status.md) and [type acknowledgements](docs/cookbook/reviewing-persistence-type-changes.md). [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.
-@@ -90,7 +92,7 @@ Package groups: [packages/README.md](packages/README.md). [Experimental status](
- 
- ```sh
- pnpm install            # node ^24.22.3 || >=26.13.1
--pnpm run clean           # remove build outputs and safe residue from deleted packages
-+pnpm run clean           # clean build and deleted-package residue
- pnpm run test           # unit tests
- pnpm run test:coverage  # CI coverage gate: per-file 100% on packages/*/*/src
- pnpm run test:e2e       # real-API tests; self-skip without DEEPSEEK_API_KEY
-@@ -101,16 +103,16 @@ pnpm run typecheck
- pnpm run lint
- pnpm run duplication    # cross-file TypeScript clone detection
- pnpm run build          # build:artifacts + build:check, concurrently
--pnpm run build:artifacts # artifacts: tsc emits lib/types, tsdown bundles runtime, Web
--pnpm run build:check    # typecheck aggregate tests/scripts against current build:artifacts output
--pnpm run hygiene        # publint + workspace/package/dependency checks + NodeNext consumer check
-+pnpm run build:artifacts # emit types, runtime bundles, and Web
-+pnpm run build:check    # typecheck tests/scripts against built artifacts
-+pnpm run hygiene        # publint and workspace/package/dependency/NodeNext checks
- pnpm run check:windows-wine  # ONLY when diagnosing a known Windows failure (needs wine); CI owns this signal
--pnpm run doc-sync       # documentation gates (scripts/run-gates.ts)
--pnpm run test:docs      # quick documentation checks (no build; doc-quick aggregate)
--pnpm run website:build  # VitePress build (doubles as dead-link check)
-+pnpm run doc-sync       # documentation gates
-+pnpm run test:docs      # quick no-build documentation checks
-+pnpm run website:build  # VitePress and dead-link check
- pnpm dsh --profile headless "task"  # run one task from source (needs DEEPSEEK_API_KEY)
- pnpm run demo:ptc -- "task"  # headless PTC mode run (needs key)
--pnpm run dev:web | dev:desktop  # build:artifacts, then launch; Web also rebuilds client bundles on edits. start:web | start:desktop skip the build
-+pnpm run dev:web | dev:desktop  # build then launch; Web rebuilds on edits; start:* skips build
- make web|dev-web|desktop|dev-desktop|build  # the same commands; ARGS='--no-open' forwards options
- ```
- 
 diff --git a/lefthook.yml b/lefthook.yml
 index c71c55c216263b8d250a62f6bd0919de519c49a6..8da417e94a15759c742bede857589291800837aa 100644
 --- a/lefthook.yml
@@ -70,10 +37,10 @@ index c71c55c216263b8d250a62f6bd0919de519c49a6..8da417e94a15759c742bede857589291
        glob: '{pnpm-lock.yaml,packages/llm/llm-pi-ai/package.json,packages/llm/llm-pi-ai/scripts/gen-provider-data.ts,packages/llm/llm-pi-ai/src/provider-data.generated.ts}'
        run: node_modules/.bin/tsx packages/llm/llm-pi-ai/scripts/gen-provider-data.ts --check --cached
 diff --git a/package.json b/package.json
-index 246b7c60f0363e01ab85e10b12d37869da4ff766..403f60bc4bae70e2453e94249c56d80af019ff49 100644
+index 46c07fd92417f1ce4899cab651a558c752c9d290..00f62008fd35efacd09f7da933b42ff1e56b9b5e 100644
 --- a/package.json
 +++ b/package.json
-@@ -128,6 +128,8 @@
+@@ -132,6 +132,8 @@
      "verify-doc-refs": "tsx scripts/verify-doc-refs.ts",
      "verify-subsystem-pages": "tsx scripts/verify-subsystem-pages.ts",
      "verify-package-paths": "tsx scripts/verify-package-paths.ts",
@@ -83,7 +50,7 @@ index 246b7c60f0363e01ab85e10b12d37869da4ff766..403f60bc4bae70e2453e94249c56d80a
      "verify-config-source-ownership": "tsx scripts/verify-config-source-ownership.ts",
      "verify-package-meta": "tsx scripts/verify-package-meta.ts",
 diff --git a/packages/AGENTS.md b/packages/AGENTS.md
-index edf7817e140e62cf8c4c69b4cb99e71e295c521c..d6830ebd78a2b30c649dd77e444c40e5c4dc1ca9 100644
+index f9c0e9c7284ad0c1e6744732836fd994ef6cd742..b447d349a31a797aae45407e62ea1ff48978b543 100644
 --- a/packages/AGENTS.md
 +++ b/packages/AGENTS.md
 @@ -2,6 +2,7 @@
@@ -93,12 +60,32 @@ index edf7817e140e62cf8c4c69b4cb99e71e295c521c..d6830ebd78a2b30c649dd77e444c40e5
 +- **Downstream placement:** Put deployment-owned packages under `downstream/`; modify upstream packages only through a manifest-owned patch ([rules](downstream/AGENTS.md)).
  - **Plugin exports:** service packages default-export their service class; function plugins named-export `name` / `inject` / `Config` / `apply` and have no default export. Mixing the forms makes the Loader discard the function plugin's namespace ([postmortem](../docs/postmortem/0001-acp-default-export-drops-inject.md)).
  - **Optional services use `ctx.get(name)`.** Reserve `ctx.<name>` for declared injections; the property proxy is topology-sensitive, while strict `ctx.get` reads the global service store ([postmortem](../docs/postmortem/0001-acp-default-export-drops-inject.md)).
- - **Product-visible plugins require a non-unit REAL-composition test.** Hand-built `ctx.plugin(...)` suites are insufficient. Boot test-only `cordis.yml` through the Loader and app/process; mock only external services or nondeterministic inputs and assert model-visible, durable, or user-visible output. Keep opt-ins out of shipped defaults. [Policy](../docs/testing.md).
+ - **Product-visible plugins require a REAL-composition test** booted through the Loader and app/process; hand-built `ctx.plugin(...)` suites are insufficient ([testing policy](../docs/testing.md#test-the-real-entry-path)).
+diff --git a/scripts/doc-budgets.manifest.json b/scripts/doc-budgets.manifest.json
+index f4fcaa335954847455ee405f0afe2ee3dabe128a..58084b1c459512b3a56d7c385aee0cf4fa58d12d 100644
+--- a/scripts/doc-budgets.manifest.json
++++ b/scripts/doc-budgets.manifest.json
+@@ -12,6 +12,7 @@
+   "docs/testing.md": { "target": 1300, "ceiling": 1350 },
+   "native/system/AGENTS.md": { "target": 500, "ceiling": 500 },
+   "packages/AGENTS.md": { "target": 750, "ceiling": 750 },
++  "packages/downstream/AGENTS.md": { "target": 150, "ceiling": 150 },
+   "packages/README.md": { "target": 1100, "ceiling": 1100 },
+   "packages/client/AGENTS.md": { "target": 1800, "ceiling": 2150 },
+   "packages/experimental/AGENTS.md": { "target": 350, "ceiling": 350 },
+@@ -19,6 +20,7 @@
+   "packages/web/AGENTS.md": { "target": 120, "ceiling": 120 },
+   "scripts/AGENTS.md": { "target": 160, "ceiling": 160 },
+   "snapshots/AGENTS.md": { "target": 550, "ceiling": 550 },
++  "upstream-patches/AGENTS.md": { "target": 200, "ceiling": 200 },
+   "vendor/AGENTS.md": { "target": 180, "ceiling": 180 },
+   "website/AGENTS.md": { "target": 550, "ceiling": 550 }
+ }
 diff --git a/scripts/run-gates.spec.ts b/scripts/run-gates.spec.ts
-index c4f94ce4b6a0564838bb2a2afd461b6ac1258b8b..569b443542d00042a72225b5fee787637bc09500 100644
+index 5947b8085930e0507a16d6fc3c19bfbd8c63e6fd..1b1aad96ac5075633b07401cb434a7bff32694b6 100644
 --- a/scripts/run-gates.spec.ts
 +++ b/scripts/run-gates.spec.ts
-@@ -407,7 +407,7 @@ describe('gate graph validation', () => {
+@@ -413,7 +413,7 @@ describe('gate graph validation', () => {
      const ids = withPnpmEntrypoint(() => gatesForMode('hygiene').map(subject => subject.id))
  
      expect(ids).toEqual([
@@ -106,8 +93,8 @@ index c4f94ce4b6a0564838bb2a2afd461b6ac1258b8b..569b443542d00042a72225b5fee78763
 +      'rescope-vendor', 'publint', 'constraints', 'downstream-boundary', 'upstream-patches', 'default-product-isolation', 'product-use', 'official-bundle-catalog', 'provider-data', 'package-dependencies', 'application-entrypoints',
        'dsh-package-licenses', 'node-next-types', 'client-package-consumer-types',
        'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
-       'typescript-compiler', 'plugin-record-callers', 'no-unknown-casts', 'no-nested-ternary', 'empty-catch', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
-@@ -466,6 +466,20 @@ describe('gate graph validation', () => {
+       'typescript-compiler', 'plugin-record-callers', 'exec-host-functions', 'no-unknown-casts',
+@@ -474,6 +474,20 @@ describe('gate graph validation', () => {
      },
    )
  
@@ -129,10 +116,10 @@ index c4f94ce4b6a0564838bb2a2afd461b6ac1258b8b..569b443542d00042a72225b5fee78763
      'rejects new unknown casts in %s',
      (mode) => {
 diff --git a/scripts/run-gates.ts b/scripts/run-gates.ts
-index 04821393147ca1dd2193b63800817d4aa62e8a82..9df0ffe66f3191eccc0a7f18b03dcc47fcb339fb 100644
+index 55aa0b2c14519b2e3d314462822104cbcb90acb4..22e8c59b17e219e21413bf5b202c701296693a32 100644
 --- a/scripts/run-gates.ts
 +++ b/scripts/run-gates.ts
-@@ -422,6 +422,8 @@ function ciSharedStaticGates(): Gate[] {
+@@ -421,6 +421,8 @@ function ciSharedStaticGates(): Gate[] {
      pnpmScript('provider-data', 'verify-provider-data', { label: 'pi-ai provider metadata' }),
      pnpmScript('application-entrypoints', 'verify-application-entrypoints', { label: 'application entrypoints' }),
      pnpmScript('constraints', 'constraints'),

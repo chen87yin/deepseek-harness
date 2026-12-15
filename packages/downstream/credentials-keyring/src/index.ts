@@ -74,10 +74,10 @@ function isStringRecord(value: unknown): value is Readonly<Record<string, string
 function parseApiKeyRecord(value: Readonly<Record<string, unknown>>): ApiKeyRecord | undefined {
   if (value.kind !== 'api-key') return undefined
   if (value.key !== undefined && (typeof value.key !== 'string' || value.key.length === 0)) {
-    throw new Error('credentials-keyring: stored API key record has an invalid key')
+    throw /* plain-error: Malformed stored credential records surface as an opaque provider failure. */ new Error('credentials-keyring: stored API key record has an invalid key')
   }
   if (value.env !== undefined && !isStringRecord(value.env)) {
-    throw new Error('credentials-keyring: stored API key record has invalid environment values')
+    throw /* plain-error: Malformed stored credential records surface as an opaque provider failure. */ new Error('credentials-keyring: stored API key record has invalid environment values')
   }
   return {
     kind: 'api-key',
@@ -91,10 +91,10 @@ function parseGrantRecord(value: Readonly<Record<string, unknown>>): GrantRecord
   try {
     const serialized = JSON.stringify(value.payload)
     if (!isDeepStrictEqual(JSON.parse(serialized), value.payload)) {
-      throw new Error('payload does not survive JSON round trip')
+      throw /* plain-error: Non-JSON grant payload violates the stored-serialization invariant. */ new Error('payload does not survive JSON round trip')
     }
   } catch (error) {
-    throw new Error('credentials-keyring: stored grant record has an invalid payload', { cause: error })
+    throw /* plain-error: Corrupt stored grant records surface as an opaque provider failure. */ new Error('credentials-keyring: stored grant record has an invalid payload', { cause: error })
   }
   return { kind: 'grant', payload: value.payload }
 }
@@ -104,14 +104,14 @@ function parseRecord(serialized: string): CredentialRecord {
   try {
     value = JSON.parse(serialized)
   } catch (error) {
-    throw new Error('credentials-keyring: stored record is not JSON', { cause: error })
+    throw /* plain-error: Corrupt stored credentials surface as an opaque provider failure. */ new Error('credentials-keyring: stored record is not JSON', { cause: error })
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('credentials-keyring: stored record must be an object')
+    throw /* plain-error: Corrupt stored credentials surface as an opaque provider failure. */ new Error('credentials-keyring: stored record must be an object')
   }
   const record = parseApiKeyRecord(value as Readonly<Record<string, unknown>>)
     ?? parseGrantRecord(value as Readonly<Record<string, unknown>>)
-  if (record === undefined) throw new Error('credentials-keyring: stored record has an unknown kind')
+  if (record === undefined) throw /* plain-error: Corrupt stored credentials surface as an opaque provider failure. */ new Error('credentials-keyring: stored record has an unknown kind')
   return record
 }
 
@@ -119,14 +119,14 @@ function serializeRecord(record: CredentialRecord): string {
   if (record.kind === 'grant') {
     const serialized = JSON.stringify(record.payload)
     if (!isDeepStrictEqual(JSON.parse(serialized), record.payload)) {
-      throw new Error('credentials-keyring: grant payload does not survive a JSON round trip')
+      throw /* plain-error: Non-JSON grant payload violates the stored-serialization invariant. */ new Error('credentials-keyring: grant payload does not survive a JSON round trip')
     }
   } else {
     if (record.key !== undefined && (typeof record.key !== 'string' || record.key.length === 0)) {
-      throw new Error('credentials-keyring: API key record has an invalid key')
+      throw /* plain-error: Malformed stored credential records surface as an opaque provider failure. */ new Error('credentials-keyring: API key record has an invalid key')
     }
     if (record.env !== undefined && !isStringRecord(record.env)) {
-      throw new Error('credentials-keyring: API key record has invalid environment values')
+      throw /* plain-error: Malformed stored credential records surface as an opaque provider failure. */ new Error('credentials-keyring: API key record has invalid environment values')
     }
   }
   return JSON.stringify(record)
@@ -150,7 +150,7 @@ export class KeyringCredentialProvider extends CredentialProvider {
   constructor(ctx: Context, config: Config = {}, internals = nativeInternals()) {
     super(ctx)
     const resolved = Config(config) as Config & { service: string }
-    if (resolved.service.trim().length === 0) throw new Error('credentials-keyring: service must not be empty')
+    if (resolved.service.trim().length === 0) throw /* plain-error: Empty service name is invalid configuration rejected at plugin load. */ new Error('credentials-keyring: service must not be empty')
     this.service = resolved.service
     this.internals = internals
     this.legacyMigration = resolved.legacyFile === undefined ? Promise.resolve() : this.migrateLegacy(resolved.legacyFile)
@@ -183,7 +183,7 @@ export class KeyringCredentialProvider extends CredentialProvider {
 
   override async set(ref: CredentialRef, value: string): Promise<void> {
     if (value.length === 0) {
-      throw new Error(`credentials-keyring: an empty value cannot be stored for "${ref}"; use unset`)
+      throw /* plain-error: CredentialsProvider rejects invalid writes as thrown failures. */ new Error(`credentials-keyring: an empty value cannot be stored for "${ref}"; use unset`)
     }
     this.assertOpen('set', ref)
     await this.enqueue(async () => {
@@ -258,7 +258,7 @@ export class KeyringCredentialProvider extends CredentialProvider {
 
   private assertOpen(operation: string, subject?: string): void {
     if (!this.disposed) return
-    throw new Error(`credentials-keyring is disposed: cannot ${operation}${subject === undefined ? '' : ` "${subject}"`}`)
+    throw /* plain-error: Calls after provider disposal violate the lifecycle contract. */ new Error(`credentials-keyring is disposed: cannot ${operation}${subject === undefined ? '' : ` "${subject}"`}`)
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -273,27 +273,27 @@ export class KeyringCredentialProvider extends CredentialProvider {
       text = await readFile(filename, 'utf8')
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
-      throw new Error('credentials-keyring: legacy credential file could not be read')
+      throw /* plain-error: Legacy credential migration is fatal when its source cannot be read. */ new Error('credentials-keyring: legacy credential file could not be read')
     }
     let document: unknown
     try {
       document = parseYaml(text)
     } catch (_invalidYaml) {
       // The YAML parser can quote source lines containing secrets.
-      throw new Error('credentials-keyring: legacy credential file is not valid YAML')
+      throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file is not valid YAML')
     }
     if (typeof document !== 'object' || document === null || Array.isArray(document)
       || !('version' in document) || document.version !== 1
       || !('refs' in document) || typeof document.refs !== 'object' || document.refs === null || Array.isArray(document.refs)
       || !('records' in document) || typeof document.records !== 'object' || document.records === null || Array.isArray(document.records)) {
-      throw new Error('credentials-keyring: legacy credential file has an unsupported format')
+      throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file has an unsupported format')
     }
     if (Object.keys(document).some(key => !['version', 'refs', 'records'].includes(key))) {
-      throw new Error('credentials-keyring: legacy credential file contains unknown top-level fields')
+      throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file contains unknown top-level fields')
     }
     for (const [ref, value] of Object.entries(document.refs)) {
       if (!isCredentialRefName(ref) || typeof value !== 'string' || value.length === 0) {
-        throw new Error(`credentials-keyring: legacy reference "${ref}" is invalid`)
+        throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error(`credentials-keyring: legacy reference "${ref}" is invalid`)
       }
       await this.internals.entry(this.service, `${REF_PREFIX}${ref}`).setPassword(value)
     }
@@ -305,7 +305,7 @@ export class KeyringCredentialProvider extends CredentialProvider {
     try {
       await unlink(filename)
     } catch (error) {
-      throw new Error('credentials-keyring: migrated legacy credentials but could not remove the plaintext file', { cause: error })
+      throw /* plain-error: Failed plaintext cleanup must surface so migration cannot appear complete. */ new Error('credentials-keyring: migrated legacy credentials but could not remove the plaintext file', { cause: error })
     }
   }
 }

@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..1876d9f9244ed754624048e0959e2ff1106e6879 100644
+index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..82e8e9e2a648f3fa89380d0fccdbf00d0d64365b 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
 @@ -111,6 +111,20 @@
@@ -30,7 +30,7 @@ index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..1876d9f9244ed754624048e0959e2ff1
        "@deepseek-ai/dsh-experimental-speech-to-text": ["./packages/experimental/speech-to-text/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],
-@@ -623,6 +637,9 @@
+@@ -639,6 +653,9 @@
        "@deepseek-ai/dsh-mcp-client": ["./packages/mcp/mcp-client/src"],
        "@deepseek-ai/dsh-mcp-manager": ["./packages/mcp/mcp-manager/src"],
        "@deepseek-ai/dsh-mcp-resources": ["./packages/mcp/mcp-resources/src"],
@@ -41,10 +41,10 @@ index 74d76cf82c5cb059cf7fe298355eb997af9d5ced..1876d9f9244ed754624048e0959e2ff1
        "@deepseek-ai/dsh-message-quotes": ["./packages/session/message-quotes/src"],
        "@deepseek-ai/dsh-native-command": ["./packages/util/native-command/src"],
 diff --git a/tsconfig.client.json b/tsconfig.client.json
-index a177af1fc6ec813efaecb8ca33560ab882affde2..c51be6202d16d73404280dcd11e758d41a6618e0 100644
+index af25b5ac6e7cee2403429901ad56e1d1b414a1d4..77d2a0541e98f1ede8b85f6fa40a2559d0c20c10 100644
 --- a/tsconfig.client.json
 +++ b/tsconfig.client.json
-@@ -165,6 +165,11 @@
+@@ -169,6 +169,11 @@
      { "path": "./packages/client/ui-permission-presets" },
      { "path": "./packages/client/ui-plan" },
      { "path": "./packages/client/ui-settings-shell" },
@@ -54,21 +54,13 @@ index a177af1fc6ec813efaecb8ca33560ab882affde2..c51be6202d16d73404280dcd11e758d4
 +    { "path": "./packages/downstream/enterprise-brand" },
 +    { "path": "./packages/downstream/enterprise-media-ui" },
      { "path": "./packages/client/ui-settings-agent-loop" },
-     { "path": "./packages/experimental/cua/tsconfig.client.json" },
+     { "path": "./packages/computer-use/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index 64bdf320ad38b7a599cac88d1a581ed1c54cb1e0..c5dbafeadbe2d0e31cd5acc1245337942dc6d060 100644
+index f57b8e54c2ded8dccbf94dc82f9d3057141233cc..cffea278e5b278a6ba2ac612f2c6bcaa07270e0d 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -295,6 +295,7 @@
-     "apps/web/tests/feishu-connection.e2e.ts",
-     "apps/web/tests/client-isolation.e2e.ts",
-     "apps/web/tests/environment-directory-browser.e2e.ts",
-+    "apps/web/tests/report-center.e2e.ts",
-     "apps/web/stress-tests/reasoning-chunks.stress.ts",
-     "apps/cli/tests/**/*.ts",
-     "apps/plugin-market-generator/tests/**/*.ts",
-@@ -431,6 +432,16 @@
+@@ -153,6 +153,16 @@
  
      { "path": "./packages/account/deepseek-account" },
      { "path": "./packages/account/deepseek-auth" },
@@ -83,5 +75,5 @@ index 64bdf320ad38b7a599cac88d1a581ed1c54cb1e0..c5dbafeadbe2d0e31cd5acc124533794
 +    { "path": "./packages/downstream/merchant-report-bundle" },
 +    { "path": "./packages/downstream/enterprise-account-ui/tsconfig.host.json" },
      { "path": "./packages/client/ui-deliverables/tsconfig.host.json" },
+     { "path": "./packages/client/ui-device-info/tsconfig.host.json" },
      { "path": "./vendor/cosmokit" },
-     { "path": "./vendor/schemastery" },

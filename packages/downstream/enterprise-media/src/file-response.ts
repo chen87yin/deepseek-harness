@@ -64,7 +64,7 @@ export function readFileResponse(
           position += chunk.byteLength
           if (position > end) break
         }
-        if (emitted !== end - start + 1) throw new Error('Stored file ended before the requested range')
+        if (emitted !== end - start + 1) throw /* plain-error: A truncated stored file ends the ReadableStream with an error. */ new Error('Stored file ended before the requested range')
         controller.close()
       } catch (error) {
         controller.error(error)

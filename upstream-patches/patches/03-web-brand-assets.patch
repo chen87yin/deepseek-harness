@@ -6400,19 +6400,54 @@ index badf5c94f3fbd770c4e830405748e6342d3735fa..4c2e6a6f5f7fdf8d4e7781af1dfe5a89
 +    expect(() => maskableDocument('<svg></svg>')).toThrow(/no mark image/)
    })
  })
-diff --git a/apps/web/tests/assembled-boot.ts b/apps/web/tests/assembled-boot.ts
-index eddfb00bd960e771268c3a804b59c4af811cac57..762d5ea7ba34df5779a6c13f557d1190c29c7a08 100644
---- a/apps/web/tests/assembled-boot.ts
-+++ b/apps/web/tests/assembled-boot.ts
-@@ -243,7 +243,7 @@ export function installAssembledBootEnv(): void {
+diff --git a/apps/web/tests/assembled-boot.client.ts b/apps/web/tests/assembled-boot.client.ts
+index de8fd01940cbf1cd701455ed15aea6903793f1a1..92d47c7145f45e9ab402237ecc50f11c553f4e17 100644
+--- a/apps/web/tests/assembled-boot.client.ts
++++ b/apps/web/tests/assembled-boot.client.ts
+@@ -197,6 +197,20 @@ class ResizeObserverStub {
+   unobserve(): void {}
+ }
+ 
++function mediaQueryList(query: string): MediaQueryList {
++  const target = new EventTarget()
++  return {
++    matches: false,
++    media: query,
++    onchange: null,
++    addListener: () => {},
++    removeListener: () => {},
++    addEventListener: target.addEventListener.bind(target),
++    removeEventListener: target.removeEventListener.bind(target),
++    dispatchEvent: target.dispatchEvent.bind(target),
++  }
++}
++
+ const win = window as FixtureWindow
+ let unmount: (() => Promise<void>) | undefined
+ let mountedRemote: RemoteMock | undefined
+@@ -243,8 +257,9 @@ export function installAssembledBootEnv(): void {
      // locale setting, so pinning the navigator selects English.
      Object.defineProperty(navigator, 'languages', { value: ['en-US'], configurable: true })
      Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
 -    document.title = 'DeepSeek Harness'
 +    document.title = '十禾经智 harness'
      vi.stubGlobal('ResizeObserver', ResizeObserverStub)
++    vi.stubGlobal('matchMedia', (query: string) => mediaQueryList(query))
      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-       setTimeout(() => { callback(0) }, 0) as unknown as number)
+       window.setTimeout(() => { callback(0) }, 0))
+     vi.stubGlobal('cancelAnimationFrame', (id: number) => { clearTimeout(id) })
+diff --git a/apps/web/tests/assembled-remote.client.ts b/apps/web/tests/assembled-remote.client.ts
+index 8679d6302f791d75aad64822ca031bfeaa331042..e31bb354eea448f9209fa2fa9ba65e48353c08ca 100644
+--- a/apps/web/tests/assembled-remote.client.ts
++++ b/apps/web/tests/assembled-remote.client.ts
+@@ -174,6 +174,7 @@ export function createAssembledRemote(options: AssembledRemoteOptions = {}): Ass
+       'credentials/describe': structuredClone(fixture.credentialsDescribe),
+       'models/catalog': structuredClone(fixture.modelCatalog),
+       'agentPresets/list': structuredClone(fixture.agentPresets),
++      'agentPresets/composed': ok(null),
+       'commands/list': structuredClone(fixture.commands),
+       'settings/openSettingsDocument': ok({ opened: true }),
+       'terminal/list': ok([]),
 diff --git a/apps/web/tests/bonus-notice.e2e.ts b/apps/web/tests/bonus-notice.e2e.ts
 index a63c46d54d2155a6f4654a067e403e060c340a55..0fdfb03024568ce480a3bd9bbe740ec1c1fa00e5 100644
 --- a/apps/web/tests/bonus-notice.e2e.ts
@@ -6544,83 +6579,28 @@ index 0000000000000000000000000000000000000000..558ecaabff28da3a2dfef30baf1bb478
 +- insert:
 +    - id: enterprise-brand
 +      name: '@deepseek-ai/dsh-enterprise-brand'
-diff --git a/apps/web/tests/built-boot.expected.e2e.ts b/apps/web/tests/built-boot.expected.e2e.ts
-index 794b730bfbded4a31b48e3c17cf8e4189e92660c..6df3f4966d371b905066981758bfeee30d3a4b17 100644
---- a/apps/web/tests/built-boot.expected.e2e.ts
-+++ b/apps/web/tests/built-boot.expected.e2e.ts
-@@ -11,70 +11,19 @@
- // fixture's cross-plugin projection because only the built connection,
- // Controller, UI adapter, and Workspace graph can prove that transport-to-row
- // path end to end.
--import { resolve } from 'node:path'
- import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
- import { expect, it } from 'vitest'
- import { installAssembledBootEnv, mountAssembledApp } from './assembled-boot.ts'
- 
- installAssembledBootEnv()
- 
--const buildEnvironmentModulePath = '../../../scripts/client-build-environment.ts'
--const buildEnvironmentModule: unknown = await import(buildEnvironmentModulePath)
--if (typeof buildEnvironmentModule !== 'object' || buildEnvironmentModule === null) {
--  throw new TypeError('client build environment module must be an object')
--}
--const readClientBuildRecord: unknown = Reflect.get(buildEnvironmentModule, 'readClientBuildRecord')
--if (!isBuildRecordReader(readClientBuildRecord)) {
--  throw new TypeError('client build environment module must export readClientBuildRecord')
--}
--const record: unknown = readClientBuildRecord(resolve(import.meta.dirname, '../../..'))
--if (typeof record !== 'object' || record === null) throw new TypeError('client build record must be an object')
--const clientBuildEnvironment = requireObject(
--  Reflect.get(record, 'environment'),
--  'client build record environment must be an object',
--)
--
--function isBuildRecordReader(value: unknown): value is (root: string) => unknown {
--  return typeof value === 'function'
--}
--
--function requireObject(value: unknown, message: string): Record<string, unknown> {
--  if (!isUnknownRecord(value)) throw new TypeError(message)
--  return value
--}
--
--function isUnknownRecord(value: unknown): value is Record<string, unknown> {
--  return typeof value === 'object' && value !== null
--}
--
--/** Read one optional string from the verified client build record. */
--function clientBuildValue(name: string): string | undefined {
--  const value = clientBuildEnvironment[name]
--  if (value !== undefined && typeof value !== 'string') {
--    throw new TypeError(`client build record environment ${name} must be a string`)
--  }
--  return value
--}
--
- it('boots the built plugin graph and renders a fixture session end to end', async () => {
-   mountAssembledApp()
- 
-   // The sidebar renders from the boot graph: every inject layer activated.
+diff --git a/apps/web/tests/built-boot.expected.client.e2e.ts b/apps/web/tests/built-boot.expected.client.e2e.ts
+index 37618aff9ac4373818279f9d43ac937539455334..2bd19f8bda867aa691fbe007bd346ec87604f614 100644
+--- a/apps/web/tests/built-boot.expected.client.e2e.ts
++++ b/apps/web/tests/built-boot.expected.client.e2e.ts
+@@ -63,7 +63,7 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
    const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
--  if (clientBuildValue('DSH_CLIENT_BUILD_PROFILE') === 'official') {
--    expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
+   if (clientBuildValue('DSH_CLIENT_BUILD_PROFILE') === 'official') {
+     expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
 -    expect(screen.queryByText('DSH Local Build')).toBeNull()
--  } else {
--    expect(document.querySelector('svg[viewBox="0 0 23.16 17.04"]')).not.toBeNull()
--    const version = clientBuildValue('DSH_CLIENT_VERSION')
--    if (version === undefined) throw new Error('default client build record must carry DSH_CLIENT_VERSION')
--    const commit = clientBuildValue('DSH_CLIENT_COMMIT_HASH')
--    const buildVersion = version
--      + (commit === undefined ? '' : `-${commit}`)
--      + (clientBuildValue('DSH_CLIENT_GIT_DIRTY') === 'true' ? '-dirty' : '')
++    expect(screen.queryByText('十禾经智 Local Build')).toBeNull()
+   } else {
+     expect(document.querySelector('svg[viewBox="0 0 23.16 17.04"]')).not.toBeNull()
+     const version = clientBuildValue('DSH_CLIENT_VERSION')
+@@ -72,7 +72,7 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
+     const buildVersion = version
+       + (commit === undefined ? '' : `-${commit}`)
+       + (clientBuildValue('DSH_CLIENT_GIT_DIRTY') === 'true' ? '-dirty' : '')
 -    screen.getByText('DSH Local Build')
--    screen.getByText(buildVersion)
--  }
-+  expect(document.querySelector('img[src*="shihe-mark-"]')).not.toBeNull()
-+  screen.getByText('十禾经智')
++    screen.getByText('十禾经智 Local Build')
+     screen.getByText(buildVersion)
+   }
    // The compact layout dropped group session counts; the fixture workspace
-   // group row renders immediately with its sessions beneath it.
-   const fixtureGroup = (await within(tree).findAllByText('fixture'))
 diff --git a/apps/web/tests/creator-persona.e2e.ts b/apps/web/tests/creator-persona.e2e.ts
 index 10c5af7117b924b83465f90d5c2789718d4bf416..270c71ca47852ae48f877be7b6abf76cfb4d2cd9 100644
 --- a/apps/web/tests/creator-persona.e2e.ts
@@ -6662,7 +6642,7 @@ index 92e901b4aa2aa2e94cc0b72a839b32201db6a780..c75980aa5dc4a2d522ca0b446d185123
      await expect.poll(() => balanceReads).toBeGreaterThan(readsBefore)
      await expect.poll(() => page.getByRole('button', { name: '下一步', exact: true }).isEnabled()).toBe(true)
 diff --git a/apps/web/tests/document-preview.e2e.ts b/apps/web/tests/document-preview.e2e.ts
-index a4dc0378efd54cc0b00d3414760c8db1b0d07441..af812648d42119b7fe35e95b708084abe0f6e6c8 100644
+index e06be0b2a770036dda5d83f20a59a56f45747c24..b5eff09debb2ba526e74381aa6e3feefc1541b7a 100644
 --- a/apps/web/tests/document-preview.e2e.ts
 +++ b/apps/web/tests/document-preview.e2e.ts
 @@ -1311,7 +1311,7 @@ else process.exit(1);
@@ -6890,219 +6870,8 @@ index c939abbc92220b320c99721df2b8a160e81e93d9..7d3d92fbc5db3fd85cacbce5ec1938bd
                    "snippet": "Everything is a plugin: session, tools, agent-loop, and LLM adapters all mount on the same Cordis context.",
                    "publishedAt": "2026-07-01"
                  },
-diff --git a/apps/web/tests/home-whale.e2e.ts b/apps/web/tests/home-whale.e2e.ts
-deleted file mode 100644
-index 6787910a8181779fc304e98980842aae495c05b4..0000000000000000000000000000000000000000
---- a/apps/web/tests/home-whale.e2e.ts
-+++ /dev/null
-@@ -1,205 +0,0 @@
--/** Keyless real-profile checks for the default official-home decoration and native input isolation. */
--import { mkdir, mkdtemp } from 'node:fs/promises'
--import { join } from 'node:path'
--import { fileURLToPath } from 'node:url'
--import { chromium, type Browser, type Page } from 'playwright'
--import { afterAll, beforeAll, describe, expect, it } from 'vitest'
--import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
--import { ZH_BROWSER_LOCALE } from './support.ts'
--
--const artifacts = fileURLToPath(new URL('../../../.artifacts/home-whale/', import.meta.url))
--
--describe('official home whale in the default web profile', () => {
--  let scaffold: WebScaffold
--  let browser: Browser
--  let page: Page
--  let consoleState: ReturnType<typeof watchConsole>
--  let captureDir: string
--
--  beforeAll(async () => {
--    await mkdir(artifacts, { recursive: true })
--    captureDir = await mkdtemp(join(artifacts, 'run-'))
--    scaffold = await launchWebScaffold({ firstUse: true })
--    browser = await chromium.launch()
--    page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: ZH_BROWSER_LOCALE })
--    consoleState = watchConsole(page)
--    await page.goto(scaffold.authenticatedUrl)
--    await page.locator('[data-home-whale]').waitFor()
--    await page.locator('[data-composer-input]').waitFor()
--  }, 120_000)
--
--  afterAll(async () => {
--    try {
--      await browser?.close()
--    } finally {
--      await scaffold?.close()
--    }
--  })
--
--  it('alternates grayscale dot and code breaches on click and respects reduced motion', async () => {
--    const canvas = page.locator('[data-home-whale]')
--    const surface = page.locator('[data-conversation-content]')
--    const pixelSummary = () => canvas.evaluate((node: HTMLCanvasElement) => {
--      const values = node.getContext('2d')!.getImageData(0, 0, node.width, node.height).data
--      let saturated = 0
--      let opaque = 0
--      let nontransparent = 0
--      let contrast = 0
--      for (let i = 0; i < values.length; i += 4) {
--        const alpha = values[i + 3]! / 255
--        if (alpha > 0) nontransparent++
--        if (values[i + 3]! > 2) opaque++
--        contrast = Math.max(contrast, (255 - Math.min(values[i]!, values[i + 1]!, values[i + 2]!)) * alpha)
--        if (values[i + 3]! > 10 && values[i + 2]! - values[i]! > 8 && values[i + 2]! - values[i + 1]! > 4) saturated++
--      }
--      return { saturated, opaque, nontransparent, contrast }
--    })
--    expect(await canvas.evaluate(node => getComputedStyle(node).pointerEvents)).toBe('none')
--    expect(await canvas.getAttribute('aria-hidden')).toBe('true')
--    expect(await canvas.evaluate(node => getComputedStyle(node).filter)).toBe('grayscale(1)')
--    await expect.poll(async () => (await pixelSummary()).nontransparent).toBe(0)
--    await page.screenshot({ path: `${captureDir}/idle.png` })
--    const box = await surface.boundingBox()
--    expect(box).not.toBeNull()
--    const card = (await page.locator('[data-composer-card]').boundingBox())!
--    // The home above the input card, read from the composited page: it changes only if the canvas shows through.
--    const homeClip = { x: box!.x, y: box!.y, width: box!.width, height: card.y - box!.y }
--    const idleHome = await page.screenshot({ clip: homeClip })
--    const marginX = box!.x + 12
--    const marginY = card.y + card.height / 2
--    expect(await page.evaluate(({ x, y }) =>
--      document.elementFromPoint(x, y)?.closest('[data-composer-seat]') !== null,
--    { x: marginX, y: marginY })).toBe(true)
--    await page.clock.install()
--    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
--    try {
--      await page.mouse.click(marginX, marginY)
--      await expect.poll(async () => {
--        await page.clock.runFor(100)
--        return (await pixelSummary()).opaque
--      }).toBeGreaterThan(300)
--      await page.clock.runFor(1500)
--      await page.screenshot({ path: `${captureDir}/ripple.png` })
--      await page.mouse.click(box!.x + box!.width * 0.78, box!.y + box!.height * 0.72)
--      expect((await pixelSummary()).opaque).toBeGreaterThan(0)
--      expect((await pixelSummary()).contrast).toBeLessThanOrEqual(100)
--      // The last visible pixels disappear before the playback deadline; finish the full timeline before the next click.
--      await page.clock.runFor(5700)
--      expect((await pixelSummary()).nontransparent).toBe(0)
--
--      await page.mouse.click(box!.x + box!.width * 0.78, box!.y + box!.height * 0.72)
--      await page.clock.runFor(1500)
--      expect((await pixelSummary()).opaque).toBeGreaterThan(300)
--      expect((await page.screenshot({ clip: homeClip })).equals(idleHome)).toBe(false)
--      await page.screenshot({ path: `${captureDir}/code.png` })
--      await page.clock.runFor(5700)
--      expect((await pixelSummary()).nontransparent).toBe(0)
--
--      await page.emulateMedia({ reducedMotion: 'reduce' })
--      const staticFrame = await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
--      await page.mouse.click(box!.x + 100, box!.y + 150)
--      await page.clock.runFor(300)
--      expect(await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())).toBe(staticFrame)
--    } finally {
--      await page.emulateMedia({ reducedMotion: 'no-preference' })
--      await page.clock.resume()
--    }
--  })
--
--  it('keeps native draft editing independent of the decoration', async () => {
--    const input = page.locator('[data-composer-input]')
--    await input.fill('保留这个试用草稿')
--    const canvas = page.locator('[data-home-whale]')
--    const idleFrame = await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
--    await input.click()
--    // Observe several normal animation frames while focus stays in the composer.
--    await page.waitForTimeout(300)
--    expect(await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())).toBe(idleFrame)
--    expect(await input.innerText()).toBe('保留这个试用草稿')
--    await input.press('ControlOrMeta+A')
--    await input.press('Backspace')
--  })
--
--  it('paints the decoration between the Conversation background and the home content', async () => {
--    const order = await page.locator('[data-home-whale]').evaluate((node) => {
--      // The canvas's negative z-index resolves in the nearest ancestor that establishes a stacking context. Walk up to
--      // the document root and report the first one, which must be the home Conversation root that paints the background.
--      const stacking = (element: Element): boolean => {
--        const style = getComputedStyle(element)
--        return style.isolation === 'isolate' || (style.zIndex !== 'auto' && style.position !== 'static')
--          || style.transform !== 'none' || style.opacity !== '1' || style.filter !== 'none'
--      }
--      let context: Element | null = node.parentElement
--      while (context !== null && context !== document.documentElement && !stacking(context)) context = context.parentElement
--      if (context === null || context === document.documentElement) return { found: false }
--      return {
--        found: true,
--        canvasZIndex: getComputedStyle(node).zIndex,
--        conversationPhase: context.getAttribute('data-phase'),
--        isolation: getComputedStyle(context).isolation,
--        paintsBackground: getComputedStyle(context).backgroundColor !== 'rgba(0, 0, 0, 0)',
--      }
--    })
--    expect(order).toEqual({
--      found: true, canvasZIndex: '-1', conversationPhase: 'hero', isolation: 'isolate', paintsBackground: true,
--    })
--  })
--
--  it('loads from the default composition without a separately enabled bundle', async () => {
--    await page.reload()
--    await page.locator('[data-home-whale]').waitFor()
--    const facts = await page.locator('[data-home-whale]').evaluate(node => ({
--      count: document.querySelectorAll('[data-home-whale]').length,
--      hiddenFromAssistiveTech: node.getAttribute('aria-hidden'),
--      pointerEvents: getComputedStyle(node).pointerEvents,
--      nativeComposer: document.querySelectorAll('[data-composer-seat]').length,
--      scrollInChildrenOutlet: node.parentElement?.querySelector(
--        ':scope > [data-slot-children="conversation.hero.frame"] > [data-conversation-scroll]',
--      ) != null,
--    }))
--    expect(facts).toMatchInlineSnapshot(`
--      {
--        "count": 1,
--        "hiddenFromAssistiveTech": "true",
--        "nativeComposer": 1,
--        "pointerEvents": "none",
--        "scrollInChildrenOutlet": true,
--      }
--    `)
--    expect(consoleState.pageErrors).toEqual([])
--    expect(consoleState.warnings).toEqual([])
--  })
--
--  it('keeps neutral dots visible in both themes and fits a narrow home', async () => {
--    const settings = scaffold.ctx.get('settings')!
--    const canvas = page.locator('[data-home-whale]')
--    const visibleDots = () => canvas.evaluate((node: HTMLCanvasElement) =>
--      node.getContext('2d')!.getImageData(0, 0, node.width, node.height).data.some((value, i) => i % 4 === 3 && value > 10))
--    const clickHome = async () => {
--      const box = (await page.locator('[data-conversation-content]').boundingBox())!
--      await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.18)
--    }
--    await settings.update('ui-theme', { preference: 'light' })
--    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBeNull()
--    const lightInk = await canvas.evaluate(node => getComputedStyle(node).color)
--    await clickHome()
--    await expect.poll(visibleDots).toBe(true)
--    try {
--      await settings.update('ui-theme', { preference: 'dark' })
--      await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe('')
--      await expect.poll(() => canvas.evaluate(node => getComputedStyle(node).color)).not.toBe(lightInk)
--      // A click during playback is ignored and a fading breach can already read as blank, so keep clicking until a
--      // breach is visible after the theme switch.
--      await expect.poll(async () => { await clickHome(); return visibleDots() }, { timeout: 15_000 }).toBe(true)
--      await page.screenshot({ path: `${captureDir}/dark.png` })
--      await page.setViewportSize({ width: 390, height: 844 })
--      const box = (await canvas.boundingBox())!
--      expect(box.x).toBeGreaterThanOrEqual(0)
--      expect(box.x + box.width).toBeLessThanOrEqual(390)
--      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
--    } finally {
--      await page.setViewportSize({ width: 1440, height: 960 })
--      await settings.update('ui-theme', { preference: 'light' })
--    }
--  })
--})
 diff --git a/apps/web/tests/minimal-preset.snapshot.ts b/apps/web/tests/minimal-preset.snapshot.ts
-index 872686515f17c59d294bd88c3bbef5649df5e515..8354c548ba45aebc8918f069f2d3ccd75708d26e 100644
+index 4a55b4d6b3cf455f5ae60281a819e406255bde29..a66e6b42f7b2d59a8e0a99b8a4f4ad264b32670b 100644
 --- a/apps/web/tests/minimal-preset.snapshot.ts
 +++ b/apps/web/tests/minimal-preset.snapshot.ts
 @@ -15,6 +15,7 @@ import type { Session } from '@deepseek-ai/dsh-session'
@@ -7529,10 +7298,10 @@ index e94cd28fd4b22351601e4fc55f8af4ba79455b03..1bb24ef2bcc2e4136fd5005c7ee621b6
        .split(REPO_ROOT).join('{{sourceRoot}}')
        .split(join(scaffold.workspaceCwd, 'workspace')).join('{{cwd}}')
 diff --git a/apps/web/tests/scaffold.ts b/apps/web/tests/scaffold.ts
-index 47f625adfee431b4a1053d079e39cc6356dff627..ec32a6c18b3e90e15a3ba5452b5a2d9b3d4bdb60 100644
+index e57a261fd05280cfcc71a6a81e29473dc5bbc169..d87c801fec5a8bb04b6ec078ba3cbfbebb782162 100644
 --- a/apps/web/tests/scaffold.ts
 +++ b/apps/web/tests/scaffold.ts
-@@ -119,7 +119,7 @@ export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
+@@ -121,7 +121,7 @@ export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
  export const WELCOME_NOTICE_COPY = {
    zh: {
      title: '预览版说明',
@@ -7541,7 +7310,7 @@ index 47f625adfee431b4a1053d079e39cc6356dff627..ec32a6c18b3e90e15a3ba5452b5a2d9b
      continueLabel: '继续',
    },
  } as const
-@@ -1192,8 +1192,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
+@@ -1207,8 +1207,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
        let normalized = value
          .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
          // The checkout path and listener port differ per machine and run.

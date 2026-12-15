@@ -154,7 +154,7 @@ function wait(delayMs: number, signal: AbortSignal): Promise<void> {
 
 function signalReason(signal: AbortSignal): Error {
   if (signal.reason instanceof Error) return signal.reason
-  const error = new Error('Video generation was cancelled', { cause: signal.reason })
+  const error = /* plain-error: Cancellation protocol requires Error named AbortError. */ new Error('Video generation was cancelled', { cause: signal.reason })
   error.name = 'AbortError'
   return error
 }

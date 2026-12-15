@@ -6,22 +6,22 @@
 # Replaces: safe-ai.harness.settings.client.hiddenProviderTagIds profile configuration
 # Verify: pnpm exec vitest run packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 diff --git a/packages/client/ui-settings-models/README.i18n.yaml b/packages/client/ui-settings-models/README.i18n.yaml
-index e1751998ba4e08878284a44ed1f6179a9cc011ec..38befe74cf781c57a3ccc12e88f2fc8d01484869 100644
+index 06fcb057486f58a114a10d94d814c170388adc8a..1b027500194e28e3e7514c96ec42fc565235a605 100644
 --- a/packages/client/ui-settings-models/README.i18n.yaml
 +++ b/packages/client/ui-settings-models/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: d152484eb41ac6b4
    zh: 09388d293f9be9cb
  /deepseek-ai-dsh-client-ui-settings-models/use-this-package:
--  en: 2860318201a86096
--  zh: 0db16b337340d4c9
-+  en: b6132167ad0c7af7
-+  zh: 15e667e301d5ec09
+-  en: 98f67fc32bcee53a
+-  zh: b7ffe38569f2ebb8
++  en: 5a841dc92434823c
++  zh: 245b6aa0f1e7542a
  /deepseek-ai-dsh-client-ui-settings-models/use-this-package/api-keys:
    en: 5a79f06ed1bb265c
    zh: 440b5386379b12b9
 diff --git a/packages/client/ui-settings-models/README.md b/packages/client/ui-settings-models/README.md
-index 825903703fad370b8b34d89d474d31f5246ac128..b00c05a0c287b60eb64f827eaf1f6dc9aee2617c 100644
+index 3038dddbdbe27f311a89f72237b940c996d48ac9..19fdb136607c26d77b50355ac87c74b3435f637c 100644
 --- a/packages/client/ui-settings-models/README.md
 +++ b/packages/client/ui-settings-models/README.md
 @@ -39,7 +39,7 @@ A provider with a stored catalog error remains visible with its diagnostic and e
@@ -34,7 +34,7 @@ index 825903703fad370b8b34d89d474d31f5246ac128..b00c05a0c287b60eb64f827eaf1f6dc9
  ### API keys
  
 diff --git a/packages/client/ui-settings-models/README.zh.md b/packages/client/ui-settings-models/README.zh.md
-index 40aff7fc94d86ce151e67e84cc6b5e52f0b1ef41..bb577ceff765d2cf30dfc1c74110b5f9c90e5da0 100644
+index b4fcf297a13f4e5f0e54285fd55fdd2cd2fa54a1..ab520f9eddd7b973530f9c68bca860af8de8cc9b 100644
 --- a/packages/client/ui-settings-models/README.zh.md
 +++ b/packages/client/ui-settings-models/README.zh.md
 @@ -39,7 +39,7 @@ kind: "package-reference"
@@ -47,10 +47,10 @@ index 40aff7fc94d86ce151e67e84cc6b5e52f0b1ef41..bb577ceff765d2cf30dfc1c74110b5f9
  ### API 密钥
  
 diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.tsx b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
-index 97f8f4c551db22dae9dd321f176600f52f9ce54c..a5e8479eecb765c03accd80971a70e899cf68b2e 100644
+index 926d9de659737981f2ecb868860d35e52a1eec1a..edad445194c9d53023c31e7e0acf61419ee9a937 100644
 --- a/packages/client/ui-settings-models/src/client/ModelsSection.tsx
 +++ b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
-@@ -53,6 +53,8 @@ export interface ModelsSectionInjected {
+@@ -54,6 +54,8 @@ export interface ModelsSectionInjected {
    schema: SettingsSchemaOperations
    /** Section copy. */
    t: (key: keyof typeof en) => string
@@ -59,7 +59,7 @@ index 97f8f4c551db22dae9dd321f176600f52f9ce54c..a5e8479eecb765c03accd80971a70e89
  }
  
  /**
-@@ -283,16 +285,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
+@@ -284,16 +286,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
   * @returns the section, or null while the shell has not injected yet.
   */
  export function ModelsSection(props: ModelsSectionProps): ReactNode {
@@ -82,7 +82,7 @@ index 97f8f4c551db22dae9dd321f176600f52f9ce54c..a5e8479eecb765c03accd80971a70e89
    const snapshot = injected.useSnapshot(value => value)
    const state = { ...snapshot, rows: snapshot.rows.map(row => row.entry.provider === 'deepseek-account'
      ? { ...row, entry: { ...row.entry, displayName: t('deepSeekAccount') } } : row) }
-@@ -531,7 +536,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
+@@ -537,7 +542,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                    {/* Only the adapter can tell a hand-declared route from a
                        shipped one it also has a stored profile for, so the tag
                        follows its answer and stays off when it gives none. */}
@@ -160,7 +160,7 @@ index 28e4bec92a6f7a34d49650bde3bf316c39f68a13..abab7a5d2c44354a23fc03f3c8fa38aa
        expect(source.getSnapshot()).toBe(true)
        const listener = vi.fn()
 diff --git a/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx b/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
-index b09df789dc71338c998defa5be1662d0891216d5..b77a636b270544e944a9faf6b55600096af37e2f 100644
+index 348644f747f37c3a554e8a83ff3072f77d1933ab..51e343f5bfab07fbde91601e3de854e53f5a7c3b 100644
 --- a/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 +++ b/packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 @@ -206,7 +206,10 @@ function firstMutate(mutate: ReturnType<typeof vi.fn>): MutateCall {

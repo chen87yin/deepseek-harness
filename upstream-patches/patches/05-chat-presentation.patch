@@ -6,17 +6,17 @@
 # Replaces: Downstream generated-media UI for generated image results
 # Verify: pnpm exec vitest run packages/client/ui-chat/tests/chat-view.client.spec.tsx
 diff --git a/packages/client/ui-chat/README.i18n.yaml b/packages/client/ui-chat/README.i18n.yaml
-index c7e01418c18f6db1cdfd8d85eb7bf9102f39ddd3..176e43e316c0d90a897a54862cd15053e75c0ce7 100644
+index 7246139a79ce2cb6876b64ec07cc5ac1a79cc239..0b9881515c1bd83c79ae6d7af3a03dced50e7b26 100644
 --- a/packages/client/ui-chat/README.i18n.yaml
 +++ b/packages/client/ui-chat/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: 5ee429751fcbeb4f
    zh: 981a37018b6cae3a
  /deepseek-ai-dsh-client-ui-chat/reference-previews:
--  en: f5962452f4f3c633
--  zh: f022bca0411a375a
-+  en: b3bc8f6652cc979b
-+  zh: b585974f60d93ed6
+-  en: ee4f75a34f524c1c
+-  zh: 8162bc6665dd0d3a
++  en: eb2cd1dea8d345e8
++  zh: 649f4ee545663627
  /deepseek-ai-dsh-client-ui-chat/hidden-chat-rows:
    en: 9f31cb0c3cf9ab1e
    zh: d2379babf8db788e
@@ -33,10 +33,10 @@ index c7e01418c18f6db1cdfd8d85eb7bf9102f39ddd3..176e43e316c0d90a897a54862cd15053
 -  zh: cfe4e13d84d71f9b
 +  zh: d6b2b5965924cea2
  /deepseek-ai-dsh-client-ui-chat/scroll-ownership:
-   en: 1ffd972d8f95942d
-   zh: 5a0764e8a3a4f3be
+   en: 0129899b2a7cd88d
+   zh: 1be5278d30479042
 diff --git a/packages/client/ui-chat/README.md b/packages/client/ui-chat/README.md
-index ee5f2976d4d3e9718710ed74012933d03ca60052..bbc6d836e1e133701da80df9c96e5798d993c7f4 100644
+index 4a73df466b75d4314303aa7bba4d13bccc6ae9cc..51d4e8a6ec2ab8521f85284f4db0f086ef055c64 100644
 --- a/packages/client/ui-chat/README.md
 +++ b/packages/client/ui-chat/README.md
 @@ -52,7 +52,7 @@ The session-scoped `conversation.chat.user.content` Factory renders only the use
@@ -58,7 +58,7 @@ index ee5f2976d4d3e9718710ed74012933d03ca60052..bbc6d836e1e133701da80df9c96e5798
  
  -----
 diff --git a/packages/client/ui-chat/README.zh.md b/packages/client/ui-chat/README.zh.md
-index f7558b966e6adc21b564a6756324ba40b51c7774..05f6f64c47b0a90b2ef8829274d2405a2282ea8a 100644
+index c6431d8961b507e449444bc0179ca5b5d3e83b84..09f9f9354e9c8cd7a9823b59a23f8f66be2371c9 100644
 --- a/packages/client/ui-chat/README.zh.md
 +++ b/packages/client/ui-chat/README.zh.md
 @@ -52,7 +52,7 @@ Session 作用域的 `conversation.chat.user.content` Factory 只渲染用户内
@@ -89,7 +89,7 @@ index f7558b966e6adc21b564a6756324ba40b51c7774..05f6f64c47b0a90b2ef8829274d2405a
  助手收尾消息的复制与分支操作在默认内容字号下使用 16px SVG 框、固定 1px 描边与 28px 点击区域。SVG 框不会在 flex 行中收缩；图标与点击区域尺寸均跟随内容字号增量。
  
 diff --git a/packages/client/ui-chat/src/client/chat/ChatView.tsx b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-index 74143db45fcea5bad58c9761a63d9c2df8289f90..0c729a90fb012b93a554957fd08805cf29ddbad5 100644
+index 992726453ae887e0b6f31a7c395c14d182ef92ba..ae01de9b6cc84c7063b7442d25d90fdf35d0952a 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatView.tsx
 +++ b/packages/client/ui-chat/src/client/chat/ChatView.tsx
 @@ -8,9 +8,10 @@ import type {
@@ -155,7 +155,7 @@ index 74143db45fcea5bad58c9761a63d9c2df8289f90..0c729a90fb012b93a554957fd08805cf
  
    const retryFileOpen = useCallback(() => {
      if (fileOpenError !== null) requestOpenFile(fileOpenError.path)
-@@ -332,6 +356,14 @@ export function ChatView({
+@@ -335,6 +359,14 @@ export function ChatView({
            t={t}
          />
        )}
@@ -248,7 +248,7 @@ index 4a677998f1927549b32cf5d9042e9bd631fcf9ad..181c8f4975bb97266e1f6bf5c8098b0a
    'chat.turnNavigation.jump': '跳转到第 {turn} 轮',
    'chat.turnNavigation.jumpLoad': '加载并跳转到第 {turn} 轮',
 diff --git a/packages/client/ui-chat/tests/chat-view.client.spec.tsx b/packages/client/ui-chat/tests/chat-view.client.spec.tsx
-index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b87b3e5f30 100644
+index 7e31d04877ef9390225691101c45aab373420f92..e8b1fdd3a50d6caa5420e463cc272b0c8999393f 100644
 --- a/packages/client/ui-chat/tests/chat-view.client.spec.tsx
 +++ b/packages/client/ui-chat/tests/chat-view.client.spec.tsx
 @@ -5,6 +5,7 @@ import { ChatViewport } from '../src/client/chat/use-chat-viewport.ts'
@@ -259,7 +259,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
  import type { MessageId } from '@deepseek-ai/dsh-llm/types'
  import type { GlobalStandardProps, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
  import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-@@ -2182,7 +2183,7 @@ describe('ChatView', () => {
+@@ -2200,7 +2201,7 @@ describe('ChatView', () => {
      expect(writeText).toHaveBeenCalledWith('interrupt now')
      expect(within(pendingBubble as HTMLElement).queryByRole('button', { name: '在新对话中分支' })).toBeNull()
      expect(turnProcessControl(view.container)).toBeNull()
@@ -268,7 +268,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
      // The status stays on the running Turn's tail; the steering waiting for the next Step follows it.
      expect(view.getByRole('status').compareDocumentPosition(view.getByText('interrupt now'))
        & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
-@@ -3029,7 +3030,7 @@ describe('ChatView', () => {
+@@ -3047,7 +3048,7 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      expect(renderedFlowKinds(view.container)).toEqual(['user', 'turn-process', 'context'])
      expect(turnProcessControl(view.container)).toBeNull()
@@ -277,7 +277,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
      expect(view.container.querySelector('[data-chat-flow-kind="system-prompt"]')).toBeNull()
  
      act(() => {
-@@ -3176,7 +3177,7 @@ describe('ChatView', () => {
+@@ -3194,7 +3195,7 @@ describe('ChatView', () => {
      })
      const view = render(<h.ChatView {...h.props} />)
      expect(turnProcessControl(view.container)).toBeNull()
@@ -286,7 +286,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
      const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
      expect(processRow.getAttribute('hidden')).toBeNull()
  
-@@ -4063,9 +4064,9 @@ describe('ChatView', () => {
+@@ -4095,9 +4096,9 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      expect(view.getByTestId('tool-seat-r1')).toBeTruthy()
      expect(h.toolOwners[0]?.block).toMatchObject({ callId: 'r1', argsRaw: '{"command":"cmd-r1"}' })
@@ -298,7 +298,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
    }))
  
    it('keeps the Tool renderer mounted when a running call settles into log order', () => {
-@@ -4125,9 +4126,9 @@ describe('ChatView', () => {
+@@ -4157,9 +4158,9 @@ describe('ChatView', () => {
      const view = render(<h.ChatView {...h.props} />)
      const status = view.getByRole('status')
      const content = runningContent(view.container)!
@@ -310,7 +310,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
      expect(status.getAttribute('aria-live')).toBe('polite')
      expect(status.getAttribute('aria-atomic')).toBe('true')
      expect(content.closest('[aria-live]')).toBeNull()
-@@ -4140,23 +4141,23 @@ describe('ChatView', () => {
+@@ -4172,23 +4173,23 @@ describe('ChatView', () => {
          role: 'user', source: { kind: 'user' },
        }] } })
      })
@@ -340,7 +340,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
      view.unmount()
      expect(vi.getTimerCount()).toBe(0)
    }))
-@@ -4168,15 +4169,15 @@ describe('ChatView', () => {
+@@ -4200,15 +4201,15 @@ describe('ChatView', () => {
      )
      const view = render(<h.ChatView {...h.props} />)
      const content = runningContent(view.container)!
@@ -360,7 +360,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
    }))
  
    it('the running clock reads hours once the turn passes an hour', withClock(3_600_000, () => {
-@@ -4188,14 +4189,14 @@ describe('ChatView', () => {
+@@ -4220,14 +4221,14 @@ describe('ChatView', () => {
      )
      const view = render(<h.ChatView {...h.props} />)
      const content = runningContent(view.container)!
@@ -379,7 +379,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
      view.unmount()
      expect(vi.getTimerCount()).toBe(0)
    }))
-@@ -4224,6 +4225,40 @@ describe('ChatView', () => {
+@@ -4256,6 +4257,40 @@ describe('ChatView', () => {
      expect(h.openView).toHaveBeenCalledWith('trajectory', { kind: 'tool-call', callId: 'a' })
    })
  
@@ -420,7 +420,7 @@ index a403ec626f6025fc3d8257f8d7bf44c5fc2c640a..1302ac4cceb336b0920e5e1dde9cb4b8
    it('shows a Host open refusal with the reason and retries the same path', async () => {
      const openFile = vi.fn<(path: string) => Promise<void>>()
        .mockRejectedValueOnce(new Error('xdg-open is not available'))
-@@ -5078,8 +5113,8 @@ describe('ChatView', () => {
+@@ -5110,8 +5145,8 @@ describe('ChatView', () => {
      const column = view.container.querySelector('[data-chat-flow]')!
      const status = column.querySelector('[data-chat-running]')
      expect([...column.children].filter(child => !child.hasAttribute('data-text-interaction-surface')).at(-1)).toBe(status)

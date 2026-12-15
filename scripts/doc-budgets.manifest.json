@@ -12,6 +12,7 @@
   "docs/testing.md": { "target": 1300, "ceiling": 1350 },
   "native/system/AGENTS.md": { "target": 500, "ceiling": 500 },
   "packages/AGENTS.md": { "target": 750, "ceiling": 750 },
+  "packages/downstream/AGENTS.md": { "target": 150, "ceiling": 150 },
   "packages/README.md": { "target": 1100, "ceiling": 1100 },
   "packages/client/AGENTS.md": { "target": 1800, "ceiling": 2150 },
   "packages/experimental/AGENTS.md": { "target": 350, "ceiling": 350 },
@@ -19,6 +20,7 @@
   "packages/web/AGENTS.md": { "target": 120, "ceiling": 120 },
   "scripts/AGENTS.md": { "target": 160, "ceiling": 160 },
   "snapshots/AGENTS.md": { "target": 550, "ceiling": 550 },
+  "upstream-patches/AGENTS.md": { "target": 200, "ceiling": 200 },
   "vendor/AGENTS.md": { "target": 180, "ceiling": 180 },
   "website/AGENTS.md": { "target": 550, "ceiling": 550 }
 }

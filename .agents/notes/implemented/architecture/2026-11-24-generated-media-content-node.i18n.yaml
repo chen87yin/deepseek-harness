@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-11-24-generated-media-content-node.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-11-24-generated-media-content-node.md
+/agent-note-separate-generated-media-content-from-tool-execution:
+  en: 5de72d23e2dcd1c1
+  zh: 97d52fd64cab8e03
+/agent-note-separate-generated-media-content-from-tool-execution/problem:
+  en: 27cfe8d48850dd76
+  zh: 25102b3217a9951d
+/agent-note-separate-generated-media-content-from-tool-execution/decision:
+  en: 0305f0fd08099c87
+  zh: d108da3b87274d3b
+/agent-note-separate-generated-media-content-from-tool-execution/alternatives-considered:
+  en: 8688e058207cde14
+  zh: 37fb654a7e834857
+/agent-note-separate-generated-media-content-from-tool-execution/consequences:
+  en: 29c8dfef06abfc54
+  zh: 295e7b40c142ebc0

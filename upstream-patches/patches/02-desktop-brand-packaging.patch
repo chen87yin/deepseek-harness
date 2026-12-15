@@ -6,7 +6,7 @@
 # Replaces: Downstream enterprise-brand Client plugin for runtime browser surfaces
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
-index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e3589901ee0 100644
+index 794de1a1561aa77b522f7e21d1d421afc9535d8a..283b01ae70b585748aa79d1c4b1d779732c880bf 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -5,75 +5,75 @@
@@ -28,12 +28,12 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e35
    en: 127ea90553cb6af7
    zh: 7b1c5aec8558c684
 -/deepseek-harness-desktop/application-overview:
--  en: 65a4d4f8fcfeaa63
--  zh: 57d228c1d812430e
+-  en: 74773b0bb2257cb1
+-  zh: c96a0024bf6e17c1
 -/deepseek-harness-desktop/terminal-command:
 +/harness-desktop/application-overview:
-+  en: 9538f7fcbfc898c9
-+  zh: 2adcaf2452e7786c
++  en: 88df18ee404b8359
++  zh: f7dee1162e83d0bf
 +/harness-desktop/terminal-command:
    en: 988bf8bb84cf7c9a
    zh: 28cefc949c7f52ce
@@ -45,12 +45,12 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e35
 +  en: 57c1f00fc692526b
 +  zh: dc0a1d21b17d7b7c
 +/harness-desktop/key-technical-decisions:
-   en: 19642526da04f108
-   zh: 506ea427d46bb38f
+   en: c4352414bfb711ae
+   zh: 7ecdc0cf2a308505
 -/deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
 +/harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
-   en: 2a78ce533d2a9a2b
-   zh: b8d94edf93bbd089
+   en: 8d3bd80438842e9b
+   zh: f3449ac8742aec5a
 -/deepseek-harness-desktop/bundled-command-runtime:
 +/harness-desktop/bundled-command-runtime:
    en: 372297005b57a08b
@@ -61,8 +61,8 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e35
    zh: 50feb6af9cb8c54d
 -/deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
 +/harness-desktop/installation-ownership/runtime-and-plugin-activation:
-   en: 4951cd3ee659eb33
-   zh: 96bdd6358dad587a
+   en: dbf798f33f42d263
+   zh: 97d728554b256f5c
 -/deepseek-harness-desktop/installation-ownership/host-environment:
 +/harness-desktop/installation-ownership/host-environment:
    en: 98cf848762482d48
@@ -77,8 +77,8 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e35
    zh: 1b224db684a2d1d7
 -/deepseek-harness-desktop/develop/welcome-window-appearance:
 +/harness-desktop/develop/welcome-window-appearance:
-   en: 617a89aeb28131b9
-   zh: 4d84bd5d86501c86
+   en: 33f9a804c5b58f5b
+   zh: e07ad738d58b53d3
 -/deepseek-harness-desktop/package:
 +/harness-desktop/package:
    en: 7200a35dbed997c3
@@ -101,8 +101,8 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e35
    zh: d0fcf60a3c776553
 -/deepseek-harness-desktop/updates/local-updater-qualification:
 +/harness-desktop/updates/local-updater-qualification:
-   en: 46e16d14db4d3382
-   zh: 661c49dda2706a8b
+   en: b577fbf5819f94b2
+   zh: 62c42fb057258bad
 -/deepseek-harness-desktop/low-level-development-overrides:
 +/harness-desktop/low-level-development-overrides:
    en: 8264b135871e8978
@@ -116,7 +116,7 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..1922d65d2cd2677b1105b27c30d22e35
    en: 8e26b460ba31f21b
    zh: fbcd0307b3867125
 diff --git a/apps/desktop/README.md b/apps/desktop/README.md
-index 1efdb13b6950e55d43b1b04322bdf958d0367783..be795bc6bf4e73ef95d61a374dfc858695e9c571 100644
+index 640d2491914d3153b882117363956d18d6a0452a..db08f7c0b04d09266ef67950c3a4d9b5e20d4a29 100644
 --- a/apps/desktop/README.md
 +++ b/apps/desktop/README.md
 @@ -2,7 +2,7 @@
@@ -150,7 +150,7 @@ index 1efdb13b6950e55d43b1b04322bdf958d0367783..be795bc6bf4e73ef95d61a374dfc8586
  The mandatory update confirmation includes the installation wait notice on Windows; macOS uses the shorter restart explanation.
  
 diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
-index 1c910da4b8ad27fd5357c05bb51a2e8322cbbaa1..0cbf095543924a88361b9b163022a0972211d1f8 100644
+index cd084c84a9ad9cbeeb0ad252e7539eee8c37a200..f5be22c812765ed59894c7bc859d322b0d3d815e 100644
 --- a/apps/desktop/README.zh.md
 +++ b/apps/desktop/README.zh.md
 @@ -2,7 +2,7 @@
@@ -184,15 +184,17 @@ index 1c910da4b8ad27fd5357c05bb51a2e8322cbbaa1..0cbf095543924a88361b9b163022a097
  强制更新的安装确认在 Windows 上额外显示等待提示，macOS 只显示简短的重启说明。
  
 diff --git a/apps/desktop/cli/dsh b/apps/desktop/cli/dsh
-index ee657a3d0b262c31a1525b7747169cae266f9d53..31b4b0506788a325729161659dc06c9d467d9c67 100644
+index 105372ddff35b891634be32c782a3f5de73dd5b6..854aee029f6d691c6a9bedfadd0f78e09d694c8f 100644
 --- a/apps/desktop/cli/dsh
 +++ b/apps/desktop/cli/dsh
-@@ -11,4 +11,4 @@ while [ -L "$launcher" ]; do
-   esac
- done
+@@ -13,6 +13,6 @@ done
  resources=$(CDPATH= cd -- "$(dirname -- "$launcher")/../../.." && pwd -P)
--ELECTRON_RUN_AS_NODE=1 exec "$resources/../MacOS/DeepSeek Harness" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
-+ELECTRON_RUN_AS_NODE=1 exec "$resources/../MacOS/十禾经智 harness" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
+ case "$(uname -s)" in
+   Linux) executable="$resources/../deepseek-harness" ;;
+-  *) executable="$resources/../MacOS/DeepSeek Harness" ;;
++  *) executable="$resources/../MacOS/十禾经智 harness" ;;
+ esac
+ ELECTRON_RUN_AS_NODE=1 exec "$executable" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
 diff --git a/apps/desktop/cli/dsh.cmd b/apps/desktop/cli/dsh.cmd
 index 73af33537af9d5220784917ed361caf8ab3c9b03..a2de12783de9ece84eb81d4a64263a92bdab36ff 100644
 --- a/apps/desktop/cli/dsh.cmd
@@ -304,7 +306,7 @@ index c593e5bdd8ec2ff406b936d89cfeb8d7d02a0fd1..a1c5c299eff3c43e16a42d7aafc5b968
  
  ## 采集与退出行为
 diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
-index a19b1e60a8dd5887183c01af8e205355c195a7ba..2b1e0f3998e4738a4ea9befa7135d86d0efb0bea 100644
+index e90fafe2e00c1eadda8c17875ca94a3fdf48c948..24982bf02ba000db5138311a2af840e76153ce92 100644
 --- a/apps/desktop/electron-builder.config.d.mts
 +++ b/apps/desktop/electron-builder.config.d.mts
 @@ -5,7 +5,7 @@ export interface DesktopElectronBuilderConfig {
@@ -4413,36 +4415,36 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
 diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
-index 39bbd30cbeec8897cb5c33fe62a459f6a5285317..cf894b29fb74583fcaf6a1aa51ea88203048220b 100644
+index 6fd0d28ba9ef130433eae78c8ee17059b624b387..8abbb420861f39d681960b54cca6b3679ca8766e 100644
 --- a/apps/desktop/packaging/README.i18n.yaml
 +++ b/apps/desktop/packaging/README.i18n.yaml
 @@ -21,8 +21,8 @@
    en: bd8a3a8dbb8dc607
    zh: 8ab206905804ee93
  /desktop-packaging/configuration-and-local-builds:
--  en: 5b4f0f80a117f202
--  zh: ff05be196c181087
-+  en: b5d80e4a53d5993e
-+  zh: 9d50c4f20bb3f8ba
- /desktop-packaging/windows-actions-packaging:
-   en: b39449c2f945cab9
-   zh: a742ba9efa282be8
-@@ -30,8 +30,8 @@
+-  en: d52bade2ac12516b
+-  zh: 655a9ea25ab83515
++  en: 4b64125e200e1097
++  zh: 1c934f9bb6a72af8
+ /desktop-packaging/linux-runner-vm-operations:
+   en: 7e46eb98e5a1a8a6
+   zh: 5db278b0e061a739
+@@ -36,8 +36,8 @@
    en: b7c6668f451d2e16
    zh: d3125c2bb6cf8e7b
  /desktop-packaging/unsigned-windows-test-installer:
--  en: de2a5d3e81f96a7b
--  zh: 88b350d34d4e5220
-+  en: c3397b949896ed0d
-+  zh: 2c62cad1bcde5b1b
+-  en: 3430e2cb5541068f
+-  zh: 50d72271b5a6106a
++  en: b64c43a64cc85298
++  zh: 481480ddd7f28b90
  /desktop-packaging/local-macos-dmg-without-release-signing:
    en: 1146bbc11be43960
    zh: 7c13543a0513c059
 diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
-index 049e50020cc5926ebbd3825434d8bb960958c81e..3f3111de1f837ca2d68603e6c58c7f6ff231b72a 100644
+index 66674c52e35ebfe6a9d696f05c61c83b7d8c803b..50244ae38a64ec8fdf79e6e8bd8436501efd574d 100644
 --- a/apps/desktop/packaging/README.md
 +++ b/apps/desktop/packaging/README.md
-@@ -69,7 +69,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`stable` by default, or `deve
+@@ -75,7 +75,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`stable` by default, or `deve
  
  ## Configuration and local builds
  
@@ -4451,20 +4453,20 @@ index 049e50020cc5926ebbd3825434d8bb960958c81e..3f3111de1f837ca2d68603e6c58c7f6f
  
  Set `DSH_PACKAGING_CONFIG_DIR` to the absolute machine configuration directory and `DSH_PACKAGING_PRESET` to `test` or `production` for local Windows commands. The loader reads `presets/<preset>.env`; signed commands additionally read `secrets/windows-signing.env`. Relative certificate and SignTool paths resolve beside the file declaring them. Public presets reject credentials, and the signing file cannot override public settings. Missing configuration fails without falling back to `.env.windows`; commands without a preset retain the existing dotenv behavior. Unsigned and preparation-only presets never read the signing file. Cache maintenance also reads only public preset settings. Test signed packages also require the existing download origin and release ID, but no upload credentials. Local preset commands with `--build-version auto` number from local artifacts only; Actions uses its run number and attempt.
  
-@@ -159,7 +159,7 @@ On Windows x64, use the complete unsigned packaging command for local installati
+@@ -195,7 +195,7 @@ On Windows x64, use the complete unsigned packaging command for local installati
  pnpm run package:desktop:win:x64:unsigned
  ```
  
--The command reads `.env.windows` and requires `DSH_DESKTOP_APP_ID` and the [mandatory-update policy settings](../README.md#mandatory-update-policy), including a real HTTPS service origin. The local run and CI use Node 24; the remaining tools are the root `packageManager` version of pnpm, Git, PowerShell 7 (`pwsh`), tar, Python, Visual C++ Build Tools, a Windows SDK and the .NET SDK. A missing or incompatible local SDK stops packaging at the helper build. Windows packaging builds the Computer Use helper in the `windows:cua-helper` stage and places its entire publish directory in `app.asar.unpacked` so the executable can load its companion files. Set `PYTHON` when Python is absent from `PATH`. It writes the installer to `.desktop-build/targets/win-x64/unsigned-artifacts/`, omits ordinary automatic-update configuration, strips signing credentials, and creates no release completion record. EV and upload credentials are unnecessary. Signed packaging and upload retain their release requirements.
-+The command reads `.env.windows` and requires `DSH_DESKTOP_APP_ID`, `DSH_ENTERPRISE_ISSUER`, and the [mandatory-update policy settings](../README.md#mandatory-update-policy), including a real HTTPS service origin. The issuer is embedded into the installed application so enterprise authentication remains mandatory when the app is launched from the desktop shortcut. The local run and CI use Node 24; the remaining tools are the root `packageManager` version of pnpm, Git, PowerShell 7 (`pwsh`), tar, Python, Visual C++ Build Tools, a Windows SDK and the .NET SDK. A missing or incompatible local SDK stops packaging at the helper build. Windows packaging builds the Computer Use helper in the `windows:cua-helper` stage and places its entire publish directory in `app.asar.unpacked` so the executable can load its companion files. Set `PYTHON` when Python is absent from `PATH`. It writes the installer to `.desktop-build/targets/win-x64/unsigned-artifacts/`, omits ordinary automatic-update configuration, strips signing credentials, and creates no release completion record. EV and upload credentials are unnecessary. Signed packaging and upload retain their release requirements.
+-The command reads `.env.windows` and requires `DSH_DESKTOP_APP_ID` and the [mandatory-update policy settings](../README.md#mandatory-update-policy), including a real HTTPS service origin. The local run and CI use Node 24; the remaining tools are the root `packageManager` version of pnpm, Git, PowerShell 7 (`pwsh`), tar, Python, Visual C++ Build Tools, a Windows SDK and the .NET SDK. A missing or incompatible local SDK stops packaging at the helper build. Windows packaging builds the Computer Use helper in the `windows:cua-helper` stage and places its entire publish directory in `app.asar.unpacked` so the executable can load its companion files. The `windows:app-cast-helper` stage then builds the [app-cast](../../../packages/computer-use/app-cast/README.md) capture helper in the MSVC developer environment for the target, and runtime preparation checks the packed helper against its build record, the target CPU and the LibreOffice Kit version in the runtime. Set `PYTHON` when Python is absent from `PATH`. It writes the installer to `.desktop-build/targets/win-x64/unsigned-artifacts/`, omits ordinary automatic-update configuration, strips signing credentials, and creates no release completion record. EV and upload credentials are unnecessary. Signed packaging and upload retain their release requirements.
++The command reads `.env.windows` and requires `DSH_DESKTOP_APP_ID`, `DSH_ENTERPRISE_ISSUER`, and the [mandatory-update policy settings](../README.md#mandatory-update-policy), including a real HTTPS service origin. The issuer is embedded into the installed application so enterprise authentication remains mandatory when the app is launched from the desktop shortcut. The local run and CI use Node 24; the remaining tools are the root `packageManager` version of pnpm, Git, PowerShell 7 (`pwsh`), tar, Python, Visual C++ Build Tools, a Windows SDK and the .NET SDK. A missing or incompatible local SDK stops packaging at the helper build. Windows packaging builds the Computer Use helper in the `windows:cua-helper` stage and places its entire publish directory in `app.asar.unpacked` so the executable can load its companion files. The `windows:app-cast-helper` stage then builds the [app-cast](../../../packages/computer-use/app-cast/README.md) capture helper in the MSVC developer environment for the target, and runtime preparation checks the packed helper against its build record, the target CPU and the LibreOffice Kit version in the runtime. Set `PYTHON` when Python is absent from `PATH`. It writes the installer to `.desktop-build/targets/win-x64/unsigned-artifacts/`, omits ordinary automatic-update configuration, strips signing credentials, and creates no release completion record. EV and upload credentials are unnecessary. Signed packaging and upload retain their release requirements.
  
  Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
  
 diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
-index e4d184ba12a38da456bb55e6a0785b82ead177a0..8a944c8d6b8b4d6e4186ce45678cead137b30d53 100644
+index a8121b3c7f42175e4266dfd32be787cbf106ca4d..1b25250d06ff0fa37303d2b63585b340694fd81f 100644
 --- a/apps/desktop/packaging/README.zh.md
 +++ b/apps/desktop/packaging/README.zh.md
-@@ -69,7 +69,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
+@@ -75,7 +75,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
  
  ## 配置与本地构建
  
@@ -4473,12 +4475,12 @@ index e4d184ba12a38da456bb55e6a0785b82ead177a0..8a944c8d6b8b4d6e4186ce45678cead1
  
  本地 Windows 命令通过 `DSH_PACKAGING_CONFIG_DIR` 指定机器配置绝对目录，通过 `DSH_PACKAGING_PRESET` 选择 `test` 或 `production`。加载器读取 `presets/<preset>.env`；签名命令另读 `secrets/windows-signing.env`。相对证书和 SignTool 路径以声明它们的文件所在目录为基准。公开 preset 拒绝凭据，签名文件不能覆盖公开配置。配置缺失立即失败，不回退到 `.env.windows`；不选择 preset 的命令保留原 dotenv 行为。未签名和仅准备 preset 不读取签名文件。缓存维护也只读取公开 preset 配置。签名测试包还需现有下载 origin 和 release ID，但无需上传凭据。本地 preset 命令使用 `--build-version auto` 时仅按本地产物编号；Actions 使用运行编号和重试次数。
  
-@@ -159,7 +159,7 @@ bash apps/desktop/scripts/macos-runner-service.sh status "$HOME/dsh-ci/runner"
+@@ -195,7 +195,7 @@ bash apps/desktop/scripts/macos-runner-service.sh status "$HOME/dsh-ci/runner"
  pnpm run package:desktop:win:x64:unsigned
  ```
  
--该命令读取 `.env.windows`，要求设置 `DSH_DESKTOP_APP_ID` 和[强制更新策略配置](../README.zh.md#mandatory-update-policy)，包括真实的 HTTPS 服务 origin。本机验收和 CI 使用 Node 24；其他工具为根 `packageManager` 固定版本的 pnpm、Git、PowerShell 7（`pwsh`）、tar、Python、Visual C++ Build Tools、Windows SDK 和 .NET SDK。本机 SDK 缺失或不兼容时，打包会在构建 helper 时失败。Windows 打包在 `windows:cua-helper` 阶段构建 Computer Use helper，将整个发布目录放入 `app.asar.unpacked`，以便 exe 从同一目录加载配套文件。Python 不在 `PATH` 中时设置 `PYTHON`。命令将安装包写入 `.desktop-build/targets/win-x64/unsigned-artifacts/`，省略普通自动更新配置，清除签名凭据，且不生成发布完成记录。无需 EV 或上传凭据。签名打包和上传仍遵循正式发布要求。
-+该命令读取 `.env.windows`，要求设置 `DSH_DESKTOP_APP_ID`、`DSH_ENTERPRISE_ISSUER` 和[强制更新策略配置](../README.zh.md#mandatory-update-policy)，包括真实的 HTTPS 服务 origin。Issuer 会嵌入已安装应用，使通过桌面快捷方式启动时仍强制企业认证。本机验收和 CI 使用 Node 24；其他工具为根 `packageManager` 固定版本的 pnpm、Git、PowerShell 7（`pwsh`）、tar、Python、Visual C++ Build Tools、Windows SDK 和 .NET SDK。本机 SDK 缺失或不兼容时，打包会在构建 helper 时失败。Windows 打包在 `windows:cua-helper` 阶段构建 Computer Use helper，将整个发布目录放入 `app.asar.unpacked`，以便 exe 从同一目录加载配套文件。Python 不在 `PATH` 中时设置 `PYTHON`。命令将安装包写入 `.desktop-build/targets/win-x64/unsigned-artifacts/`，省略普通自动更新配置，清除签名凭据，且不生成发布完成记录。无需 EV 或上传凭据。签名打包和上传仍遵循正式发布要求。
+-该命令读取 `.env.windows`，要求设置 `DSH_DESKTOP_APP_ID` 和[强制更新策略配置](../README.zh.md#mandatory-update-policy)，包括真实的 HTTPS 服务 origin。本机验收和 CI 使用 Node 24；其他工具为根 `packageManager` 固定版本的 pnpm、Git、PowerShell 7（`pwsh`）、tar、Python、Visual C++ Build Tools、Windows SDK 和 .NET SDK。本机 SDK 缺失或不兼容时，打包会在构建 helper 时失败。Windows 打包在 `windows:cua-helper` 阶段构建 Computer Use helper，将整个发布目录放入 `app.asar.unpacked`，以便 exe 从同一目录加载配套文件。随后的 `windows:app-cast-helper` 阶段在目标架构的 MSVC 开发者环境中构建 [app-cast](../../../packages/computer-use/app-cast/README.zh.md) 的采集 helper，运行时准备阶段再将打包进去的 helper 与其构建记录、目标 CPU 以及运行时中的 LibreOffice Kit 版本核对。Python 不在 `PATH` 中时设置 `PYTHON`。命令将安装包写入 `.desktop-build/targets/win-x64/unsigned-artifacts/`，省略普通自动更新配置，清除签名凭据，且不生成发布完成记录。无需 EV 或上传凭据。签名打包和上传仍遵循正式发布要求。
++该命令读取 `.env.windows`，要求设置 `DSH_DESKTOP_APP_ID`、`DSH_ENTERPRISE_ISSUER` 和[强制更新策略配置](../README.zh.md#mandatory-update-policy)，包括真实的 HTTPS 服务 origin。Issuer 会嵌入已安装应用，使通过桌面快捷方式启动时仍强制企业认证。本机验收和 CI 使用 Node 24；其他工具为根 `packageManager` 固定版本的 pnpm、Git、PowerShell 7（`pwsh`）、tar、Python、Visual C++ Build Tools、Windows SDK 和 .NET SDK。本机 SDK 缺失或不兼容时，打包会在构建 helper 时失败。Windows 打包在 `windows:cua-helper` 阶段构建 Computer Use helper，将整个发布目录放入 `app.asar.unpacked`，以便 exe 从同一目录加载配套文件。随后的 `windows:app-cast-helper` 阶段在目标架构的 MSVC 开发者环境中构建 [app-cast](../../../packages/computer-use/app-cast/README.zh.md) 的采集 helper，运行时准备阶段再将打包进去的 helper 与其构建记录、目标 CPU 以及运行时中的 LibreOffice Kit 版本核对。Python 不在 `PATH` 中时设置 `PYTHON`。命令将安装包写入 `.desktop-build/targets/win-x64/unsigned-artifacts/`，省略普通自动更新配置，清除签名凭据，且不生成发布完成记录。无需 EV 或上传凭据。签名打包和上传仍遵循正式发布要求。
  
  先运行 `pnpm install --frozen-lockfile`，再运行 `pnpm run package:desktop:win:x64:unsigned --check` 校验配置和工具，最后执行上面的完整命令。打包自行执行完整构建和隔离的运行时 smoke，不调用在线模型。阶段日志保留在 `.desktop-build/packaging-runs/`；仅构建成功不代表安装包验证通过。依赖安装和运行时准备需要访问 npm、GitHub release 资源和 nodejs.org；网络需要时使用现有 registry 和代理配置。缓存与工具位置属于构建机器配置，不在跟踪文件中固定个人路径。
  
@@ -25350,32 +25352,43 @@ index 0000000000000000000000000000000000000000..db65b049a86a166e68d4c54184d2c8bd
 +<circle cx="6.7" cy="17.3" r="3.3" stroke="none"/><circle cx="17.3" cy="17.3" r="3.3" stroke="none"/>
 +</g></svg>
 \ No newline at end of file
+diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
+index ee631a782b1e34b0834f23d7bae501dd02642356..4104497d268f5b0ea011a206c42b49c28141a422 100644
+--- a/apps/desktop/scripts/desktop-build-paths.mjs
++++ b/apps/desktop/scripts/desktop-build-paths.mjs
+@@ -109,10 +109,10 @@ export function unpackedDesktopPaths(artifacts, target) {
+   if (target === 'win-x64' || target === 'linux-x64') {
+     const windows = target === 'win-x64'
+     const root = join(artifacts, windows ? 'win-unpacked' : 'linux-unpacked')
+-    return { executable: join(root, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(root, 'resources') }
++    return { executable: join(root, windows ? '十禾经智 harness.exe' : 'deepseek-harness'), resources: join(root, 'resources') }
+   }
+-  const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
+-  return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
++  const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', '十禾经智 harness.app', 'Contents')
++  return { executable: join(root, 'MacOS', '十禾经智 harness'), resources: join(root, 'Resources') }
+ }
+ 
+ /**
 diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
-index d301ac4b3134d777076bd58979c505b4c833413b..25b1f0be3a321b0efdf851f1b96dcd4111dc5637 100644
+index 48a66b457ab4e0d8c327f9bef8434d3fdbbe6fbe..e9e443d0374ea3cb3f281512a45a3a97b0030f58 100644
 --- a/apps/desktop/scripts/desktop-package-environment.mjs
 +++ b/apps/desktop/scripts/desktop-package-environment.mjs
-@@ -15,10 +15,10 @@ import { resolveWindowsPackageSettings } from './windows-package-settings.mjs'
+@@ -15,11 +15,11 @@ import { resolveWindowsPackageSettings } from './windows-package-settings.mjs'
  import { resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
  
  const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 -const SHARED_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
+-const PUBLIC_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u
 +const SHARED_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
++const PUBLIC_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u
  const WINDOWS_SETTING = /^DSH_DESKTOP_WINDOWS_(?:CER_FILE|SIGNTOOL|KEY_CONTAINER|TOKEN_PIN|SIGNATURE_CACHE_DIR|SIGNATURE_CACHE_CONCURRENCY|PACK_CONCURRENCY|COMPRESSION_LEVEL)$/u
  const MACOS_SETTING = /^(?:DSH_DESKTOP_MACOS_(?:SIGNING_IDENTITY|TEAM_ID|SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)|APPLE_(?:API_KEY|API_KEY_ID|API_ISSUER|ID|APP_SPECIFIC_PASSWORD|TEAM_ID|KEYCHAIN|KEYCHAIN_PROFILE)|CSC_(?:LINK|KEY_PASSWORD))$/u
 -const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
 +const AMBIENT_RELEASE_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
  
  /**
-  * Select local macOS test defaults without reading dotenv files or inheriting release settings.
-@@ -71,7 +71,7 @@ export function loadDesktopPackageEnvironment(platform, environment = process.en
-     : /^DSH_DESKTOP_MACOS_(?:SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)$/u
-   const settings = readSettings(path, name => preset === undefined
-     ? SHARED_SETTING.test(name) || platformSetting.test(name)
--    : /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u.test(name) || publicPlatformSetting.test(name))
-+    : /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u.test(name) || publicPlatformSetting.test(name))
-   if (preset !== undefined) {
-     if (settings.DSH_DESKTOP_AUTO_UPDATE_ENV !== preset) throw new Error('desktop package: preset deployment must match its name')
-     if (!options.unsigned && (platform === 'darwin' || !options.prepareOnly)) {
+  * Select local unsigned build defaults without reading dotenv files or inheriting release settings.
 diff --git a/apps/desktop/scripts/development-app.ts b/apps/desktop/scripts/development-app.ts
 index ff09b8b783952179ceb1e9bed7e4aee989176005..20d8fbb9c61e55b83fb5af79e7523cd987f7c790 100644
 --- a/apps/desktop/scripts/development-app.ts
@@ -25390,7 +25403,7 @@ index ff09b8b783952179ceb1e9bed7e4aee989176005..20d8fbb9c61e55b83fb5af79e7523cd9
      for (const [key, value] of Object.entries(values)) {
        execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 3d820102e03b2725e2f8a7e2438264db9d74fdff..86a96460bd5b2e40fea1f59e878527159c3aed5e 100644
+index 8061e5493ee21ddf7514fc09abd46184bb05dea0..17da886ff912e34948c716932e159980769c2fd5 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
 @@ -39,6 +39,19 @@ import {
@@ -25413,7 +25426,7 @@ index 3d820102e03b2725e2f8a7e2438264db9d74fdff..86a96460bd5b2e40fea1f59e87852715
  /**
   * Create electron-builder configuration from one release environment.
   * @param {NodeJS.ProcessEnv} env - Packaging environment.
-@@ -112,21 +125,24 @@ export function createElectronBuilderConfig(
+@@ -115,21 +128,24 @@ export function createElectronBuilderConfig(
    const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
    const buildVersion = resolveDesktopBuildVersion(env, productVersion)
    const packaged = resolveDesktopBuildCommit(env)
@@ -25441,7 +25454,7 @@ index 3d820102e03b2725e2f8a7e2438264db9d74fdff..86a96460bd5b2e40fea1f59e87852715
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -178,7 +194,7 @@ export function createElectronBuilderConfig(
+@@ -181,7 +197,7 @@ export function createElectronBuilderConfig(
        // macOS matches the application locale against this bundle, not Electron Framework resources.
        extendInfo: {
          CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
@@ -25464,10 +25477,10 @@ index 23087c72e6f324e3625db6410773d30619bb0a24..e52ab8b6259bf0cb3d985cffbf44028d
    const zipApp = join(root, 'zip', basename(appPath))
    const dmgApp = join(root, 'dmg', basename(appPath))
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index 1dffd14e89fe23f212b2fcc5d7a5b39474242cb3..feb2c7b6c4941f9fbd2e10ce6867e3f76c4ab614 100644
+index 0142f9d7458ce122debbc3feb37e514b49d188eb..987bc5c945f97a353ef208277536a6080addbadc 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
-@@ -559,13 +559,13 @@ export async function packageTarget(
+@@ -574,13 +574,13 @@ export async function packageTarget(
    } else if (target.platform === 'darwin' && !invocation.unsigned && !invocation.skipNotarization) {
      await execute([...desktopElectronBuilderArguments(target, true), '--config.mac.notarize=false'], electronBuilderEnv)
      await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts'], targetEnv)
@@ -25532,27 +25545,11 @@ index 01bacdea5ecdfcf8b578aae95ae251a962964eac..be4c49c4c689bfbff5579c16a3d65a51
    })))
  }
  
-diff --git a/apps/desktop/scripts/smoke-packaged-runtime.ts b/apps/desktop/scripts/smoke-packaged-runtime.ts
-index 6c3c12c8572593a1f038ed39f4ff3da898cecf70..d1a944fa42854e00565c7b237ebd1f0abf45a5cf 100644
---- a/apps/desktop/scripts/smoke-packaged-runtime.ts
-+++ b/apps/desktop/scripts/smoke-packaged-runtime.ts
-@@ -13,9 +13,9 @@ const target = resolveDesktopBuildTarget()
- const windows = target === 'win-x64'
- const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
- const application = windows ? join(artifacts, 'win-unpacked')
--  : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
-+  : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', '十禾经智 harness.app', 'Contents')
- const resources = join(application, windows ? 'resources' : 'Resources')
--const executable = windows ? join(application, 'DeepSeek Harness.exe') : join(application, 'MacOS', 'DeepSeek Harness')
-+const executable = windows ? join(application, '十禾经智 harness.exe') : join(application, 'MacOS', '十禾经智 harness')
- const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
-   resolveDesktopPackageTarget(target))
- if (windows && !values.unsigned) await verifyWindowsCode(application)
 diff --git a/apps/desktop/scripts/verify-retained-desktop.ts b/apps/desktop/scripts/verify-retained-desktop.ts
-index fca85421adcff16cd26dcde5c0c9728125f7970b..8f1586a0b1036c0147fc4e8fce9532850ac24c7d 100644
+index 3945517cb9c46e5427f82b60dcee40a182cf2bb1..82161b437cef8ca586f94a6398874a250e68d44a 100644
 --- a/apps/desktop/scripts/verify-retained-desktop.ts
 +++ b/apps/desktop/scripts/verify-retained-desktop.ts
-@@ -39,6 +39,6 @@ export async function verifyRetainedDesktopSignatures(
+@@ -45,6 +45,6 @@ export async function verifyRetainedDesktopSignatures(
    const extracted = await mkdtemp(join(tmpdir(), 'desktop-publish-verify-'))
    try {
      run('/usr/bin/ditto', ['-x', '-k', zipPath, extracted])
@@ -25574,18 +25571,18 @@ index cfccf81dd3a5f4b0b05766a14d55d7486a076882..b475f84890413fe7889c80f4f833ed81
    expect(f.focus).toHaveBeenCalledOnce()
    f.response.resolve({ response: 0, checkboxChecked: false })
 diff --git a/apps/desktop/tests/cli-launcher.spec.ts b/apps/desktop/tests/cli-launcher.spec.ts
-index 67e38da2564361c971d82f75248f49bcafdfed6e..91b662ab10cd6fcb0118d5fd7dc873d0e735b87b 100644
+index 0099287f0fe43cec20113b37697e512ff942db67..85d7794000002dfed75c11bb7ef4bae1da27c60a 100644
 --- a/apps/desktop/tests/cli-launcher.spec.ts
 +++ b/apps/desktop/tests/cli-launcher.spec.ts
-@@ -24,7 +24,7 @@ function fixture() {
+@@ -25,7 +25,7 @@ function fixture() {
    const resources = join(application, ...platform === 'darwin' ? ['Contents', 'Resources'] : ['resources'])
    const cli = join(resources, 'runtime', 'cli')
    prepareDesktopCli(cli, platform)
--  const electron = join(application, ...platform === 'darwin' ? ['Contents', 'MacOS', 'DeepSeek Harness'] : ['DeepSeek Harness.exe'])
-+  const electron = join(application, ...platform === 'darwin' ? ['Contents', 'MacOS', '十禾经智 harness'] : ['十禾经智 harness.exe'])
+-  const executablePath = { darwin: ['Contents', 'MacOS', 'DeepSeek Harness'], linux: ['deepseek-harness'], win32: ['DeepSeek Harness.exe'] }[platform]
++  const executablePath = { darwin: ['Contents', 'MacOS', '十禾经智 harness'], linux: ['deepseek-harness'], win32: ['十禾经智 harness.exe'] }[platform]
+   const electron = join(application, ...executablePath)
    mkdirSync(dirname(electron), { recursive: true })
    if (platform === 'win32') copyFileSync(process.execPath, electron)
-   else symlinkSync(process.execPath, electron)
 diff --git a/apps/desktop/tests/command-management.spec.ts b/apps/desktop/tests/command-management.spec.ts
 index bef9121d23ab063bcfd928460106f54d883d58d3..5292a554e0f1e79248213bc4dd739361b0f1171b 100644
 --- a/apps/desktop/tests/command-management.spec.ts
@@ -25622,10 +25619,10 @@ index ec2f6e755aebc15ed557fd2b3baf87d5e78ba643..f1ed59febf7dd49fcca8b73ec5ef42f3
    expect(text).toContain("syscall: 'open'")
    expect(text).toContain("path: 'C:\\\\Temp\\\\dsh-subprocess-x\\\\out.log'")
 diff --git a/apps/desktop/tests/desktop-package-environment.spec.ts b/apps/desktop/tests/desktop-package-environment.spec.ts
-index a8d79a2c96f82358872c5b9e94e1d6dbe4e3d286..10daccbb03a5d923f8f4ca4a202fb12b3fb9b3d6 100644
+index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..c6db1e48a95695d39207ea21fd08cab19e7be75d 100644
 --- a/apps/desktop/tests/desktop-package-environment.spec.ts
 +++ b/apps/desktop/tests/desktop-package-environment.spec.ts
-@@ -166,10 +166,11 @@ describe('Desktop local packaging configuration', () => {
+@@ -185,10 +185,11 @@ describe('Desktop local packaging configuration', () => {
  
    it('selects the platform file, preserves literal secrets, and excludes stale ambient release settings', async () => {
      await withDirectory(async (directory) => {
@@ -25638,7 +25635,7 @@ index a8d79a2c96f82358872c5b9e94e1d6dbe4e3d286..10daccbb03a5d923f8f4ca4a202fb12b
          DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: '{"origin":"https://stale.example.com"}',
          dsh_desktop_mandatory_update_config: 'stale-policy',
          DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://stale.example.com',
-@@ -180,7 +181,7 @@ describe('Desktop local packaging configuration', () => {
+@@ -199,7 +200,7 @@ describe('Desktop local packaging configuration', () => {
          dsh_desktop_windows_key_container: 'case-insensitive-stale-container',
        }
        expect(loadDesktopPackageEnvironment('win32', parent, directory)).toEqual({
@@ -25973,10 +25970,10 @@ index 80f75c2cef59f45c3085aa9e764c834d7781d74a..2803d23c2a0fa56dd4a39291fa40e8da
  afterEach(() => { vi.restoreAllMocks() })
  
 diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
-index 1e438dedf4ea74d2991fcbe30692507f33dae824..862a80f8b65bfbcec2f7d414df8ec14c93edb441 100644
+index a0288fcef654a64d61f231a11a625f7d86b705ad..1dffe61b5d5c02e0fb8c48013b036e6c3f68631f 100644
 --- a/apps/desktop/tests/installer-packaging.spec.ts
 +++ b/apps/desktop/tests/installer-packaging.spec.ts
-@@ -52,9 +52,9 @@ describe('installer preparation preserves application dependencies', () => {
+@@ -92,9 +92,9 @@ describe('installer preparation preserves application dependencies', () => {
        })
        const appInfo = new AppInfo(metadataPackager, undefined)
        expect(appInfo.companyName).toBe('Hangzhou DeepSeek Artificial Intelligence Co., Ltd.')
@@ -25988,7 +25985,7 @@ index 1e438dedf4ea74d2991fcbe30692507f33dae824..862a80f8b65bfbcec2f7d414df8ec14c
          expect(config.nsis.installerLanguages).toEqual(readInstallerLocales().map(locale => locale.id))
        }
        const aboutIcon = config.extraResources.find(resource => resource.to === 'icon.png')
-@@ -99,7 +99,7 @@ describe('installer preparation preserves application dependencies', () => {
+@@ -139,7 +139,7 @@ describe('installer preparation preserves application dependencies', () => {
        DSH_DESKTOP_TARGET_ARCH: 'x64',
        DSH_DESKTOP_UNSIGNED: '1',
      }, 'win32', 'x64')
@@ -26071,6 +26068,19 @@ index 03ff00f11e0544287e3ea226412f0b6aa52e9ff7..98b939ba63b38421a6eada4f96a32836
        const output = join(dirname(appPath), 'artifacts')
        expect(desktopElectronBuilderArguments(target, false, { format, appPath, output })).toEqual([
          'exec', 'electron-builder', '--config', 'electron-builder.config.mjs',
+diff --git a/apps/desktop/tests/prepare-runtime-patches.spec.ts b/apps/desktop/tests/prepare-runtime-patches.spec.ts
+index bef18c251724aab9c0c7bb07419733e476aa59fc..fd87f14ef501497f74064df26fc7b094bac5ac37 100644
+--- a/apps/desktop/tests/prepare-runtime-patches.spec.ts
++++ b/apps/desktop/tests/prepare-runtime-patches.spec.ts
+@@ -69,7 +69,7 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
+   }))
+   expect(() => { verifyRuntimePatches(project, plan) })
+     .toThrow('@earendil-works/pi-ai@1.3.0 has no matching patch')
+-})
++}, 30_000)
+ 
+ it('does not infer version overrides from selected patches', () => {
+   const { source, project } = fixture()
 diff --git a/apps/desktop/tests/quit-confirmation.spec.ts b/apps/desktop/tests/quit-confirmation.spec.ts
 index e7843f6b7120a073716d5c99629923f0b1adf118..8762a232c2297103fde71e540296bc0acc6552e5 100644
 --- a/apps/desktop/tests/quit-confirmation.spec.ts

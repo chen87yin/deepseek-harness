@@ -12,7 +12,7 @@ export function enterpriseClientMetadata(
   locale: string,
   version: string | undefined,
 ): AccountClientMetadata {
-  if (version === undefined || version === '') throw new Error('enterprise account: client build version is unavailable')
+  if (version === undefined || version === '') throw /* plain-error: A Client build without an inlined version cannot form Remote metadata. */ new Error('enterprise account: client build version is unavailable')
   return {
     version,
     locale,

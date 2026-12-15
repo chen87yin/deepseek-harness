@@ -1,5 +1,6 @@
 /** OIDC discovery, PKCE, token, UserInfo, and ID Token validation. */
 import { createHash, randomBytes } from 'node:crypto'
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { z } from 'zod'
 
@@ -54,10 +55,12 @@ export type OidcRefreshResponse = z.infer<typeof refreshResponse>
 export type OidcUserInfo = z.infer<typeof userInfo>
 
 /** Typed OIDC failure with a safe public code. */
-export class EnterpriseOidcError extends Error {
+export class EnterpriseOidcError extends HarnessError {
+  declare readonly code: 'no-response' | 'network' | 'protocol' | 'invalid-grant'
+
   /** @param code - safe failure class. @param message - non-secret diagnostic. @param options - preserved cause. */
-  constructor(readonly code: 'no-response' | 'network' | 'protocol' | 'invalid-grant', message: string, options?: ErrorOptions) {
-    super(message, options)
+  constructor(code: 'no-response' | 'network' | 'protocol' | 'invalid-grant', message: string, options?: ErrorOptions) {
+    super(message, code, options)
     this.name = 'EnterpriseOidcError'
   }
 }

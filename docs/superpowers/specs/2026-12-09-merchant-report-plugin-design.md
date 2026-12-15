@@ -38,9 +38,9 @@ The UI plugin imports Remote declarations type-only. It does not import the Host
 
 Methods:
 
-```ts
+```text
 listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>>
-setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<void>>
+setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>>
 listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>>
 submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>>
 listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>>

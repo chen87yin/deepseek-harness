@@ -11,8 +11,11 @@ const catalog = (model: string): ModelCatalog => ({
 })
 
 function directory(models: () => Promise<unknown>): ModelCatalogDirectory {
-  // The providing plugin's context, scripted down to the one method it calls.
-  return new ModelCatalogDirectory({ remote: { models: { catalog: models } } } as never)
+  // The providing plugin's context, scripted down to the methods it calls.
+  return new ModelCatalogDirectory({
+    effect: (install: () => (() => void) | undefined) => install(),
+    remote: { models: { catalog: models } },
+  } as never)
 }
 
 describe('ModelCatalogDirectory', () => {

@@ -67,7 +67,7 @@ export class MerchantReportApi {
   constructor(private readonly options: MerchantReportApiOptions) {
     const base = new URL(options.baseUrl)
     if (base.protocol !== 'http:' && base.protocol !== 'https:') {
-      throw new TypeError('merchant-report: apiBaseUrl must use HTTP or HTTPS')
+      throw /* plain-error: Invalid deployment configuration fails package construction. */ new TypeError('merchant-report: apiBaseUrl must use HTTP or HTTPS')
     }
     this.baseUrl = base.href.endsWith('/') ? base.href : `${base.href}/`
     this.origin = base.origin

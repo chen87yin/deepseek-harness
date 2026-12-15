@@ -240,34 +240,29 @@ index 7c8e837e2493d437189164656a5d9c0389d9b580..f005258af6b8fa960f161097bc30442a
  /** One register-call option as the catalog teaches it. */
  interface OptionDoc {
 diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
-index 3cb021438ceb785cbc164ed928ff327260d37631..58e2a4421d21d3a0a6bf46f3554201307cd1eb75 100644
+index 047fba1aa12180a18f7bbc46254cdfc69790e5c3..9bcb43d9e08cf84df4ea0f2c1d224259216f8d3b 100644
 --- a/scripts/gen-cordis-catalog.ts
 +++ b/scripts/gen-cordis-catalog.ts
-@@ -99,8 +99,11 @@ export const SERVICE_PAGE: Record<string, string> = {
-   compaction: 'compaction.md',
-   cordisInspect: 'extensions.md',
+@@ -96,6 +96,10 @@ export const SERVICE_PAGE: Record<string, string> = {
    authorization: 'credentials.md',
--  deepseekAccount: 'account.md',
--  deepseekAuth: 'account.md',
-+  deepseekAccount: 'credentials.md',
-+  deepseekAuth: 'credentials.md',
+   deepseekAccount: 'account.md',
+   deepseekAuth: 'account.md',
 +  enterpriseAccount: 'enterprise-desktop.md',
 +  enterpriseMedia: 'enterprise-desktop.md',
 +  enterpriseModelGateway: 'enterprise-desktop.md',
++  merchantReport: 'enterprise-desktop.md',
    credentials: 'credentials.md',
    credentialsController: 'credentials.md',
    settingsController: 'settings.md',
-@@ -289,7 +292,8 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
-   'cordis': 'extensions.md',
-   'authorization': 'credentials.md',
+@@ -289,6 +293,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
    'credentials': 'credentials.md',
--  'deepseek-account': 'account.md',
-+  'deepseek-account': 'credentials.md',
+   'cua': 'computer-use.md',
+   'deepseek-account': 'account.md',
 +  'enterprise-account': 'enterprise-desktop.md',
    'domain': 'storage.md',
-   'environments': 'environment.md',
+   'exec-hosts': 'exec-host.md',
    'forge': 'forge.md',
-@@ -621,6 +625,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -654,6 +659,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    SessionReferenceInput: 'session-reference.md',
    SessionAttachmentRequest: 'session.md',
    SessionAttachmentValue: 'session.md',
@@ -276,36 +271,10 @@ index 3cb021438ceb785cbc164ed928ff327260d37631..58e2a4421d21d3a0a6bf46f355420130
    SessionCancelRequest: 'session.md',
    SessionCancelValue: 'session.md',
    SessionControlFrame: 'session.md',
-@@ -1087,28 +1093,47 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
-   AuthorizationMethod: 'credentials.md',
-   AuthorizationNotice: 'credentials.md',
-   AuthorizationOutcome: 'credentials.md',
--  AccountView: 'account.md',
--  AccountUpdate: 'account.md',
--  AccountDetails: 'account.md',
--  AccountClientMetadata: 'account.md',
--  AccountNotificationBatch: 'account.md',
--  AccountNotificationId: 'account.md',
--  AccountNotification: 'account.md',
--  AccountNotificationAction: 'account.md',
--  AccountNotificationEvent: 'account.md',
--  AccountRequestCredential: 'account.md',
--  AccountUserId: 'account.md',
--  PlatformSession: 'account.md',
--  SignInAttemptId: 'account.md',
--  DeepSeekApiKeyHeader: 'account.md',
--  DeepSeekAuthBilling: 'account.md',
--  DeepSeekAuthCandidate: 'account.md',
--  DeepSeekAuthConnection: 'account.md',
--  DeepSeekAuthDestination: 'account.md',
--  DeepSeekAuthKind: 'account.md',
--  DeepSeekAuthRequest: 'account.md',
--  DeepSeekAuthUnresolved: 'account.md',
--  DeepSeekAuthorization: 'account.md',
-+  AccountView: 'credentials.md',
-+  AccountUpdate: 'credentials.md',
-+  AccountDetails: 'credentials.md',
-+  AccountClientMetadata: 'credentials.md',
+@@ -1133,6 +1140,37 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+   AccountUpdate: 'account.md',
+   AccountDetails: 'account.md',
+   AccountClientMetadata: 'account.md',
 +  EnterpriseAccountView: 'enterprise-desktop.md',
 +  EnterpriseAccountUpdate: 'enterprise-desktop.md',
 +  EnterpriseAccessGrant: 'enterprise-desktop.md',
@@ -325,32 +294,26 @@ index 3cb021438ceb785cbc164ed928ff327260d37631..58e2a4421d21d3a0a6bf46f355420130
 +  GeneratedImageMediaType: 'enterprise-desktop.md',
 +  GeneratedVideo: 'enterprise-desktop.md',
 +  GeneratedVideoMediaType: 'enterprise-desktop.md',
-+  AccountNotificationBatch: 'credentials.md',
-+  AccountNotificationId: 'credentials.md',
-+  AccountNotification: 'credentials.md',
-+  AccountNotificationAction: 'credentials.md',
-+  AccountNotificationEvent: 'credentials.md',
-+  AccountRequestCredential: 'credentials.md',
-+  AccountUserId: 'credentials.md',
-+  PlatformSession: 'credentials.md',
-+  SignInAttemptId: 'credentials.md',
-+  DeepSeekApiKeyHeader: 'credentials.md',
-+  DeepSeekAuthBilling: 'credentials.md',
-+  DeepSeekAuthCandidate: 'credentials.md',
-+  DeepSeekAuthConnection: 'credentials.md',
-+  DeepSeekAuthDestination: 'credentials.md',
-+  DeepSeekAuthKind: 'credentials.md',
-+  DeepSeekAuthRequest: 'credentials.md',
-+  DeepSeekAuthUnresolved: 'credentials.md',
-+  DeepSeekAuthorization: 'credentials.md',
-   AuthorizationPrompt: 'credentials.md',
-   AuthorizationRequest: 'credentials.md',
-   AuthorizationSession: 'credentials.md',
++  MerchantReport: 'enterprise-desktop.md',
++  MerchantShop: 'enterprise-desktop.md',
++  MerchantReportJobStatus: 'enterprise-desktop.md',
++  MerchantReportJob: 'enterprise-desktop.md',
++  MerchantReportJobPage: 'enterprise-desktop.md',
++  MerchantReportArtifactType: 'enterprise-desktop.md',
++  MerchantReportArtifact: 'enterprise-desktop.md',
++  MerchantReportJobDetail: 'enterprise-desktop.md',
++  MerchantReportSubmit: 'enterprise-desktop.md',
++  MerchantReportJobAccepted: 'enterprise-desktop.md',
++  MerchantReportJobListRequest: 'enterprise-desktop.md',
++  MerchantReportResult: 'enterprise-desktop.md',
+   AccountNotificationBatch: 'account.md',
+   AccountNotificationId: 'account.md',
+   AccountNotification: 'account.md',
 diff --git a/scripts/gen-doc-graphs.ts b/scripts/gen-doc-graphs.ts
-index 422208adfb255542cd45a12470c66b1f1a691a74..b86d20a45721083dc4bdbc6ad6e76b052e767f86 100644
+index c3af2164173616944266415dc5d86d8ed4296300..8048cdd53a375a640251e6206c9a81b4ac8dc7b3 100644
 --- a/scripts/gen-doc-graphs.ts
 +++ b/scripts/gen-doc-graphs.ts
-@@ -101,6 +101,7 @@ const GROUP_ORDER = [
+@@ -95,6 +95,7 @@ const GROUP_ORDER = [
    'telemetry',
    'storage',
    'workspace',
@@ -358,7 +321,7 @@ index 422208adfb255542cd45a12470c66b1f1a691a74..b86d20a45721083dc4bdbc6ad6e76b05
    'support',
    'acp',
    'ui',
-@@ -122,6 +123,30 @@ const SERVICE_ROLES: ServiceRole[] = [
+@@ -123,6 +124,38 @@ const SERVICE_ROLES: ServiceRole[] = [
      mode: 'service',
      note: 'Owns QR invitations, approved pairing requests, Remote browser credentials and the anonymous login document; its Client provides approval controls and an independent Token-link shortcut.',
    },
@@ -386,10 +349,18 @@ index 422208adfb255542cd45a12470c66b1f1a691a74..b86d20a45721083dc4bdbc6ad6e76b05
 +    consumers: ['enterprise-media-ui'],
 +    note: 'Serves authenticated generated-video bytes and byte ranges from the durable attachment store.',
 +  },
++  {
++    key: 'merchantReport',
++    pkg: 'merchant-report',
++    title: 'Merchant report Host integration',
++    mode: 'service',
++    consumers: ['merchant-report-ui'],
++    note: 'Uses the enterprise account grant to expose typed report catalog, shop, job submission, and artifact operations; the optional merchant-report-bundle mounts the Host service and Client page.',
++  },
    {
      key: 'actionCards',
      pkg: 'action-cards',
-@@ -655,7 +680,7 @@ const SERVICE_ROLES: ServiceRole[] = [
+@@ -662,7 +695,7 @@ const SERVICE_ROLES: ServiceRole[] = [
      pkg: 'credentials',
      title: 'Credential seam',
      mode: 'seam',
@@ -399,10 +370,10 @@ index 422208adfb255542cd45a12470c66b1f1a691a74..b86d20a45721083dc4bdbc6ad6e76b05
      note: 'Configuration carries references to secrets; providers own the values. Consumers resolve per operation, so a rotated credential reaches the very next request; the settings controller exposes value-free views and write-only storage.',
    },
 diff --git a/scripts/gen-third-party-notices.ts b/scripts/gen-third-party-notices.ts
-index 4f7c1db48b472728a65c28a4a8666e8f88a3a010..244dc8ac74be4cd598be271ebf7ad889c785d836 100644
+index f7199d789549f67b702d90f4dad6ab1067e51a8d..98c87cebcf15f6a0a0c4e9e6857ff8ace10a7381 100644
 --- a/scripts/gen-third-party-notices.ts
 +++ b/scripts/gen-third-party-notices.ts
-@@ -767,7 +767,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
+@@ -766,7 +766,7 @@ function renderNonPermissiveNote(deps: ExternalDep[]): string {
    if (deps.length === 0) return ''
    const named = deps.map(dep => `\`${dep.name}\` (${dep.license})`)
    const subject = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
@@ -411,7 +382,7 @@ index 4f7c1db48b472728a65c28a4a8666e8f88a3a010..244dc8ac74be4cd598be271ebf7ad889
  }
  
  /** Render one npm dependency table. */
-@@ -832,7 +832,7 @@ export async function render(): Promise<string> {
+@@ -831,7 +831,7 @@ export async function render(): Promise<string> {
  
  # Third-Party Notices
  
@@ -421,7 +392,7 @@ index 4f7c1db48b472728a65c28a4a8666e8f88a3a010..244dc8ac74be4cd598be271ebf7ad889
  This file lists **direct** dependencies declared by the workspace, the explicitly disclosed official Claude Code platform payload closure, and the Bundled Python distributions. It is generated by \`scripts/gen-third-party-notices.ts\`, and \`scripts/gen-third-party-notices.spec.ts\` asserts in the test lane that the committed bytes match. Run \`pnpm run gen-third-party-notices\` after changing one of its inputs, or \`pnpm run verify-third-party-notices\` for the standalone check.
  
 diff --git a/scripts/gen-tool-catalog.ts b/scripts/gen-tool-catalog.ts
-index 9ea56f767eb010fc0d46b6c7cf0528a153b31ad0..7dc1724fc852acc8ece7dbb9c20b884034d9b330 100644
+index e2cb84887bff5922143affa16ef6ba7664c4a8a7..88ae16537a7085d2f5ebe6d06dbd6db9a1114782 100644
 --- a/scripts/gen-tool-catalog.ts
 +++ b/scripts/gen-tool-catalog.ts
 @@ -59,6 +59,7 @@ import CordisHostRunner from '@deepseek-ai/dsh-cordis-host-runner'
@@ -456,7 +427,7 @@ index 9ea56f767eb010fc0d46b6c7cf0528a153b31ad0..7dc1724fc852acc8ece7dbb9c20b8840
      pkg: '@deepseek-ai/dsh-tool-present',
      dir: 'tool-present',
 diff --git a/scripts/project-doc-site.spec.ts b/scripts/project-doc-site.spec.ts
-index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e42478956 100644
+index d278641ab5ebe43396e11ccd185a99808c525684..e7608e9cd2c1202e31af4dc57fba9adb916d3657 100644
 --- a/scripts/project-doc-site.spec.ts
 +++ b/scripts/project-doc-site.spec.ts
 @@ -150,14 +150,22 @@ describe('publishableImage', () => {
@@ -493,16 +464,17 @@ index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e
      }
    })
  
-@@ -450,7 +458,7 @@ describe('docsPages locale routes', () => {
+@@ -450,7 +458,8 @@ describe('docsPages locale routes', () => {
      const translated = rootPages.filter(page => page.contentLocale === 'zh-CN')
      const fallbacks = rootPages.filter(page => page.contentLocale === 'en-US')
  
--    expect(translated).toHaveLength(47)
-+    expect(translated).toHaveLength(48)
+-    expect(translated).toHaveLength(48)
++    expect(rootPages.length).toBeGreaterThan(0)
++    expect(translated).toHaveLength(rootPages.length)
      expect(translated.every(page => page.source.endsWith('.zh.md'))).toBe(true)
      expect(fallbacks).toEqual([])
    })
-@@ -778,7 +786,7 @@ describe('raw Markdown projection of the published manifest', () => {
+@@ -777,7 +786,7 @@ describe('raw Markdown projection of the published manifest', () => {
      for (const route of ['index.md', 'en/index.md']) {
        const home = new TextDecoder().decode(readFileSync(join(mirror, route)))
        expect(home.startsWith('---'), route).toBe(false)
@@ -511,7 +483,7 @@ index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e
      }
    })
  
-@@ -815,7 +823,7 @@ function relativeTargets(markdown: string): string[] {
+@@ -814,7 +823,7 @@ function relativeTargets(markdown: string): string[] {
  }
  
  describe('llmsTxt', () => {
@@ -520,7 +492,7 @@ index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e
  
    it('lists every sidebar page as a base-prefixed raw-Markdown link', () => {
      const text = llmsTxt(site)
-@@ -833,7 +841,7 @@ describe('llmsTxt', () => {
+@@ -832,7 +841,7 @@ describe('llmsTxt', () => {
  
    it('carries the site identity and the raw-Markdown convention', () => {
      const text = llmsTxt(site)
@@ -530,7 +502,7 @@ index a35da334b75f698fc56f5ea3b2a9315fa8ff96dc..5fbe6a01cf5757539c531a8d1520bc2e
      expect(text).toMatch(/`\.md`/)
    })
 diff --git a/scripts/rescope-vendor.ts b/scripts/rescope-vendor.ts
-index 84a5d55b4c7609013429c13c43674c2b371faedd..8478b35f76724f138ddd450873cac344c524d9b7 100644
+index b0e366db1d85367f4bb559f83903122f5c0b4db6..25742cf1432b1e460d32c7618a357b4d2f00b4bf 100644
 --- a/scripts/rescope-vendor.ts
 +++ b/scripts/rescope-vendor.ts
 @@ -104,6 +104,9 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
@@ -558,10 +530,10 @@ index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..a0bd5a13c843823789c1193ee5647c35
    ]
  }
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index 76ca273d7e79da34d8802523fbca09b5d8e9133f..a5fe02a2fec3aba3bb463c7ae0c23088aae03328 100644
+index a4ea5fe187676a08f2e6d48f4015636849677152..4d4912dbcdc0f77b7ac6b89b798ba743d136cd21 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
-@@ -93,6 +93,15 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -95,6 +95,15 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/host/product-telemetry-otel': { kind: 'none', reason: 'The plugin exports explicit analytics records without contributing model context.' },
    'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
    'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
@@ -577,7 +549,7 @@ index 76ca273d7e79da34d8802523fbca09b5d8e9133f..a5fe02a2fec3aba3bb463c7ae0c23088
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -125,6 +134,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -128,6 +137,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/mcp/mcp-manager': { kind: 'indirect', reason: 'The manager only mounts and disposes dsh-mcp-client instances; those instances own every model-facing tool and schema.' },
    'packages/client/ui-jobs': { kind: 'none', reason: 'Browser-side presentation of host-observed output; touches no prompt, message, schema, stream, or tool result.' },
    'packages/client/ui-session-panel': { kind: 'none', reason: 'Browser-side summary of Session facts the Client already holds; touches no prompt, message, schema, stream, or tool result.' },
@@ -585,7 +557,7 @@ index 76ca273d7e79da34d8802523fbca09b5d8e9133f..a5fe02a2fec3aba3bb463c7ae0c23088
    'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to dsh-tool-bash.' },
    'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed DSH_* facts through the shell tools (dsh-tool-bash/dsh-tool-pwsh); it registers no prompt or schema of its own.' },
    'packages/shell/bash-local': { kind: 'indirect', reason: 'The executor backend delegates model rendering to dsh-tool-bash.' },
-@@ -264,6 +274,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -267,6 +277,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },

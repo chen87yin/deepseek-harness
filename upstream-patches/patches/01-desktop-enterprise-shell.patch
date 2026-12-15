@@ -6,10 +6,10 @@
 # Replaces: Enterprise profile bundle plus downstream account and startup plugins
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/cli/package.json b/apps/cli/package.json
-index 90a3c118d53fe8657ef6f72508c6b38952eaaf04..04ddec60947158ea1ac903a80f006f053ebcba76 100644
+index b032cd88e87777208cd7e265cd318cfd0189c3c4..d13a3d2efd547c9a77575f46162c2c92e46c3035 100644
 --- a/apps/cli/package.json
 +++ b/apps/cli/package.json
-@@ -102,6 +102,7 @@
+@@ -104,6 +104,7 @@
      "@deepseek-ai/dsh-atomic-write": "workspace:*",
      "@deepseek-ai/dsh-agent-preset": "workspace:*",
      "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
@@ -42,10 +42,10 @@ index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..063bb8936edb79dcc9656c5e79e4e0f6
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index 3243c5ccfe0cbf886e5e2201cfbf42593683d434..ebeacfb54719969469bc0b4b6bb31cb85310ad9c 100644
+index 0b12b9b8083ab928bd9d646534e23ce502771514..2848a4b5bc1be50c40c3ebaba085ec8fd6f9d355 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -53,6 +53,7 @@
+@@ -55,6 +55,7 @@
      "semver": "^7.8.5",
      "ws": "^8.21.3",
      "@deepseek-ai/dsh-api-gateway": "workspace:*",
@@ -54,7 +54,7 @@ index 3243c5ccfe0cbf886e5e2201cfbf42593683d434..ebeacfb54719969469bc0b4b6bb31cb8
      "@deepseek-ai/cordis": "workspace:~"
    },
 diff --git a/apps/desktop/src/account-backend.ts b/apps/desktop/src/account-backend.ts
-index 7150655c484f471b426d895aee2c848a77db401b..ba12daed93647f85c49f7ae869ee9f28cb2ee473 100644
+index 7150655c484f471b426d895aee2c848a77db401b..b268c3d635489d960a7cc55f5c36cc82686fda71 100644
 --- a/apps/desktop/src/account-backend.ts
 +++ b/apps/desktop/src/account-backend.ts
 @@ -8,7 +8,7 @@ import type { AccountClientMetadata, AccountView, SignInAttemptId } from '@deeps
@@ -124,7 +124,7 @@ index 7150655c484f471b426d895aee2c848a77db401b..ba12daed93647f85c49f7ae869ee9f28
 +    async scope() {
 +      const value = await invoke({ namespace, method: 'getAccountScope', args: {} })
 +      if (value === null) return null
-+      if (typeof value !== 'string' || !/^[a-f0-9]{64}$/u.test(value)) throw new Error('desktop account: invalid local scope')
++      if (typeof value !== 'string' || !/^[a-f0-9]{64}$/u.test(value)) throw /* plain-error: Host account scope values are validated at the IPC boundary. */ new Error('desktop account: invalid local scope')
 +      return value
 +    },
      start: client => call('startSignIn', { client, callbackOrigin: new URL(origin).origin, loginSource: 'desktop' }),
@@ -679,7 +679,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 8453e33dfd4643e63c9ceb33d59de27d0d641317..95e33d2186872b59143029d06b2317e558fcc2fa 100644
+index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c113771efc2fd7 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -52,6 +52,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
@@ -706,7 +706,7 @@ index 8453e33dfd4643e63c9ceb33d59de27d0d641317..95e33d2186872b59143029d06b2317e5
 +  const enterpriseAuthRequired = process.env.DSH_ENTERPRISE_AUTH === '1' || (!development && !testRuntime)
 +  const enterpriseIssuer = environmentIssuer ?? packagedIssuer
 +  if (!development && !testRuntime && enterpriseIssuer === undefined) {
-+    throw new Error('desktop enterprise authentication: DSH_ENTERPRISE_ISSUER is not configured')
++    throw /* plain-error: Packaged Desktop must fail startup when enterprise issuer is absent. */ new Error('desktop enterprise authentication: DSH_ENTERPRISE_ISSUER is not configured')
 +  }
 +  if (enterpriseAuthRequired) process.env.DSH_ENTERPRISE_AUTH = '1'
 +  if (enterpriseIssuer !== undefined) process.env.DSH_ENTERPRISE_ISSUER = enterpriseIssuer
@@ -877,7 +877,7 @@ index 8453e33dfd4643e63c9ceb33d59de27d0d641317..95e33d2186872b59143029d06b2317e5
          analytics: track,
          analyticsEnabled: () => Promise.resolve(analyticsEnabled),
          takeNotice: () => {
-@@ -1511,7 +1561,27 @@ async function main(): Promise<void> {
+@@ -1511,10 +1561,30 @@ async function main(): Promise<void> {
          },
          startSignIn: async () => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -905,7 +905,11 @@ index 8453e33dfd4643e63c9ceb33d59de27d0d641317..95e33d2186872b59143029d06b2317e5
 +          return initial
          },
          cancelSignIn: async (id) => {
-           if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
+-          if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
++          if (welcomeBackend === undefined) throw /* plain-error: Renderer account actions require the active welcome backend. */ new Error('desktop welcome: backend unavailable')
+           return welcomeBackend.account.cancel(id)
+         },
+         copySignInLink: async (id) => {
 @@ -1562,11 +1632,13 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
@@ -937,7 +941,7 @@ index 6748367e81aff2bbe2e7c862f9b0a21ccd8508ac..2bfb272c6bc6774c1e29bd05eca58b9c
      if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)
    },
 diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
-index e8e7d5affe6c10eb8db782874df527bbf5bddad7..f7578daf8d7be596a606a9e7935cbf0a532c979a 100644
+index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf63994e8f5 100644
 --- a/apps/desktop/src/project-manager.ts
 +++ b/apps/desktop/src/project-manager.ts
 @@ -22,19 +22,24 @@ import {
@@ -1026,13 +1030,13 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..f7578daf8d7be596a606a9e7935cbf0a
 +  const path = join(projectDir, 'package.json')
 +  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
 +  const manifestRecord = objectRecord(manifest)
-+  if (manifestRecord === undefined) throw new Error('desktop project: profile manifest is not an object')
++  if (manifestRecord === undefined) throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile manifest is not an object')
 +  const dsh = objectRecord(manifestRecord.dsh)
 +  const profile = objectRecord(dsh?.profile)
-+  if (dsh === undefined || profile === undefined) throw new Error('desktop project: profile manifest is invalid')
++  if (dsh === undefined || profile === undefined) throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile manifest is invalid')
 +  const bundles = profile.bundles
 +  if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
-+    throw new Error('desktop project: profile bundle list is invalid')
++    throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile bundle list is invalid')
 +  }
 +  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
 +  if (bundles.includes(enterpriseBundle)) return
@@ -1076,7 +1080,7 @@ index c693f385d684aa5b2ea671c5cc3d99209b78dcc0..a31f675fb5f99c980f6ad9c698ce7b3a
 +    : !authentication.loggedIn && !authentication.hasApiKey
  }
 diff --git a/apps/desktop/src/welcome-backend.ts b/apps/desktop/src/welcome-backend.ts
-index 1c8fd919d05f5372e0b4f8089a81024dfdbd54cf..357b55739b9e72c1c46d510bba93dfb3e68d4bc3 100644
+index 1c8fd919d05f5372e0b4f8089a81024dfdbd54cf..87c25dd7bd061943c13ea5852e2a05c137e09579 100644
 --- a/apps/desktop/src/welcome-backend.ts
 +++ b/apps/desktop/src/welcome-backend.ts
 @@ -8,6 +8,7 @@ import { desktopAccountBackend, type DesktopAccountBackend } from './account-bac
@@ -1093,7 +1097,7 @@ index 1c8fd919d05f5372e0b4f8089a81024dfdbd54cf..357b55739b9e72c1c46d510bba93dfb3
  
 +const DEFAULT_STARTUP_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1_600, 3_200, 4_000] as const
 +
-+class DesktopWelcomeHttpError extends Error {
++class DesktopWelcomeHttpError extends /* plain-error: Caught by the welcome retry loop and reported as backend unavailable. */ Error {
 +  constructor(readonly method: string, readonly status: number) {
 +    super(`desktop welcome: ${method} failed (HTTP ${String(status)})`)
 +    this.name = 'DesktopWelcomeHttpError'
@@ -1346,7 +1350,7 @@ index 7baf913be3150b87f0d0a80bfafb8c2e78cf615e..58fc16bf65b76e985ea42a82d154437d
  登录
  添加 API Key
 diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
-index 07b7a1bc1c164c6b89e3b54bca495018771d3165..639c6e8e97b2b5ff08bd3f0da505da21c7a04346 100644
+index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d69d924f9 100644
 --- a/apps/desktop/tests/main-startup.spec.ts
 +++ b/apps/desktop/tests/main-startup.spec.ts
 @@ -9,7 +9,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
@@ -1386,7 +1390,7 @@ index 07b7a1bc1c164c6b89e3b54bca495018771d3165..639c6e8e97b2b5ff08bd3f0da505da21
      }
    },
  }))
-@@ -898,7 +903,7 @@ describe('desktop main startup', () => {
+@@ -908,7 +913,7 @@ describe('desktop main startup', () => {
      const menu = applicationMenuItems()
      const visible = menu.filter(item => item.visible !== false)
      expect(visible.map(item => item.role === 'quit' ? 'quit' : item.label ?? item.type)).toEqual([
@@ -1395,7 +1399,7 @@ index 07b7a1bc1c164c6b89e3b54bca495018771d3165..639c6e8e97b2b5ff08bd3f0da505da21
        ...platform === 'linux' ? [] : [messages.cliCommandMenu],
        'separator', ...packaged ? [] : [messages.reloadPageMenu, messages.restartAppHostMenu],
        messages.toggleDevToolsMenu, 'separator',
-@@ -959,7 +964,7 @@ describe('desktop main startup', () => {
+@@ -969,7 +974,7 @@ describe('desktop main startup', () => {
      await vi.advanceTimersByTimeAsync(0)
      const zh = locale === 'zh-CN'
      expect(harness.dialog.showMessageBox).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -1404,7 +1408,7 @@ index 07b7a1bc1c164c6b89e3b54bca495018771d3165..639c6e8e97b2b5ff08bd3f0da505da21
        detail: zh ? '版本 V1.0.0' : 'Version V1.0.0', buttons: [zh ? '确定' : 'OK'], cancelId: 0,
      }))
      // A dialog that cannot open is logged, not surfaced as an unhandled rejection.
-@@ -1468,7 +1473,7 @@ describe('desktop main startup', () => {
+@@ -1478,7 +1483,7 @@ describe('desktop main startup', () => {
      expect(() => handler(event, 'application', NaN, 34)).toThrow('invalid popup request')
      const application = handler(event, 'application', 48, 34)
      expect(harness.menu.buildFromTemplate.mock.lastCall![0].map(item => item.label ?? item.type)).toEqual([
@@ -1413,7 +1417,7 @@ index 07b7a1bc1c164c6b89e3b54bca495018771d3165..639c6e8e97b2b5ff08bd3f0da505da21
      ])
      expect(harness.popup.mock.lastCall![0]).toMatchObject({ window, x: 48, y: 34 })
      expect(harness.popup.mock.lastCall![0].callback).toBeTypeOf('function')
-@@ -1516,8 +1521,8 @@ describe('desktop main startup', () => {
+@@ -1526,8 +1531,8 @@ describe('desktop main startup', () => {
        : undefined)
      const application = template[0]!.submenu as MenuItemConstructorOptions[]
      expect(application.filter(item => item.visible !== false).map(describeItem)).toEqual(platform === 'darwin'
@@ -1424,7 +1428,7 @@ index 07b7a1bc1c164c6b89e3b54bca495018771d3165..639c6e8e97b2b5ff08bd3f0da505da21
      expect(harness.menu.setApplicationMenu).toHaveBeenCalledOnce()
    })
  
-@@ -1537,71 +1542,11 @@ describe('desktop main startup', () => {
+@@ -1547,71 +1552,11 @@ describe('desktop main startup', () => {
      } finally { harness.app.name = originalName }
    })
  

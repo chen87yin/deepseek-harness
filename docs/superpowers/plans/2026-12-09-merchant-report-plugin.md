@@ -61,7 +61,7 @@
 - Create: `packages/downstream/merchant-report/src/index.ts`
 - Create: `packages/downstream/merchant-report/src/client/index.ts`
 - Create: `packages/downstream/merchant-report/tests/service.spec.ts`
-- Create: `packages/downstream/merchant-report/tests/remote.spec.ts`
+- Create: `packages/downstream/merchant-report/tests/remote.client.spec.ts`
 
 **Interfaces:**
 - Consumes: Task 1 codecs; `enterpriseAccount.resolveAccessTokenForOrigin()` and `renewAccessTokenForOrigin()`; Client `ctx.remote.$mount()`.
@@ -100,7 +100,7 @@
 - Create: `packages/downstream/merchant-report-ui/src/client/index.ts`
 - Create: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
 - Create: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.module.css`
-- Create: `packages/downstream/merchant-report-ui/src/client/report-center-store.ts`
+- Create: `packages/downstream/merchant-report-ui/src/client/report-center-model.ts`
 - Create: `packages/downstream/merchant-report-ui/src/client/locales.ts`
 - Create: `packages/downstream/merchant-report-ui/tests/report-center-page.client.spec.tsx`
 - Create: `packages/downstream/merchant-report-ui/tests/apply.client.spec.ts`
@@ -120,7 +120,6 @@
 
 **Files:**
 - Create: `packages/downstream/merchant-report-ui/src/client/ReportDetail.tsx`
-- Create: `packages/downstream/merchant-report-ui/src/client/report-detail.ts`
 - Create: `packages/downstream/merchant-report-ui/tests/report-detail.client.spec.tsx`
 - Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
 - Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.module.css`
@@ -140,7 +139,7 @@
 **Files:**
 - Create: `packages/downstream/merchant-report-ui/src/client/parameter-form.ts`
 - Create: `packages/downstream/merchant-report-ui/src/client/GenerateReport.tsx`
-- Create: `packages/downstream/merchant-report-ui/tests/parameter-form.spec.ts`
+- Create: `packages/downstream/merchant-report-ui/tests/parameter-form.client.spec.ts`
 - Create: `packages/downstream/merchant-report-ui/tests/generate-report.client.spec.tsx`
 - Modify: `packages/downstream/merchant-report-ui/src/client/ReportCenterPage.tsx`
 - Modify: `packages/downstream/merchant-report-ui/src/client/locales.ts`

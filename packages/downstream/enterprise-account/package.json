@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-enterprise-account",
   "description": "Enterprise OIDC account authentication for Desktop",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
@@ -34,6 +34,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@deepseek-ai/dsh-error": "workspace:*",
     "@deepseek-ai/dsh-typert-protocol": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "jose": "^6.2.3",
