@@ -222,20 +222,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
 | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
 
-## downstream
-
-| Package | Config | Description |
-|---|---|---|
-| `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
-| `@deepseek-ai/dsh-enterprise-account` | yes | Enterprise OIDC account authentication for Desktop |
-| `@deepseek-ai/dsh-enterprise-account-ui` | no | Enterprise account launcher and sign-out UI |
-| `@deepseek-ai/dsh-enterprise-brand` | no | Downstream enterprise product branding for the Web and Desktop client |
-| `@deepseek-ai/dsh-enterprise-media` | yes | Downstream Host service for enterprise generated-media files |
-| `@deepseek-ai/dsh-enterprise-media-ui` | no | Downstream generated image and video presentation for the Web and Desktop client |
-| `@deepseek-ai/dsh-enterprise-model-gateway` | yes | Enterprise Desktop model-gateway bootstrap and pi-ai provider bridge |
-| `@deepseek-ai/dsh-enterprise-model-startup` | no | Bound the initial enterprise model catalog synchronization during profile startup |
-| `@deepseek-ai/dsh-tool-enterprise-media` | no | Model-facing enterprise image and video generation over the platform model catalog |
-
 ## experimental
 
 | Package | Config | Description |

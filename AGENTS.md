@@ -8,8 +8,6 @@ DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.
 
 Read [docs/defensive-patterns/README.md](docs/defensive-patterns/README.md) before changing a package surface, remote service, client component or state, conversation or Session behavior, or lifecycle, concurrency, subprocess, and teardown code.
 
-- **Downstream ownership:** Prefer official extension points; otherwise use `packages/downstream`. Upstream edits require one owner in `upstream-patches/manifest.json` ([rule](.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md); [patch rules](upstream-patches/AGENTS.md)).
-
 ## Pre-stable APIs and released Session data
 
 Public APIs are pre-stable; update every consumer. Follow [version/status](docs/session-format-status.md) and [type acknowledgements](docs/cookbook/reviewing-persistence-type-changes.md). [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.
@@ -92,7 +90,7 @@ Package groups: [packages/README.md](packages/README.md). [Experimental status](
 
 ```sh
 pnpm install            # node ^24.22.3 || >=26.13.1
-pnpm run clean           # clean build and deleted-package residue
+pnpm run clean           # remove build outputs and safe residue from deleted packages
 pnpm run test           # unit tests
 pnpm run test:coverage  # CI coverage gate: per-file 100% on packages/*/*/src
 pnpm run test:e2e       # real-API tests; self-skip without DEEPSEEK_API_KEY
@@ -103,16 +101,16 @@ pnpm run typecheck
 pnpm run lint
 pnpm run duplication    # cross-file TypeScript clone detection
 pnpm run build          # build:artifacts + build:check, concurrently
-pnpm run build:artifacts # emit types, runtime bundles, and Web
-pnpm run build:check    # typecheck tests/scripts against built artifacts
-pnpm run hygiene        # publint and workspace/package/dependency/NodeNext checks
+pnpm run build:artifacts # artifacts: tsc emits lib/types, tsdown bundles runtime, Web
+pnpm run build:check    # typecheck aggregate tests/scripts against current build:artifacts output
+pnpm run hygiene        # publint + workspace/package/dependency checks + NodeNext consumer check
 pnpm run check:windows-wine  # ONLY when diagnosing a known Windows failure (needs wine); CI owns this signal
-pnpm run doc-sync       # documentation gates
-pnpm run test:docs      # quick no-build documentation checks
-pnpm run website:build  # VitePress and dead-link check
+pnpm run doc-sync       # documentation gates (scripts/run-gates.ts)
+pnpm run test:docs      # quick documentation checks (no build; doc-quick aggregate)
+pnpm run website:build  # VitePress build (doubles as dead-link check)
 pnpm dsh --profile headless "task"  # run one task from source (needs DEEPSEEK_API_KEY)
 pnpm run demo:ptc -- "task"  # headless PTC mode run (needs key)
-pnpm run dev:web | dev:desktop  # build then launch; Web rebuilds on edits; start:* skips build
+pnpm run dev:web | dev:desktop  # build:artifacts, then launch; Web also rebuilds client bundles on edits. start:web | start:desktop skip the build
 make web|dev-web|desktop|dev-desktop|build  # the same commands; ARGS='--no-open' forwards options
 ```
 

@@ -28,7 +28,7 @@
     "tests/pairing-recovery.e2e.ts",
     "tests/remote-connection.e2e.ts",
     "tests/remote-connection-fixture.ts",
-    "tests/brand-home.e2e.ts",
+    "tests/home-whale.e2e.ts",
     "tests/sidebar-drawer.e2e.ts",
     "tests/sidebar-fullscreen.e2e.ts",
     "tests/session-panel-layout.e2e.ts",
@@ -82,7 +82,6 @@
     "tests/scaffold-hermetic.e2e.ts",
     "tests/startup-rpc-budget.e2e.ts",
     "tests/minimal-preset.snapshot.ts",
-    "tests/enterprise-media-streaming.e2e.ts",
     "tests/message-feedback-protocol.snapshot.ts",
     "tests/preset-migration.snapshot.ts",
     "tests/session-send-message.snapshot.ts",
@@ -307,8 +306,7 @@
     "tests/tencent-docs-oauth-fixture.ts",
     "tests/feishu-connection.e2e.ts",
     "tests/client-isolation.e2e.ts",
-    "tests/environment-directory-browser.e2e.ts",
-    "tests/report-center.e2e.ts"
+    "tests/environment-directory-browser.e2e.ts"
   ],
   "references": [
     { "path": "../../packages/experimental/auto-review" },

@@ -1,8 +1,0 @@
-# Product Web acceptance: replace the official sidebar and blank-home marks
-# with the downstream enterprise brand plugin.
-- id: ui-brand-official
-  disabled: true
-
-- insert:
-    - id: enterprise-brand
-      name: '@deepseek-ai/dsh-enterprise-brand'
