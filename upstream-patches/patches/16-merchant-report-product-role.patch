@@ -1,0 +1,21 @@
+# Upstream patch: 16-merchant-report-product-role
+# Title: Merchant report optional product role
+# Concern: Declare the separately installed merchant report packages as optional product integrations
+# Owner: scripts/product-package-policy.ts
+# Reason: The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves.
+# Replaces: No runtime responsibility; merchant-report-bundle mounts the Host and Client plugins when a profile installs it
+# Verify: pnpm run verify-product-use
+diff --git a/scripts/product-package-policy.ts b/scripts/product-package-policy.ts
+index bab5aa889f3a304a4af05a291bb8547405ea37b1..914913c60b6ae8de6c414ebab863e45e6e6e15b1 100644
+--- a/scripts/product-package-policy.ts
++++ b/scripts/product-package-policy.ts
+@@ -47,6 +47,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
+   'packages/connector/feishu': { category: 'optional', reason: 'Separately installed app plugin: the Feishu CLI, its skills, and the account operations of a user-authorized Feishu account.' },
+   'packages/connector/tencent-meeting': { category: 'optional', reason: 'Separately installed app plugin that requires tmeet and a user-authorized Tencent Meeting account.' },
+   'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
++  'packages/downstream/merchant-report': { category: 'optional', reason: 'Host service mounted only when the separately installed merchant report bundle is added to a profile; requires enterprise authentication and a configured report API base.' },
++  'packages/downstream/merchant-report-ui': { category: 'optional', reason: 'Client plugin mounted only by the separately installed merchant report bundle.' },
++  'packages/downstream/merchant-report-bundle': { category: 'optional', reason: 'Separately installed profile layer that adds the merchant report Host service and Client page; no shipped profile mounts it by default.' },
+   'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },
+   'packages/typert/generator': { category: 'build', reason: 'Build-time generation of type metadata.' },
+   'packages/test-support/agent-loop-testkit': { category: 'test', reason: 'Published agent-loop test harness.' },

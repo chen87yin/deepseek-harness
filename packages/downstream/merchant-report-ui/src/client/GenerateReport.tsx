@@ -21,6 +21,7 @@ import {
   parameterFields,
   type ParameterErrorKey,
   type ParameterField,
+  type ParameterFieldKind,
   type ParameterFormState,
 } from './parameter-form.ts'
 import css from './ReportCenterPage.module.css'
@@ -157,12 +158,13 @@ function ParameterInput({ field, value, error, t, onChange }: {
   readonly t: (key: ReportCenterCopyKey) => string
   readonly onChange: (value: ParameterFormState[string]) => void
 }): ReactNode {
+  const dateRange = typeof value === 'object' ? value : { from: '', to: '' }
   const changeFrom = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
-    onChange({ from: event.target.value, to: typeof value === 'object' ? value.to : '' })
-  }, [onChange, value])
+    onChange({ from: event.target.value, to: dateRange.to })
+  }, [dateRange.to, onChange])
   const changeTo = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
-    onChange({ from: typeof value === 'object' ? value.from : '', to: event.target.value })
-  }, [onChange, value])
+    onChange({ from: dateRange.from, to: event.target.value })
+  }, [dateRange.from, onChange])
   const changeBoolean = useCallback((checked: boolean): void => {
     onChange(checked)
   }, [onChange])
@@ -174,58 +176,78 @@ function ParameterInput({ field, value, error, t, onChange }: {
     'aria-label': field.label,
     'aria-describedby': describedBy,
   } as const
+  let control: ReactNode
+  if (field.kind === 'dateRange') {
+    control = <div className={css.rangeFields}>
+      <Input
+        {...common}
+        aria-label={t('form.from')}
+        type="date"
+        value={dateRange.from}
+        onChange={changeFrom}
+      />
+      <Input
+        {...common}
+        aria-label={t('form.to')}
+        type="date"
+        value={dateRange.to}
+        onChange={changeTo}
+      />
+    </div>
+  } else if (field.kind === 'boolean') {
+    control = <Checkbox
+      label={field.label}
+      checked={value === true}
+      onChange={changeBoolean}
+    />
+  } else if (field.kind === 'enum') {
+    control = <EnumInput
+      field={field}
+      value={typeof value === 'string' ? value : ''}
+      onChange={onChange}
+      t={t}
+    />
+  } else if (field.kind === 'json') {
+    control = <textarea
+      {...common}
+      className={css.jsonField}
+      value={typeof value === 'string' ? value : ''}
+      placeholder={t('form.jsonHint')}
+      onChange={changeText}
+    />
+  } else {
+    control = <Input
+      {...common}
+      {...scalarInputAttributes(field.kind)}
+      value={typeof value === 'string' ? value : ''}
+      onChange={changeText}
+    />
+  }
   return <div className={css.parameterField}>
     <span className={css.fieldLabel}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</span>
     {field.description !== undefined && <span className={css.muted}>{field.description}</span>}
 
-    {field.kind === 'dateRange' ? (
-      <div className={css.rangeFields}>
-        <Input
-          {...common}
-          aria-label={t('form.from')}
-          type="date"
-          value={typeof value === 'object' ? value.from : ''}
-          onChange={changeFrom}
-        />
-        <Input
-          {...common}
-          aria-label={t('form.to')}
-          type="date"
-          value={typeof value === 'object' ? value.to : ''}
-          onChange={changeTo}
-        />
-      </div>
-    ) : field.kind === 'boolean' ? (
-      <Checkbox
-        label={field.label}
-        checked={value === true}
-        onChange={changeBoolean}
-      />
-    ) : field.kind === 'enum' ? (
-      <EnumInput field={field} value={typeof value === 'string' ? value : ''} onChange={onChange} t={t} />
-    ) : field.kind === 'json' ? (
-      <textarea
-        {...common}
-        className={css.jsonField}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={t('form.jsonHint')}
-        onChange={changeText}
-      />
-    ) : (
-      <Input
-        {...common}
-        type={field.kind === 'date' ? 'date' : field.kind === 'integer' || field.kind === 'number' ? 'number' : 'text'}
-        inputMode={field.kind === 'integer' ? 'numeric' : field.kind === 'number' ? 'decimal' : undefined}
-        step={field.kind === 'integer' ? 1 : field.kind === 'number' ? 'any' : undefined}
-        value={typeof value === 'string' ? value : ''}
-        onChange={changeText}
-      />
-    )}
+    {control}
 
-    {error !== undefined && <span id={describedBy} className={css.fieldError}>{t(
-      error === 'required' ? 'form.required' : error === 'invalidJson' ? 'form.invalidJson' : 'form.invalidNumber',
-    )}</span>}
+    {error !== undefined && <span id={describedBy} className={css.fieldError}>{t(errorCopyKey(error))}</span>}
   </div>
+}
+
+function scalarInputAttributes(kind: ParameterFieldKind): {
+  readonly type: 'date' | 'number' | 'text'
+  readonly inputMode?: 'numeric' | 'decimal'
+  readonly step?: number | 'any'
+} {
+  if (kind === 'date') return { type: 'date' }
+  if (kind === 'integer') return { type: 'number', inputMode: 'numeric', step: 1 }
+  if (kind === 'number') return { type: 'number', inputMode: 'decimal', step: 'any' }
+  return { type: 'text' }
+}
+
+function errorCopyKey(error: ParameterErrorKey): ReportCenterCopyKey {
+  if (error === 'required') return 'form.required'
+  if (error === 'invalidJson') return 'form.invalidJson'
+  return 'form.invalidNumber'
 }
 
 function MappedParameterInput({ field, value, error, t, onChange }: {

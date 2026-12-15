@@ -13,6 +13,11 @@ import { newEnglishPage, saveFailureShot } from './support.ts'
 const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report/package.json', import.meta.url))
 const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report-ui/package.json', import.meta.url))
 const ACCOUNT_PACKAGE = fileURLToPath(new URL('./fixtures/plugins/report-center-account/package.json', import.meta.url))
+const REPORT_ARTIFACTS = {
+  HTML: { fileName: 'report.html', contentType: 'text/html' },
+  MARKDOWN: { fileName: 'data.md', contentType: 'text/markdown' },
+  JSON: { fileName: 'data.json', contentType: 'application/json' },
+} as const
 
 describe('web e2e: merchant report center', () => {
   let server: Server
@@ -126,13 +131,16 @@ describe('web e2e: merchant report center', () => {
             parameter_values: { date_period: { from: '2026-12-01', to: '2026-12-07' } },
             shop_ids: ['shop-1'],
             started_at: '2026-12-09T10:00:01Z',
-            artifacts: ['HTML', 'MARKDOWN', 'JSON'].map(type => ({
-              type,
-              file_name: type === 'HTML' ? 'report.html' : type === 'MARKDOWN' ? 'data.md' : 'data.json',
-              content_type: type === 'HTML' ? 'text/html' : type === 'MARKDOWN' ? 'text/markdown' : 'application/json',
-              size_bytes: 100,
-              download_url: `${baseUrl}/files/${type.toLowerCase()}`,
-            })),
+            artifacts: (['HTML', 'MARKDOWN', 'JSON'] as const).map((type) => {
+              const artifact = REPORT_ARTIFACTS[type]
+              return {
+                type,
+                file_name: artifact.fileName,
+                content_type: artifact.contentType,
+                size_bytes: 100,
+                download_url: `${baseUrl}/files/${type.toLowerCase()}`,
+              }
+            }),
           },
         })
         return

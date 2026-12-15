@@ -54,10 +54,10 @@ index 0000000000000000000000000000000000000000..92d6ceaaeee1caa9eb0b8a1f2c88cec6
 +}
 diff --git a/apps/web/tests/report-center.e2e.ts b/apps/web/tests/report-center.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..85aff9234b0ade79001517f099097141bc3ec521
+index 0000000000000000000000000000000000000000..77f5f9e512b9ed39de5facc35e0298497ca6f5f8
 --- /dev/null
 +++ b/apps/web/tests/report-center.e2e.ts
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,235 @@
 +// Real-composition coverage for the merchant report Host and Client plugins.
 +import { createServer, type Server } from 'node:http'
 +import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -73,6 +73,11 @@ index 0000000000000000000000000000000000000000..85aff9234b0ade79001517f099097141
 +const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report/package.json', import.meta.url))
 +const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report-ui/package.json', import.meta.url))
 +const ACCOUNT_PACKAGE = fileURLToPath(new URL('./fixtures/plugins/report-center-account/package.json', import.meta.url))
++const REPORT_ARTIFACTS = {
++  HTML: { fileName: 'report.html', contentType: 'text/html' },
++  MARKDOWN: { fileName: 'data.md', contentType: 'text/markdown' },
++  JSON: { fileName: 'data.json', contentType: 'application/json' },
++} as const
 +
 +describe('web e2e: merchant report center', () => {
 +  let server: Server
@@ -186,13 +191,16 @@ index 0000000000000000000000000000000000000000..85aff9234b0ade79001517f099097141
 +            parameter_values: { date_period: { from: '2026-12-01', to: '2026-12-07' } },
 +            shop_ids: ['shop-1'],
 +            started_at: '2026-12-09T10:00:01Z',
-+            artifacts: ['HTML', 'MARKDOWN', 'JSON'].map(type => ({
-+              type,
-+              file_name: type === 'HTML' ? 'report.html' : type === 'MARKDOWN' ? 'data.md' : 'data.json',
-+              content_type: type === 'HTML' ? 'text/html' : type === 'MARKDOWN' ? 'text/markdown' : 'application/json',
-+              size_bytes: 100,
-+              download_url: `${baseUrl}/files/${type.toLowerCase()}`,
-+            })),
++            artifacts: (['HTML', 'MARKDOWN', 'JSON'] as const).map((type) => {
++              const artifact = REPORT_ARTIFACTS[type]
++              return {
++                type,
++                file_name: artifact.fileName,
++                content_type: artifact.contentType,
++                size_bytes: 100,
++                download_url: `${baseUrl}/files/${type.toLowerCase()}`,
++              }
++            }),
 +          },
 +        })
 +        return

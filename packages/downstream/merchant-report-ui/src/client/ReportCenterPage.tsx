@@ -239,7 +239,7 @@ export function ReportCenterView({
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
     const tabs = event.currentTarget.parentElement
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : index === 0 ? 1 : 0
+    const next = nextTabIndex(event.key, index)
     const nextTab = tabs?.children.item(next)
     if (!(nextTab instanceof HTMLButtonElement)) return
     nextTab.focus()
@@ -251,6 +251,98 @@ export function ReportCenterView({
   const hasDetail = view === 'reports'
     ? selectedReport !== undefined
     : selectedJobId !== undefined
+  let panel: ReactNode
+  if (view === 'reports') {
+    panel = <div
+      id="report-center-panel-reports"
+      role="tabpanel"
+      aria-labelledby="report-center-tab-reports"
+      className={css.panel}
+    >
+      <div className={css.tools}>
+        <Input
+          type="search"
+          aria-label={t('search.label')}
+          placeholder={t('search.placeholder')}
+          value={search}
+          onChange={searchChanged}
+        />
+        <Checkbox
+          label={t('filter.usedOnly')}
+          checked={usedOnly}
+          onChange={setUsedOnly}
+        />
+      </div>
+      <CatalogFeedback snapshot={snapshot} t={t} onRetry={onRefresh} />
+      <ul className={css.reportList} aria-label={t('list.label')}>
+        {visibleReports.map(report => <ReportRow
+          key={report.id}
+          report={report}
+          selected={selectedReportId === report.id}
+          t={t}
+          onSelect={onSelectReport}
+        />)}
+      </ul>
+      {snapshot.phase === 'ready' && visibleReports.length === 0 && (
+        <div className={css.empty} role="status">
+          {search.trim() !== '' || usedOnly ? t('list.noMatches') : t('list.empty')}
+        </div>
+      )}
+    </div>
+  } else {
+    panel = <div
+      id="report-center-panel-jobs"
+      role="tabpanel"
+      aria-labelledby="report-center-tab-jobs"
+      className={css.panel}
+    >
+      <JobsFeedback jobs={jobs} t={t} />
+      <JobList
+        t={t}
+        jobs={jobs}
+        status={jobStatus}
+        selectedJobId={selectedJobId}
+        onStatusChange={changeJobStatus}
+        onPageChange={changeJobPage}
+        onRefresh={refreshJobs}
+        onSelect={onSelectJob}
+      />
+    </div>
+  }
+  let detail: ReactNode = null
+  if (view === 'jobs' && selectedJobId !== undefined) {
+    detail = <JobDetail
+      job={jobDetail}
+      shops={shops.records}
+      t={t}
+      loading={jobDetailLoading}
+      error={jobDetailError}
+      onClose={onCloseDetail}
+      onRetryLoad={retrySelectedJobDetail}
+      onRetry={retryJob}
+      onDownload={onDownload}
+    />
+  } else if (view === 'reports' && selectedReport !== undefined && generatingReportId === selectedReport.id) {
+    detail = <GenerateReport
+      report={selectedReport}
+      shops={shops.records}
+      t={t}
+      onSubmit={onSubmit}
+      onCancel={onCancelGenerate}
+      onSubmitted={submitted}
+    />
+  } else if (view === 'reports' && selectedReport !== undefined) {
+    detail = <ReportDetail
+      report={selectedReport}
+      t={t}
+      pending={pendingReportId === selectedReport.id}
+      latestJob={latestJob}
+      onToggleUsed={toggleSelectedUsed}
+      onGenerate={generateSelected}
+      onClose={onCloseDetail}
+      onOpenLatestJob={openLatest}
+    />
+  }
 
   return (
     <section className={css.page} aria-label={t('title')} data-testid="report-center-page">
@@ -287,101 +379,19 @@ export function ReportCenterView({
               >{label}</button>)}
             </div>
 
-            {view === 'reports' ? (
-              <div
-                id="report-center-panel-reports"
-                role="tabpanel"
-                aria-labelledby="report-center-tab-reports"
-                className={css.panel}
-              >
-                <div className={css.tools}>
-                  <Input
-                    type="search"
-                    aria-label={t('search.label')}
-                    placeholder={t('search.placeholder')}
-                    value={search}
-                    onChange={searchChanged}
-                  />
-                  <Checkbox
-                    label={t('filter.usedOnly')}
-                    checked={usedOnly}
-                    onChange={setUsedOnly}
-                  />
-                </div>
-                <CatalogFeedback snapshot={snapshot} t={t} onRetry={onRefresh} />
-                <ul className={css.reportList} aria-label={t('list.label')}>
-                  {visibleReports.map(report => <ReportRow
-                    key={report.id}
-                    report={report}
-                    selected={selectedReportId === report.id}
-                    t={t}
-                    onSelect={onSelectReport}
-                  />)}
-                </ul>
-                {snapshot.phase === 'ready' && visibleReports.length === 0 && (
-                  <div className={css.empty} role="status">
-                    {search.trim() !== '' || usedOnly ? t('list.noMatches') : t('list.empty')}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div
-                id="report-center-panel-jobs"
-                role="tabpanel"
-                aria-labelledby="report-center-tab-jobs"
-                className={css.panel}
-              >
-                <JobsFeedback jobs={jobs} t={t} />
-                <JobList
-                  t={t}
-                  jobs={jobs}
-                  status={jobStatus}
-                  selectedJobId={selectedJobId}
-                  onStatusChange={changeJobStatus}
-                  onPageChange={changeJobPage}
-                  onRefresh={refreshJobs}
-                  onSelect={onSelectJob}
-                />
-              </div>
-            )}
+            {panel}
           </div>
         </div>
-        {view === 'jobs' && selectedJobId !== undefined ? (
-          <JobDetail
-            job={jobDetail}
-            shops={shops.records}
-            t={t}
-            loading={jobDetailLoading}
-            error={jobDetailError}
-            onClose={onCloseDetail}
-            onRetryLoad={retrySelectedJobDetail}
-            onRetry={retryJob}
-            onDownload={onDownload}
-          />
-        ) : view === 'reports' && selectedReport !== undefined && generatingReportId === selectedReport.id ? (
-          <GenerateReport
-            report={selectedReport}
-            shops={shops.records}
-            t={t}
-            onSubmit={onSubmit}
-            onCancel={onCancelGenerate}
-            onSubmitted={submitted}
-          />
-        ) : view === 'reports' && selectedReport !== undefined && (
-          <ReportDetail
-            report={selectedReport}
-            t={t}
-            pending={pendingReportId === selectedReport.id}
-            latestJob={latestJob}
-            onToggleUsed={toggleSelectedUsed}
-            onGenerate={generateSelected}
-            onClose={onCloseDetail}
-            onOpenLatestJob={openLatest}
-          />
-        )}
+        {detail}
       </div>
     </section>
   )
+}
+
+function nextTabIndex(key: string, current: number): 0 | 1 {
+  if (key === 'Home') return 0
+  if (key === 'End') return 1
+  return current === 0 ? 1 : 0
 }
 
 /** Bind the report center model to the main-panel component. */

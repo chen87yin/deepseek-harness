@@ -51,13 +51,17 @@ export function parameterFields(schema: MerchantReportJsonObject): readonly Para
   return Object.entries(properties)
     .map(([key, value], index) => ({ key, value: record(value), index }))
     .sort((left, right) => order(left.value, left.index) - order(right.value, right.index))
-    .flatMap(({ key, value }) => value === undefined ? [] : [{
-      key,
-      label: string(value.title) ?? key,
-      ...(string(value.description) === undefined ? {} : { description: string(value.description) }),
-      required: required.has(key),
-      ...fieldKind(value),
-    }])
+    .flatMap(({ key, value }) => {
+      if (value === undefined) return []
+      const description = string(value.description)
+      return [{
+        key,
+        label: string(value.title) ?? key,
+        ...(description === undefined ? {} : { description }),
+        required: required.has(key),
+        ...fieldKind(value),
+      }]
+    })
 }
 
 /**

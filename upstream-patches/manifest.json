@@ -300,6 +300,18 @@
         "scripts/run-gates.ts"
       ],
       "exclude": []
+    },
+    {
+      "id": "16-merchant-report-product-role",
+      "file": "patches/16-merchant-report-product-role.patch",
+      "title": "Merchant report optional product role",
+      "concern": "Declare the separately installed merchant report packages as optional product integrations",
+      "owner": "scripts/product-package-policy.ts",
+      "reason": "The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves.",
+      "replaces": "No runtime responsibility; merchant-report-bundle mounts the Host and Client plugins when a profile installs it",
+      "verify": "pnpm run verify-product-use",
+      "include": ["scripts/product-package-policy.ts"],
+      "exclude": []
     }
   ],
   "generated": [

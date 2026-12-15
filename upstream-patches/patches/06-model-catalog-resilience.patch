@@ -193,3 +193,21 @@ index c3e015d905d8eea4a883faf80bb81b76d7c26bf3..e41df55816e4f6d6c0f79938486c7202
    it('retains the selected model while refreshing its catalog', async () => {
      const b = await bench()
      b.mint('s1')
+diff --git a/packages/client/ui-model-selection/tests/catalog.client.spec.ts b/packages/client/ui-model-selection/tests/catalog.client.spec.ts
+index dbaec3d559a1a15d0b1936a4768a8c996ec39357..8fd9964b29bdab8ceda90e53d80fdeee168c806c 100644
+--- a/packages/client/ui-model-selection/tests/catalog.client.spec.ts
++++ b/packages/client/ui-model-selection/tests/catalog.client.spec.ts
+@@ -11,8 +11,11 @@ const catalog = (model: string): ModelCatalog => ({
+ })
+ 
+ function directory(models: () => Promise<unknown>): ModelCatalogDirectory {
+-  // The providing plugin's context, scripted down to the one method it calls.
+-  return new ModelCatalogDirectory({ remote: { models: { catalog: models } } } as never)
++  // The providing plugin's context, scripted down to the methods it calls.
++  return new ModelCatalogDirectory({
++    effect: (install: () => (() => void) | undefined) => install(),
++    remote: { models: { catalog: models } },
++  } as never)
+ }
+ 
+ describe('ModelCatalogDirectory', () => {
