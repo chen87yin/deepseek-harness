@@ -30,7 +30,6 @@
 | `@deepseek-ai/dsh-plan-mode` | `exit_plan_mode` | `ctx.tools`、`ctx.systemPrompt`、`ctx.agents`、`ctx.userQuestions (execution time, opportunistic)` | `tool/call`、`plan/mode inactive on an approved review`、`tool/result` | - | 规划未激活时，exit_plan_mode 仍保留在面向模型的 schema 中，这样状态转换不会在规划策略变更之外额外造成工具目录变动。其执行路径会拒绝规划模式之外的调用；在规划模式下，它通过用户交互 seam 提交计划（批准／根据反馈继续规划），批准后会在步骤边界记录规划模式已停用。 |
 | `@deepseek-ai/dsh-tool-bash` | `bash` | `ctx.workingDirectory`、`ctx.tools`、`ctx.shell`、`ctx.systemPrompt`、`ctx.shellEnv`、`ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`、`tool/result` | - | bash 工具是 bash 执行器 seam 面向模型的消费方。组合中有 job 注册表时，每次调用一启动就注册到通用 `ctx.jobs` 运行时，并通过 `job_*` 工具（来自 `@deepseek-ai/dsh-tool-jobs`）收集／停止；没有注册表或 `enableRunInBackground: false` 时，工具注册不带 `run_in_background` 参数的纯前台 schema。 |
 | `@deepseek-ai/dsh-tool-document` | `document_convert`、`document_recalculate`、`document_render` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.agents`、`ctx.officeKit`、`ctx.attachments and ctx.llm for document_render` | `tool/call`、`tool/result with rendered image attachments`、`temporary converted files in the Office kit output store` | - | Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；上一次请求头已声明 Office 工具时继续保留。未安装 LibreOffice Kit 时，已声明工具的调用以 Office 服务的 unavailable 错误失败。 |
-| `@deepseek-ai/dsh-tool-enterprise-media` | `generate_image`、`generate_video` | `ctx.tools`、`ctx.attachments`、`ctx.enterpriseModelGateway` | `tool/call`、`tool/result with generated media attachments` | - | 企业平台模型目录加载后，可供已认证的企业 Desktop Session 使用。 |
 | `@deepseek-ai/dsh-tool-present` | `present` | `ctx.workingDirectory`、`ctx.tools`, `ctx.fs`, `ctx.agents` | `tool/call`, `deliverables/presented 在成功的最终结果之后`, `tool/result` | - | 交付归调用方 Session 所有；Web ui-deliverables 提供源文件打开与卡片。 |
 | `@deepseek-ai/dsh-tool-pwsh` | `pwsh` | `ctx.workingDirectory`、`ctx.tools`、`ctx.shell`、`ctx.systemPrompt`、`ctx.shellEnv`、`ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`、`tool/result` | - | pwsh 工具是 Windows 组合中 bash 执行器 seam 的 PowerShell 方言消费方（由 `@deepseek-ai/dsh-pwsh-local` 等 PowerShell 执行器为 `ctx.shell` 提供后端）；除沙箱接口外，它逐项对应 bash 工具调用。使用 `run_in_background` 的运行会注册到通用 `ctx.jobs` 运行时，并通过 `job_*` 工具收集／停止；托管的 `DSH_*` 环境来自 `@deepseek-ai/dsh-shell-env`。每次调用都在新进程中运行，不使用持久 PTY 会话。路径采用原生 `C:\...` 形式，变量采用 `$env:NAME`。 |
 | `@deepseek-ai/dsh-tool-cordis` | `cordis_inspect` | `ctx.tools`, `ctx.cordisInspect` | `tool/call`, `tool/result` | - | Desktop 标准模式、创造模式和 SDK profile 提供一个只读运行时检查工具。省略 query 获取 provider 目录；传入 query 查询已声明的方法。Cordis host runner 提供检查注册表；Client 查询需要已连接页面。持久化变更编写为组合包，再通过 plugin_manager 安装。 |
@@ -39,7 +38,7 @@
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`、`ctx.fs` | `tool/call`、`fs/observed after view presence/absence, edit absence, or successful mutation`、`tool/result` | - | 基于文件系统 seam 的独立查看／创建／唯一字面量替换／按行插入工具；可与任何 shell 或终端接口组合。 |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`、`edit`、`read`、`read_image`、`write` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。随发行版交付的组合保持该行禁用，因此除非部署启用它，修改都是无条件的。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。`applyPatch` 解析为 true 时注册 `apply_patch`；未设置时它跟随 `edit`，因此每个保留 `edit` 的内置组合都提供它，包括 Web 的 `standard`、`ptc`、`cordis` preset。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
-| `@deepseek-ai/dsh-tool-environment` | `change_host` | `ctx.tools`、`ctx.environments`、`ctx.sessionProjections`、`ctx.systemPrompt`、`ctx.workingDirectory`、`a calling Agent` | `tool/call`、`workspace-root/change`、`tool/result` | - | 需要选择启用，并且只有在 `allowHostSwitch: true` 时才提供 `change_host`，本目录设置了该值。该插件选择其作用域的环境注册表，该注册表提供作用域所选的任何根。描述列出本地主机和每个已注册环境；本目录未注册任何环境。`parameter` 和 `prefix` 风格不注册 `change_host`，而是为支持环境的工具增加主机参数或带前缀的副本。 |
+| `@deepseek-ai/dsh-tool-exec-host` | `change_host`、`list_host` | `ctx.tools`、`ctx.execHosts`、`ctx.sessionProjections`、`ctx.systemPrompt`、`ctx.workingDirectory`、`a calling Agent (change_host)` | `tool/call`、`workspace-root/change`、`tool/result` | - | 在 `switch` 风格下，`allowHostSwitch: true` 注册 `list_host` 和 `change_host`，本目录启用了该设置。该标志关闭时，`switch` 风格的插件不注册这两个工具，但 Host 插件仍可通过 `ctx.toolExecHosts` 选择主机。`parameter` 和 `prefix` 风格不注册这两个工具，而是为支持执行主机的工具增加主机参数或带前缀的副本。 |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
 | `@deepseek-ai/dsh-terminal-panel` | `user_terminal_list`、`user_terminal_read` | `ctx.tools`、`ctx.systemPrompt`、`ctx.terminals`、`ctx.terminalController`、`ctx.sandboxPolicy`、`a calling Agent` | `tool/call`、`tool/result` | - | 本包还用 Web 侧栏终端承载 6 个 `terminal_*` 工具。`user_terminal_list` 和 `user_terminal_read` 只读取用户控制的终端；`readUserTerminals: false` 会移除这两个工具。 |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`、`get_goal`、`update_goal` | `ctx.tools`、`ctx.agents`、`ctx.goals`、`ctx.systemPrompt`、`ctx.sessionProjections`、`a calling Agent in an authorized open turn` | `tool/call`、`goal/change for mutations`、`tool/result` | - | create、edit、pause 和 resume 要求直接来自人类的根权限；complete 和 blocked 也接受确切的当前 Goal Round。blocked 的默认下限是 3 个获准的 Round。 |
@@ -1082,78 +1081,6 @@ bash 工具是 bash 执行器 seam 面向模型的消费方。组合中有 job �
 
 Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；上一次请求头已声明 Office 工具时继续保留。未安装 LibreOffice Kit 时，已声明工具的调用以 Office 服务的 unavailable 错误失败。
 
-<a id="deepseek-aidsh-tool-enterprise-media"></a>
-
-## `@deepseek-ai/dsh-tool-enterprise-media`
-
-### `generate_image`
-
-根据文本生成图片，或编辑当前对话中已经可见的图片。设置 sourcePosition 表示编辑；省略时生成新图片。
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "prompt": {
-      "type": "string",
-      "description": "Detailed image description, including intended content, composition, style, lighting, and text to render."
-    },
-    "model": {
-      "type": "string",
-      "description": "Optional image-generation model ID from the enterprise platform catalog."
-    },
-    "sourcePosition": {
-      "type": "integer",
-      "description": "Optional one-based image position in the current conversation, counting backward from the most recent image. Set this to edit an existing image."
-    },
-    "size": {
-      "type": "string",
-      "description": "Optional provider-specific output size such as 1024x1024; omit to use the model default."
-    }
-  },
-  "required": [
-    "prompt"
-  ]
-}
-```
-
-来源：[`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
-
-### `generate_video`
-
-根据文本请求创建视频或动画。凡是要求生成、创建或制作视频或动态场景的请求都使用本工具，包括用户指定视频模型或时长的请求；在本工具可用时，不要回答视频生成不可用。除非用户明确指定，否则省略 model。
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "prompt": {
-      "type": "string",
-      "description": "Detailed video description. Preserve requested subjects, motion, camera, visual style, aspect ratio, and audio; add only details needed to make the scene coherent."
-    },
-    "model": {
-      "type": "string",
-      "description": "Exact video-generation model ID named by the user, such as wan3.0-video. Omit to use the first video-generation model in the platform catalog."
-    },
-    "size": {
-      "type": "string",
-      "description": "Provider-specific size or resolution such as 1280*720. Set when the user requests an aspect ratio or resolution; otherwise omit."
-    },
-    "seconds": {
-      "type": "integer",
-      "description": "Duration from 2 through 30 seconds. Set the duration requested by the user; use -1 only when the user requests automatic duration."
-    }
-  },
-  "required": [
-    "prompt"
-  ]
-}
-```
-
-来源：[`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
-
-企业平台模型目录加载后，可供已认证的企业 Desktop Session 使用。
-
 <a id="deepseek-aidsh-tool-present"></a>
 
 ## `@deepseek-ai/dsh-tool-present`
@@ -1652,13 +1579,13 @@ Desktop 标准模式、创造模式和 SDK profile 提供一个只读运行时�
 
 glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。
 
-<a id="deepseek-aidsh-tool-environment"></a>
+<a id="deepseek-aidsh-tool-exec-host"></a>
 
-## `@deepseek-ai/dsh-tool-environment`
+## `@deepseek-ai/dsh-tool-exec-host`
 
 ### `change_host`
 
-选择后续工具调用所在的主机；工具名称和参数保持不变。不支持所选主机的工具调用失败；选择本地主机即可再次使用它们。在 run_code 程序中调用时，选择从下一次 run_code 调用起生效，程序继续在当前主机上运行。可用主机："local"（Local machine）。
+选择后续工具调用所在的主机；工具名称和参数保持不变。不支持所选主机的工具调用失败；选择本地主机即可再次使用它们。在 run_code 程序中调用时，选择从下一次 run_code 调用起生效，程序继续在当前主机上运行。
 
 ```json
 {
@@ -1666,7 +1593,7 @@ glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn �
   "properties": {
     "host": {
       "type": "string",
-      "description": "Host to run the following tool calls on."
+      "description": "Host to run the following tool calls on. Use list_host to find host names."
     },
     "cwd": {
       "type": "string",
@@ -1679,9 +1606,22 @@ glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn �
 }
 ```
 
-来源：[`packages/experimental/tool-environment/src/change-host.ts`](../packages/experimental/tool-environment/src/change-host.ts)
+来源：[`packages/experimental/tool-exec-host/src/change-host.ts`](../packages/experimental/tool-exec-host/src/change-host.ts)
 
-需要选择启用，并且只有在 `allowHostSwitch: true` 时才提供 `change_host`，本目录设置了该值。该插件选择其作用域的环境注册表，该注册表提供作用域所选的任何根。描述列出本地主机和每个已注册环境；本目录未注册任何环境。`parameter` 和 `prefix` 风格不注册 `change_host`，而是为支持环境的工具增加主机参数或带前缀的副本。
+### `list_host`
+
+列出已配置的主机及其显示名称。
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+来源：[`packages/experimental/tool-exec-host/src/list-host.ts`](../packages/experimental/tool-exec-host/src/list-host.ts)
+
+在 `switch` 风格下，`allowHostSwitch: true` 注册 `list_host` 和 `change_host`，本目录启用了该设置。该标志关闭时，`switch` 风格的插件不注册这两个工具，但 Host 插件仍可通过 `ctx.toolExecHosts` 选择主机。`parameter` 和 `prefix` 风格不注册这两个工具，而是为支持执行主机的工具增加主机参数或带前缀的副本。
 
 <a id="deepseek-aidsh-experimental-tool-terminal"></a>
 
@@ -1854,7 +1794,7 @@ glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn �
 
 ### `user_terminal_list`
 
-列出用户在本对话旁侧栏中控制的终端，包括用户从你手中接管的终端：id、标题、起始目录，以及是否有命令正在运行（yes | no | unknown）。不执行任何操作。你不能向这些终端输入；需要时用 terminal_open 打开自己的终端。
+列出用户在本对话旁侧栏中控制的终端，包括用户从你手中接管的终端：id、标题、起始目录，以及是否有命令正在运行（yes | no | unknown）。用户交还给你的终端不再出现在这个列表里。不执行任何操作。你不能向这些终端输入；需要时用 terminal_open 打开自己的终端。
 
 ```json
 {

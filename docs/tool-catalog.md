@@ -26,7 +26,6 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-plan-mode` | `exit_plan_mode` | `ctx.tools`, `ctx.systemPrompt`, `ctx.agents`, `ctx.userQuestions (execution time, opportunistic)` | `tool/call`, `plan/mode inactive on an approved review`, `tool/result` | - | exit_plan_mode stays in the model-facing schema while planning is inactive so transitions add no tool-catalog churn on top of the plan-policy change. Its execute path rejects calls outside plan mode; in plan mode it presents the plan over the user-questions seam (approve / keep planning with feedback), and approval logs plan mode inactive at the step boundary. |
 | `@deepseek-ai/dsh-tool-bash` | `bash` | `ctx.workingDirectory`, `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. With a job registry composed every call registers with the generic `ctx.jobs` runtime as it starts, collected/stopped through the `job_*` tools from `@deepseek-ai/dsh-tool-jobs`; without one, or with `enableRunInBackground: false`, the tool registers a foreground-only schema without the `run_in_background` parameter. |
 | `@deepseek-ai/dsh-tool-document` | `document_convert`, `document_recalculate`, `document_render` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.agents`, `ctx.officeKit`, `ctx.attachments and ctx.llm for document_render` | `tool/call`, `tool/result with rendered image attachments`, `temporary converted files in the Office kit output store` | - | Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service's unavailable error when LibreOffice Kit is not installed. |
-| `@deepseek-ai/dsh-tool-enterprise-media` | `generate_image`, `generate_video` | `ctx.tools`, `ctx.attachments`, `ctx.enterpriseModelGateway` | `tool/call`, `tool/result with generated media attachments` | - | Available to authenticated enterprise Desktop sessions after the platform model catalog loads. |
 | `@deepseek-ai/dsh-tool-present` | `present` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.agents` | `tool/call`, `deliverables/presented after a successful final result`, `tool/result` | - | Deliveries belong to the calling Session; Web ui-deliverables supplies source-file opening and cards. |
 | `@deepseek-ai/dsh-tool-pwsh` | `pwsh` | `ctx.workingDirectory`, `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`, `tool/result` | - | The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@deepseek-ai/dsh-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `DSH_*` environment comes from `@deepseek-ai/dsh-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables. |
 | `@deepseek-ai/dsh-tool-cordis` | `cordis_inspect` | `ctx.tools`, `ctx.cordisInspect` | `tool/call`, `tool/result` | - | The Desktop Standard and Creator modes and the SDK profile provide one read-only runtime inspection tool. Omit query for the provider directory; pass query to inspect a declared method. The Cordis host runner supplies the inspection registry; Client queries require a connected page. Author persistent changes as bundles and install them with plugin_manager. |
@@ -35,7 +34,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`, `edit`, `read`, `read_image`, `write` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); the shipped compositions leave its row disabled, so mutations are unconditional unless a deployment enables it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. `apply_patch` registers when `applyPatch` resolves to true; unset, it follows `edit`, so every shipped composition that keeps `edit` offers it, including the Web `standard`, `ptc`, and `cordis` presets. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.workingDirectory`, `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
-| `@deepseek-ai/dsh-tool-environment` | `change_host` | `ctx.tools`, `ctx.environments`, `ctx.sessionProjections`, `ctx.systemPrompt`, `ctx.workingDirectory`, `a calling Agent` | `tool/call`, `workspace-root/change`, `tool/result` | - | Opt-in, and `change_host` exists only with `allowHostSwitch: true`; the catalog sets it. The plugin selects the environment registry of its scope, which offers whichever root the scope selects. The description lists the local host and every registered environment; the catalog has none registered. Without the flag, only a Host plugin selects a host through `ctx.toolEnvironments`. The `parameter` and `prefix` styles register no `change_host` and instead add a host parameter or prefixed copies to the tools that support environments. |
+| `@deepseek-ai/dsh-tool-exec-host` | `change_host`, `list_host` | `ctx.tools`, `ctx.execHosts`, `ctx.sessionProjections`, `ctx.systemPrompt`, `ctx.workingDirectory`, `a calling Agent (change_host)` | `tool/call`, `workspace-root/change`, `tool/result` | - | In the switch style, `allowHostSwitch: true` registers `list_host` and `change_host`; the catalog opts in. With the flag off, the switch-style mount registers neither tool, but Host plugins can still select a host through `ctx.toolExecHosts`. The `parameter` and `prefix` styles register neither tool and add a host parameter or prefixed copies to the tools that support execution hosts. |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@deepseek-ai/dsh-terminal-panel` | `user_terminal_list`, `user_terminal_read` | `ctx.tools`, `ctx.systemPrompt`, `ctx.terminals`, `ctx.terminalController`, `ctx.sandboxPolicy`, `a calling Agent` | `tool/call`, `tool/result` | - | The package also serves the six `terminal_*` tools from Web sidebar terminals. `user_terminal_list` and `user_terminal_read` only read terminals the user controls; `readUserTerminals: false` removes both. |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `ctx.sessionProjections`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
@@ -1078,78 +1077,6 @@ Source: [`packages/document/tool-document/src/index.ts`](../packages/document/to
 
 Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service's unavailable error when LibreOffice Kit is not installed.
 
-<a id="deepseek-aidsh-tool-enterprise-media"></a>
-
-## `@deepseek-ai/dsh-tool-enterprise-media`
-
-### `generate_image`
-
-Generate an image from text, or edit an image already visible in the current conversation. Set sourcePosition to edit; omit it to generate.
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "prompt": {
-      "type": "string",
-      "description": "Detailed image description, including intended content, composition, style, lighting, and text to render."
-    },
-    "model": {
-      "type": "string",
-      "description": "Optional image-generation model ID from the enterprise platform catalog."
-    },
-    "sourcePosition": {
-      "type": "integer",
-      "description": "Optional one-based image position in the current conversation, counting backward from the most recent image. Set this to edit an existing image."
-    },
-    "size": {
-      "type": "string",
-      "description": "Optional provider-specific output size such as 1024x1024; omit to use the model default."
-    }
-  },
-  "required": [
-    "prompt"
-  ]
-}
-```
-
-Source: [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
-
-### `generate_video`
-
-Create a video or animation from a text request. Use this tool for any request to generate, create, or animate a video or moving scene, including when the user names a video model or duration; do not answer that video generation is unavailable while this tool is available. Omit model unless the user names one.
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "prompt": {
-      "type": "string",
-      "description": "Detailed video description. Preserve requested subjects, motion, camera, visual style, aspect ratio, and audio; add only details needed to make the scene coherent."
-    },
-    "model": {
-      "type": "string",
-      "description": "Exact video-generation model ID named by the user, such as wan3.0-video. Omit to use the first video-generation model in the platform catalog."
-    },
-    "size": {
-      "type": "string",
-      "description": "Provider-specific size or resolution such as 1280*720. Set when the user requests an aspect ratio or resolution; otherwise omit."
-    },
-    "seconds": {
-      "type": "integer",
-      "description": "Duration from 2 through 30 seconds. Set the duration requested by the user; use -1 only when the user requests automatic duration."
-    }
-  },
-  "required": [
-    "prompt"
-  ]
-}
-```
-
-Source: [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
-
-Available to authenticated enterprise Desktop sessions after the platform model catalog loads.
-
 <a id="deepseek-aidsh-tool-present"></a>
 
 ## `@deepseek-ai/dsh-tool-present`
@@ -1646,13 +1573,13 @@ Source: [`packages/fs/tool-fs-search/src/index.ts`](../packages/fs/tool-fs-searc
 
 glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments.
 
-<a id="deepseek-aidsh-tool-environment"></a>
+<a id="deepseek-aidsh-tool-exec-host"></a>
 
-## `@deepseek-ai/dsh-tool-environment`
+## `@deepseek-ai/dsh-tool-exec-host`
 
 ### `change_host`
 
-Select the host that your following tool calls run on; tool names and parameters stay the same. Tools that do not support the selected host fail; select the local host to use them again. Called from a run_code program, the selection applies from the next run_code call, and the program keeps running on its current host. Available hosts: "local" (Local machine).
+Select the host that your following tool calls run on; tool names and parameters stay the same. Tools that do not support the selected host fail; select the local host to use them again. Called from a run_code program, the selection applies from the next run_code call, and the program keeps running on its current host.
 
 ```json
 {
@@ -1660,7 +1587,7 @@ Select the host that your following tool calls run on; tool names and parameters
   "properties": {
     "host": {
       "type": "string",
-      "description": "Host to run the following tool calls on."
+      "description": "Host to run the following tool calls on. Use list_host to find host names."
     },
     "cwd": {
       "type": "string",
@@ -1673,9 +1600,22 @@ Select the host that your following tool calls run on; tool names and parameters
 }
 ```
 
-Source: [`packages/experimental/tool-environment/src/change-host.ts`](../packages/experimental/tool-environment/src/change-host.ts)
+Source: [`packages/experimental/tool-exec-host/src/change-host.ts`](../packages/experimental/tool-exec-host/src/change-host.ts)
 
-Opt-in, and `change_host` exists only with `allowHostSwitch: true`; the catalog sets it. The plugin selects the environment registry of its scope, which offers whichever root the scope selects. The description lists the local host and every registered environment; the catalog has none registered. Without the flag, only a Host plugin selects a host through `ctx.toolEnvironments`. The `parameter` and `prefix` styles register no `change_host` and instead add a host parameter or prefixed copies to the tools that support environments.
+### `list_host`
+
+List the configured hosts and their display names.
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+Source: [`packages/experimental/tool-exec-host/src/list-host.ts`](../packages/experimental/tool-exec-host/src/list-host.ts)
+
+In the switch style, `allowHostSwitch: true` registers `list_host` and `change_host`; the catalog opts in. With the flag off, the switch-style mount registers neither tool, but Host plugins can still select a host through `ctx.toolExecHosts`. The `parameter` and `prefix` styles register neither tool and add a host parameter or prefixed copies to the tools that support execution hosts.
 
 <a id="deepseek-aidsh-tool-terminal"></a>
 
@@ -1848,7 +1788,7 @@ The six terminal tools are opt-in and complement one-shot shell/filesystem tools
 
 ### `user_terminal_list`
 
-List the terminals the user controls in the side panel beside this conversation, including terminals the user took over from you: id, title, start directory, and whether a command is running (yes | no | unknown). Runs nothing. You cannot type into these terminals; open your own with terminal_open.
+List the terminals the user controls in the side panel beside this conversation, including terminals the user took over from you: id, title, start directory, and whether a command is running (yes | no | unknown). A terminal the user hands back to you leaves this list. Runs nothing. You cannot type into these terminals; open your own with terminal_open.
 
 ```json
 {
