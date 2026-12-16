@@ -48,6 +48,7 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
+    "@deepseek-ai/dsh-atomic-write": "workspace:*",
     "@playwright/mcp": "0.0.80",
     "zod": "4.6.6"
   },

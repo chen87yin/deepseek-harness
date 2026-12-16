@@ -13,6 +13,7 @@
     { "path": "../../llm/llm" },
     { "path": "../../mcp/mcp-client" },
     { "path": "../../skill/skill" },
+    { "path": "../../util/atomic-write" },
     { "path": "../../util/brand" },
     { "path": "../../util/error" },
     { "path": "../../core/session" },

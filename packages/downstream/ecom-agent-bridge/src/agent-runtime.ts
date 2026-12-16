@@ -42,6 +42,12 @@ export type SkillRunResult<T> =
   | { status: 'cancelled' }
   | { status: 'failed'; error: unknown }
 
+/** Generic execution boundary used by the bridge runtime. */
+export interface BridgeAgentRunner {
+  /** Run one isolated skill operation to a settled result. */
+  run<T>(request: SkillRunRequest<T>): Promise<SkillRunResult<T>>
+}
+
 /** Internal failure for an unavailable or unloadable configured skill. */
 export class SkillRuntimeError extends HarnessError {
   /** @param name - configured skill name. @param options - preserved registry cause. */

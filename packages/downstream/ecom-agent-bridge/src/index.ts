@@ -2,20 +2,21 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { Config, validateBridgeConfig, type BridgeConfig } from './config.ts'
+import { activateBridge } from './plugin.ts'
 
 /** Cordis plugin identity. */
 export const name = 'ecom-agent-bridge'
 
-/** Services required before the later transport and runtime wiring activates. */
-export const inject = [] as const
+/** Services required to create one-shot login and report Agents. */
+export const inject = ['agents', 'skills'] as const
 
 export { Config, validateBridgeConfig, type BridgeConfig }
 
 /**
- * Validate the deployment configuration during plugin activation.
- * @param _ctx - Cordis context reserved for the bridge service lifecycle.
+ * Validate configuration, clean stale Bridge-owned state, and begin serving the local pipe.
+ * @param ctx - Cordis context supplying Agent, Skill, and lifecycle services.
  * @param input - profile-owned bridge configuration.
  */
-export function apply(_ctx: Context, input: BridgeConfig): void {
-  validateBridgeConfig(Config(input))
+export async function apply(ctx: Context, input: BridgeConfig): Promise<void> {
+  await activateBridge(ctx, validateBridgeConfig(Config(input)))
 }
