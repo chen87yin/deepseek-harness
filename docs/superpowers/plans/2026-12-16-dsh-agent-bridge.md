@@ -144,7 +144,7 @@ git commit -m "feat: scaffold ecom agent bridge protocol"
 
 断言以下序列：
 
-```ts
+```text
 idle -> login-running(A) -> browser-open(A)
 browser-open(A) --report(A)--> reject
 browser-open(A) --login(B)--> reject
@@ -550,10 +550,10 @@ Expected: 全部 PASS。
 
 - [ ] **Step 5: 只暂存本任务产生的文件并提交**
 
-查看 `git status --short`，只暂存本包的 README、downstream 包目录，以及 `pnpm run doc-sync` 因本包新增的配置/工具/模块/文档投影而实际修改的文件。不得使用目录通配符把无关改动一起加入。
+查看 `git status --short`，只暂存本包的英文 README、中文 README、downstream 包目录的中英文 README，以及 `pnpm run doc-sync` 因本包新增的配置/工具/模块/文档投影而实际修改的文件。不得使用目录通配符把无关改动一起加入。
 
 ```bash
-git add packages/downstream/ecom-agent-bridge/README* packages/downstream/README*
+git add packages/downstream/ecom-agent-bridge/README.md packages/downstream/ecom-agent-bridge/README.zh.md packages/downstream/ecom-agent-bridge/README.i18n.yaml packages/downstream/README.md packages/downstream/README.zh.md packages/downstream/README.i18n.yaml
 # 再按 git status 逐个加入本包新增引起的生成文件
 git commit -m "docs: document ecom agent bridge"
 ```

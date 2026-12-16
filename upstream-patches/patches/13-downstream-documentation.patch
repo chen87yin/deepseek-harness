@@ -4158,10 +4158,10 @@ index a28f056b82dd7b067112e4c38111aad7b88d85d2..9c90325f2cf9bb58d48c96c4b1502a44
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index 6a440a05c6f651174fd4c592cd7243d7479e804d..b170b70e1d208c46c2ce57260057c3277d7a915a 100644
+index 6a440a05c6f651174fd4c592cd7243d7479e804d..16d19721323a42904a6a1e95d3a9a7d3e15796ae 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-@@ -232,6 +232,23 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -232,6 +232,24 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
  | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
  
@@ -4170,6 +4170,7 @@ index 6a440a05c6f651174fd4c592cd7243d7479e804d..b170b70e1d208c46c2ce57260057c327
 +| Package | Config | Description |
 +|---|---|---|
 +| `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
++| `@deepseek-ai/dsh-ecom-agent-bridge` | yes | Local Windows bridge for Chrome template login and report generation agents |
 +| `@deepseek-ai/dsh-enterprise-account` | yes | Enterprise OIDC account authentication for Desktop |
 +| `@deepseek-ai/dsh-enterprise-account-ui` | no | Enterprise account launcher and sign-out UI |
 +| `@deepseek-ai/dsh-enterprise-brand` | no | Downstream enterprise product branding for the Web and Desktop client |

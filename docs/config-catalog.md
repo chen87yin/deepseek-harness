@@ -1403,6 +1403,41 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-dingtalk -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-ecom-agent-bridge -->
+<a id="deepseek-aidsh-ecom-agent-bridge"></a>
+
+## `@deepseek-ai/dsh-ecom-agent-bridge`
+
+- `inject`: `agents` · `skills`
+- `source`: [`packages/downstream/ecom-agent-bridge/src/config.ts`](../packages/downstream/ecom-agent-bridge/src/config.ts)
+
+```ts config-catalog
+/** Bridge configuration supplied by the owning DSH profile. */
+export interface BridgeConfig {
+  /** Absolute path to the Chrome executable launched for login. */
+  chromeExecutablePath: string
+  /** Positive deadline for CDP readiness after launching Chrome. */
+  chromeStartupTimeoutMs: number
+  /** Positive deadline for terminating all Chrome processes. */
+  chromeExitTimeoutMs: number
+  /** Absolute directory containing caller-owned Chrome templates. */
+  templateRoot: string
+  /** Absolute marker file describing the active template. */
+  templateMarkerPath: string
+  /** Absolute root owned exclusively by this bridge for session profiles. */
+  profileRoot: string
+  /** Absolute root containing caller-owned report workspaces. */
+  workspaceRoot: string
+  /** Stable Chrome extension id installed in every accepted template. */
+  extensionId: string
+  /** Existing DSH skill that logs in to the requested platforms. */
+  loginSkillName: string
+  /** Existing DSH skill that writes report artifacts. */
+  reportSkillName: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-ecom-agent-bridge -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-enterprise-account -->
 <a id="deepseek-aidsh-enterprise-account"></a>
 

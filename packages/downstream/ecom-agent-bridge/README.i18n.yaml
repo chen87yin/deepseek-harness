@@ -1,0 +1,79 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/ecom-agent-bridge/README.md
+/:
+  en: cc9db8cd61fdbb17
+  zh: 2c5d5077db804a32
+/deepseek-ai-dsh-ecom-agent-bridge:
+  en: 2028d38fa2c280a1
+  zh: 2a2cce58fabb0508
+/deepseek-ai-dsh-ecom-agent-bridge/summary:
+  en: ba10241454d76107
+  zh: d68aeefd8ddeca89
+/deepseek-ai-dsh-ecom-agent-bridge/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 364c80ee00a374ff
+/deepseek-ai-dsh-ecom-agent-bridge/use-this-package:
+  en: 78ec5f426433d133
+  zh: 4144317001519790
+/deepseek-ai-dsh-ecom-agent-bridge/use-this-package/when-to-choose-it:
+  en: a4356d9663b2fb1d
+  zh: fa9d23b06fac2e3a
+/deepseek-ai-dsh-ecom-agent-bridge/use-this-package/minimal-configuration:
+  en: edcc6edb38ac46c6
+  zh: 030d7ed4e9702f8b
+/deepseek-ai-dsh-ecom-agent-bridge/use-this-package/bridge-methods:
+  en: 8ee10c2f32c5c7a8
+  zh: 2eae9fee3f376bbb
+/deepseek-ai-dsh-ecom-agent-bridge/understand-the-implementation:
+  en: 8677081f4c86f687
+  zh: 86d0f6a745bb38c3
+/deepseek-ai-dsh-ecom-agent-bridge/further-exploration:
+  en: a892f3bbb85d4cf2
+  zh: 3963bc29a35cf78e
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/temporary-agent-task:
+  en: 3a5a3809729430c3
+  zh: 1d1debb997f370e6
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/temporary-agent-task/what-the-model-sees:
+  en: 52e00fa5c81e14e7
+  zh: 6660d76dac843720
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/temporary-agent-task/token-effect:
+  en: d63fe2a85d031c9c
+  zh: 4ae162d242973f9a
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/temporary-agent-task/kv-cache-effect:
+  en: 0e0025f20a17f3f4
+  zh: 1e68f23a5d469b5b
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/login-only-tools:
+  en: b942bcb10b5c5360
+  zh: 56ced0c98b9d0fb8
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/login-only-tools/what-the-model-sees:
+  en: 9680d4bb1963ac17
+  zh: f32b8b7ae6e1f79c
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/login-only-tools/token-effect:
+  en: 97b07b5c2ec4fd38
+  zh: b5346d4bc67b7005
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/login-only-tools/kv-cache-effect:
+  en: 4639442068069cf1
+  zh: 8ec3dea04737337e
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/report-only-tools:
+  en: db4035becaf5fda7
+  zh: 5a8257f1093eef76
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/report-only-tools/what-the-model-sees:
+  en: be44719ecda7c9ca
+  zh: aae2ee4dc5f2c924
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/report-only-tools/token-effect:
+  en: ee6734bd76c4b54d
+  zh: 99ea2710374a7161
+/deepseek-ai-dsh-ecom-agent-bridge/model-experience/report-only-tools/kv-cache-effect:
+  en: f84a5ba8d388b7b7
+  zh: c7f7c4c11e43e732
+/deepseek-ai-dsh-ecom-agent-bridge/known-limitations-and-deferred-work:
+  en: 0f93ac63283c5049
+  zh: a084d9dae4c8a55a
+/deepseek-ai-dsh-ecom-agent-bridge/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

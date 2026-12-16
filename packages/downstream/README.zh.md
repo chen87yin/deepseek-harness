@@ -33,6 +33,7 @@ kind: "package-group"
 | [`enterprise-model-gateway/`](enterprise-model-gateway/README.zh.md) | 账号级模型网关启动配置与 pi-ai 路由 |
 | [`enterprise-model-startup/`](enterprise-model-startup/README.zh.md) | profile 启动期间有界同步企业模型提供方 |
 | [`tool-enterprise-media/`](tool-enterprise-media/README.zh.md) | 面向模型的企业图片与视频生成及持久附件 |
+| [`ecom-agent-bridge/`](ecom-agent-bridge/README.zh.md) | 用于 Chrome 登录和报表生成 Agent 的本地 Windows Named Pipe Bridge |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.zh.md) | 可安装的 Desktop 认证 profile 层 |
 | [`merchant-report/`](merchant-report/README.zh.md) | 商户报表 HTTP 集成与生成的 Client Remote 贡献 |
 | [`merchant-report-ui/`](merchant-report-ui/README.zh.md) | 商户报表目录、生成表单与运行记录 UI |

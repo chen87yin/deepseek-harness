@@ -237,6 +237,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
+| `@deepseek-ai/dsh-ecom-agent-bridge` | yes | Local Windows bridge for Chrome template login and report generation agents |
 | `@deepseek-ai/dsh-enterprise-account` | yes | Enterprise OIDC account authentication for Desktop |
 | `@deepseek-ai/dsh-enterprise-account-ui` | no | Enterprise account launcher and sign-out UI |
 | `@deepseek-ai/dsh-enterprise-brand` | no | Downstream enterprise product branding for the Web and Desktop client |

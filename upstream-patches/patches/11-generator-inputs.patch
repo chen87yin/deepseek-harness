@@ -516,16 +516,18 @@ index b0e366db1d85367f4bb559f83903122f5c0b4db6..25742cf1432b1e460d32c7618a357b4d
    { file: 'scripts/rescope-vendor.spec.ts', upstream: RENAMES.map(rename => rename.upstream), fixture: true },
    // Asserts the vendored-manifest table, which gains an upstream-name column.
 diff --git a/scripts/translation-pairing.manifest.json b/scripts/translation-pairing.manifest.json
-index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..a0bd5a13c843823789c1193ee5647c35236773cc 100644
+index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..67c9357c6e68cae0501a019be6f6345ffc2bb7d5 100644
 --- a/scripts/translation-pairing.manifest.json
 +++ b/scripts/translation-pairing.manifest.json
-@@ -8,6 +8,8 @@
+@@ -8,6 +8,10 @@
      "docs/cordis-api/inherited.md",
      "docs/i18n/style-samples.md",
      "docs/i18n/terminology.md",
 -    "docs/i18n/translation-prompt.md"
 +    "docs/i18n/translation-prompt.md",
++    "docs/superpowers/plans/2026-12-16-dsh-agent-bridge.md",
 +    "docs/superpowers/plans/2026-12-09-merchant-report-plugin.md",
++    "docs/superpowers/specs/2026-12-16-dsh-agent-bridge-design.md",
 +    "docs/superpowers/specs/2026-12-09-merchant-report-plugin-design.md"
    ]
  }

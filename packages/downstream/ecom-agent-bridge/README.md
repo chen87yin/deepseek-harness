@@ -1,0 +1,162 @@
+---
+description: "Run local Chrome login and report-generation work for another same-machine application through an authenticated Windows Named Pipe."
+kind: "package-reference"
+---
+
+# @deepseek-ai/dsh-ecom-agent-bridge
+
+English | [中文](README.zh.md)
+
+## Summary
+
+Use this package to let a same-machine Windows application request Chrome template validation, platform login, browser lifecycle, and report generation through an authenticated Named Pipe. The bridge keeps its login Chrome open for the caller to use and runs report generation without a browser. It is intended for a controlled Windows machine and closes every local Chrome process before each login. It does not initialize templates, connect extensions, access business services, or retain caller business state.
+
+## Table of Contents
+
+- [Use this package](#use-this-package)
+- [Understand the implementation](#understand-the-implementation)
+- [Further Exploration](#further-exploration)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
+
+-----
+
+<a id="use-this-package"></a>
+## Use this package
+
+Mount the package explicitly on the controlled host that also provides DSH Agent and Skill services.
+
+### When to choose it
+
+Choose this package when a local Windows caller must hand Chrome login and report generation to DSH while retaining ownership of its jobs, uploads, and business data. It is not a general remote automation service: the caller uses the same-user Named Pipe, prepares Chrome templates, and supplies the configured login and report Skills.
+
+### Minimal configuration
+
+Every field is required and path validation occurs before the corresponding operation uses a path.
+
+```yaml
+- name: '@deepseek-ai/dsh-ecom-agent-bridge'
+  config:
+    chromeExecutablePath: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+    chromeStartupTimeoutMs: 30000
+    chromeExitTimeoutMs: 15000
+    templateRoot: 'C:\Users\user\AppData\Local\ecom-chrom-bridge'
+    templateMarkerPath: 'C:\Users\user\AppData\Local\ecom-chrom-bridge\chrome-template.json'
+    profileRoot: 'C:\Users\user\AppData\Local\DeepSeek Harness\ecom-agent-bridge\tasks'
+    workspaceRoot: 'C:\Users\user\AppData\Local\ecom-chrom-bridge\jobs'
+    extensionId: 'dlioojcceacbffnbinpchecondjfkaje'
+    loginSkillName: 'platform-login'
+    reportSkillName: 'report-generation'
+```
+
+The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-ecom-agent-bridge) is the authority for every accepted field.
+
+### Bridge methods
+
+- `bridge.syncChromeTemplate` validates a caller-prepared template marker and retains only a matching `ready` template.
+- `bridge.loginPlatform` closes every local `chrome.exe`, removes Bridge-owned residual profiles, copies the template, launches one visible Chrome, and runs the configured login Skill in a temporary Agent.
+- `bridge.closeBrowser` closes the browser owned by that `bridgeSessionId`, waits for exit, and deletes its copied profile.
+- `bridge.generateReport` runs the configured report Skill in a workspace-confined temporary Agent and returns metadata for `output/report.html`, `output/data.md`, and `output/data.json`.
+- `bridge.cancelOperation` cancels the matching login or report Agent through a separate short connection.
+
+An open browser blocks a second login and report generation with the same `bridgeSessionId`. After `bridge.closeBrowser` succeeds, that id may run one report; a report does not require a browser.
+
+-----
+
+<a id="understand-the-implementation"></a>
+## Understand the implementation
+
+<details>
+<summary>Implementation internals — click to expand</summary>
+
+The bridge owns one active external interaction. The runtime coordinates template state, the Bridge-owned browser, the current temporary Agent, cancellation, and cleanup; the Named Pipe layer only authenticates callers and validates line-delimited requests.
+
+Login and report Agents receive isolated tool roots. Login Agents can use Playwright MCP attached to the exact copied-profile CDP endpoint, host-side credential filling, and a login-result tool. Report Agents receive only workspace-confined `read`, `write`, and `edit` tools; their outputs are re-read and hashed by the bridge.
+
+| Source | Responsibility |
+|---|---|
+| [`src/server.ts`](src/server.ts) | Named Pipe authentication, 1 MiB framing limit, discovery publication, and close cleanup |
+| [`src/bridge.ts`](src/bridge.ts) | Five-method state machine, cancellation, Agent orchestration, and runtime disposal |
+| [`src/chrome.ts`](src/chrome.ts), [`src/cdp.ts`](src/cdp.ts) | Process ownership, template copies, visible launch, CDP readiness, close, and residual cleanup |
+| [`src/login-tools.ts`](src/login-tools.ts), [`src/credentials.ts`](src/credentials.ts) | Endpoint-bound browser tools and Host-memory credentials |
+| [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | Workspace confinement and fixed artifact validation |
+
+</details>
+
+-----
+
+<a id="further-exploration"></a>
+## Further Exploration
+
+- [Architecture](../../../docs/architecture.md) — Cordis composition and extension points.
+- [Core service and Agent registry](../../../docs/subsystems/core.md) — temporary Agent creation, cancellation, and disposal.
+- [Skills](../../../docs/subsystems/skills.md) — configured Skill lookup and model-facing rendering.
+- [Tools](../../../docs/subsystems/tools.md) — scoped tool roots and execution.
+
+-----
+
+<a id="model-experience"></a>
+## Model Experience
+
+### Temporary Agent task
+
+#### What the model sees
+
+The configured login or report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, and accounts without passwords; the report message names the three required output files.
+
+#### Token effect
+
+Conditional: each bridge operation creates a fresh temporary Agent, so the selected Skill and task message consume input tokens only during that operation. Tool calls and results append to that temporary Session and remain unavailable to callers.
+
+#### KV Cache effect
+
+Independent: each operation starts an empty Session. Changes to the configured Skill, task message, or visible tool schemas can invalidate reuse inside a new operation but do not change a normal user Session.
+
+### Login-only tools
+
+#### What the model sees
+
+The mounted Playwright MCP schemas bound to the bridge CDP endpoint, plus `bridge_login_fill` and `bridge_login_result`. `bridge_login_fill` accepts platform and CSS selector arguments and returns only whether filling and submission occurred; credentials never enter arguments or results.
+
+#### Token effect
+
+Conditional: schemas are visible only in a login Agent. Successful fill and result calls add their arguments and boolean results to the temporary Session; the configured credentials remain in Host memory.
+
+#### KV Cache effect
+
+Append-only after each tool call within the temporary login Agent. Tool registration changes for the next login Agent do not rewrite any normal user Session.
+
+### Report-only tools
+
+#### What the model sees
+
+The package-owned `read`, `write`, and `edit` schemas. Reads are limited to the provided workspace, while writes and edits are limited to `output/`.
+
+#### Token effect
+
+Conditional: schemas are visible only in a report Agent. File contents returned by `read` and tool arguments add to that temporary Session.
+
+#### KV Cache effect
+
+Append-only after each tool call within the temporary report Agent. A new report starts a new Session and does not alter normal user Session prefixes.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- **Controlled Windows host only** — login requires exclusive control of every local `chrome.exe` process, and the caller connects to a same-user Windows Named Pipe.
+- **One interaction at a time** — the bridge owns at most one active `bridgeSessionId` and one copied-profile Chrome.
+- **Templates remain caller-owned** — the bridge validates synchronized template metadata but does not initialize, repair, or modify templates or Chrome extensions.
+- **No automatic recovery** — the bridge does not resume login or report work after its process restarts; startup removes Bridge-owned residual processes and profiles.
+- **Reports use fixed artifacts** — `output/report.html`, `output/data.md`, and `output/data.json` are the only accepted report outputs.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+None.
+
+</details>

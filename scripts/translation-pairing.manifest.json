@@ -9,7 +9,9 @@
     "docs/i18n/style-samples.md",
     "docs/i18n/terminology.md",
     "docs/i18n/translation-prompt.md",
+    "docs/superpowers/plans/2026-12-16-dsh-agent-bridge.md",
     "docs/superpowers/plans/2026-12-09-merchant-report-plugin.md",
+    "docs/superpowers/specs/2026-12-16-dsh-agent-bridge-design.md",
     "docs/superpowers/specs/2026-12-09-merchant-report-plugin-design.md"
   ]
 }
