@@ -1,21 +1,22 @@
 # Upstream patch: 16-merchant-report-product-role
-# Title: Merchant report optional product role
-# Concern: Declare the separately installed merchant report packages as optional product integrations
+# Title: Optional downstream product roles
+# Concern: Declare the separately installed merchant report and ecom agent bridge packages as optional product integrations
 # Owner: scripts/product-package-policy.ts
 # Reason: The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves.
-# Replaces: No runtime responsibility; merchant-report-bundle mounts the Host and Client plugins when a profile installs it
+# Replaces: No runtime responsibility; merchant-report-bundle mounts the report plugins when installed, and ecom-agent-bridge is explicitly mounted on its controlled Windows machine
 # Verify: pnpm run verify-product-use
 diff --git a/scripts/product-package-policy.ts b/scripts/product-package-policy.ts
-index de42763769671b39eaa9be433b1f3bf6f88a5432..8d28750cd3086da3602d3cfca06179e2f96cb67d 100644
+index de42763769671b39eaa9be433b1f3bf6f88a5432..5861fba35ef274150174feb2246d23b666670d43 100644
 --- a/scripts/product-package-policy.ts
 +++ b/scripts/product-package-policy.ts
-@@ -46,6 +46,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
+@@ -46,6 +46,10 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
    'packages/connector/feishu': { category: 'optional', reason: 'Separately installed app plugin: the Feishu CLI, its skills, and the account operations of a user-authorized Feishu account.' },
    'packages/connector/tencent-meeting': { category: 'optional', reason: 'Separately installed app plugin that requires tmeet and a user-authorized Tencent Meeting account.' },
    'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
 +  'packages/downstream/merchant-report': { category: 'optional', reason: 'Host service mounted only when the separately installed merchant report bundle is added to a profile; requires enterprise authentication and a configured report API base.' },
 +  'packages/downstream/merchant-report-ui': { category: 'optional', reason: 'Client plugin mounted only by the separately installed merchant report bundle.' },
 +  'packages/downstream/merchant-report-bundle': { category: 'optional', reason: 'Separately installed profile layer that adds the merchant report Host service and Client page; no shipped profile mounts it by default.' },
++  'packages/downstream/ecom-agent-bridge': { category: 'optional', reason: 'Explicitly mounted on a controlled Windows machine; requires configured Chrome, template, profile, workspace, and skills before opening its local service.' },
    'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },
    'packages/typert/generator': { category: 'build', reason: 'Build-time generation of type metadata.' },
    'packages/test-support/agent-loop-testkit': { category: 'test', reason: 'Published agent-loop test harness.' },

@@ -49,6 +49,7 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/downstream/merchant-report': { category: 'optional', reason: 'Host service mounted only when the separately installed merchant report bundle is added to a profile; requires enterprise authentication and a configured report API base.' },
   'packages/downstream/merchant-report-ui': { category: 'optional', reason: 'Client plugin mounted only by the separately installed merchant report bundle.' },
   'packages/downstream/merchant-report-bundle': { category: 'optional', reason: 'Separately installed profile layer that adds the merchant report Host service and Client page; no shipped profile mounts it by default.' },
+  'packages/downstream/ecom-agent-bridge': { category: 'optional', reason: 'Explicitly mounted on a controlled Windows machine; requires configured Chrome, template, profile, workspace, and skills before opening its local service.' },
   'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },
   'packages/typert/generator': { category: 'build', reason: 'Build-time generation of type metadata.' },
   'packages/test-support/agent-loop-testkit': { category: 'test', reason: 'Published agent-loop test harness.' },

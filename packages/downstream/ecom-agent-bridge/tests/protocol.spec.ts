@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest'
+import { Config } from '../src/config.ts'
+import { BRIDGE_ERROR_CODES, BridgeError } from '../src/error.ts'
+import {
+  BRIDGE_METHODS,
+  BridgeHelloSchema,
+  BridgeRequestSchema,
+} from '../src/protocol.ts'
+
+const VALID_CONFIG = {
+  chromeExecutablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  chromeStartupTimeoutMs: 30_000,
+  chromeExitTimeoutMs: 15_000,
+  templateRoot: 'C:\\Users\\user\\AppData\\Local\\ecom-chrom-bridge',
+  templateMarkerPath: 'C:\\Users\\user\\AppData\\Local\\ecom-chrom-bridge\\chrome-template.json',
+  profileRoot: 'C:\\Users\\user\\AppData\\Local\\DeepSeek Harness\\ecom-agent-bridge\\tasks',
+  workspaceRoot: 'C:\\Users\\user\\AppData\\Local\\ecom-chrom-bridge\\jobs',
+  extensionId: 'dlioojcceacbffnbinpchecondjfkaje',
+  loginSkillName: 'platform-login',
+  reportSkillName: 'report-generation',
+} as const
+
+describe('bridge protocol', () => {
+  it('publishes the exact five public methods', () => {
+    expect(BRIDGE_METHODS).toEqual([
+      'bridge.syncChromeTemplate',
+      'bridge.loginPlatform',
+      'bridge.closeBrowser',
+      'bridge.generateReport',
+      'bridge.cancelOperation',
+    ])
+  })
+
+  it('publishes the exact twelve public error codes', () => {
+    expect(BRIDGE_ERROR_CODES).toEqual([
+      'TEMPLATE_NOT_READY',
+      'TEMPLATE_INVALID',
+      'BRIDGE_SESSION_BUSY',
+      'BROWSER_STILL_OPEN',
+      'CHROME_CLOSE_FAILED',
+      'CHROME_LAUNCH_FAILED',
+      'LOGIN_FAILED',
+      'LOGIN_CANCELLED',
+      'PROFILE_CLEANUP_FAILED',
+      'REPORT_GENERATION_FAILED',
+      'REPORT_CANCELLED',
+      'INVALID_WORKSPACE',
+    ])
+  })
+
+  it('accepts only protocol version 1 caller authentication', () => {
+    expect(BridgeHelloSchema.parse({
+      type: 'bridge.hello',
+      protocolVersion: 1,
+      role: 'caller',
+      authToken: 'token',
+    })).toEqual({
+      type: 'bridge.hello',
+      protocolVersion: 1,
+      role: 'caller',
+      authToken: 'token',
+    })
+
+    expect(() => BridgeHelloSchema.parse({
+      type: 'bridge.hello',
+      protocolVersion: 2,
+      role: 'caller',
+      authToken: 'token',
+    })).toThrow()
+  })
+
+  it.each([
+    ['bridge.syncChromeTemplate', {
+      state: 'ready',
+      templateDirectory: 'C:\\template',
+      extensionId: VALID_CONFIG.extensionId,
+      extensionVersion: '0.1.0',
+      chromeVersion: '147.0.0.0',
+      initializedAt: '2026-12-16T10:00:00.000Z',
+      reason: null,
+    }],
+    ['bridge.loginPlatform', {
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    }],
+    ['bridge.closeBrowser', {
+      bridgeSessionId: 'session-1',
+      reason: 'completed',
+    }],
+    ['bridge.generateReport', {
+      bridgeSessionId: 'session-2',
+      workspaceDirectory: 'C:\\workspace',
+    }],
+    ['bridge.cancelOperation', {
+      bridgeSessionId: 'session-1',
+      target: 'login',
+      reason: 'USER_CANCELLED',
+    }],
+  ] as const)('%s accepts its strict request fields', (method, params) => {
+    expect(BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method,
+      params,
+    })).toMatchObject({ method, params })
+  })
+
+  it('rejects unknown methods, missing fields, and extra fields', () => {
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.unknown',
+      params: {},
+    })).toThrow()
+
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.closeBrowser',
+      params: { bridgeSessionId: 'session-1' },
+    })).toThrow()
+
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.closeBrowser',
+      params: { bridgeSessionId: 'session-1', reason: 'completed', loginPassword: 'secret' },
+    })).toThrow()
+  })
+})
+
+describe('bridge errors', () => {
+  it('uses a safe fixed message and keeps causes out of serialized output', () => {
+    const error = new BridgeError('LOGIN_FAILED', {
+      cause: new Error('password=super-secret-token'),
+    })
+
+    expect(error.name).toBe('BridgeError')
+    expect(error.code).toBe('LOGIN_FAILED')
+    expect(error.message).not.toContain('super-secret-token')
+    expect(JSON.stringify(error)).not.toContain('super-secret-token')
+  })
+})
+
+describe('bridge config', () => {
+  it('accepts absolute Windows paths, positive timeouts, extension id, and skill names', () => {
+    expect(Config(VALID_CONFIG)).toEqual(VALID_CONFIG)
+  })
+
+  it.each([
+    ['relative Chrome path', { chromeExecutablePath: 'chrome.exe' }],
+    ['relative template root', { templateRoot: 'relative\\templates' }],
+    ['empty login skill', { loginSkillName: '  ' }],
+    ['empty report skill', { reportSkillName: '' }],
+    ['zero startup timeout', { chromeStartupTimeoutMs: 0 }],
+    ['negative exit timeout', { chromeExitTimeoutMs: -1 }],
+    ['invalid extension id', { extensionId: 'not-an-extension-id' }],
+  ] as const)('rejects %s', (_label, override) => {
+    expect(() => Config({ ...VALID_CONFIG, ...override })).toThrow()
+  })
+})

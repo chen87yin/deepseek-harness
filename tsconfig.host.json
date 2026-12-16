@@ -160,6 +160,7 @@
     { "path": "./packages/downstream/enterprise-model-gateway" },
     { "path": "./packages/downstream/enterprise-model-startup" },
     { "path": "./packages/downstream/tool-enterprise-media" },
+    { "path": "./packages/downstream/ecom-agent-bridge" },
     { "path": "./packages/downstream/enterprise-auth-bundle" },
     { "path": "./packages/downstream/merchant-report-bundle" },
     { "path": "./packages/downstream/enterprise-account-ui/tsconfig.host.json" },
