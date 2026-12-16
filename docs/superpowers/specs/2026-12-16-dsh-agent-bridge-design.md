@@ -1,0 +1,551 @@
+# DSH Agent Bridge 功能设计
+
+> 状态：设计稿，尚未实现。
+
+## 1. 定位
+
+DSH Agent Bridge 是 DSH 提供的一个本机服务。它把 DSH 的浏览器控制能力和
+Agent/Skill 能力提供给同机调用方，调用方通过本地控制协议请求：
+
+- 同步 Chrome 模板信息。
+- 使用模板启动会话浏览器并调用平台登录 Skill。
+- 保持或关闭会话浏览器。
+- 调用报表生成 Skill/Agent。
+- 取消正在执行的登录或报表生成操作。
+
+Bridge 只管理自己拥有的浏览器、会话 profile、Agent Session 和输出文件。
+它不保存调用方的业务状态，也不访问不属于这些对象的业务服务或数据。
+
+## 2. 功能范围
+
+### 2.1 提供的能力
+
+- 启动本地认证 Named Pipe Server，接受调用方的同步请求。
+- 校验调用方提供的 Chrome 模板描述。
+- 为一次浏览器会话复制模板、启动唯一 Chrome、调用平台登录 Skill，并在
+  登录完成后保持浏览器打开。
+- 在调用方请求关闭时结束 Chrome 并删除会话 profile。
+- 在指定工作区调用报表生成 Skill/Agent，返回三个输出文件的元数据。
+- 取消当前会话的登录或报表生成操作。
+
+### 2.2 不负责的内容
+
+- 不初始化或修改 Chrome 模板；模板由调用方准备并通过同步接口告知 Bridge。
+- 不连接 Chrome 扩展，不处理扩展消息或业务数据采集。
+- 不访问外部业务服务，不接受调用方认证凭据或文件传输凭据。
+- 不决定调用方的业务结果，也不处理 Bridge 输出文件之外的流程。
+- 不实现平台登录 Skill 或报表生成 Skill 的内部业务规则。
+- 不设计多调用方、多活跃会话或跨进程自动恢复。
+
+## 3. 术语
+
+| 术语 | 含义 |
+|---|---|
+| 模板 | 已安装目标浏览器扩展、未访问业务平台的干净 Chrome `user-data-dir` |
+| 模板描述 | 模板路径、扩展 ID、版本和浏览器版本的只读元数据 |
+| 浏览器会话 | Bridge 从一个模板复制出的会话 profile 和对应 Chrome 进程 |
+| `bridgeSessionId` | 调用方生成的不透明会话标识，用于关联一次登录、浏览器、报表生成和取消请求 |
+| Agent Session | Bridge 为一次平台登录或报表生成创建的受限 DSH Session |
+| 工作区 | 调用方提供的报表输入目录和 Bridge 写入结果的 `output` 目录 |
+
+## 4. 对外接口
+
+### 4.1 方法命名
+
+所有对外方法统一使用 `bridge.<动词><对象>` 格式：
+
+| 方法 | 用途 |
+|---|---|
+| `bridge.syncChromeTemplate` | 同步或使 Chrome 模板状态失效 |
+| `bridge.loginPlatform` | 启动会话浏览器并调用平台登录 Skill |
+| `bridge.closeBrowser` | 关闭会话浏览器并删除会话 profile |
+| `bridge.generateReport` | 调用报表生成 Skill/Agent |
+| `bridge.cancelOperation` | 取消当前的登录或报表生成操作 |
+
+方法参数中的 `bridgeSessionId` 是不透明字符串。Bridge 不解析其中的业务
+含义，也不把它直接用作 DSH 内部 Agent Session 的 ID。
+
+### 4.2 本地传输
+
+DSH Bridge 启动时创建当前 Windows 用户可访问的 Named Pipe Server：
+
+```text
+\\.\pipe\dsh-ecom-agent-bridge-<随机ID>
+```
+
+同时原子写入发现文件：
+
+```text
+%LOCALAPPDATA%\ecom-chrom-bridge\dsh-bridge.json
+```
+
+发现文件包含：
+
+```json
+{
+  "protocolVersion": 1,
+  "pipeName": "\\\\.\\pipe\\dsh-ecom-agent-bridge-<随机ID>",
+  "authToken": "<随机Token>",
+  "pid": 1234,
+  "startedAt": "2026-12-16T10:00:00.000Z"
+}
+```
+
+调用方连接 Named Pipe 后发送一次认证消息：
+
+```json
+{
+  "type": "bridge.hello",
+  "protocolVersion": 1,
+  "role": "caller",
+  "authToken": "<token>"
+}
+```
+
+认证成功后使用按行分隔的 JSON 发送请求：
+
+```json
+{
+  "type": "request",
+  "requestId": "UUID",
+  "method": "bridge.loginPlatform",
+  "params": {}
+}
+```
+
+成功响应：
+
+```json
+{
+  "type": "response",
+  "requestId": "UUID",
+  "ok": true,
+  "result": {}
+}
+```
+
+错误响应：
+
+```json
+{
+  "type": "response",
+  "requestId": "UUID",
+  "ok": false,
+  "error": {
+    "code": "TEMPLATE_NOT_READY",
+    "message": "Chrome template has not been synchronized"
+  }
+}
+```
+
+认证失败或消息格式无效时直接关闭连接。单条消息最大 1 MiB。
+
+### 4.3 单调用方规则
+
+- Bridge 同一时间只接受一个活动 `bridgeSessionId`。
+- 调用方顺序调用方法；除取消外，不并发发起第二个业务操作。
+- 取消操作使用另一条短连接调用 `bridge.cancelOperation`。
+- 同一时间只允许一个会话 Chrome。Bridge 接收到另一个 `bridgeSessionId`
+  的登录请求时拒绝该请求，不关闭当前浏览器。
+
+### 4.4 `bridgeSessionId` 生命周期
+
+`bridgeSessionId` 表示调用方的一次完整 Bridge 交互，不代表 DSH Agent
+Session。
+
+- 调用 `bridge.loginPlatform` 后，该 ID 拥有正在登录或保持打开的浏览器。
+  登录成功返回后，只要浏览器仍打开，该 ID 仍为活动状态。
+- 浏览器打开期间，同一个 ID 不能再调用 `bridge.loginPlatform`，也不能调用
+  `bridge.generateReport`。
+- `bridge.closeBrowser` 成功后，该 ID 不再拥有浏览器，但仍可用于调用一次
+  `bridge.generateReport`。`bridge.closeBrowser` 本身不结束这个
+  `bridgeSessionId`。
+- 如果本次不需要浏览器登录，调用方可以直接使用一个新的
+  `bridgeSessionId` 调用 `bridge.generateReport`。
+- `bridge.generateReport` 成功或失败返回后，该 `bridgeSessionId` 结束，
+  不复用于新的登录或报表生成。
+
+登录和报表生成各自创建的 DSH Agent Session 使用独立生成的内部
+`SessionId`，与外部 `bridgeSessionId` 分开保存。
+
+## 5. 方法定义
+
+### 5.1 `bridge.syncChromeTemplate`
+
+调用方在模板首次初始化、重新初始化、模板失效、删除或失败后调用。
+
+请求：
+
+```json
+{
+  "state": "ready",
+  "templateDirectory": "C:\\Users\\<user>\\AppData\\Local\\ecom-chrom-bridge\\chrome-template",
+  "extensionId": "dlioojcceacbffnbinpchecondjfkaje",
+  "extensionVersion": "0.1.0",
+  "chromeVersion": "147.0.7727.56",
+  "initializedAt": "2026-12-16T10:00:00.000Z",
+  "reason": null
+}
+```
+
+`state` 使用：
+
+- `ready`
+- `not_initialized`
+- `stale`
+- `error`
+
+`ready` 时，Bridge 校验：
+
+- `templateDirectory` 是绝对路径，并位于配置允许的模板根目录下。
+- 模板目录和模板标记文件存在。
+- 模板中的扩展 ID 与本 Bridge 配置的扩展 ID 一致。
+- 模板目录不是 Bridge 当前会话 profile。
+
+校验成功后，Bridge 只保存模板路径和描述，不复制模板。收到非 `ready` 状态
+或校验失败时，Bridge 清除可用模板状态。
+
+响应：
+
+```json
+{
+  "accepted": true,
+  "state": "ready"
+}
+```
+
+### 5.2 `bridge.loginPlatform`
+
+使用当前模板准备会话浏览器，调用现有平台登录 Skill，并在登录完成后保持
+浏览器打开。
+
+请求：
+
+```json
+{
+  "bridgeSessionId": "调用方生成的会话标识",
+  "loginProfiles": [
+    {
+      "platform": "TAOBAO",
+      "loginUrl": "https://example.test/login",
+      "loginAccount": "account",
+      "loginPassword": "secret"
+    }
+  ]
+}
+```
+
+`loginProfiles` 包含本次会话需要登录的多个平台，每个平台仍只有一个账号。
+
+Bridge 执行顺序：
+
+1. 检查当前模板状态是 `ready`。
+2. 检查没有其他活动 `bridgeSessionId` 正在登录、持有浏览器或生成报表。
+3. 结束本机所有 Chrome 进程并等待全部退出，作为受控机器的启动前置条件。
+4. 从模板复制会话 profile。
+5. 启动唯一且可见的 Chrome，使用会话 profile 作为 `--user-data-dir`，
+   并创建本地 CDP 连接。
+6. 按第 6.3 节的 DSH Agent 绑定创建受限登录 Agent Session，调用配置的
+   平台登录 Skill。
+7. 把 Bridge 启动的浏览器 CDP 入口交给该 Session 的浏览器工具，确保 Skill
+   操作当前 Chrome，且不能自行启动或选择其他浏览器。
+8. 将登录账号和密码放入仅当前登录操作可读的 Bridge Host 内存，由登录工具
+   使用。密码不进入 prompt、Agent Session、模型输出或日志。
+9. 等待登录 Skill 返回成功。
+10. 清除内存中的密码和一次性登录上下文。
+11. 保持浏览器和会话 profile 打开，返回成功结果。
+
+响应：
+
+```json
+{
+  "loginSucceeded": true,
+  "browserKeptOpen": true
+}
+```
+
+浏览器由 Bridge 服务实例拥有，不由登录 Agent Session 拥有。登录 Session
+结束不能关闭浏览器。
+
+### 5.3 `bridge.closeBrowser`
+
+调用方确认浏览器不再需要后调用。
+
+请求：
+
+```json
+{
+  "bridgeSessionId": "调用方生成的会话标识",
+  "reason": "completed"
+}
+```
+
+`reason` 使用 `completed`、`failed` 或 `cancelled`。
+
+Bridge 执行顺序：
+
+1. 确认浏览器属于该 `bridgeSessionId`。
+2. 通过 CDP 请求 Chrome 正常关闭，必要时结束 Bridge 拥有的 Chrome 进程树。
+3. 等待 Chrome 进程全部退出。
+4. 删除会话 profile。
+5. 清除活动浏览器会话。
+
+响应：
+
+```json
+{
+  "closed": true,
+  "profileRemoved": true
+}
+```
+
+删除会话 profile 失败时返回 `PROFILE_CLEANUP_FAILED`，不能报告完整成功。
+本方法只关闭该 `bridgeSessionId` 拥有的浏览器，不结束 `bridgeSessionId`
+用于后续 `bridge.generateReport` 的资格。
+
+### 5.4 `bridge.generateReport`
+
+在调用方提供的工作区中调用报表生成 Skill/Agent。
+
+请求：
+
+```json
+{
+  "bridgeSessionId": "调用方生成的会话标识",
+  "workspaceDirectory": "C:\\Users\\<user>\\AppData\\Local\\ecom-chrom-bridge\\jobs\\1234567890\\attempt-1"
+}
+```
+
+`bridge.generateReport` 不要求此前执行过 `bridge.loginPlatform`，但同一个
+`bridgeSessionId` 不能仍有打开的浏览器；存在打开的浏览器时返回
+`BROWSER_STILL_OPEN`。使用同一个 `bridgeSessionId` 时，调用方必须先完成
+`bridge.closeBrowser`。
+
+`workspaceDirectory` 必须位于 Bridge 配置允许的工作区根目录下。工作区输入：
+
+```text
+input.json
+parameters.json
+modules/<moduleId>.json
+output/
+```
+
+Bridge 按第 6.3 节的 DSH Agent 绑定创建一个受限报表生成 Agent Session：
+
+- 只允许读取本次工作区并写入 `output`。
+- 可以调用报表生成 Skill。
+- 不包含平台登录 Skill 或浏览器控制工具。
+- 不接收账号密码或调用方认证信息。
+
+输出固定为：
+
+```text
+output/report.html
+output/data.md
+output/data.json
+```
+
+响应：
+
+```json
+{
+  "artifacts": [
+    {
+      "type": "HTML",
+      "path": "output/report.html",
+      "contentType": "text/html",
+      "sizeBytes": 12345,
+      "sha256": "..."
+    },
+    {
+      "type": "MARKDOWN",
+      "path": "output/data.md",
+      "contentType": "text/markdown",
+      "sizeBytes": 2345,
+      "sha256": "..."
+    },
+    {
+      "type": "JSON",
+      "path": "output/data.json",
+      "contentType": "application/json",
+      "sizeBytes": 3456,
+      "sha256": "..."
+    }
+  ]
+}
+```
+
+Bridge 只返回工作区内的相对路径、大小和摘要，不处理这些文件后续如何被
+调用方使用。
+
+### 5.5 `bridge.cancelOperation`
+
+调用方主动取消正在执行的登录或报表生成时调用。
+
+请求：
+
+```json
+{
+  "bridgeSessionId": "调用方生成的会话标识",
+  "target": "login",
+  "reason": "USER_CANCELLED"
+}
+```
+
+`target` 使用：
+
+- `login`：中止当前登录 Agent Session，清除内存中的登录信息，不关闭浏览器。
+- `report`：中止当前报表生成 Agent Session，不把未完成文件作为成功结果。
+
+取消登录后，调用方仍需调用 `bridge.closeBrowser` 清理会话浏览器和 profile。
+
+## 6. 浏览器会话生命周期
+
+### 6.1 模板复制
+
+会话 profile 目录由 Bridge 管理，例如：
+
+```text
+%LOCALAPPDATA%\DeepSeek Harness\ecom-agent-bridge\tasks\<bridgeSessionId>\profile
+```
+
+每次 `bridge.loginPlatform` 都从模板复制出新的会话 profile。Bridge 不修改
+模板，也不在两个会话之间复用会话 profile。
+
+### 6.2 唯一 Chrome
+
+本 Bridge 部署在专用受控机器上。开始会话浏览器前，Bridge 会主动结束本机
+所有 `chrome.exe` 进程并等待全部退出。这是保证只存在一个 Chrome 实例的
+机器级前置条件，不表示 Bridge 接管或管理这些原有浏览器。任务执行期间
+调用方不再启动其他 Chrome。
+
+开始会话浏览器前：
+
+1. 获取 Bridge 内唯一的浏览器会话槽位。
+2. 结束本机所有 Chrome 进程。
+3. 等待全部 Chrome 进程退出。
+4. 使用会话 profile 启动一个可见 Chrome。
+5. 等待 CDP 就绪。
+
+浏览器打开后一直保留，直到调用方调用 `bridge.closeBrowser`、用户取消后
+清理，或 DSH Bridge 正常退出。
+
+`bridge.closeBrowser` 和异常退出清理只处理 Bridge 自己启动的会话 Chrome
+和会话 profile，不再执行“结束所有 Chrome”。
+
+### 6.3 DSH Agent 与 Skill 绑定
+
+Bridge 配置包含：
+
+- `loginSkillName`：已存在的平台登录 Skill 名称。
+- `reportSkillName`：已存在的报表生成 Skill 名称。
+
+登录和报表生成分别通过 DSH 的既有 Agent 接口执行：
+
+1. Bridge 为当前操作生成独立的内部 DSH `SessionId`，例如
+   `bridge:<bridgeSessionId>:login:<随机ID>`。该 ID 与调用方提供的
+   `bridgeSessionId` 分开保存，不通过本地协议返回。
+2. Bridge 调用 `ctx.agents.create({ sessionId: dshSessionId, setup })` 创建新的 Agent，
+   获得包含 `agent` 和 `dispose()` 的 `AgentHandle`。
+3. `setup` 为当前 Agent 限制可用工具：
+   - 登录 Agent 获得当前会话 Chrome 的浏览器工具和 Bridge 专用凭据工具。
+   - 报表生成 Agent 只获得工作区和报表生成所需工具，不注册浏览器控制。
+4. Bridge 通过 `ctx.skills.get(skillName, { cwd })` 取得配置的 Skill
+   定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给
+   模型自行猜测。
+5. Bridge 通过 `agent.followup(userMessage)` 提交执行任务，等待
+   `agent.whenIdle()` 收敛。
+6. 用户取消时调用 `agent.cancel({ kind: "user" })` 并等待收敛。
+7. 无论成功、失败还是取消，Bridge 都在 `finally` 中调用
+   `handle.dispose()`，移除本次 Agent 和内部 Session。
+
+登录和报表生成使用不同的 Agent 和内部 Session，不复用调用方可见的普通
+会话。
+
+### 6.4 Agent Session 约束
+
+- 登录和报表生成分别创建独立的受限 Agent Session。
+- Bridge 拥有浏览器、会话 profile 和输出目录；Agent Session 只执行当前
+  Skill 调用。
+- Session 结束或取消不改变调用方的业务状态。
+- Bridge 不把调用方认证 token 交给 Agent Session。
+
+## 7. 错误模型
+
+| 错误码 | 含义 |
+|---|---|
+| `TEMPLATE_NOT_READY` | 没有可用的已同步模板 |
+| `TEMPLATE_INVALID` | 模板路径或标记校验失败 |
+| `BRIDGE_SESSION_BUSY` | 当前已有其他活动 `bridgeSessionId` |
+| `BROWSER_STILL_OPEN` | 同一 `bridgeSessionId` 的浏览器尚未关闭，不能生成报表 |
+| `CHROME_CLOSE_FAILED` | 无法结束已有 Chrome |
+| `CHROME_LAUNCH_FAILED` | 无法启动会话 Chrome |
+| `LOGIN_FAILED` | 平台登录未成功 |
+| `LOGIN_CANCELLED` | 登录被调用方取消 |
+| `PROFILE_CLEANUP_FAILED` | 会话 profile 未删除 |
+| `REPORT_GENERATION_FAILED` | 报表生成未产出合格文件 |
+| `REPORT_CANCELLED` | 报表生成被调用方取消 |
+| `INVALID_WORKSPACE` | 工作区路径越界或输入不完整 |
+
+错误响应不得包含密码、认证 token 或凭据值。
+
+## 8. 清理规则
+
+Bridge 的任务 profile 根目录只保存 Bridge 自己创建的会话 profile。根目录内
+不属于当前活动 `bridgeSessionId` 的目录都视为残留，可以删除。
+
+- 调用方完成使用浏览器后，Bridge 通过 `bridge.closeBrowser` 关闭 Chrome、
+  等待退出并删除会话 profile。即使 Chrome 已经自行退出，仍必须删除该
+  profile。
+- 用户取消登录时先由 `bridge.cancelOperation` 停止 Agent，再由调用方调用
+  `bridge.closeBrowser`。
+- DSH Bridge 正常退出时，关闭自己拥有的会话 Chrome 并删除会话 profile。
+- 每次 DSH Bridge 启动并开始接受调用前，扫描自己的任务 profile 根目录：
+  1. 查找命令参数引用该根目录内 profile 的 Chrome 进程。
+  2. 只结束这些 Bridge 启动的 Chrome 进程。
+  3. 删除该根目录下全部残留会话 profile。
+  4. 不处理其他路径或其他 Chrome profile。
+- 每次 `bridge.loginPlatform` 在结束全部 Chrome 并确认没有活动会话后、
+  创建新 profile 前，也执行一次任务 profile 根目录清理。这样即使 DSH
+  Bridge 没有重启，上一次 Chrome 崩溃、清理失败或 Worker 异常退出留下的
+  profile 也会在下一次登录前删除。
+- Worker 崩溃而 DSH Bridge 仍运行时，Bridge 无法区分 Worker 是暂时等待
+  还是已经退出，因此不增加定时检测。该会话浏览器和 profile 在 Worker
+  恢复后由 `bridge.closeBrowser` 清理，或者在下一次登录或 Bridge 重启时
+  统一清理。
+- Bridge 不保存调用方业务状态，不在重启后自动恢复未完成的登录或报表操作。
+
+## 9. 实现落点
+
+DSH 侧新增 downstream 插件：
+
+```text
+packages/downstream/ecom-agent-bridge/
+```
+
+主要组成：
+
+- 本地 Named Pipe Server 和消息校验。
+- 模板同步与路径校验。
+- Chrome 进程、模板复制和会话 profile 清理。
+- 平台登录 Skill 的浏览器绑定和内存登录信息传递。
+- 报表生成 Agent Session 和产物元数据检查。
+- 当前操作取消。
+
+Chrome 可执行路径、模板根目录、会话 profile 根目录和工作区根目录通过插件
+配置校验后解析。
+
+## 10. 验收标准
+
+- 五个对外方法统一使用 `bridge.<动词><对象>` 命名。
+- 调用方可同步模板状态；只有 `ready` 且校验成功后才能启动浏览器。
+- `bridge.loginPlatform` 只启动一个 Chrome，复制模板，并把该浏览器的控制
+  入口交给平台登录 Skill；Skill 不能自行启动第二个浏览器。
+- 登录成功后浏览器保持打开，登录 Agent Session 结束不关闭浏览器。
+- 账号密码不进入 prompt、Agent Session、模型输出和日志。
+- `bridge.closeBrowser` 关闭 Chrome、删除会话 profile 后才返回成功。
+- Bridge 启动时、以及每次 `bridge.loginPlatform` 创建新 profile 前，都能
+  清除自己任务根目录下遗留的 Chrome 进程和会话 profile。
+- `bridge.generateReport` 只读取指定工作区，生成约定的三个输出文件，不访问
+  外部服务或接收调用方认证信息。
+- `bridge.cancelOperation` 能停止当前登录或报表生成 Agent。
