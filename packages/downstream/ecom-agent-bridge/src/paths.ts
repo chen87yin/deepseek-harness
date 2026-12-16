@@ -31,6 +31,14 @@ async function canonicalExisting(path: string): Promise<string> {
   }
 }
 
+function isCanonicalWithin(root: string, candidate: string): boolean {
+  const relative = win32.relative(
+    win32.resolve(root).toLowerCase(),
+    win32.resolve(candidate).toLowerCase(),
+  )
+  return relative !== '..' && !relative.startsWith(`..${win32.sep}`) && !win32.isAbsolute(relative)
+}
+
 /**
  * Resolve an existing candidate and require its canonical target to stay inside a configured root.
  * @param root - configured absolute containment root.
@@ -46,11 +54,7 @@ export async function containedPath(
   const canonicalRoot = await canonicalExisting(root)
   if (!win32.isAbsolute(candidate)) throw new BridgePathError()
   const canonicalCandidate = await canonicalExisting(candidate)
-  const relative = win32.relative(
-    win32.resolve(canonicalRoot).toLowerCase(),
-    win32.resolve(canonicalCandidate).toLowerCase(),
-  )
-  if (relative === '..' || relative.startsWith(`..${win32.sep}`) || win32.isAbsolute(relative)) {
+  if (!isCanonicalWithin(canonicalRoot, canonicalCandidate)) {
     throw new BridgePathError()
   }
   try {
@@ -61,4 +65,33 @@ export async function containedPath(
     throw new BridgePathError({ cause: error })
   }
   return canonicalCandidate
+}
+
+/**
+ * Resolve a path that may not exist yet and require its nearest existing ancestor to remain inside a root.
+ * @param root - existing configured containment root.
+ * @param candidate - absolute target path that may be created later.
+ * @returns a canonical path formed from the resolved existing ancestor and normalized remaining segments.
+ */
+export async function containedWritablePath(root: string, candidate: string): Promise<string> {
+  const canonicalRoot = await canonicalExisting(root)
+  if (!win32.isAbsolute(candidate)) throw new BridgePathError()
+  const suffix: string[] = []
+  let current = win32.resolve(candidate)
+  while (true) {
+    try {
+      const canonicalAncestor = await realpath(current)
+      const target = win32.join(canonicalAncestor, ...suffix.reverse())
+      if (!isCanonicalWithin(canonicalRoot, target)) throw new BridgePathError()
+      return target
+    } catch (error) {
+      if (error instanceof BridgePathError) throw error
+      const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') throw new BridgePathError({ cause: error })
+      const parent = win32.dirname(current)
+      if (parent === current) throw new BridgePathError({ cause: error })
+      suffix.push(win32.basename(current))
+      current = parent
+    }
+  }
 }

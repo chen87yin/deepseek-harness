@@ -1,0 +1,115 @@
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { Context } from '@deepseek-ai/cordis'
+import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
+import { mountReportTools, prepareReportWorkspace } from '../src/report-tools.ts'
+
+const roots: string[] = []
+
+async function tempRoot(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-bridge-report-tools-'))
+  roots.push(root)
+  return root
+}
+
+function context() {
+  const definitions = new Map<string, ToolDefinition>()
+  let root: unknown
+  const ctx = {
+    tools: {
+      setRoot(registry: unknown) {
+        root = registry
+        return () => {}
+      },
+      register(definition: ToolDefinition) {
+        definitions.set(definition.name, definition)
+        return () => {}
+      },
+    },
+  } as Context
+  return { ctx, definitions, root: () => root }
+}
+
+function runContext(): ToolRunContext {
+  return { signal: new AbortController().signal } as ToolRunContext
+}
+
+afterEach(async () => {
+  await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
+})
+
+describe('mountReportTools', () => {
+  it('publishes only controlled read, write, and edit tools', async () => {
+    const root = await tempRoot()
+    await mkdir(join(root, 'output'))
+    const fake = context()
+
+    mountReportTools(fake.ctx, root)
+
+    expect(fake.root()).toBeInstanceOf(NativeToolRegistry)
+    expect([...fake.definitions.keys()].sort()).toEqual(['edit', 'read', 'write'])
+  })
+
+  it('reads the workspace but rejects paths outside it', async () => {
+    const root = await tempRoot()
+    const outside = await tempRoot()
+    await mkdir(join(root, 'output'))
+    await writeFile(join(root, 'input.json'), 'workspace input')
+    await writeFile(join(outside, 'secret.txt'), 'outside')
+    const fake = context()
+    mountReportTools(fake.ctx, root)
+    const read = fake.definitions.get('read')!
+
+    await expect(read.execute({ file_path: 'input.json' }, runContext())).resolves.toContain('workspace input')
+    await expect(read.execute({ file_path: join(outside, 'secret.txt') }, runContext())).rejects.toMatchObject({
+      name: 'ToolArgsError',
+      code: 'INVALID_ARGS',
+    })
+  })
+
+  it('writes and edits only inside output and rejects a junction escape', async () => {
+    const root = await tempRoot()
+    const outside = await tempRoot()
+    await mkdir(join(root, 'output'))
+    await symlink(outside, join(root, 'output', 'escape'), process.platform === 'win32' ? 'junction' : 'dir')
+    const fake = context()
+    mountReportTools(fake.ctx, root)
+    const write = fake.definitions.get('write')!
+    const edit = fake.definitions.get('edit')!
+    const read = fake.definitions.get('read')!
+
+    await expect(write.execute({
+      file_path: 'output/report.html',
+      content: '<h1>report</h1>',
+    }, runContext())).resolves.toContain('output/report.html')
+    await expect(edit.execute({
+      file_path: 'output/report.html',
+      old_string: 'report',
+      new_string: 'final report',
+    }, runContext())).resolves.toContain('output/report.html')
+    await expect(read.execute({ file_path: 'output/report.html' }, runContext()))
+      .resolves.toContain('final report')
+
+    await expect(write.execute({
+      file_path: 'input.json',
+      content: 'overwrite',
+    }, runContext())).rejects.toMatchObject({ code: 'INVALID_ARGS' })
+    await expect(write.execute({
+      file_path: 'output/escape/outside.txt',
+      content: 'escaped',
+    }, runContext())).rejects.toMatchObject({ code: 'INVALID_ARGS' })
+  })
+
+  it('clears stale output before a report run', async () => {
+    const root = await tempRoot()
+    await mkdir(join(root, 'output'))
+    await writeFile(join(root, 'output', 'stale.html'), 'old')
+
+    await prepareReportWorkspace(root)
+
+    await expect(readFile(join(root, 'output', 'stale.html'), 'utf8')).rejects.toThrow()
+  })
+})
