@@ -80,3 +80,19 @@ it('embeds the enterprise issuer with its path and rejects invalid origins', () 
     DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api?tenant=example',
   }, 'win32', 'x64')).toThrow('without credentials, query, or fragment')
 })
+
+it('embeds the merchant report API base in the packaged metadata', () => {
+  const config = createElectronBuilderConfig({
+    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
+    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
+    DSH_DESKTOP_UNSIGNED: '1',
+    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api/',
+    DSH_MERCHANT_REPORT_API_BASE: 'https://auth.example.com/api/v1/',
+  }, 'win32', 'x64')
+
+  expect(config.extraMetadata).toMatchObject({
+    dshEnterpriseIssuer: 'https://auth.example.com/api',
+    dshMerchantReportApiBase: 'https://auth.example.com/api/v1',
+  })
+})

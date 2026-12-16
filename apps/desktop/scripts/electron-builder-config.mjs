@@ -52,6 +52,22 @@ function resolveEnterpriseIssuer(env) {
   return `${url.origin}${pathname}`
 }
 
+function resolveMerchantReportApiBase(env, enterpriseIssuer) {
+  const raw = env.DSH_MERCHANT_REPORT_API_BASE?.trim()
+  if (raw === undefined || raw === '') return undefined
+  const url = new URL(raw)
+  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback))
+    || url.username || url.password || url.search || url.hash) {
+    throw new Error('desktop package: DSH_MERCHANT_REPORT_API_BASE must be an HTTPS or loopback HTTP URL without credentials, query, or fragment')
+  }
+  if (enterpriseIssuer !== undefined && url.origin !== new URL(enterpriseIssuer).origin) {
+    throw new Error('desktop package: DSH_MERCHANT_REPORT_API_BASE must use the DSH_ENTERPRISE_ISSUER origin')
+  }
+  const pathname = url.pathname.replace(/\/+$/u, '')
+  return `${url.origin}${pathname}`
+}
+
 /**
  * Create electron-builder configuration from one release environment.
  * @param {NodeJS.ProcessEnv} env - Packaging environment.
@@ -129,6 +145,7 @@ export function createElectronBuilderConfig(
   const buildVersion = resolveDesktopBuildVersion(env, productVersion)
   const packaged = resolveDesktopBuildCommit(env)
   const enterpriseIssuer = resolveEnterpriseIssuer(env)
+  const merchantReportApiBase = resolveMerchantReportApiBase(env, enterpriseIssuer)
   const artifactBasename = unsigned && resolvedPlatform === 'win32' ? 'shihe-harness' : 'deepseek-harness'
   return {
     appId,
@@ -140,6 +157,7 @@ export function createElectronBuilderConfig(
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
       ...(enterpriseIssuer === undefined ? {} : { dshEnterpriseIssuer: enterpriseIssuer }),
+      ...(merchantReportApiBase === undefined ? {} : { dshMerchantReportApiBase: merchantReportApiBase }),
     },
     productName: '十禾经智 harness',
     // The default copyright uses author.name; this line names the product instead.

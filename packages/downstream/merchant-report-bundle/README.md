@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this bundle to add merchant report generation and run history to a dsh profile without including them in upstream bundles. It mounts the Host API integration, the Client report center, and the generated Remote package registration. Removing the bundle removes the sidebar entry and service on the next profile start.
+The shipped Desktop profile includes this bundle by default, so Desktop gains merchant report generation and run history without installing another plugin. Other profiles can add or remove the bundle as a layer. It mounts the Host API integration, the Client report center, and the generated Remote package registration. Removing the bundle removes the sidebar entry and service on the next profile start.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Use this bundle to add merchant report generation and run history to a dsh profi
 <a id="use-this-package"></a>
 ## Use this package
 
-Install it into a profile whose enterprise account and Typert loader are already available:
+The Desktop profile includes this bundle by default. Use these commands to add it to another profile whose enterprise account and Typert loader are already available, or to reinstall it after removal:
 
 ```text
 dsh plugin --profile desktop add @deepseek-ai/dsh-merchant-report-bundle

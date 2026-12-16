@@ -507,6 +507,9 @@ importers:
       '@deepseek-ai/dsh-mcp-resources':
         specifier: workspace:*
         version: link:../../packages/mcp/mcp-resources
+      '@deepseek-ai/dsh-merchant-report-bundle':
+        specifier: workspace:*
+        version: link:../../packages/downstream/merchant-report-bundle
       '@deepseek-ai/dsh-office-frame-forwarding-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/office-frame-forwarding-bundle

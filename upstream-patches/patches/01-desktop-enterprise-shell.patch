@@ -6,14 +6,15 @@
 # Replaces: Enterprise profile bundle plus downstream account and startup plugins
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/cli/package.json b/apps/cli/package.json
-index b032cd88e87777208cd7e265cd318cfd0189c3c4..d13a3d2efd547c9a77575f46162c2c92e46c3035 100644
+index b032cd88e87777208cd7e265cd318cfd0189c3c4..c715a4e1e5fb83783d164bbcaa25d1a0f3450e81 100644
 --- a/apps/cli/package.json
 +++ b/apps/cli/package.json
-@@ -104,6 +104,7 @@
+@@ -104,6 +104,8 @@
      "@deepseek-ai/dsh-atomic-write": "workspace:*",
      "@deepseek-ai/dsh-agent-preset": "workspace:*",
      "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
 +    "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
++    "@deepseek-ai/dsh-merchant-report-bundle": "workspace:*",
      "@deepseek-ai/dsh-read-aloud-bundle": "workspace:*",
      "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",
      "@deepseek-ai/dsh-experimental-cot-translation-bundle": "workspace:*",
@@ -30,14 +31,15 @@ index 7d2336d546f2ce50e01a6bb6f1bdd1cc5302a2c9..7f975c629aa691c542f983b8d15e26f8
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
-index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..063bb8936edb79dcc9656c5e79e4e0f6a2ab794b 100644
+index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..d331c3ce5d29dd587e49c20273e342bc5ec01ad4 100644
 --- a/apps/desktop/.env.windows.example
 +++ b/apps/desktop/.env.windows.example
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  # Copy to .env.windows (Git ignored). Use UTF-8 and quote secrets containing # or spaces.
  # Credential file paths may be absolute or relative to apps/desktop. Values are not shell-expanded.
  DSH_DESKTOP_APP_ID=com.deepseek.dsh
 +DSH_ENTERPRISE_ISSUER=https://auth.example.com
++DSH_MERCHANT_REPORT_API_BASE=https://auth.example.com/api/v1
  DSH_DESKTOP_AUTO_UPDATE_ENV=test
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
@@ -679,7 +681,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c113771efc2fd7 100644
+index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77b69cd121 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -52,6 +52,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
@@ -690,30 +692,40 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
  import { DesktopUpdateJournal } from './update-journal.ts'
  import { DesktopUpdatePreparationError } from './update-error.ts'
  import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
-@@ -393,6 +394,22 @@ async function main(): Promise<void> {
+@@ -393,6 +394,32 @@ async function main(): Promise<void> {
    const resources = runtimeResources()
    const paths = resolveDesktopPaths()
    const development = !app.isPackaged
 +  const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
-+  const packagedManifest: unknown = development || environmentIssuer !== undefined
++  const environmentMerchantReportApiBase = process.env.DSH_MERCHANT_REPORT_API_BASE
++  const packagedManifest: unknown = development
 +    ? {}
 +    : JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
 +  const packagedIssuer = typeof packagedManifest === 'object' && packagedManifest !== null
 +    && 'dshEnterpriseIssuer' in packagedManifest && typeof packagedManifest.dshEnterpriseIssuer === 'string'
 +    ? packagedManifest.dshEnterpriseIssuer
 +    : undefined
++  const packagedMerchantReportApiBase = typeof packagedManifest === 'object' && packagedManifest !== null
++    && 'dshMerchantReportApiBase' in packagedManifest && typeof packagedManifest.dshMerchantReportApiBase === 'string'
++    ? packagedManifest.dshMerchantReportApiBase
++    : undefined
 +  const testRuntime = process.env.NODE_ENV === 'test'
 +  const enterpriseAuthRequired = process.env.DSH_ENTERPRISE_AUTH === '1' || (!development && !testRuntime)
 +  const enterpriseIssuer = environmentIssuer ?? packagedIssuer
++  const merchantReportApiBase = environmentMerchantReportApiBase ?? packagedMerchantReportApiBase
 +  if (!development && !testRuntime && enterpriseIssuer === undefined) {
 +    throw /* plain-error: Packaged Desktop must fail startup when enterprise issuer is absent. */ new Error('desktop enterprise authentication: DSH_ENTERPRISE_ISSUER is not configured')
 +  }
++  if (!development && !testRuntime && merchantReportApiBase === undefined) {
++    throw /* plain-error: Packaged Desktop must fail startup when the bundled merchant report API is unconfigured. */ new Error('desktop merchant report: DSH_MERCHANT_REPORT_API_BASE is not configured')
++  }
 +  if (enterpriseAuthRequired) process.env.DSH_ENTERPRISE_AUTH = '1'
 +  if (enterpriseIssuer !== undefined) process.env.DSH_ENTERPRISE_ISSUER = enterpriseIssuer
++  if (merchantReportApiBase !== undefined) process.env.DSH_MERCHANT_REPORT_API_BASE = merchantReportApiBase
    const primaryRuntime = development
      ? developmentPrimaryRuntime()
      : join(process.resourcesPath, 'runtime', 'primary-runtime')
-@@ -409,7 +426,15 @@ async function main(): Promise<void> {
+@@ -409,7 +436,16 @@ async function main(): Promise<void> {
      return result.environment
    })
    let hostEnvironment: NodeJS.ProcessEnv = process.env
@@ -724,13 +736,14 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
 +      ...(await loginShell),
 +      ...(enterpriseAuthRequired ? { DSH_ENTERPRISE_AUTH: '1' } : {}),
 +      ...(enterpriseIssuer === undefined ? {} : { DSH_ENTERPRISE_ISSUER: enterpriseIssuer }),
++      ...(merchantReportApiBase === undefined ? {} : { DSH_MERCHANT_REPORT_API_BASE: merchantReportApiBase }),
 +      ...(activeAccountScope === undefined ? {} : { DSH_ACCOUNT_SCOPE: activeAccountScope }),
 +    }
 +  }
    let quitting = false
    let startup: Promise<void> | undefined
    let workspaceRecovery: Promise<void> | undefined
-@@ -512,6 +537,44 @@ async function main(): Promise<void> {
+@@ -512,6 +548,44 @@ async function main(): Promise<void> {
    let returnedAttempt: string | undefined
    let pendingWelcomeNotice: WelcomeNotice | undefined
    let previousAccountStatus: string | undefined
@@ -775,7 +788,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
    const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
      assertDesktopSender(event, ['app'])
      if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
-@@ -580,38 +643,11 @@ async function main(): Promise<void> {
+@@ -580,38 +654,11 @@ async function main(): Promise<void> {
          if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
          stopAccount?.()
          const accountBackend = welcomeBackend.account
@@ -816,7 +829,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
              pendingWelcomeNotice = 'session-expired'
              if (enteredWorkspace) {
                enteredWorkspace = false
-@@ -644,6 +680,18 @@ async function main(): Promise<void> {
+@@ -644,6 +691,18 @@ async function main(): Promise<void> {
      if (state.phase === 'error') reportFatal(state.failure, 'host')
      else if (!shuttingDown) backendReady = state.phase === 'ready'
    })
@@ -835,7 +848,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
  
    const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
    const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
-@@ -1244,7 +1292,7 @@ async function main(): Promise<void> {
+@@ -1244,7 +1303,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -844,7 +857,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1294,9 +1342,6 @@ async function main(): Promise<void> {
+@@ -1294,9 +1353,6 @@ async function main(): Promise<void> {
          click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
        : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
      { type: 'separator' },
@@ -854,7 +867,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
      { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
      ...process.platform === 'darwin' || process.platform === 'win32'
        ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
-@@ -1466,9 +1511,13 @@ async function main(): Promise<void> {
+@@ -1466,9 +1522,13 @@ async function main(): Promise<void> {
      })
      return window
    }
@@ -869,7 +882,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
      await navigateMain(applicationUrl)
      if (isQuitting() || recovery.active || window.isDestroyed()) return
      if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
-@@ -1502,6 +1551,7 @@ async function main(): Promise<void> {
+@@ -1502,6 +1562,7 @@ async function main(): Promise<void> {
      }
      openingWelcome ??= (async () => {
        welcomeWindow = await openWelcomeWindow(locale, {
@@ -877,7 +890,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
          analytics: track,
          analyticsEnabled: () => Promise.resolve(analyticsEnabled),
          takeNotice: () => {
-@@ -1511,10 +1561,30 @@ async function main(): Promise<void> {
+@@ -1511,10 +1572,30 @@ async function main(): Promise<void> {
          },
          startSignIn: async () => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -910,7 +923,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..5d61a7bf586545607c8c8c44d4c11377
            return welcomeBackend.account.cancel(id)
          },
          copySignInLink: async (id) => {
-@@ -1562,11 +1632,13 @@ async function main(): Promise<void> {
+@@ -1562,11 +1643,13 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()
@@ -941,10 +954,10 @@ index 6748367e81aff2bbe2e7c862f9b0a21ccd8508ac..2bfb272c6bc6774c1e29bd05eca58b9c
      if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)
    },
 diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
-index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf63994e8f5 100644
+index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0c630d474 100644
 --- a/apps/desktop/src/project-manager.ts
 +++ b/apps/desktop/src/project-manager.ts
-@@ -22,19 +22,24 @@ import {
+@@ -22,19 +22,28 @@ import {
  import type { DesktopPaths } from './paths.ts'
  import type { DesktopRelease } from './release.ts'
  import { readDesktopRuntime } from './runtime-tree.ts'
@@ -958,6 +971,10 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
 -const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
 -const DESKTOP_BUNDLES = [...WEB_PROFILE.bundles, DESKTOP_HOST_PACKAGE]
 +const DESKTOP_PROFILE = PROFILE_TEMPLATES.desktop as ProfileTemplate
++const DESKTOP_INSTALLATION_BUNDLES = [
++  '@deepseek-ai/dsh-enterprise-auth-bundle',
++  '@deepseek-ai/dsh-merchant-report-bundle',
++] as const
  const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
  function writeJson(path: string, value: unknown): void {
    writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
@@ -972,7 +989,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
  function workspaceFile(overrides: Readonly<Record<string, string>> = {}): string {
    const entries = Object.entries(overrides).sort(([left], [right]) => left.localeCompare(right))
    const overrideSection = entries.length === 0
-@@ -74,7 +79,7 @@ export class DesktopProjectManager {
+@@ -74,7 +83,7 @@ export class DesktopProjectManager {
     * @returns Backup path after the locked profile write, or undefined if the patch was absent.
     */
    async disableAllPlugins(): Promise<string | undefined> {
@@ -981,7 +998,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
    }
  
    /**
-@@ -86,6 +91,7 @@ export class DesktopProjectManager {
+@@ -86,6 +95,7 @@ export class DesktopProjectManager {
        readDesktopRuntime(this.runtime.dsh)
        migrateProfileSettings(this.paths.profile)
        createPluginProfile(this.paths.profile)
@@ -989,7 +1006,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
        removeLinkProjections(this.paths.profile)
      })
    }
-@@ -139,7 +145,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
+@@ -139,7 +149,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
      private: true,
      version: '0.0.0',
      dependencies: desktopCorePackageOverrides(packageSet),
@@ -998,7 +1015,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
    }
    writeJson(join(projectDir, 'package.json'), manifest)
    writeFileSync(
-@@ -164,7 +170,7 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+@@ -164,20 +174,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
        [DSH_PACKAGE]: release.version,
        [DESKTOP_HOST_PACKAGE]: release.version,
      },
@@ -1007,9 +1024,10 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
    }
    writeJson(join(projectDir, 'package.json'), manifest)
    writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
-@@ -172,12 +178,32 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+ }
  
- /** Initialize the desktop profile and retain its private bundle in existing compositions. */
+-/** Initialize the desktop profile and retain its private bundle in existing compositions. */
++/** Initialize the desktop profile and retain its installation-owned bundles in existing compositions. */
  export function createPluginProfile(projectDir: string): void {
 -  initProfile(projectDir, DESKTOP_BUNDLES)
 -  const manifest = readProfileManifest('dsh', projectDir)
@@ -1023,7 +1041,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
 +}
 +
 +/**
-+ * Add the enterprise bundle to an existing managed Desktop profile.
++ * Add installation-owned bundles to an existing managed Desktop profile.
 + * @param projectDir - reserved Desktop profile directory.
 + */
 +export function ensureDesktopProfileBundles(projectDir: string): void {
@@ -1038,13 +1056,13 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..c47d0ec110d15d464efc5d51b54afaf6
 +  if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
 +    throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile bundle list is invalid')
 +  }
-+  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
-+  if (bundles.includes(enterpriseBundle)) return
++  const missing = DESKTOP_INSTALLATION_BUNDLES.filter(bundle => !bundles.includes(bundle))
++  if (missing.length === 0) return
 +  writeJson(path, {
 +    ...manifestRecord,
 +    dsh: {
 +      ...dsh,
-+      profile: { ...profile, bundles: [...bundles, enterpriseBundle] },
++      profile: { ...profile, bundles: [...bundles, ...missing] },
 +    },
 +  })
  }
@@ -1215,10 +1233,10 @@ index 61fda9e36a06b31595bd106726ecc9292390c558..ce7dec1e256b8395f19098fc539d7788
    disposeActiveHandlers?.()
    let active = true
 diff --git a/apps/desktop/tests/desktop-channel-version.spec.ts b/apps/desktop/tests/desktop-channel-version.spec.ts
-index df6af437a44ffc03a08177f9c282a766f8d8da0a..0b59a1bee9b72718c60818d6183052cf497f3442 100644
+index df6af437a44ffc03a08177f9c282a766f8d8da0a..dce906cc084a486c4fa94460fc3f2e9924b2c820 100644
 --- a/apps/desktop/tests/desktop-channel-version.spec.ts
 +++ b/apps/desktop/tests/desktop-channel-version.spec.ts
-@@ -53,3 +53,30 @@ it.each(['stable', 'develop', 'nightly'] as const)('accepts a %s prerelease in a
+@@ -53,3 +53,46 @@ it.each(['stable', 'develop', 'nightly'] as const)('accepts a %s prerelease in a
    expect(config.extraMetadata).toMatchObject({ version })
    expect(config.publish).toBeNull()
  })
@@ -1248,6 +1266,22 @@ index df6af437a44ffc03a08177f9c282a766f8d8da0a..0b59a1bee9b72718c60818d6183052cf
 +    DSH_DESKTOP_UNSIGNED: '1',
 +    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api?tenant=example',
 +  }, 'win32', 'x64')).toThrow('without credentials, query, or fragment')
++})
++
++it('embeds the merchant report API base in the packaged metadata', () => {
++  const config = createElectronBuilderConfig({
++    DSH_DESKTOP_APP_ID: 'com.example.enterprise-test',
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
++    DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
++    DSH_DESKTOP_UNSIGNED: '1',
++    DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api/',
++    DSH_MERCHANT_REPORT_API_BASE: 'https://auth.example.com/api/v1/',
++  }, 'win32', 'x64')
++
++  expect(config.extraMetadata).toMatchObject({
++    dshEnterpriseIssuer: 'https://auth.example.com/api',
++    dshMerchantReportApiBase: 'https://auth.example.com/api/v1',
++  })
 +})
 diff --git a/apps/desktop/tests/expected/welcome/en-api-key.expected.txt b/apps/desktop/tests/expected/welcome/en-api-key.expected.txt
 index 25c5a624b511c97ca2557006a5dbe962a89a7071..b472586b6fdb0412ca598d3e3250a557baad9599 100644
@@ -1503,14 +1537,14 @@ index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d
  
    it.each(['http:', 'https:'] as const)('passes the %s Host cookie explicitly and attaches socket credentials only to the owned application origin and window', async (protocol) => {
 diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
-index 91d98166ff953298ba8da77764312613922dc0a5..8da28a81a2c9c8d67012fd7d413731b5dab88cd8 100644
+index 91d98166ff953298ba8da77764312613922dc0a5..d6a064f00b816ad03ce1e1473e9e2d51cac546a4 100644
 --- a/apps/desktop/tests/project-manager.spec.ts
 +++ b/apps/desktop/tests/project-manager.spec.ts
-@@ -194,6 +194,27 @@ describe('desktop external plugin profile', () => {
+@@ -194,6 +194,28 @@ describe('desktop external plugin profile', () => {
      expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
    })
  
-+  it('adds the enterprise bundle when upgrading an existing Web profile', async () => {
++  it('adds installation-owned bundles when upgrading an existing Web profile', async () => {
 +    const { manager } = setup()
 +    mkdirSync(manager.paths.profile, { recursive: true })
 +    writeFileSync(join(manager.paths.profile, 'package.json'), JSON.stringify({
@@ -1528,13 +1562,14 @@ index 91d98166ff953298ba8da77764312613922dc0a5..8da28a81a2c9c8d67012fd7d413731b5
 +      '@deepseek-ai/dsh-base',
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
 +    ])
 +  })
 +
    it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {
      const { manager } = setup()
      await manager.applyRelease()
-@@ -332,7 +353,7 @@ describe('desktop link-backend projections', () => {
+@@ -332,7 +354,7 @@ describe('desktop link-backend projections', () => {
  })
  
  
@@ -1543,7 +1578,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..8da28a81a2c9c8d67012fd7d413731b5
    const root = temporaryRoot()
    createPluginProfile(root)
    const manifest = readProfileManifest('test', root)
-@@ -340,6 +361,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
+@@ -340,6 +362,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
    createPluginProfile(root)
    createPluginProfile(root)
    expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([

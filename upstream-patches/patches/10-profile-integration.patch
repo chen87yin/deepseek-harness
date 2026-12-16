@@ -47,10 +47,10 @@ index cf8e87cdc730fda83d8fbfc714db236960989fdb..05befbba0528ed4b2984f0e308704302
  ### 可选与已退役组合包
  
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index 27a240e94c84526fa9b746d595c04a80b0e91efb..48254a936298aca12532408200aaac2a7cf0c512 100644
+index 27a240e94c84526fa9b746d595c04a80b0e91efb..a7a2ad1de4fad8f6180e653f9fff8e935970cb7f 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
-@@ -14,6 +14,13 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
+@@ -14,6 +14,14 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
    web: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
    },
@@ -59,33 +59,40 @@ index 27a240e94c84526fa9b746d595c04a80b0e91efb..48254a936298aca12532408200aaac2a
 +      '@deepseek-ai/dsh-base',
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
 +    ],
 +  },
    headless: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
    },
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
-index eba57e054f06c6b8207a1116aa8b4c16b11742aa..28fabbb982e0f1250c273bcd0d46197d6aefaca7 100644
+index eba57e054f06c6b8207a1116aa8b4c16b11742aa..966ca8647b7e7a280f9fe2f363270f8d629369d8 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
-@@ -25,6 +25,7 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
+@@ -25,6 +25,8 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
  export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
    '@deepseek-ai/dsh-base',
    '@deepseek-ai/dsh-web-app',
 +  '@deepseek-ai/dsh-enterprise-auth-bundle',
++  '@deepseek-ai/dsh-merchant-report-bundle',
    '@deepseek-ai/dsh-desktop-host',
    '@deepseek-ai/dsh-headless',
    '@deepseek-ai/dsh-sdk-app',
 diff --git a/packages/util/official-bundles/tests/official-bundles.spec.ts b/packages/util/official-bundles/tests/official-bundles.spec.ts
-index 54d97566ef16be2f9b870f785673f9f006f73aec..5b9a0cbc08db7368922ad7a3b4701e5035c6213d 100644
+index 54d97566ef16be2f9b870f785673f9f006f73aec..b42fb89cb137c18114cfa2b85ae793c8ebed3ab9 100644
 --- a/packages/util/official-bundles/tests/official-bundles.spec.ts
 +++ b/packages/util/official-bundles/tests/official-bundles.spec.ts
-@@ -45,6 +45,9 @@ describe('Shipped profile templates', () => {
+@@ -45,6 +45,14 @@ describe('Shipped profile templates', () => {
      expect(PROFILE_TEMPLATES).toEqual({
        acp: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'] },
        web: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] },
 +      desktop: {
-+        bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-enterprise-auth-bundle'],
++        bundles: [
++          '@deepseek-ai/dsh-base',
++          '@deepseek-ai/dsh-web-app',
++          '@deepseek-ai/dsh-enterprise-auth-bundle',
++          '@deepseek-ai/dsh-merchant-report-bundle',
++        ],
 +      },
        headless: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] },
        sdk: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-sdk-app'] },

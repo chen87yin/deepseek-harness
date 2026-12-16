@@ -29,6 +29,10 @@ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
 const DESKTOP_PROFILE = PROFILE_TEMPLATES.desktop as ProfileTemplate
+const DESKTOP_INSTALLATION_BUNDLES = [
+  '@deepseek-ai/dsh-enterprise-auth-bundle',
+  '@deepseek-ai/dsh-merchant-report-bundle',
+] as const
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 function writeJson(path: string, value: unknown): void {
   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
@@ -176,13 +180,13 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
 }
 
-/** Initialize the desktop profile and retain its private bundle in existing compositions. */
+/** Initialize the desktop profile and retain its installation-owned bundles in existing compositions. */
 export function createPluginProfile(projectDir: string): void {
   initProfile(projectDir, DESKTOP_PROFILE.bundles)
 }
 
 /**
- * Add the enterprise bundle to an existing managed Desktop profile.
+ * Add installation-owned bundles to an existing managed Desktop profile.
  * @param projectDir - reserved Desktop profile directory.
  */
 export function ensureDesktopProfileBundles(projectDir: string): void {
@@ -197,13 +201,13 @@ export function ensureDesktopProfileBundles(projectDir: string): void {
   if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
     throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile bundle list is invalid')
   }
-  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
-  if (bundles.includes(enterpriseBundle)) return
+  const missing = DESKTOP_INSTALLATION_BUNDLES.filter(bundle => !bundles.includes(bundle))
+  if (missing.length === 0) return
   writeJson(path, {
     ...manifestRecord,
     dsh: {
       ...dsh,
-      profile: { ...profile, bundles: [...bundles, enterpriseBundle] },
+      profile: { ...profile, bundles: [...bundles, ...missing] },
     },
   })
 }

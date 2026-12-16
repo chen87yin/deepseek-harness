@@ -25371,7 +25371,7 @@ index ee631a782b1e34b0834f23d7bae501dd02642356..4104497d268f5b0ea011a206c42b49c2
  
  /**
 diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
-index 48a66b457ab4e0d8c327f9bef8434d3fdbbe6fbe..e9e443d0374ea3cb3f281512a45a3a97b0030f58 100644
+index 48a66b457ab4e0d8c327f9bef8434d3fdbbe6fbe..ebfcb1573cc83014a4756f56331e581262b97d21 100644
 --- a/apps/desktop/scripts/desktop-package-environment.mjs
 +++ b/apps/desktop/scripts/desktop-package-environment.mjs
 @@ -15,11 +15,11 @@ import { resolveWindowsPackageSettings } from './windows-package-settings.mjs'
@@ -25380,12 +25380,12 @@ index 48a66b457ab4e0d8c327f9bef8434d3fdbbe6fbe..e9e443d0374ea3cb3f281512a45a3a97
  const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 -const SHARED_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
 -const PUBLIC_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u
-+const SHARED_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
-+const PUBLIC_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u
++const SHARED_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_MERCHANT_REPORT_API_BASE|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
++const PUBLIC_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_MERCHANT_REPORT_API_BASE|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u
  const WINDOWS_SETTING = /^DSH_DESKTOP_WINDOWS_(?:CER_FILE|SIGNTOOL|KEY_CONTAINER|TOKEN_PIN|SIGNATURE_CACHE_DIR|SIGNATURE_CACHE_CONCURRENCY|PACK_CONCURRENCY|COMPRESSION_LEVEL)$/u
  const MACOS_SETTING = /^(?:DSH_DESKTOP_MACOS_(?:SIGNING_IDENTITY|TEAM_ID|SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)|APPLE_(?:API_KEY|API_KEY_ID|API_ISSUER|ID|APP_SPECIFIC_PASSWORD|TEAM_ID|KEYCHAIN|KEYCHAIN_PROFILE)|CSC_(?:LINK|KEY_PASSWORD))$/u
 -const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
-+const AMBIENT_RELEASE_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
++const AMBIENT_RELEASE_SETTING = /^(?:DSH_ENTERPRISE_ISSUER|DSH_MERCHANT_REPORT_API_BASE|DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
  
  /**
   * Select local unsigned build defaults without reading dotenv files or inheriting release settings.
@@ -25403,10 +25403,10 @@ index ff09b8b783952179ceb1e9bed7e4aee989176005..20d8fbb9c61e55b83fb5af79e7523cd9
      for (const [key, value] of Object.entries(values)) {
        execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 8061e5493ee21ddf7514fc09abd46184bb05dea0..17da886ff912e34948c716932e159980769c2fd5 100644
+index 8061e5493ee21ddf7514fc09abd46184bb05dea0..0d485ec26ab72c57c5f1e5c40fe0ff192450c2f2 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
-@@ -39,6 +39,19 @@ import {
+@@ -39,6 +39,35 @@ import {
    writeMacOSAppUpdateConfig,
  } from './macos-app-update-config.mjs'
  
@@ -25423,14 +25423,31 @@ index 8061e5493ee21ddf7514fc09abd46184bb05dea0..17da886ff912e34948c716932e159980
 +  return `${url.origin}${pathname}`
 +}
 +
++function resolveMerchantReportApiBase(env, enterpriseIssuer) {
++  const raw = env.DSH_MERCHANT_REPORT_API_BASE?.trim()
++  if (raw === undefined || raw === '') return undefined
++  const url = new URL(raw)
++  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
++  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback))
++    || url.username || url.password || url.search || url.hash) {
++    throw new Error('desktop package: DSH_MERCHANT_REPORT_API_BASE must be an HTTPS or loopback HTTP URL without credentials, query, or fragment')
++  }
++  if (enterpriseIssuer !== undefined && url.origin !== new URL(enterpriseIssuer).origin) {
++    throw new Error('desktop package: DSH_MERCHANT_REPORT_API_BASE must use the DSH_ENTERPRISE_ISSUER origin')
++  }
++  const pathname = url.pathname.replace(/\/+$/u, '')
++  return `${url.origin}${pathname}`
++}
++
  /**
   * Create electron-builder configuration from one release environment.
   * @param {NodeJS.ProcessEnv} env - Packaging environment.
-@@ -115,21 +128,24 @@ export function createElectronBuilderConfig(
+@@ -115,21 +144,26 @@ export function createElectronBuilderConfig(
    const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
    const buildVersion = resolveDesktopBuildVersion(env, productVersion)
    const packaged = resolveDesktopBuildCommit(env)
 +  const enterpriseIssuer = resolveEnterpriseIssuer(env)
++  const merchantReportApiBase = resolveMerchantReportApiBase(env, enterpriseIssuer)
 +  const artifactBasename = unsigned && resolvedPlatform === 'win32' ? 'shihe-harness' : 'deepseek-harness'
    return {
      appId,
@@ -25443,6 +25460,7 @@ index 8061e5493ee21ddf7514fc09abd46184bb05dea0..17da886ff912e34948c716932e159980
        ...buildVersion === productVersion ? {} : { version: buildVersion },
        ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
 +      ...(enterpriseIssuer === undefined ? {} : { dshEnterpriseIssuer: enterpriseIssuer }),
++      ...(merchantReportApiBase === undefined ? {} : { dshMerchantReportApiBase: merchantReportApiBase }),
      },
 -    productName: 'DeepSeek Harness',
 +    productName: '十禾经智 harness',
@@ -25454,7 +25472,7 @@ index 8061e5493ee21ddf7514fc09abd46184bb05dea0..17da886ff912e34948c716932e159980
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -181,7 +197,7 @@ export function createElectronBuilderConfig(
+@@ -181,7 +215,7 @@ export function createElectronBuilderConfig(
        // macOS matches the application locale against this bundle, not Electron Framework resources.
        extendInfo: {
          CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
@@ -25619,7 +25637,7 @@ index ec2f6e755aebc15ed557fd2b3baf87d5e78ba643..f1ed59febf7dd49fcca8b73ec5ef42f3
    expect(text).toContain("syscall: 'open'")
    expect(text).toContain("path: 'C:\\\\Temp\\\\dsh-subprocess-x\\\\out.log'")
 diff --git a/apps/desktop/tests/desktop-package-environment.spec.ts b/apps/desktop/tests/desktop-package-environment.spec.ts
-index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..c6db1e48a95695d39207ea21fd08cab19e7be75d 100644
+index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..fbf323b9ca85259ead58f34fcb8d090aeb730b67 100644
 --- a/apps/desktop/tests/desktop-package-environment.spec.ts
 +++ b/apps/desktop/tests/desktop-package-environment.spec.ts
 @@ -185,10 +185,11 @@ describe('Desktop local packaging configuration', () => {
@@ -25627,7 +25645,7 @@ index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..c6db1e48a95695d39207ea21fd08cab1
    it('selects the platform file, preserves literal secrets, and excludes stale ambient release settings', async () => {
      await withDirectory(async (directory) => {
 -      await writeFile(join(directory, '.env.windows'), '\uFEFFDSH_DESKTOP_APP_ID=com.example.windows\r\nDSH_DESKTOP_WINDOWS_TOKEN_PIN=" #!$%&literal "\r\nDSH_DESKTOP_WINDOWS_CER_FILE="keys/public certificate.cer"\r\n')
-+      await writeFile(join(directory, '.env.windows'), '\uFEFFDSH_DESKTOP_APP_ID=com.example.windows\r\nDSH_ENTERPRISE_ISSUER=https://auth.example.com/api\r\nDSH_DESKTOP_WINDOWS_TOKEN_PIN=" #!$%&literal "\r\nDSH_DESKTOP_WINDOWS_CER_FILE="keys/public certificate.cer"\r\n')
++      await writeFile(join(directory, '.env.windows'), '\uFEFFDSH_DESKTOP_APP_ID=com.example.windows\r\nDSH_ENTERPRISE_ISSUER=https://auth.example.com/api\r\nDSH_MERCHANT_REPORT_API_BASE=https://auth.example.com/api/v1\r\nDSH_DESKTOP_WINDOWS_TOKEN_PIN=" #!$%&literal "\r\nDSH_DESKTOP_WINDOWS_CER_FILE="keys/public certificate.cer"\r\n')
        await writeFile(join(directory, '.env.macos'), 'DSH_DESKTOP_APP_ID=com.example.mac\nAPPLE_KEYCHAIN_PROFILE=release\nCSC_LINK=keys/signing.p12\nCSC_KEY_PASSWORD=" # literal "\n')
        const parent = {
          PATH: 'build-tools', DSH_DESKTOP_APP_ID: 'com.stale.desktop',
@@ -25635,12 +25653,13 @@ index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..c6db1e48a95695d39207ea21fd08cab1
          DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: '{"origin":"https://stale.example.com"}',
          dsh_desktop_mandatory_update_config: 'stale-policy',
          DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://stale.example.com',
-@@ -199,7 +200,7 @@ describe('Desktop local packaging configuration', () => {
+@@ -199,7 +200,8 @@ describe('Desktop local packaging configuration', () => {
          dsh_desktop_windows_key_container: 'case-insensitive-stale-container',
        }
        expect(loadDesktopPackageEnvironment('win32', parent, directory)).toEqual({
 -        PATH: 'build-tools', DSH_DESKTOP_APP_ID: 'com.example.windows',
 +        PATH: 'build-tools', DSH_DESKTOP_APP_ID: 'com.example.windows', DSH_ENTERPRISE_ISSUER: 'https://auth.example.com/api',
++        DSH_MERCHANT_REPORT_API_BASE: 'https://auth.example.com/api/v1',
          DSH_DESKTOP_WINDOWS_TOKEN_PIN: ' #!$%&literal ',
          DSH_DESKTOP_WINDOWS_CER_FILE: join(directory, 'keys', 'public certificate.cer'),
        })

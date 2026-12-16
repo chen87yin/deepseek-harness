@@ -194,7 +194,7 @@ describe('desktop external plugin profile', () => {
     expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
   })
 
-  it('adds the enterprise bundle when upgrading an existing Web profile', async () => {
+  it('adds installation-owned bundles when upgrading an existing Web profile', async () => {
     const { manager } = setup()
     mkdirSync(manager.paths.profile, { recursive: true })
     writeFileSync(join(manager.paths.profile, 'package.json'), JSON.stringify({
@@ -212,6 +212,7 @@ describe('desktop external plugin profile', () => {
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
+      '@deepseek-ai/dsh-merchant-report-bundle',
     ])
   })
 

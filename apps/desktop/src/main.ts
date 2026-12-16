@@ -395,21 +395,31 @@ async function main(): Promise<void> {
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
   const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
-  const packagedManifest: unknown = development || environmentIssuer !== undefined
+  const environmentMerchantReportApiBase = process.env.DSH_MERCHANT_REPORT_API_BASE
+  const packagedManifest: unknown = development
     ? {}
     : JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
   const packagedIssuer = typeof packagedManifest === 'object' && packagedManifest !== null
     && 'dshEnterpriseIssuer' in packagedManifest && typeof packagedManifest.dshEnterpriseIssuer === 'string'
     ? packagedManifest.dshEnterpriseIssuer
     : undefined
+  const packagedMerchantReportApiBase = typeof packagedManifest === 'object' && packagedManifest !== null
+    && 'dshMerchantReportApiBase' in packagedManifest && typeof packagedManifest.dshMerchantReportApiBase === 'string'
+    ? packagedManifest.dshMerchantReportApiBase
+    : undefined
   const testRuntime = process.env.NODE_ENV === 'test'
   const enterpriseAuthRequired = process.env.DSH_ENTERPRISE_AUTH === '1' || (!development && !testRuntime)
   const enterpriseIssuer = environmentIssuer ?? packagedIssuer
+  const merchantReportApiBase = environmentMerchantReportApiBase ?? packagedMerchantReportApiBase
   if (!development && !testRuntime && enterpriseIssuer === undefined) {
     throw /* plain-error: Packaged Desktop must fail startup when enterprise issuer is absent. */ new Error('desktop enterprise authentication: DSH_ENTERPRISE_ISSUER is not configured')
   }
+  if (!development && !testRuntime && merchantReportApiBase === undefined) {
+    throw /* plain-error: Packaged Desktop must fail startup when the bundled merchant report API is unconfigured. */ new Error('desktop merchant report: DSH_MERCHANT_REPORT_API_BASE is not configured')
+  }
   if (enterpriseAuthRequired) process.env.DSH_ENTERPRISE_AUTH = '1'
   if (enterpriseIssuer !== undefined) process.env.DSH_ENTERPRISE_ISSUER = enterpriseIssuer
+  if (merchantReportApiBase !== undefined) process.env.DSH_MERCHANT_REPORT_API_BASE = merchantReportApiBase
   const primaryRuntime = development
     ? developmentPrimaryRuntime()
     : join(process.resourcesPath, 'runtime', 'primary-runtime')
@@ -432,6 +442,7 @@ async function main(): Promise<void> {
       ...(await loginShell),
       ...(enterpriseAuthRequired ? { DSH_ENTERPRISE_AUTH: '1' } : {}),
       ...(enterpriseIssuer === undefined ? {} : { DSH_ENTERPRISE_ISSUER: enterpriseIssuer }),
+      ...(merchantReportApiBase === undefined ? {} : { DSH_MERCHANT_REPORT_API_BASE: merchantReportApiBase }),
       ...(activeAccountScope === undefined ? {} : { DSH_ACCOUNT_SCOPE: activeAccountScope }),
     }
   }
