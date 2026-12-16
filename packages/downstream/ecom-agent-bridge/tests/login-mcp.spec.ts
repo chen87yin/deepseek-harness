@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 
@@ -55,7 +58,7 @@ describe('mountPlaywrightBrowser', () => {
     const fake = context()
     process.env.PLAYWRIGHT_MCP_TEST_OVERRIDE = 'inherited'
     try {
-      await mountPlaywrightBrowser(fake.ctx, 'ws://127.0.0.1:9222/devtools/browser/test')
+      await mountPlaywrightBrowser(fake.ctx, 'ws://127.0.0.1:9222/devtools/browser/test', process.cwd())
     } finally {
       delete process.env.PLAYWRIGHT_MCP_TEST_OVERRIDE
     }
@@ -67,6 +70,7 @@ describe('mountPlaywrightBrowser', () => {
       command: string
       args: string[]
       env: Record<string, string>
+      cwd: string
       failOnStartupError: boolean
       reconnect: { enabled: boolean }
     } }
@@ -74,6 +78,7 @@ describe('mountPlaywrightBrowser', () => {
       transport: 'stdio',
       serverName: 'playwright-mcp',
       command: process.execPath,
+      cwd: process.cwd(),
       env: { PLAYWRIGHT_MCP_TEST_OVERRIDE: '' },
       failOnStartupError: true,
       reconnect: { enabled: false },
@@ -92,10 +97,13 @@ describe('mountPlaywrightBrowser', () => {
 
   it('disposes a partially mounted MCP instance when startup fails', async () => {
     const dispose = vi.fn(async () => undefined)
-    mcp.next = { ready: Promise.reject(new Error('mcp startup failed')), dispose }
+    const ready = Promise.reject(new Error('mcp startup failed'))
+    void ready.catch(() => undefined)
+    mcp.next = { ready, dispose }
     const fake = context()
 
-    await expect(mountPlaywrightBrowser(fake.ctx, 'ws://browser')).rejects.toThrow('mcp startup failed')
+    await expect(mountPlaywrightBrowser(fake.ctx, 'ws://browser', process.cwd()))
+      .rejects.toThrow('mcp startup failed')
     expect(dispose).toHaveBeenCalledOnce()
     expect(fake.disposers).toHaveLength(0)
   })
@@ -104,26 +112,35 @@ describe('mountPlaywrightBrowser', () => {
     const dispose = vi.fn(async () => undefined)
     mcp.next = { ready: Promise.resolve({ status: 'ready' }), dispose }
     const fake = context()
+    const root = await mkdtemp(join(tmpdir(), 'dsh-bridge-login-mcp-'))
+    const profileDirectory = join(root, 'profile')
 
-    const control = await mountLoginTools(fake.ctx, {
-      chrome: {
-        bridgeSessionId: 'session-1',
-        profileDirectory: 'C:\\profiles\\profile',
-        cdpEndpoint: 'ws://browser',
-        process: { pid: 1, executablePath: 'chrome.exe', commandLine: '' },
-        close: async () => {},
-      },
-      profiles: [{
-        platform: 'TAOBAO',
-        loginUrl: 'https://example.test/login',
-        loginAccount: 'account',
-        loginPassword: 'secret',
-      }],
-    })
+    try {
+      const control = await mountLoginTools(fake.ctx, {
+        chrome: {
+          bridgeSessionId: 'session-1',
+          profileDirectory,
+          cdpEndpoint: 'ws://browser',
+          process: { pid: 1, executablePath: 'chrome.exe', commandLine: '' },
+          close: async () => {},
+        },
+        profiles: [{
+          platform: 'TAOBAO',
+          loginUrl: 'https://example.test/login',
+          loginAccount: 'account',
+          loginPassword: 'secret',
+        }],
+      })
 
-    expect(control.result()).toBeUndefined()
-    expect(mcp.mounts).toHaveLength(1)
-    expect(fake.tools.setRoot).toHaveBeenCalledOnce()
-    expect(fake.tools.register).toHaveBeenCalledTimes(2)
+      expect(control.result()).toBeUndefined()
+      expect(mcp.mounts).toHaveLength(1)
+      expect(mcp.mounts[0]?.config).toMatchObject({
+        cwd: join(root, 'login-workspace'),
+      })
+      expect(fake.tools.setRoot).toHaveBeenCalledOnce()
+      expect(fake.tools.register).toHaveBeenCalledTimes(2)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

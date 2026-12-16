@@ -1,5 +1,6 @@
 /** Login-Agent tools bound to the bridge-owned Chrome and host-held credentials. */
 
+import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
@@ -335,7 +336,7 @@ export interface MountLoginToolsOptions {
   /** Optional browser fill adapter; production uses {@link CdpLoginBrowser}. */
   browser?: LoginBrowser
   /** Optional MCP mount adapter; production attaches Playwright MCP to the exact endpoint. */
-  mountBrowser?: (agentCtx: Context, endpoint: string) => Promise<void>
+  mountBrowser?: (agentCtx: Context, endpoint: string, cwd: string) => Promise<void>
   /** Request cancellation of the temporary login Agent. */
   cancelAgent?: () => Promise<void>
 }
@@ -345,7 +346,8 @@ export interface MountLoginToolsOptions {
  * @param agentCtx - unpublished login Agent scope.
  * @param endpoint - Bridge-owned browser CDP endpoint.
  */
-export async function mountPlaywrightBrowser(agentCtx: Context, endpoint: string): Promise<void> {
+export async function mountPlaywrightBrowser(agentCtx: Context, endpoint: string, cwd: string): Promise<void> {
+  await mkdir(cwd, { recursive: true })
   const cli = join(dirname(fileURLToPath(import.meta.resolve('@playwright/mcp/package.json'))), 'cli.js')
   const env = Object.fromEntries(Object.keys(process.env)
     .filter(key => key.toUpperCase().startsWith('PLAYWRIGHT_MCP_'))
@@ -357,7 +359,7 @@ export async function mountPlaywrightBrowser(agentCtx: Context, endpoint: string
     command: process.execPath,
     args: [cli, '--browser', 'chromium', '--cdp-endpoint', endpoint],
     env,
-    cwd: process.cwd(),
+    cwd,
     failOnStartupError: true,
     reconnect: { enabled: false },
   }))
@@ -437,7 +439,11 @@ export async function mountLoginTools(
       return Promise.resolve({ recorded: true })
     },
   }))
-  await (options.mountBrowser ?? mountPlaywrightBrowser)(agentCtx, options.chrome.cdpEndpoint)
+  await (options.mountBrowser ?? mountPlaywrightBrowser)(
+    agentCtx,
+    options.chrome.cdpEndpoint,
+    join(dirname(options.chrome.profileDirectory), 'login-workspace'),
+  )
 
   const clearCredentials = (): void => {
     credentials.clear()

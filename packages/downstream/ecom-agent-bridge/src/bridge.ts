@@ -180,7 +180,6 @@ export class BridgeRuntime {
       throwIfAborted(cancellation.signal, 'LOGIN_CANCELLED')
       await this.dependencies.chrome.cleanupResiduals()
       throwIfAborted(cancellation.signal, 'LOGIN_CANCELLED')
-      throwIfAborted(cancellation.signal, 'LOGIN_CANCELLED')
       const chrome = await this.dependencies.chrome.createSession(
         template.templateDirectory,
         params.bridgeSessionId,

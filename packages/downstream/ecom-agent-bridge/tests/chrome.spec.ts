@@ -476,13 +476,20 @@ describe('WindowsChromeBackend', () => {
 
     const noPidChild = new FakeChildProcess()
     noPidChild.pid = undefined
-    const noPid = backend({ spawn: vi.fn(() => noPidChild as ChildProcess) })
+    const missingExecutable = vi.fn<WindowsChromeBackendIo['spawn']>(() => {
+      queueMicrotask(() => {
+        noPidChild.emit('error', new Error('missing Chrome'))
+      })
+      return noPidChild as ChildProcess
+    })
+    const noPid = backend({ spawn: missingExecutable })
     await expect(noPid.value.start({
       executablePath: 'chrome.exe',
       profileDirectory: 'profile',
       startupTimeoutMs: 1,
       visible: false,
     })).rejects.toMatchObject({ code: 'BRIDGE_CHROME_BACKEND_ERROR' })
+    await new Promise(resolve => setImmediate(resolve))
 
     const exited = backend()
     exited.waitForCdp.mockImplementation(async () => {

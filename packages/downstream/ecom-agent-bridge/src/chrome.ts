@@ -378,9 +378,6 @@ export class WindowsChromeBackend implements ChromeBackend {
       windowsHide: !options.visible,
       stdio: 'ignore',
     })
-    if (child.pid === undefined) {
-      throw new ChromeBackendError('Chrome could not be started')
-    }
     const state: { exited: boolean; spawnFailure: Error | undefined } = {
       exited: false,
       spawnFailure: undefined,
@@ -390,6 +387,9 @@ export class WindowsChromeBackend implements ChromeBackend {
       state.exited = true
       state.spawnFailure = error
     })
+    if (child.pid === undefined) {
+      throw new ChromeBackendError('Chrome could not be started')
+    }
     try {
       const cdpEndpoint = await this.io.waitForCdp(
         options.profileDirectory,
