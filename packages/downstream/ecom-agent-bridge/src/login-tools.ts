@@ -345,6 +345,7 @@ export interface MountLoginToolsOptions {
  * Mount the pinned Playwright MCP server in one Agent scope against the exact attached endpoint.
  * @param agentCtx - unpublished login Agent scope.
  * @param endpoint - Bridge-owned browser CDP endpoint.
+ * @param cwd - empty Bridge-owned workspace that bounds MCP file access.
  */
 export async function mountPlaywrightBrowser(agentCtx: Context, endpoint: string, cwd: string): Promise<void> {
   await mkdir(cwd, { recursive: true })
