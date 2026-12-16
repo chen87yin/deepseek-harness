@@ -48,6 +48,9 @@ export const BridgeLoginProfileSchema = z.object({
   loginPassword: nonEmpty,
 }).strict()
 
+/** One validated platform login profile supplied by the local caller. */
+export type BridgeLoginProfile = z.infer<typeof BridgeLoginProfileSchema>
+
 /** Platform login parameters. */
 export const BridgeLoginPlatformParamsSchema = z.object({
   bridgeSessionId: nonEmpty,
