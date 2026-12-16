@@ -24,7 +24,10 @@ export type BridgeSessionState =
   | { phase: 'browser-closed'; bridgeSessionId: string }
   | { phase: 'report-running'; bridgeSessionId: string; afterBrowser: boolean }
 
-/** Create the idle initial state. */
+/**
+ * Create the idle initial state.
+ * @returns a fresh idle bridge state.
+ */
 export function idleBridgeSession(): BridgeSessionState {
   return { phase: 'idle' }
 }

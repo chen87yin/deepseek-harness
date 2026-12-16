@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +6,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Context } from '@deepseek-ai/cordis'
 import {
   BridgeRuntime,
-  type BridgeAgentRunner,
+  createBridgeAgentRunner,
   type BridgeRuntimeDependencies,
 } from '../src/bridge.ts'
 import type {
@@ -17,10 +17,22 @@ import type {
 import type { BridgeConfig } from '../src/config.ts'
 import { BridgeError } from '../src/error.ts'
 import type { LoginOperationControl } from '../src/login-tools.ts'
-import type { SkillRunRequest, SkillRunResult } from '../src/agent-runtime.ts'
+import type {
+  BridgeAgentRunner,
+  SkillRunRequest,
+  SkillRunResult,
+} from '../src/agent-runtime.ts'
+import {
+  collectArtifacts,
+  validateWorkspaceInputs,
+} from '../src/artifacts.ts'
+import { prepareReportWorkspace } from '../src/report-tools.ts'
 import type { TemplateRecord } from '../src/template.ts'
 
 const ROOTS: string[] = []
+const REQUEST_ID = '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be'
+const FAKE_CONTEXT = Object.create(null) as Context
+const FAKE_AGENT = Object.assign(Object.create(null) as Agent, { id: 'agent' })
 
 async function tempRoot(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-bridge-runtime-'))
@@ -67,18 +79,26 @@ class FakeChrome {
   readonly events: string[] = []
   readonly createCalls: string[] = []
   closeCalls = 0
+  failEndAll = false
+  failCleanup = false
+  failCreate = false
   failClose = false
+  onEndAll: (() => void) | undefined
   browser: OwnedChrome | undefined
 
   readonly manager: Pick<ChromeManager, 'endAllChrome' | 'cleanupResiduals' | 'createSession' | 'closeSession'> = {
     endAllChrome: async () => {
       this.events.push('end-all')
+      if (this.failEndAll) throw new BridgeError('CHROME_CLOSE_FAILED')
+      this.onEndAll?.()
     },
     cleanupResiduals: async (activeId?: string) => {
       this.events.push(`cleanup:${activeId ?? 'none'}`)
+      if (this.failCleanup) throw new BridgeError('PROFILE_CLEANUP_FAILED')
     },
     createSession: async (templateDirectory, bridgeSessionId) => {
       this.events.push('create-session')
+      if (this.failCreate) throw new BridgeError('CHROME_LAUNCH_FAILED')
       this.createCalls.push(templateDirectory)
       const process: ChromeProcess = {
         pid: 99,
@@ -104,32 +124,43 @@ class FakeChrome {
   }
 }
 
-type RunnerMode = 'complete' | 'cancel' | 'ignore-cancel'
+type RunnerMode = 'complete' | 'cancel' | 'ignore-cancel' | 'failed' | 'throw' | 'throw-on-cancel'
 
 class FakeRunner implements BridgeAgentRunner {
   readonly requests: Array<{ kind: 'login' | 'report'; request: SkillRunRequest<unknown> }> = []
   mode: RunnerMode = 'complete'
   loginSucceeds = true
+  failureError: unknown = new Error('runner failed')
+  writeArtifacts = true
+  invokeSetup = true
   private release: (() => void) | undefined
   readonly started = Promise.withResolvers<undefined>()
 
   async run<T>(request: SkillRunRequest<T>): Promise<SkillRunResult<T>> {
-    this.requests.push({ kind: request.kind, request: request as SkillRunRequest<unknown> })
-    await request.setup?.({} as Context, { id: 'agent' } as Agent)
+    this.requests.push({ kind: request.kind, request })
+    if (this.invokeSetup) await request.setup?.(FAKE_CONTEXT, FAKE_AGENT)
     this.started.resolve(undefined)
     if (this.mode === 'cancel') {
       await new Promise<void>((resolve) => {
-        request.signal?.addEventListener('abort', () => resolve(), { once: true })
+        request.signal?.addEventListener('abort', () => { resolve() }, { once: true })
       })
       return { status: 'cancelled' }
     }
+    if (this.mode === 'throw-on-cancel') {
+      await new Promise<void>((resolve) => {
+        request.signal?.addEventListener('abort', () => { resolve() }, { once: true })
+      })
+      throw this.failureError
+    }
+    if (this.mode === 'throw') throw this.failureError
     if (this.mode === 'ignore-cancel') {
       await new Promise<void>((resolve) => {
         this.release = resolve
       })
     }
+    if (this.mode === 'failed') return { status: 'failed', error: this.failureError }
     try {
-      if (request.kind === 'report') {
+      if (request.kind === 'report' && this.writeArtifacts) {
         const cwd = request.cwd
         await writeFile(join(cwd, 'output', 'report.html'), '<h1>Report</h1>')
         await writeFile(join(cwd, 'output', 'data.md'), '# Data\n')
@@ -137,7 +168,7 @@ class FakeRunner implements BridgeAgentRunner {
       }
       return {
         status: 'completed',
-        value: request.accept === undefined ? undefined as T : request.accept({ id: 'agent' } as Agent),
+        value: request.accept === undefined ? undefined as T : request.accept(FAKE_AGENT),
       }
     } catch (error) {
       return { status: 'failed', error }
@@ -171,7 +202,12 @@ function fakeTemplates(record: TemplateRecord) {
   }
 }
 
-function harness(root: string, runner = new FakeRunner(), chrome = new FakeChrome()) {
+function harness(
+  root: string,
+  runner = new FakeRunner(),
+  chrome = new FakeChrome(),
+  overrides: Partial<BridgeRuntimeDependencies> = {},
+) {
   const template = fakeTemplates(templateRecord(root))
   let loginControl: LoginOperationControl | undefined
   const loginCancel = vi.fn(async () => {})
@@ -198,6 +234,10 @@ function harness(root: string, runner = new FakeRunner(), chrome = new FakeChrom
     agentRunner: runner,
     mountLoginTools,
     mountReportTools,
+    validateWorkspaceInputs,
+    prepareReportWorkspace,
+    collectArtifacts,
+    ...overrides,
   }
   return {
     runtime: new BridgeRuntime(dependencies),
@@ -483,5 +523,410 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await test.runtime.dispose()
 
     expect(test.chrome.closeCalls).toBe(1)
+  })
+
+  it('dispatches every method through invoke and identifies only the owned profile', async () => {
+    const root = await tempRoot()
+    const workspace = await reportWorkspace(root)
+    const test = harness(root)
+    const login = {
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    }
+
+    expect(test.runtime.isSessionProfile('C:\\profiles\\other\\profile')).toBe(false)
+    await expect(test.runtime.invoke({
+      type: 'request',
+      requestId: REQUEST_ID,
+      method: 'bridge.loginPlatform',
+      params: login,
+    })).resolves.toEqual({ loginSucceeded: true, browserKeptOpen: true })
+    expect(test.runtime.isSessionProfile(test.chrome.browser!.profileDirectory)).toBe(true)
+    expect(test.runtime.isSessionProfile('C:\\profiles\\other\\profile')).toBe(false)
+
+    await expect(test.runtime.invoke({
+      type: 'request',
+      requestId: REQUEST_ID,
+      method: 'bridge.generateReport',
+      params: { bridgeSessionId: 'session-1', workspaceDirectory: workspace },
+    })).rejects.toMatchObject({ code: 'BROWSER_STILL_OPEN' })
+    await expect(test.runtime.invoke({
+      type: 'request',
+      requestId: REQUEST_ID,
+      method: 'bridge.closeBrowser',
+      params: { bridgeSessionId: 'session-1', reason: 'completed' },
+    })).resolves.toEqual({ closed: true, profileRemoved: true })
+    await expect(test.runtime.invoke({
+      type: 'request',
+      requestId: REQUEST_ID,
+      method: 'bridge.generateReport',
+      params: { bridgeSessionId: 'session-1', workspaceDirectory: workspace },
+    })).resolves.toMatchObject({
+      artifacts: [
+        { type: 'HTML', path: 'output/report.html' },
+        { type: 'MARKDOWN', path: 'output/data.md' },
+        { type: 'JSON', path: 'output/data.json' },
+      ],
+    })
+    await expect(test.runtime.invoke({
+      type: 'request',
+      requestId: REQUEST_ID,
+      method: 'bridge.cancelOperation',
+      params: { bridgeSessionId: 'session-1', target: 'login', reason: 'USER_CANCELLED' },
+    })).resolves.toEqual({ cancelled: false })
+  })
+
+  it('rejects use after disposal, missing-browser close, and duplicate disposal', async () => {
+    const root = await tempRoot()
+    const test = harness(root)
+
+    await expect(test.runtime.closeBrowser({
+      bridgeSessionId: 'missing',
+      reason: 'failed',
+    })).rejects.toMatchObject({ code: 'BRIDGE_SESSION_BUSY' })
+    await test.runtime.dispose()
+    await expect(test.runtime.dispose()).resolves.toBeUndefined()
+    await expect(test.runtime.syncChromeTemplate({
+      state: 'stale',
+      templateDirectory: 'C:\\template',
+      extensionId: 'dlioojcceacbffnbinpchecondjfkaje',
+      extensionVersion: '0.1.0',
+      chromeVersion: '147.0.0.0',
+      initializedAt: '2026-12-16T10:00:00.000Z',
+      reason: null,
+    })).rejects.toMatchObject({ code: 'BRIDGE_SESSION_BUSY' })
+  })
+
+  it.each([
+    ['endAllChrome', 'CHROME_CLOSE_FAILED'],
+    ['cleanupResiduals', 'PROFILE_CLEANUP_FAILED'],
+    ['createSession', 'CHROME_LAUNCH_FAILED'],
+  ] as const)('releases login state when %s fails before browser ownership', async (phase, code) => {
+    const root = await tempRoot()
+    const test = harness(root)
+    if (phase === 'endAllChrome') test.chrome.failEndAll = true
+    else if (phase === 'cleanupResiduals') test.chrome.failCleanup = true
+    else test.chrome.failCreate = true
+    const params = {
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    }
+
+    await expect(test.runtime.loginPlatform(params)).rejects.toMatchObject({ code })
+    test.chrome.failEndAll = false
+    test.chrome.failCleanup = false
+    test.chrome.failCreate = false
+    await expect(test.runtime.loginPlatform(params)).resolves.toEqual({
+      loginSucceeded: true,
+      browserKeptOpen: true,
+    })
+  })
+
+  it('maps raw login failures and supports cancellation before login tools mount', async () => {
+    const root = await tempRoot()
+    const raw = harness(root)
+    raw.runner.mode = 'failed'
+    raw.runner.failureError = new Error('model failure')
+    raw.runner.invokeSetup = false
+    const rawPromise = raw.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    await raw.runner.started.promise
+    await expect(rawPromise).rejects.toMatchObject({ code: 'LOGIN_FAILED' })
+
+    const cancelled = harness(root)
+    cancelled.runner.mode = 'ignore-cancel'
+    cancelled.runner.invokeSetup = false
+    const pending = cancelled.runtime.loginPlatform({
+      bridgeSessionId: 'session-2',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    await cancelled.runner.started.promise
+    const cancelling = cancelled.runtime.cancelOperation({
+      bridgeSessionId: 'session-2',
+      target: 'login',
+      reason: 'USER_CANCELLED',
+    })
+    cancelled.runner.finishIgnoringCancel()
+    await expect(cancelling).resolves.toEqual({ cancelled: true })
+    await expect(pending).rejects.toMatchObject({ code: 'LOGIN_CANCELLED' })
+  })
+
+  it('maps a login failure with no cause and retains the browser for later close', async () => {
+    const root = await tempRoot()
+    const test = harness(root)
+    test.runner.mode = 'failed'
+    test.runner.failureError = undefined
+
+    await expect(test.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })).rejects.toMatchObject({ code: 'LOGIN_FAILED' })
+    expect(test.chrome.events).toContain('create-session')
+  })
+
+  it('maps report input, runner, preparation, and artifact failures to public errors', async () => {
+    const root = await tempRoot()
+    const workspace = await reportWorkspace(root)
+    const missing = harness(root)
+    await rm(join(workspace, 'parameters.json'))
+    await expect(missing.runtime.generateReport({
+      bridgeSessionId: 'invalid-input',
+      workspaceDirectory: workspace,
+    })).rejects.toMatchObject({ code: 'INVALID_WORKSPACE' })
+
+    await writeFile(join(workspace, 'parameters.json'), '{}')
+    const rawFailure = harness(root)
+    rawFailure.runner.mode = 'failed'
+    rawFailure.runner.failureError = new Error('report model failed')
+    await expect(rawFailure.runtime.generateReport({
+      bridgeSessionId: 'runner-failure',
+      workspaceDirectory: workspace,
+    })).rejects.toMatchObject({ code: 'REPORT_GENERATION_FAILED' })
+
+    const noArtifacts = harness(root)
+    noArtifacts.runner.writeArtifacts = false
+    await expect(noArtifacts.runtime.generateReport({
+      bridgeSessionId: 'missing-artifacts',
+      workspaceDirectory: workspace,
+    })).rejects.toMatchObject({ code: 'REPORT_GENERATION_FAILED' })
+
+    const outside = await tempRoot()
+    await rm(join(workspace, 'output'), { recursive: true, force: true })
+    await symlink(outside, join(workspace, 'output'), process.platform === 'win32' ? 'junction' : 'dir')
+    const prepared = harness(root)
+    await expect(prepared.runtime.generateReport({
+      bridgeSessionId: 'bad-output',
+      workspaceDirectory: workspace,
+    })).rejects.toMatchObject({ code: 'INVALID_WORKSPACE' })
+  })
+
+  it('cancels an active login during disposal and reports browser cleanup failure', async () => {
+    const root = await tempRoot()
+    const active = harness(root)
+    active.runner.mode = 'ignore-cancel'
+    const pending = active.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    await active.runner.started.promise
+    const disposing = active.runtime.dispose()
+    active.runner.finishIgnoringCancel()
+    await expect(disposing).resolves.toBeUndefined()
+    await expect(pending).rejects.toMatchObject({ code: 'LOGIN_CANCELLED' })
+    expect(active.chrome.closeCalls).toBe(1)
+
+    const cleanupFailure = harness(root)
+    await cleanupFailure.runtime.loginPlatform({
+      bridgeSessionId: 'session-2',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    cleanupFailure.chrome.failClose = true
+    await expect(cleanupFailure.runtime.dispose()).rejects.toMatchObject({
+      code: 'PROFILE_CLEANUP_FAILED',
+    })
+  })
+
+  it('forwards generic agent requests through the production runner adapter', async () => {
+    const run = vi.fn(async () => ({ status: 'cancelled' as const }))
+    const runner = createBridgeAgentRunner(run)
+    const request = {
+      kind: 'report' as const,
+      bridgeSessionId: 'session-1',
+      cwd: 'C:\\workspace',
+      skillName: 'report-generation',
+      message: 'Generate.',
+    }
+
+    await expect(runner.run(request)).resolves.toEqual({ status: 'cancelled' })
+    expect(run).toHaveBeenCalledWith(request)
+  })
+
+  it('cancels login before browser creation when the abort lands during Chrome shutdown', async () => {
+    const root = await tempRoot()
+    const test = harness(root)
+    const cancelled = Promise.withResolvers<{ cancelled: boolean }>()
+    test.chrome.onEndAll = () => {
+      void test.runtime.cancelOperation({
+        bridgeSessionId: 'session-1',
+        target: 'login',
+        reason: 'USER_CANCELLED',
+      }).then(cancelled.resolve)
+    }
+
+    const pending = test.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+
+    await expect(pending).rejects.toMatchObject({ code: 'LOGIN_CANCELLED' })
+    await expect(cancelled.promise).resolves.toEqual({ cancelled: true })
+    expect(test.chrome.createCalls).toEqual([])
+  })
+
+  it('maps runner exceptions as failed and preserves cancellation when they throw after abort', async () => {
+    const root = await tempRoot()
+    const raw = harness(root)
+    raw.runner.mode = 'throw'
+    raw.runner.failureError = new Error('runner threw')
+    await expect(raw.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })).rejects.toMatchObject({ code: 'LOGIN_FAILED' })
+
+    const aborted = harness(root)
+    aborted.runner.mode = 'throw-on-cancel'
+    aborted.runner.failureError = new Error('runner threw after cancel')
+    const pending = aborted.runtime.loginPlatform({
+      bridgeSessionId: 'session-2',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    await aborted.runner.started.promise
+    await expect(aborted.runtime.cancelOperation({
+      bridgeSessionId: 'session-2',
+      target: 'login',
+      reason: 'USER_CANCELLED',
+    })).resolves.toEqual({ cancelled: true })
+    await expect(pending).rejects.toMatchObject({ code: 'LOGIN_CANCELLED' })
+  })
+
+  it('maps report runner exceptions and catches cancellation during workspace validation', async () => {
+    const root = await tempRoot()
+    const workspace = await reportWorkspace(root)
+    const raw = harness(root)
+    raw.runner.mode = 'throw'
+    raw.runner.failureError = new Error('report runner threw')
+    await expect(raw.runtime.generateReport({
+      bridgeSessionId: 'raw-report',
+      workspaceDirectory: workspace,
+    })).rejects.toMatchObject({ code: 'REPORT_GENERATION_FAILED' })
+
+    const aborted = harness(root)
+    aborted.runner.mode = 'throw-on-cancel'
+    aborted.runner.failureError = new Error('report runner threw after cancel')
+    const pending = aborted.runtime.generateReport({
+      bridgeSessionId: 'aborted-report',
+      workspaceDirectory: workspace,
+    })
+    await aborted.runner.started.promise
+    await expect(aborted.runtime.cancelOperation({
+      bridgeSessionId: 'aborted-report',
+      target: 'report',
+      reason: 'USER_CANCELLED',
+    })).resolves.toEqual({ cancelled: true })
+    await expect(pending).rejects.toMatchObject({ code: 'REPORT_CANCELLED' })
+
+    const validating = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const duringValidation = harness(root, undefined, undefined, {
+      validateWorkspaceInputs: async () => {
+        validating.resolve(undefined)
+        await release.promise
+      },
+    })
+    const validationPending = duringValidation.runtime.generateReport({
+      bridgeSessionId: 'validation-report',
+      workspaceDirectory: workspace,
+    })
+    await validating.promise
+    const cancelling = duringValidation.runtime.cancelOperation({
+      bridgeSessionId: 'validation-report',
+      target: 'report',
+      reason: 'USER_CANCELLED',
+    })
+    release.resolve(undefined)
+    await expect(cancelling).resolves.toEqual({ cancelled: true })
+    await expect(validationPending).rejects.toMatchObject({ code: 'REPORT_CANCELLED' })
+  })
+
+  it('contains an active-operation cancellation failure during disposal', async () => {
+    const root = await tempRoot()
+    const test = harness(root)
+    test.runner.mode = 'cancel'
+    test.loginCancel.mockRejectedValueOnce(new Error('login cancel failed'))
+    const pending = test.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    await test.runner.started.promise
+
+    await expect(test.runtime.dispose()).rejects.toThrow('login cancel failed')
+    await expect(pending).rejects.toMatchObject({ code: 'LOGIN_CANCELLED' })
+  })
+
+  it('normalizes a non-Error cancellation failure during disposal', async () => {
+    const root = await tempRoot()
+    const test = harness(root)
+    test.runner.mode = 'cancel'
+    test.loginCancel.mockRejectedValueOnce('foreign cancellation failure')
+    const pending = test.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+    await test.runner.started.promise
+
+    await expect(test.runtime.dispose()).rejects.toMatchObject({ code: 'BRIDGE_SESSION_BUSY' })
+    await expect(pending).rejects.toMatchObject({ code: 'LOGIN_CANCELLED' })
   })
 })

@@ -45,7 +45,11 @@ export const Config: Schema<BridgeConfig> = Schema.object({
   reportSkillName: Schema.string().pattern(nonBlank).required(),
 })
 
-/** Reject invalid runtime bounds that Schemastery's schema does not express as a predicate. */
+/**
+ * Reject invalid runtime bounds that Schemastery's schema does not express as a predicate.
+ * @param config - resolved bridge configuration.
+ * @returns the same validated configuration.
+ */
 export function validateBridgeConfig(config: BridgeConfig): BridgeConfig {
   if (!positiveTimeout(config.chromeStartupTimeoutMs)
     || !positiveTimeout(config.chromeExitTimeoutMs)) {

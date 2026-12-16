@@ -80,7 +80,8 @@ const CdpResponseSchema = z.object({
   error: z.object({ message: z.string() }).optional(),
 })
 
-class WebSocketCdpConnection implements CdpConnection {
+/** One-shot Chrome CDP WebSocket connection used by login credential filling. */
+export class WebSocketCdpConnection implements CdpConnection {
   private readonly opened = Promise.withResolvers<void>()
   private readonly pending = new Map<number, PromiseWithResolvers<Record<string, unknown>>>()
   private nextId = 1
@@ -91,7 +92,9 @@ class WebSocketCdpConnection implements CdpConnection {
   }
 
   private constructor(private readonly socket: WebSocket, private readonly signal: AbortSignal) {
-    socket.addEventListener('open', () => this.opened.resolve())
+    socket.addEventListener('open', () => {
+      this.opened.resolve()
+    })
     socket.addEventListener('message', (event) => {
       if (typeof event.data !== 'string') return
       let raw: unknown
@@ -127,6 +130,12 @@ class WebSocketCdpConnection implements CdpConnection {
     signal.addEventListener('abort', this.onAbort, { once: true })
   }
 
+  /**
+   * Open a CDP WebSocket and wait for its handshake.
+   * @param endpoint - browser-level DevTools WebSocket URL.
+   * @param signal - caller cancellation signal.
+   * @returns the open CDP connection.
+   */
   static async connect(endpoint: string, signal: AbortSignal): Promise<CdpConnection> {
     signal.throwIfAborted()
     const connection = new WebSocketCdpConnection(new WebSocket(endpoint), signal)
@@ -134,6 +143,13 @@ class WebSocketCdpConnection implements CdpConnection {
     return connection
   }
 
+  /**
+   * Send one CDP command and await its response object.
+   * @param method - CDP method name.
+   * @param params - command parameters.
+   * @param sessionId - optional flattened target-session id.
+   * @returns the command result object.
+   */
   async call(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<Record<string, unknown>> {
     if (this.closing) throw new LoginToolError('BRIDGE_LOGIN_CDP_FAILED', 'Chrome CDP connection is closed')
     const id = this.nextId++
@@ -148,12 +164,14 @@ class WebSocketCdpConnection implements CdpConnection {
     return pending.promise
   }
 
-  async close(): Promise<void> {
-    if (this.closing) return
+  /** Detach the WebSocket without asking Chrome to close. */
+  close(): Promise<void> {
+    if (this.closing) return Promise.resolve()
     this.closing = true
     this.signal.removeEventListener('abort', this.onAbort)
     this.rejectAll(new LoginToolError('BRIDGE_LOGIN_CDP_FAILED', 'Chrome CDP connection closed'))
     this.socket.close()
+    return Promise.resolve()
   }
 
   private rejectAll(error: LoginToolError): void {
@@ -184,7 +202,7 @@ const FillEvaluationSchema = z.discriminatedUnion('status', [
 ])
 
 function javascriptString(value: string): string {
-  return JSON.stringify(value) ?? '""'
+  return JSON.stringify(value)
 }
 
 function fillExpression(
@@ -226,7 +244,8 @@ function fillExpression(
 /** CDP-backed form filler that never returns account or password values. */
 export class CdpLoginBrowser implements LoginBrowser {
   /** @param connect - CDP connection factory; production uses the attached browser endpoint. */
-  constructor(private readonly connect: CdpConnector = WebSocketCdpConnection.connect) {}
+  constructor(private readonly connect: CdpConnector = (endpoint, signal) =>
+    WebSocketCdpConnection.connect(endpoint, signal)) {}
 
   async fill(
     endpoint: string,
@@ -235,9 +254,10 @@ export class CdpLoginBrowser implements LoginBrowser {
     signal: AbortSignal,
   ): Promise<LoginFillResult> {
     const expectedOrigin = new URL(profile.loginUrl).origin
-    const connection = await this.connect(endpoint, signal)
+    let connection: CdpConnection | undefined
     let sessionId: string | undefined
     try {
+      connection = await this.connect(endpoint, signal)
       const targets = TargetsSchema.parse(await connection.call('Target.getTargets'))
       const target = targets.targetInfos.find((candidate) => {
         if (candidate.type !== 'page') return false
@@ -278,14 +298,14 @@ export class CdpLoginBrowser implements LoginBrowser {
       if (error instanceof LoginToolError) throw error
       throw new LoginToolError('BRIDGE_LOGIN_CDP_FAILED', 'Chrome CDP credential fill failed', { cause: error })
     } finally {
-      if (sessionId !== undefined) {
+      if (connection !== undefined && sessionId !== undefined) {
         try {
           await connection.call('Target.detachFromTarget', { sessionId })
         } catch (_detachFailed) {
           // Closing the connection still detaches this one-shot CDP session.
         }
       }
-      await connection.close()
+      await connection?.close()
     }
   }
 }
@@ -320,7 +340,12 @@ export interface MountLoginToolsOptions {
   cancelAgent?: () => Promise<void>
 }
 
-async function mountPlaywrightBrowser(agentCtx: Context, endpoint: string): Promise<void> {
+/**
+ * Mount the pinned Playwright MCP server in one Agent scope against the exact attached endpoint.
+ * @param agentCtx - unpublished login Agent scope.
+ * @param endpoint - Bridge-owned browser CDP endpoint.
+ */
+export async function mountPlaywrightBrowser(agentCtx: Context, endpoint: string): Promise<void> {
   const cli = join(dirname(fileURLToPath(import.meta.resolve('@playwright/mcp/package.json'))), 'cli.js')
   const env = Object.fromEntries(Object.keys(process.env)
     .filter(key => key.toUpperCase().startsWith('PLAYWRIGHT_MCP_'))
@@ -407,9 +432,9 @@ export async function mountLoginTools(
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
     },
-    async execute(args) {
+    execute(args) {
       if (!cancelled) outcome = { succeeded: args.succeeded }
-      return { recorded: true }
+      return Promise.resolve({ recorded: true })
     },
   }))
   await (options.mountBrowser ?? mountPlaywrightBrowser)(agentCtx, options.chrome.cdpEndpoint)

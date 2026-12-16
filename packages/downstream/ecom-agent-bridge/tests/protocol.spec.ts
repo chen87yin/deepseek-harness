@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Config } from '../src/config.ts'
+import { Config, validateBridgeConfig } from '../src/config.ts'
 import { BRIDGE_ERROR_CODES, BridgeError } from '../src/error.ts'
 import {
   BRIDGE_METHODS,
@@ -149,7 +149,9 @@ describe('bridge errors', () => {
 
 describe('bridge config', () => {
   it('accepts absolute Windows paths, positive timeouts, extension id, and skill names', () => {
-    expect(Config(VALID_CONFIG)).toEqual(VALID_CONFIG)
+    const resolved = Config(VALID_CONFIG)
+    expect(resolved).toEqual(VALID_CONFIG)
+    expect(validateBridgeConfig(resolved)).toBe(resolved)
   })
 
   it.each([
@@ -162,5 +164,16 @@ describe('bridge config', () => {
     ['invalid extension id', { extensionId: 'not-an-extension-id' }],
   ] as const)('rejects %s', (_label, override) => {
     expect(() => Config({ ...VALID_CONFIG, ...override })).toThrow()
+  })
+
+  it('rejects non-safe integer runtime bounds after schema resolution', () => {
+    expect(() => validateBridgeConfig({
+      ...VALID_CONFIG,
+      chromeStartupTimeoutMs: Number.POSITIVE_INFINITY,
+    })).toThrow('bridge timeouts must be positive safe integers')
+    expect(() => validateBridgeConfig({
+      ...VALID_CONFIG,
+      chromeExitTimeoutMs: Number.NaN,
+    })).toThrow('bridge timeouts must be positive safe integers')
   })
 })

@@ -8,14 +8,12 @@ import type {
   SkillRunRequest,
   SkillRunResult,
 } from './agent-runtime.ts'
-import { collectArtifacts, validateWorkspaceInputs } from './artifacts.ts'
 import type { ChromeManager, OwnedChrome } from './chrome.ts'
 import type {
   LoginOperationControl,
   LoginOperationResult,
   MountLoginToolsOptions,
 } from './login-tools.ts'
-import { mountLoginTools } from './login-tools.ts'
 import {
   beginCloseBrowser,
   beginLogin,
@@ -29,7 +27,6 @@ import {
   type BridgeSessionState,
 } from './session-state.ts'
 import { containedPath, sameWindowsPath } from './paths.ts'
-import { prepareReportWorkspace, mountReportTools } from './report-tools.ts'
 import type { TemplateRecord } from './template.ts'
 import type {
   BridgeCloseBrowserParamsSchema,
@@ -71,22 +68,21 @@ export interface BridgeRuntimeDependencies {
   chrome: ChromeManagerPort
   /** One-shot DSH Agent runner. */
   agentRunner: BridgeAgentRunner
-  /** Optional login tool mount override for tests. */
-  mountLoginTools?: (agentCtx: Context, options: MountLoginToolsOptions) => Promise<LoginOperationControl>
-  /** Optional report tool mount override for tests. */
-  mountReportTools?: (agentCtx: Context, workspace: string) => void
-  /** Optional input validation override for tests. */
-  validateWorkspaceInputs?: (workspace: string) => Promise<void>
-  /** Optional output reset override for tests. */
-  prepareReportWorkspace?: (workspace: string) => Promise<void>
-  /** Optional artifact collector override for tests. */
-  collectArtifacts?: (workspace: string) => Promise<BridgeGenerateReportResult['artifacts']>
+  /** Mount the operation's scoped login tools. */
+  mountLoginTools: (agentCtx: Context, options: MountLoginToolsOptions) => Promise<LoginOperationControl>
+  /** Mount the operation's workspace-confined report tools. */
+  mountReportTools: (agentCtx: Context, workspace: string) => void
+  /** Validate caller-provided report inputs. */
+  validateWorkspaceInputs: (workspace: string) => Promise<void>
+  /** Reset the output directory before report generation. */
+  prepareReportWorkspace: (workspace: string) => Promise<void>
+  /** Validate and describe report artifacts. */
+  collectArtifacts: (workspace: string) => Promise<BridgeGenerateReportResult['artifacts']>
 }
 
 function failure(code: ConstructorParameters<typeof BridgeError>[0], cause: unknown): BridgeError {
-  return cause instanceof BridgeError && cause.code === code
-    ? cause
-    : new BridgeError(code, cause === undefined ? undefined : { cause })
+  if (cause instanceof BridgeError && cause.code === code) return cause
+  return new BridgeError(code, cause === undefined ? undefined : { cause })
 }
 
 function throwIfAborted(signal: AbortSignal, code: 'LOGIN_CANCELLED' | 'REPORT_CANCELLED'): void {
@@ -193,7 +189,6 @@ export class BridgeRuntime {
       browserOwned = true
       throwIfAborted(cancellation.signal, 'LOGIN_CANCELLED')
 
-      const mount = this.dependencies.mountLoginTools ?? mountLoginTools
       const run = await this.dependencies.agentRunner.run({
         kind: 'login',
         bridgeSessionId: params.bridgeSessionId,
@@ -202,11 +197,12 @@ export class BridgeRuntime {
         message: loginMessage(params.loginProfiles),
         signal: cancellation.signal,
         setup: async (agentCtx) => {
-          loginControl = await mount(agentCtx, {
+          loginControl = await this.dependencies.mountLoginTools(agentCtx, {
             chrome,
             profiles: params.loginProfiles,
-            cancelAgent: async () => {
+            cancelAgent: () => {
               cancellation.abort()
+              return Promise.resolve()
             },
           })
         },
@@ -223,11 +219,9 @@ export class BridgeRuntime {
       this.state = finishSuccessfulLogin(this.state, params.bridgeSessionId)
       return { loginSucceeded: true, browserKeptOpen: true }
     } catch (error) {
-      if (this.state.phase === 'login-running') {
-        this.state = browserOwned
-          ? finishSuccessfulLogin(this.state, params.bridgeSessionId, false)
-          : failLoginBeforeBrowser(this.state, params.bridgeSessionId)
-      }
+      this.state = browserOwned
+        ? finishSuccessfulLogin(this.state, params.bridgeSessionId, false)
+        : failLoginBeforeBrowser(this.state, params.bridgeSessionId)
       if (error instanceof BridgeError
         && (error.code === 'CHROME_CLOSE_FAILED'
           || error.code === 'CHROME_LAUNCH_FAILED'
@@ -299,12 +293,11 @@ export class BridgeRuntime {
       } catch (error) {
         throw new BridgeError('INVALID_WORKSPACE', { cause: error })
       }
-      await (this.dependencies.validateWorkspaceInputs ?? validateWorkspaceInputs)(workspace)
+      await this.dependencies.validateWorkspaceInputs(workspace)
       throwIfAborted(cancellation.signal, 'REPORT_CANCELLED')
-      await (this.dependencies.prepareReportWorkspace ?? prepareReportWorkspace)(workspace)
+      await this.dependencies.prepareReportWorkspace(workspace)
       throwIfAborted(cancellation.signal, 'REPORT_CANCELLED')
 
-      const mount = this.dependencies.mountReportTools ?? mountReportTools
       const run = await this.dependencies.agentRunner.run({
         kind: 'report',
         bridgeSessionId: params.bridgeSessionId,
@@ -313,14 +306,14 @@ export class BridgeRuntime {
         message: 'Generate report.html, data.md, and data.json in output/ from this workspace.',
         signal: cancellation.signal,
         setup: (agentCtx) => {
-          mount(agentCtx, workspace)
+          this.dependencies.mountReportTools(agentCtx, workspace)
         },
       })
 
       if (cancellation.signal.aborted || run.status === 'cancelled') throw new BridgeError('REPORT_CANCELLED')
       if (run.status === 'failed') throw failure('REPORT_GENERATION_FAILED', run.error)
       throwIfAborted(cancellation.signal, 'REPORT_CANCELLED')
-      const artifacts = await (this.dependencies.collectArtifacts ?? collectArtifacts)(workspace)
+      const artifacts = await this.dependencies.collectArtifacts(workspace)
       throwIfAborted(cancellation.signal, 'REPORT_CANCELLED')
       return { artifacts }
     } catch (error) {
@@ -381,7 +374,11 @@ export class BridgeRuntime {
         firstError ??= error
       }
     }
-    if (firstError !== undefined) throw firstError
+    if (firstError !== undefined) {
+      if (firstError instanceof Error) throw firstError
+      /* v8 ignore next -- runtime-owned adapters throw Error instances; this contains foreign defects. */
+      throw new BridgeError('BRIDGE_SESSION_BUSY', { cause: firstError })
+    }
   }
 
   private assertAvailable(): void {

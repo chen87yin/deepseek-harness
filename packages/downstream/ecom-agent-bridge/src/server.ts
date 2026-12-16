@@ -18,9 +18,14 @@ import {
 /** Largest accepted UTF-8 JSON line excluding its terminating newline. */
 export const BRIDGE_MAX_MESSAGE_BYTES = 1024 * 1024
 
-class BridgeServerError extends HarnessError {
-  constructor(message: string) {
-    super(message, 'BRIDGE_SERVER_ERROR')
+/** Failure to publish or operate the local bridge Named Pipe server. */
+export class BridgeServerError extends HarnessError {
+  /**
+   * @param message - non-secret server diagnostic.
+   * @param options - preserved internal cause.
+   */
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, 'BRIDGE_SERVER_ERROR', options)
   }
 }
 
@@ -75,7 +80,7 @@ export class BridgeLineConnection {
     private readonly authToken: string,
     private readonly handler: BridgeRequestHandler,
   ) {
-    socket.on('data', (chunk) => {
+    socket.on('data', (chunk: Buffer | string) => {
       this.accept(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
     })
     socket.on('end', () => {
@@ -92,7 +97,7 @@ export class BridgeLineConnection {
   private accept(chunk: Buffer): void {
     if (this.closed) return
     this.buffered = this.buffered.length === 0 ? chunk : Buffer.concat([this.buffered, chunk])
-    while (this.buffered.length > 0 && !this.closed) {
+    while (this.buffered.length > 0) {
       const newline = this.buffered.indexOf(0x0a)
       if (newline < 0) {
         if (this.buffered.length > BRIDGE_MAX_MESSAGE_BYTES) this.destroy()
@@ -105,6 +110,7 @@ export class BridgeLineConnection {
       }
       const line = this.buffered.subarray(0, lineLength).toString('utf8')
       this.buffered = this.buffered.subarray(newline + 1)
+      /* v8 ignore next 3 -- process handles every expected failure; this catch contains an unexpected defect. */
       this.work = this.work.then(() => this.process(line)).catch(() => {
         this.destroy()
       })
@@ -207,8 +213,11 @@ class NodeNamedPipeTransport implements NamedPipeTransport {
 
   stopAccepting(): void {
     if (this.server === undefined || this.closing !== undefined) return
+    const server = this.server
     this.closing = new Promise((resolve) => {
-      this.server?.close(() => resolve())
+      server.close(() => {
+        resolve()
+      })
     })
   }
 
@@ -260,7 +269,10 @@ export class NamedPipeServer {
     this.discoveryFile = options.discoveryFile ?? defaultDiscoveryFile()
   }
 
-  /** Bind the pipe and publish its current-user discovery record. */
+  /**
+   * Bind the pipe and publish its current-user discovery record.
+   * @returns the published discovery record.
+   */
   async start(): Promise<BridgeDiscovery> {
     if (this.started) throw new BridgeServerError('bridge pipe server is already started')
     this.stopRequested = false

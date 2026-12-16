@@ -51,6 +51,9 @@ describe('mountReportTools', () => {
 
     expect(fake.root()).toBeInstanceOf(NativeToolRegistry)
     expect([...fake.definitions.keys()].sort()).toEqual(['edit', 'read', 'write'])
+    for (const definition of fake.definitions.values()) {
+      expect(definition.output.render({}, 'ok')).toEqual([{ type: 'text', text: 'ok' }])
+    }
   })
 
   it('reads the workspace but rejects paths outside it', async () => {
@@ -111,5 +114,67 @@ describe('mountReportTools', () => {
     await prepareReportWorkspace(root)
 
     await expect(readFile(join(root, 'output', 'stale.html'), 'utf8')).rejects.toThrow()
+  })
+
+  it('bounds reads with offset and limit and rejects invalid bounds', async () => {
+    const root = await tempRoot()
+    await mkdir(join(root, 'output'))
+    await writeFile(join(root, 'input.json'), 'one\ntwo\nthree')
+    const fake = context()
+    mountReportTools(fake.ctx, root)
+    const read = fake.definitions.get('read')!
+
+    await expect(read.execute({
+      file_path: 'input.json',
+      offset: 2,
+      limit: 1,
+    }, runContext())).resolves.toBe('2: two')
+    await expect(read.execute({ file_path: 'input.json', offset: 0 }, runContext()))
+      .rejects.toMatchObject({ code: 'INVALID_ARGS' })
+    await expect(read.execute({ file_path: 'input.json', limit: 0 }, runContext()))
+      .rejects.toMatchObject({ code: 'INVALID_ARGS' })
+  })
+
+  it('requires unique edits unless replace_all is requested', async () => {
+    const root = await tempRoot()
+    await mkdir(join(root, 'output'))
+    await writeFile(join(root, 'output', 'data.md'), 'row row')
+    const fake = context()
+    mountReportTools(fake.ctx, root)
+    const edit = fake.definitions.get('edit')!
+
+    await expect(edit.execute({
+      file_path: 'output/data.md',
+      old_string: 'row',
+      new_string: 'value',
+    }, runContext())).rejects.toMatchObject({ code: 'INVALID_ARGS' })
+    await expect(edit.execute({
+      file_path: 'output/data.md',
+      old_string: 'missing',
+      new_string: 'value',
+    }, runContext())).rejects.toMatchObject({ code: 'INVALID_ARGS' })
+    await expect(edit.execute({
+      file_path: 'output/data.md',
+      old_string: '',
+      new_string: 'value',
+    }, runContext())).rejects.toMatchObject({ code: 'INVALID_ARGS' })
+    await edit.execute({
+      file_path: 'output/data.md',
+      old_string: 'row',
+      new_string: 'value',
+      replace_all: true,
+    }, runContext())
+
+    await expect(readFile(join(root, 'output', 'data.md'), 'utf8')).resolves.toBe('value value')
+  })
+
+  it('refuses to remove an output directory redirected outside the workspace', async () => {
+    const root = await tempRoot()
+    const outside = await tempRoot()
+    await writeFile(join(outside, 'keep.txt'), 'keep')
+    await symlink(outside, join(root, 'output'), process.platform === 'win32' ? 'junction' : 'dir')
+
+    await expect(prepareReportWorkspace(root)).rejects.toMatchObject({ code: 'INVALID_WORKSPACE' })
+    await expect(readFile(join(outside, 'keep.txt'), 'utf8')).resolves.toBe('keep')
   })
 })

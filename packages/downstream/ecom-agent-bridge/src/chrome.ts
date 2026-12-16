@@ -1,6 +1,6 @@
 /** Chrome process ownership, copied profiles, CDP startup, and cleanup. */
 
-import { execFile, spawn } from 'node:child_process'
+import { execFile, spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, readdir, rm } from 'node:fs/promises'
 import { dirname, join, win32 } from 'node:path'
@@ -13,6 +13,35 @@ import type { BridgeConfig } from './config.ts'
 import { BridgeError } from './error.ts'
 
 const execFileAsync = promisify(execFile)
+
+/** Low-level operating-system operations used by {@link WindowsChromeBackend}. */
+export interface WindowsChromeBackendIo {
+  /** Execute one argument-array command without a shell and return its stdout. */
+  exec(file: string, args: readonly string[]): Promise<{ stdout: string }>
+  /** Start Chrome directly from an argument array. */
+  spawn(executable: string, args: readonly string[], options: SpawnOptions): ChildProcess
+  /** Wait for one polling interval. */
+  delay(ms: number): Promise<void>
+  /** Return the current millisecond timestamp. */
+  now(): number
+  /** Resolve the browser CDP endpoint published by a copied profile. */
+  waitForCdp(profileDirectory: string, timeoutMs: number, hasExited: () => boolean): Promise<string>
+}
+
+/** Production operating-system operations used by {@link WindowsChromeBackend}. */
+export const WINDOWS_CHROME_IO: WindowsChromeBackendIo = {
+  async exec(file, args) {
+    const { stdout } = await execFileAsync(file, [...args], {
+      windowsHide: true,
+      maxBuffer: 8 * 1024 * 1024,
+    })
+    return { stdout: Buffer.from(stdout).toString('utf8') }
+  },
+  spawn: (executable, args, options) => spawn(executable, [...args], options),
+  delay,
+  now: Date.now,
+  waitForCdp: waitForChromeCdp,
+}
 
 /** One running Chrome process discovered on the local machine. */
 export interface ChromeProcess {
@@ -127,7 +156,7 @@ function commandProfileDirectory(commandLine: string): string | undefined {
 }
 
 function bridgeError(code: 'CHROME_CLOSE_FAILED' | 'CHROME_LAUNCH_FAILED' | 'PROFILE_CLEANUP_FAILED', cause: unknown): BridgeError {
-  return new BridgeError(code, cause === undefined ? undefined : { cause })
+  return new BridgeError(code, { cause })
 }
 
 /** Owns all Chrome process and copied-profile operations for one bridge instance. */
@@ -151,7 +180,7 @@ export class ChromeManager {
         this.options.config.chromeExitTimeoutMs,
       )
       const remaining = await this.options.backend.list()
-      if (remaining.length > 0) throw new Error('Chrome processes remain after termination')
+      if (remaining.length > 0) throw new ChromeBackendError('Chrome processes remain after termination')
     } catch (error) {
       throw bridgeError('CHROME_CLOSE_FAILED', error)
     }
@@ -234,12 +263,13 @@ export class ChromeManager {
     requestClose: (endpoint: string, timeoutMs: number) => Promise<void> = this.requestCdpClose,
   ): Promise<void> {
     const pid = chrome.process.pid
-    let cdpCloseRequested = false
+    let cdpCloseRequested: boolean
     try {
       await requestClose(chrome.cdpEndpoint, this.options.config.chromeExitTimeoutMs)
       cdpCloseRequested = true
     } catch (_cdpCloseFailed) {
       // The process-tree termination below establishes whether the browser can still be closed.
+      cdpCloseRequested = false
     }
     try {
       if (cdpCloseRequested) {
@@ -297,23 +327,27 @@ function windowsChromeProcesses(value: unknown): ChromeProcess[] {
 
 /** Real Windows process backend for the local bridge host. */
 export class WindowsChromeBackend implements ChromeBackend {
+  private readonly io: WindowsChromeBackendIo
+
+  /** @param io - optional operating-system operations for a focused adapter test. */
+  constructor(io: Partial<WindowsChromeBackendIo> = {}) {
+    this.io = { ...WINDOWS_CHROME_IO, ...io }
+  }
+
   async list(): Promise<ChromeProcess[]> {
     const command = "$p = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Select-Object ProcessId,ExecutablePath,CommandLine; $p | ConvertTo-Json -Compress"
-    const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
-      windowsHide: true,
-      maxBuffer: 8 * 1024 * 1024,
-    })
+    const { stdout } = await this.io.exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command])
     return windowsChromeProcesses(processRows(stdout))
   }
 
   async terminate(pids: readonly number[], tree: boolean): Promise<void> {
     for (const pid of pids) {
       try {
-        await execFileAsync('taskkill.exe', [
+        await this.io.exec('taskkill.exe', [
           '/PID', String(pid),
           ...tree ? ['/T'] : [],
           '/F',
-        ], { windowsHide: true })
+        ])
       } catch (_terminationFailed) {
         // waitForPidsToExit re-reads the process table and decides whether the process actually survived.
       }
@@ -322,11 +356,11 @@ export class WindowsChromeBackend implements ChromeBackend {
 
   async waitForPidsToExit(pids: readonly number[], timeoutMs: number): Promise<void> {
     if (pids.length === 0) return
-    const deadline = Date.now() + timeoutMs
-    while (Date.now() < deadline) {
+    const deadline = this.io.now() + timeoutMs
+    while (this.io.now() < deadline) {
       const alive = new Set((await this.list()).map(process => process.pid))
       if (pids.every(pid => !alive.has(pid))) return
-      await delay(100)
+      await this.io.delay(100)
     }
     throw new ChromeBackendError('Chrome processes did not exit before the deadline')
   }
@@ -339,7 +373,7 @@ export class WindowsChromeBackend implements ChromeBackend {
       '--no-default-browser-check',
       'about:blank',
     ]
-    const child = spawn(options.executablePath, args, {
+    const child = this.io.spawn(options.executablePath, args, {
       env: scrubbedParentEnv(),
       windowsHide: !options.visible,
       stdio: 'ignore',
@@ -347,18 +381,23 @@ export class WindowsChromeBackend implements ChromeBackend {
     if (child.pid === undefined) {
       throw new ChromeBackendError('Chrome could not be started')
     }
-    let exited = false
-    let spawnFailure: unknown
-    child.once('exit', () => { exited = true })
+    const state: { exited: boolean; spawnFailure: Error | undefined } = {
+      exited: false,
+      spawnFailure: undefined,
+    }
+    child.once('exit', () => { state.exited = true })
     child.once('error', (error) => {
-      exited = true
-      spawnFailure = error
+      state.exited = true
+      state.spawnFailure = error
     })
     try {
-      const cdpEndpoint = await waitForChromeCdp(options.profileDirectory, options.startupTimeoutMs, () => exited)
-      if (spawnFailure !== undefined || exited) {
-        throw spawnFailure ?? new ChromeBackendError('Chrome exited while its CDP endpoint was being resolved')
-      }
+      const cdpEndpoint = await this.io.waitForCdp(
+        options.profileDirectory,
+        options.startupTimeoutMs,
+        () => state.exited,
+      )
+      if (state.spawnFailure !== undefined) throw state.spawnFailure
+      if (state.exited) throw new ChromeBackendError('Chrome exited while its CDP endpoint was being resolved')
       return {
         process: {
           pid: child.pid,

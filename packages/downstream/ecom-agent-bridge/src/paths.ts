@@ -61,8 +61,10 @@ export async function containedPath(
     const info = await stat(canonicalCandidate)
     if (mode === 'directory' ? !info.isDirectory() : !info.isFile()) throw new BridgePathError()
   } catch (error) {
+    /* v8 ignore start -- canonicalExisting already proved this path; only a concurrent filesystem change can reach the foreign error. */
     if (error instanceof BridgePathError) throw error
     throw new BridgePathError({ cause: error })
+    /* v8 ignore stop */
   }
   return canonicalCandidate
 }
@@ -81,12 +83,13 @@ export async function containedWritablePath(root: string, candidate: string): Pr
   while (true) {
     try {
       const canonicalAncestor = await realpath(current)
+      if (suffix.length > 0 && !(await stat(canonicalAncestor)).isDirectory()) throw new BridgePathError()
       const target = win32.join(canonicalAncestor, ...suffix.reverse())
       if (!isCanonicalWithin(canonicalRoot, target)) throw new BridgePathError()
       return target
     } catch (error) {
       if (error instanceof BridgePathError) throw error
-      const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+      const code = (error as NodeJS.ErrnoException).code
       if (code !== 'ENOENT' && code !== 'ENOTDIR') throw new BridgePathError({ cause: error })
       const parent = win32.dirname(current)
       if (parent === current) throw new BridgePathError({ cause: error })

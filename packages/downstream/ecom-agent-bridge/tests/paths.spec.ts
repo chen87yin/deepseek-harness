@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { containedPath } from '../src/paths.ts'
+import { containedPath, containedWritablePath, sameWindowsPath } from '../src/paths.ts'
 
 const roots: string[] = []
 
@@ -58,5 +58,44 @@ describe('containedPath', () => {
     await expect(containedPath(root, link, 'directory')).rejects.toMatchObject({
       code: 'BRIDGE_PATH_INVALID',
     })
+  })
+
+  it('rejects relative roots and candidates for both existing and writable paths', async () => {
+    const root = await tempRoot()
+
+    await expect(containedPath('relative', root, 'directory')).rejects.toMatchObject({
+      code: 'BRIDGE_PATH_INVALID',
+    })
+    await expect(containedWritablePath('relative', root)).rejects.toMatchObject({
+      code: 'BRIDGE_PATH_INVALID',
+    })
+    await expect(containedWritablePath(root, 'relative')).rejects.toMatchObject({
+      code: 'BRIDGE_PATH_INVALID',
+    })
+  })
+
+  it('resolves non-existing writable descendants through the nearest canonical ancestor', async () => {
+    const root = await tempRoot()
+    const inside = await containedWritablePath(root, join(root, 'new', 'deep', 'file.txt'))
+
+    expect(inside).toBe(join(await realpath(root), 'new', 'deep', 'file.txt'))
+  })
+
+  it('rejects a file ancestor, an invalid path, and an absent drive root', async () => {
+    const root = await tempRoot()
+    const file = join(root, 'file.txt')
+    await writeFile(file, 'content')
+
+    await expect(containedWritablePath(root, join(file, 'child')))
+      .rejects.toMatchObject({ code: 'BRIDGE_PATH_INVALID' })
+    await expect(containedWritablePath(root, join(root, 'bad\u0000path')))
+      .rejects.toMatchObject({ code: 'BRIDGE_PATH_INVALID' })
+    await expect(containedWritablePath(root, 'Q:\\missing'))
+      .rejects.toMatchObject({ code: 'BRIDGE_PATH_INVALID' })
+  })
+
+  it('compares Windows paths without case sensitivity', () => {
+    expect(sameWindowsPath('C:\\Users\\Example', 'c:\\users\\example')).toBe(true)
+    expect(sameWindowsPath('C:\\Users\\Example', 'D:\\Users\\Example')).toBe(false)
   })
 })

@@ -29,13 +29,16 @@ export async function waitForChromeCdp(
   const activePort = join(profileDirectory, 'DevToolsActivePort')
   while (Date.now() < deadline) {
     if (hasExited()) throw new BridgeCdpError('Chrome exited before its CDP endpoint became ready')
+    let source: string
     try {
-      const [port, browserPath] = (await readFile(activePort, 'utf8')).trim().split(/\r?\n/u)
-      if (port !== undefined && browserPath !== undefined && /^\d+$/u.test(port) && browserPath.startsWith('/devtools/browser/')) {
-        return `ws://127.0.0.1:${port}${browserPath}`
-      }
+      source = await readFile(activePort, 'utf8')
     } catch (_notReady) {
-      // The active-port file is absent or partially written until Chrome finishes startup.
+      await delay(100)
+      continue
+    }
+    const [port, browserPath] = source.trim().split(/\r?\n/u)
+    if (port !== undefined && browserPath !== undefined && /^\d+$/u.test(port) && browserPath.startsWith('/devtools/browser/')) {
+      return `ws://127.0.0.1:${port}${browserPath}`
     }
     await delay(100)
   }

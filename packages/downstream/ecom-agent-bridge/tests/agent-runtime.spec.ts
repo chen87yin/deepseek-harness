@@ -13,6 +13,7 @@ const SKILL: SkillDefinition = {
   provider: 'test',
   content: 'Navigate to the configured platform and verify the account.',
 }
+const FAKE_CONTEXT = Object.create(null) as Context
 
 function deferred() {
   let resolve!: () => void
@@ -22,10 +23,10 @@ function deferred() {
   return { promise, resolve }
 }
 
-function runtime(handle: AgentHandle | undefined = undefined, skill: SkillDefinition | null = SKILL) {
+function runtime(handle?: AgentHandle, skill: SkillDefinition | null = SKILL) {
   const create = vi.fn(async (options: Parameters<SkillRuntimeServices['agents']['create']>[0]) => {
     if (handle === undefined) throw new Error('create failed')
-    await options.setup?.({} as Context, handle.agent)
+    await options.setup?.(FAKE_CONTEXT, handle.agent)
     return handle
   })
   const get = vi.fn(async () => skill ?? undefined)
@@ -42,11 +43,13 @@ function agentHandle(options: {
   const cancel = vi.fn(options.cancel ?? (() => {}))
   const followup = vi.fn(options.followup ?? (() => {}))
   const dispose = vi.fn(async () => {})
-  const agent = {
+  const agent = Object.assign(Object.create(null) as Agent, {
     followup,
     cancel,
-    whenIdle: vi.fn(async () => await idle),
-  } as Agent
+    whenIdle: vi.fn(async () => {
+      await idle
+    }),
+  })
   return {
     handle: { agent, dispose } as AgentHandle,
     agent,
@@ -112,7 +115,9 @@ describe('runSkill', () => {
       signal: controller.signal,
       accept: () => 'must not be read',
     })
-    await vi.waitFor(() => expect(fake.followup).toHaveBeenCalledOnce())
+    await vi.waitFor(() => {
+      expect(fake.followup).toHaveBeenCalledOnce()
+    })
 
     controller.abort()
 
@@ -155,5 +160,79 @@ describe('runSkill', () => {
 
     expect(result).toMatchObject({ status: 'failed' })
     expect(test.create).not.toHaveBeenCalled()
+  })
+
+  it('returns completed with undefined when no result reader is supplied', async () => {
+    const fake = agentHandle()
+    const test = runtime(fake.handle)
+
+    await expect(runSkill(test.services, {
+      kind: 'report',
+      bridgeSessionId: 'session-2',
+      cwd: 'C:\\workspace',
+      skillName: 'platform-login',
+      message: 'Generate.',
+    })).resolves.toEqual({ status: 'completed', value: undefined })
+  })
+
+  it('stops before creating an agent when cancellation is already requested', async () => {
+    const fake = agentHandle()
+    const test = runtime(fake.handle)
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(runSkill(test.services, {
+      kind: 'login',
+      bridgeSessionId: 'session-1',
+      cwd: 'C:\\workspace',
+      skillName: 'platform-login',
+      message: 'Log in.',
+      signal: controller.signal,
+    })).resolves.toEqual({ status: 'cancelled' })
+    expect(test.create).not.toHaveBeenCalled()
+  })
+
+  it('cancels an agent created just as cancellation arrives and classifies create rejection as cancelled', async () => {
+    const fake = agentHandle()
+    const controller = new AbortController()
+    const services = {
+      agents: {
+        create: vi.fn(async (options: Parameters<SkillRuntimeServices['agents']['create']>[0]) => {
+          controller.abort()
+          await options.setup?.(FAKE_CONTEXT, fake.agent)
+          return fake.handle
+        }),
+      },
+      skills: { get: vi.fn(async () => SKILL) },
+    } as SkillRuntimeServices
+
+    await expect(runSkill(services, {
+      kind: 'login',
+      bridgeSessionId: 'session-1',
+      cwd: 'C:\\workspace',
+      skillName: 'platform-login',
+      message: 'Log in.',
+      signal: controller.signal,
+    })).resolves.toEqual({ status: 'cancelled' })
+    expect(fake.cancel).toHaveBeenCalledWith({ kind: 'user' })
+
+    const second = new AbortController()
+    const rejecting = {
+      agents: {
+        create: vi.fn(async () => {
+          second.abort()
+          throw new Error('creation aborted')
+        }),
+      },
+      skills: { get: vi.fn(async () => SKILL) },
+    } as SkillRuntimeServices
+    await expect(runSkill(rejecting, {
+      kind: 'report',
+      bridgeSessionId: 'session-2',
+      cwd: 'C:\\workspace',
+      skillName: 'platform-login',
+      message: 'Generate.',
+      signal: second.signal,
+    })).resolves.toEqual({ status: 'cancelled' })
   })
 })

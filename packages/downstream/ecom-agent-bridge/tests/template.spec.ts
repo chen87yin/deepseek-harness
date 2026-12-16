@@ -119,4 +119,44 @@ describe('TemplateCatalog', () => {
       code: 'TEMPLATE_INVALID',
     })
   })
+
+  it('rejects every marker mismatch and malformed marker content', async () => {
+    const wrongExtension = await fixture()
+    const wrongExtensionCatalog = new TemplateCatalog({
+      templateRoot: wrongExtension.templateRoot,
+      templateMarkerPath: wrongExtension.templateMarkerPath,
+      extensionId: EXTENSION_ID,
+      isSessionProfile: () => false,
+    })
+    await expect(wrongExtensionCatalog.sync(request(wrongExtension, {
+      extensionId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    }))).rejects.toMatchObject({ code: 'TEMPLATE_INVALID' })
+
+    for (const override of [
+      { templateDirectory: 'C:\\different-template' },
+      { extensionId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+      { chromeVersion: '999.0.0.0' },
+      { initializedAt: '2026-12-17T10:00:00.000Z' },
+    ]) {
+      const template = await fixture()
+      await writeFile(template.templateMarkerPath, JSON.stringify({ ...template.marker, ...override }))
+      const catalog = new TemplateCatalog({
+        templateRoot: template.templateRoot,
+        templateMarkerPath: template.templateMarkerPath,
+        extensionId: EXTENSION_ID,
+        isSessionProfile: () => false,
+      })
+      await expect(catalog.sync(request(template))).rejects.toMatchObject({ code: 'TEMPLATE_INVALID' })
+    }
+
+    const template = await fixture()
+    await writeFile(template.templateMarkerPath, '{invalid')
+    const catalog = new TemplateCatalog({
+      templateRoot: template.templateRoot,
+      templateMarkerPath: template.templateMarkerPath,
+      extensionId: EXTENSION_ID,
+      isSessionProfile: () => false,
+    })
+    await expect(catalog.sync(request(template))).rejects.toMatchObject({ code: 'TEMPLATE_INVALID' })
+  })
 })
