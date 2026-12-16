@@ -8,7 +8,12 @@
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },
+    { "path": "../../core/agent" },
+    { "path": "../../llm/llm" },
+    { "path": "../../skill/skill" },
+    { "path": "../../util/brand" },
     { "path": "../../util/error" },
+    { "path": "../../core/session" },
     { "path": "../../subprocess/subprocess" }
   ]
 }
