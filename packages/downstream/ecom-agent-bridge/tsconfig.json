@@ -8,6 +8,7 @@
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },
-    { "path": "../../util/error" }
+    { "path": "../../util/error" },
+    { "path": "../../subprocess/subprocess" }
   ]
 }
