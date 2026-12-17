@@ -76,7 +76,7 @@ Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个�
 
 Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、Bridge 自有浏览器、当前临时 Agent、取消和清理；Named Pipe 层只认证调用方并校验按行分隔的请求。
 
-登录和报表 Agent 选择相互独立的原生工具根，并保留 profile 提供的工具（包括 CUA）。登录 Agent 为读取指针位置挂载 `pwsh` 并注册 `bridge_login_result`；登录任务要求 CUA 通过 `cua.listApps()` 选中唯一运行中的 Chrome，不得再启动第二个实例。报表 Agent 另外注册受工作区限制的 `read`、`write` 和 `edit` 工具；报表任务消息会说明 `parameters.json`、`modules/<id>.json` 和 `{ ok, matched, data }` 包装结构，要求跳过 `data` 为空的模块，并在所有模块都为空时仍正常生成空报表。每个临时 Agent 都以 `danger-full-access` 运行，并自动批准阻塞式审批问题，包括 CUA 应用访问和系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭；Bridge 会重新读取并计算报表产物的哈希。
+登录和报表 Agent 选择相互独立的原生工具根，并保留 profile 提供的工具（包括 CUA）。登录 Agent 为读取指针位置挂载 `pwsh` 并注册 `bridge_login_result`；登录任务要求 CUA 通过 `cua.listApps()` 选中唯一运行中的 Chrome，不得再启动第二个实例。报表 Agent 另外注册受工作区限制的 `read`、`write` 和 `edit` 工具；报表任务消息会说明 `parameters.json`、`modules/<id>.json` 和 `{ ok, matched, data }` 包装结构，要求跳过 `data` 为空的模块，并在所有模块都为空时仍正常生成空报表。任务消息还要求先由同一模型生成三份产物再验证，由报表 Skill 自带的验证脚本执行浏览器检查，并以一次通过验证作为停止条件。每个临时 Agent 都以 `danger-full-access` 运行，并自动批准阻塞式审批问题，包括 CUA 应用访问和系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭；Bridge 会重新读取并计算报表产物的哈希。
 
 | 源码 | 职责 |
 |---|---|
@@ -108,7 +108,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码。报表消息说明 `input.json`、`parameters.json`、`modules/<id>.json`、空模块规则以及三个必需的输出文件。
+配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码。报表消息说明 `input.json`、`parameters.json`、`modules/<id>.json`、空模块规则以及三个必需的输出文件。它要求验证前由同一模型生成三份产物，通过报表 Skill 自带的脚本执行浏览器检查，禁止通过 CUA 或手工浏览器检查验证报表，并在该脚本通过后停止。
 
 #### Token 影响
 

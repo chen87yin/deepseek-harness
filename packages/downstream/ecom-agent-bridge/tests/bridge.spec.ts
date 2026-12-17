@@ -481,6 +481,23 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     expect(message).toContain('If every module data array is empty, still generate an empty report successfully')
   })
 
+  it('tells the report Agent to finish with the bundled verification gate', async () => {
+    const root = await tempRoot()
+    const workspace = await reportWorkspace(root)
+    const test = harness(root)
+
+    await test.runtime.generateReport({
+      bridgeSessionId: 'report-only',
+      workspaceDirectory: workspace,
+    })
+
+    const message = test.runner.requests[0]!.request.message
+    expect(message).toContain('Generate all three artifacts from one model')
+    expect(message).toContain('bundled verification script')
+    expect(message).toContain('Do not use CUA or manually launch or inspect a browser')
+    expect(message).toContain('A passing verification run is the stop condition')
+  })
+
   it('rejects a workspace outside the configured root', async () => {
     const root = await tempRoot()
     const other = await tempRoot()
