@@ -10,6 +10,7 @@ export const BRIDGE_METHODS = [
   'bridge.closeBrowser',
   'bridge.generateReport',
   'bridge.cancelOperation',
+  'bridge.resetSession',
 ] as const
 
 /** Method name accepted by the local protocol. */
@@ -76,12 +77,15 @@ export const BridgeCancelOperationParamsSchema = z.object({
   reason: nonEmpty,
 }).strict()
 
+/** Session reset parameters. */
+export const BridgeResetSessionParamsSchema = z.object({}).strict()
+
 const requestBase = {
   type: z.literal('request'),
   requestId: z.uuid(),
 }
 
-/** Validated request envelope for all five public methods. */
+/** Validated request envelope for all six public methods. */
 export const BridgeRequestSchema = z.discriminatedUnion('method', [
   z.object({
     ...requestBase,
@@ -108,6 +112,11 @@ export const BridgeRequestSchema = z.discriminatedUnion('method', [
     method: z.literal('bridge.cancelOperation'),
     params: BridgeCancelOperationParamsSchema,
   }).strict(),
+  z.object({
+    ...requestBase,
+    method: z.literal('bridge.resetSession'),
+    params: BridgeResetSessionParamsSchema,
+  }).strict(),
 ])
 
 /** Validated request accepted by the bridge. */
@@ -120,6 +129,7 @@ export type BridgeMethodParams = {
   'bridge.closeBrowser': z.infer<typeof BridgeCloseBrowserParamsSchema>
   'bridge.generateReport': z.infer<typeof BridgeGenerateReportParamsSchema>
   'bridge.cancelOperation': z.infer<typeof BridgeCancelOperationParamsSchema>
+  'bridge.resetSession': z.infer<typeof BridgeResetSessionParamsSchema>
 }
 
 /** Successful template synchronization result. */
@@ -159,6 +169,11 @@ export interface BridgeCancelOperationResult {
   cancelled: boolean
 }
 
+/** Completed bridge session reset result. */
+export interface BridgeResetSessionResult {
+  reset: boolean
+}
+
 /** Result produced by each public method. */
 export type BridgeMethodResult = {
   'bridge.syncChromeTemplate': BridgeSyncChromeTemplateResult
@@ -166,6 +181,7 @@ export type BridgeMethodResult = {
   'bridge.closeBrowser': BridgeCloseBrowserResult
   'bridge.generateReport': BridgeGenerateReportResult
   'bridge.cancelOperation': BridgeCancelOperationResult
+  'bridge.resetSession': BridgeResetSessionResult
 }
 
 /** Serialized public error payload. */

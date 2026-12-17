@@ -21,17 +21,18 @@ const VALID_CONFIG = {
 } as const
 
 describe('bridge protocol', () => {
-  it('publishes the exact five public methods', () => {
+  it('publishes the exact six public methods', () => {
     expect(BRIDGE_METHODS).toEqual([
       'bridge.syncChromeTemplate',
       'bridge.loginPlatform',
       'bridge.closeBrowser',
       'bridge.generateReport',
       'bridge.cancelOperation',
+      'bridge.resetSession',
     ])
   })
 
-  it('publishes the exact thirteen public error codes', () => {
+  it('publishes the exact fourteen public error codes', () => {
     expect(BRIDGE_ERROR_CODES).toEqual([
       'TEMPLATE_NOT_READY',
       'TEMPLATE_INVALID',
@@ -46,6 +47,7 @@ describe('bridge protocol', () => {
       'REPORT_GENERATION_FAILED',
       'REPORT_CANCELLED',
       'INVALID_WORKSPACE',
+      'BRIDGE_RESET_FAILED',
     ])
   })
 
@@ -102,6 +104,7 @@ describe('bridge protocol', () => {
       target: 'login',
       reason: 'USER_CANCELLED',
     }],
+    ['bridge.resetSession', {}],
   ] as const)('%s accepts its strict request fields', (method, params) => {
     expect(BridgeRequestSchema.parse({
       type: 'request',
@@ -131,6 +134,13 @@ describe('bridge protocol', () => {
       requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
       method: 'bridge.closeBrowser',
       params: { bridgeSessionId: 'session-1', reason: 'completed', loginPassword: 'secret' },
+    })).toThrow()
+
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.resetSession',
+      params: { bridgeSessionId: 'session-1' },
     })).toThrow()
   })
 })

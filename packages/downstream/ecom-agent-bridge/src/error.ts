@@ -17,6 +17,7 @@ export const BRIDGE_ERROR_CODES = [
   'REPORT_GENERATION_FAILED',
   'REPORT_CANCELLED',
   'INVALID_WORKSPACE',
+  'BRIDGE_RESET_FAILED',
 ] as const
 
 /** Machine-routable bridge failure class. */
@@ -36,6 +37,7 @@ const MESSAGES: Readonly<Record<BridgeErrorCode, string>> = {
   REPORT_GENERATION_FAILED: 'Report generation did not produce valid artifacts',
   REPORT_CANCELLED: 'Report generation was cancelled',
   INVALID_WORKSPACE: 'The report workspace is invalid',
+  BRIDGE_RESET_FAILED: 'The bridge session could not be reset',
 }
 
 /** Safe bridge failure whose public message never includes its cause. */
