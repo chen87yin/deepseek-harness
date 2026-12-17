@@ -3,8 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
-import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools'
-import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
+import type { ToolDefinition, ToolRegistry, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { mountReportTools, prepareReportWorkspace } from '../src/report-tools.ts'
 
 const roots: string[] = []
@@ -17,16 +16,35 @@ async function tempRoot(): Promise<string> {
 
 function context() {
   const definitions = new Map<string, ToolDefinition>()
-  let root: unknown
+  let root: ToolRegistry | undefined
+  const cuaTool: ToolDefinition = {
+    name: 'cua_run_code',
+    description: 'test CUA tool',
+    parameters: {},
+    output: {
+      schema: { type: 'string' },
+      render: () => [{ type: 'text', text: 'cua' }],
+    },
+    execute: async () => 'cua',
+  }
+  const registrations = {
+    get(name: string) {
+      return name === cuaTool.name ? cuaTool : definitions.get(name)
+    },
+    getAll() {
+      return [cuaTool, ...definitions.values()]
+    },
+  }
   const ctx = {
     tools: {
-      setRoot(registry: unknown) {
+      setRoot(registry: ToolRegistry) {
         root = registry
+        registry.include(registrations)
         return () => {}
       },
       register(definition: ToolDefinition) {
         definitions.set(definition.name, definition)
-        return () => {}
+        return () => { definitions.delete(definition.name) }
       },
     },
   } as Context
@@ -49,7 +67,8 @@ describe('mountReportTools', () => {
 
     mountReportTools(fake.ctx, root)
 
-    expect(fake.root()).toBeInstanceOf(NativeToolRegistry)
+    expect(fake.root()?.getAll().map(tool => tool.name).sort()).toEqual(['edit', 'read', 'write'])
+    expect(fake.root()?.get('cua_run_code')).toBeUndefined()
     expect([...fake.definitions.keys()].sort()).toEqual(['edit', 'read', 'write'])
     for (const definition of fake.definitions.values()) {
       expect(definition.output.render({}, 'ok')).toEqual([{ type: 'text', text: 'ok' }])

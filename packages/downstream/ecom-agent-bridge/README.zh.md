@@ -76,7 +76,7 @@ Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个�
 
 Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、Bridge 自有浏览器、当前临时 Agent、取消和清理；Named Pipe 层只认证调用方并校验按行分隔的请求。
 
-登录和报表 Agent 选择相互独立的原生工具根。登录 Agent 屏蔽继承工具，为配置的 CUA 登录 Skill 挂载用于读取光标位置的 `pwsh`，获得 profile 提供的 CUA 程序工具，并注册登录结果工具。登录任务要求 CUA 通过 `cua.listApps()` 选中唯一运行中的 Chrome，不得再启动第二个实例。它会仅对 Chrome 的 CUA 应用访问自动授予会话级许可，拒绝其他 CUA 应用请求，并为该临时 Agent 批准 CUA 系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭。报表 Agent 只获得受工作区限制的 `read`、`write` 和 `edit` 工具；Bridge 会重新读取并计算其输出的哈希。
+登录和报表 Agent 选择相互独立的原生工具根。登录 Agent 屏蔽继承工具，为配置的 CUA 登录 Skill 挂载用于读取光标位置的 `pwsh`，获得 profile 提供的 CUA 程序工具，并注册登录结果工具。登录任务要求 CUA 通过 `cua.listApps()` 选中唯一运行中的 Chrome，不得再启动第二个实例。它会仅对 Chrome 的 CUA 应用访问自动授予会话级许可，拒绝其他 CUA 应用请求，并为该临时 Agent 批准 CUA 系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭。报表 Agent 使用白名单原生工具根，只暴露受工作区限制的 `read`、`write` 和 `edit` 工具，同时排除继承工具和 Agent 作用域新增的 CUA 工具（如 `cua_run_code`）；Bridge 会重新读取并计算其输出的哈希。
 
 | 源码 | 职责 |
 |---|---|

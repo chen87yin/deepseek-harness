@@ -437,7 +437,7 @@ Bridge 配置包含：
 2. Bridge 调用 `ctx.agents.create({ sessionId: dshSessionId, setup })` 创建新的 Agent，获得包含 `agent` 和 `dispose()` 的 `AgentHandle`。
 3. `setup` 为当前 Agent 限制可用工具：
    - 登录 Agent 屏蔽继承工具，挂载当前登录 Skill 读取指针位置所需的 `pwsh`，获得 profile 提供的 CUA 程序工具和登录结果工具；它为 Chrome CUA 应用访问和系统输入提供临时授权，并拒绝其他应用访问。
-   - 报表生成 Agent 只获得工作区和报表生成所需工具，不注册浏览器控制。
+   - 报表生成 Agent 使用白名单原生工具根，只获得工作区和报表生成所需的 `read`、`write`、`edit` 工具；该根同时排除继承工具和 Agent 作用域新增的 CUA 工具，不注册浏览器控制。
 4. Bridge 通过 `ctx.skills.get(skillName, { cwd })` 取得配置的 Skill定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给模型自行猜测。
 5. Bridge 通过 `agent.followup(userMessage)` 提交执行任务，等待`agent.whenIdle()` 收敛。
 6. 用户取消时调用 `agent.cancel({ kind: "user" })` 并等待收敛。
