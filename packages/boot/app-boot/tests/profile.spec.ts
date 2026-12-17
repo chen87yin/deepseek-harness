@@ -397,6 +397,38 @@ describe('loadProfile', () => {
     ])
   })
 
+  it('adds enterprise authentication to an old default Web profile without rewriting a custom Web list', () => {
+    const anchor = stageInstallation({
+      '@deepseek-ai/dsh-base': { patch: '[]\n' },
+      '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
+      '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
+      '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
+    })
+    const stockHome = tmp()
+    const stock = resolveProfileDir('web', stockHome)
+    initProfile(stock, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    loadProfile('t', 'web', anchor, stockHome)
+    expect(readProfileManifest('t', stock).dsh?.profile?.bundles).toEqual([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-enterprise-auth-bundle',
+    ])
+
+    const customHome = tmp()
+    const custom = resolveProfileDir('web', customHome)
+    initProfile(custom, [
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-experimental-voice-input-bundle',
+    ])
+    loadProfile('t', 'web', anchor, customHome)
+    expect(readProfileManifest('t', custom).dsh?.profile?.bundles).toEqual([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-experimental-voice-input-bundle',
+    ])
+  })
+
   it.each([
     '@deepseek-ai/dsh-experimental-schedule-bundle', '@deepseek-ai/dsh-experimental-agent-team-profile',
     '@deepseek-ai/dsh-deepseek-chat-import',
