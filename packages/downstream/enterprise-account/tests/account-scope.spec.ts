@@ -4,31 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import AuthorizationService from '@deepseek-ai/dsh-authorization'
-import { credentialKey, type GrantRecord } from '@deepseek-ai/dsh-credentials'
+import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
 import { afterEach, expect, it, vi } from 'vitest'
-import EnterpriseAccount, { enterpriseAccountScopeFromRecord } from '../src/index.ts'
+import EnterpriseAccount from '../src/index.ts'
 
 const cleanups: Array<() => Promise<unknown>> = []
 const KEY = credentialKey('enterprise-account', 'session')
 const issuer = 'https://auth.example.com'
 const clientId = 'web-test-client'
-const grant: GrantRecord = {
-  kind: 'grant',
-  payload: {
-    version: 1,
-    issuer,
-    clientId,
-    userId: 'user-1',
-    tenantId: 'tenant-1',
-    accessToken: 'access-token',
-    refreshToken: 'refresh-token',
-    accessTokenExpiresAt: Date.now() + 60_000,
-    scope: ['openid'],
-    profile: { displayName: 'OIDC user' },
-  },
-}
-
 afterEach(async () => {
   while (cleanups.length > 0) await cleanups.pop()!()
   vi.unstubAllGlobals()
@@ -49,32 +33,21 @@ async function accountFixture(options: {
   await ctx.credentials.modifyRecord(KEY, () => Promise.resolve({
     kind: 'grant',
     payload: {
-      ...grant.payload as object,
+      version: 1,
+      tenantId: 'tenant-1',
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: Date.now() + 60_000,
+      scope: ['openid'],
+      profile: { displayName: 'OIDC user' },
       issuer: options.recordIssuer ?? issuer,
       clientId: options.recordClientId ?? clientId,
+      userId: 'user-1',
       ...options.accessTokenExpiresAt === undefined ? {} : { accessTokenExpiresAt: options.accessTokenExpiresAt },
     },
   }))
   return ctx
 }
-
-it('derives the shared account scope from a matching stored grant', () => {
-  expect(enterpriseAccountScopeFromRecord(grant, `${issuer}/`, clientId))
-    .toBe('65178287e7cbe79ec1a302494fcadf305c4ed30d23d5e825b4f15d324487cd28')
-})
-
-it('returns null for a missing record or a mismatched issuer or client ID', () => {
-  expect(enterpriseAccountScopeFromRecord(undefined, issuer, clientId)).toBeNull()
-  expect(enterpriseAccountScopeFromRecord(grant, 'https://other.example.com', clientId)).toBeNull()
-  expect(enterpriseAccountScopeFromRecord(grant, issuer, 'other-client')).toBeNull()
-})
-
-it('rejects non-grant records and invalid stored sessions', () => {
-  expect(() => enterpriseAccountScopeFromRecord({ kind: 'api-key' }, issuer, clientId))
-    .toThrow('enterprise-account: invalid credential record')
-  expect(() => enterpriseAccountScopeFromRecord({ kind: 'grant', payload: {} }, issuer, clientId))
-    .toThrow('enterprise-account: invalid session payload')
-})
 
 it.each([
   ['issuer', { recordIssuer: 'https://other.example.com' }],
@@ -89,5 +62,9 @@ it.each([
   await expect(ctx.enterpriseAccount.getAccountScope()).resolves.toBeNull()
   await expect(ctx.enterpriseAccount.resolveAccessTokenForOrigin(issuer)).resolves.toBeUndefined()
   await expect(ctx.enterpriseAccount.renewAccessTokenForOrigin(issuer)).resolves.toBeUndefined()
+  expect(fetchMock).not.toHaveBeenCalled()
+
+  await expect(ctx.enterpriseAccount.signOut()).resolves.toMatchObject({ status: 'signed-out' })
+  await expect(ctx.credentials.readRecord(KEY)).resolves.toBeUndefined()
   expect(fetchMock).not.toHaveBeenCalled()
 })

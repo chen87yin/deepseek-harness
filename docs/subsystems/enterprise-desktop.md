@@ -113,7 +113,7 @@ interface PersistedEnterpriseSessionV1 {
 
 The Host owns discovery, PKCE secrets, authorization-code exchange, token rotation, UserInfo validation, and same-origin grant resolution. The Client receives only account profiles, attempt phases, and non-secret notices.
 
-The account scope is a SHA-256 digest of issuer and user ID. It selects the account-local Session and storage roots. The [authentication bundle](../../packages/downstream/enterprise-auth-bundle/README.md) owns that composition, while [credentials](credentials.md) owns the generic reference and record seams.
+The account scope is a SHA-256 digest of issuer and user ID. It selects the account-local Session and storage roots. The [enterprise authentication session library](../../packages/downstream/enterprise-auth-session/README.md) validates stored grants and derives that scope; the [authentication bundle](../../packages/downstream/enterprise-auth-bundle/README.md) owns profile composition, while [credentials](credentials.md) owns the generic reference and record seams.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

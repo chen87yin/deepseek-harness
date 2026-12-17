@@ -3237,7 +3237,7 @@ index 6f6946942e3b8552bb654dfd99d17871e3d13750..470bca4dd03b1a35678d37b62277266e
  | [session-title.md](session-title.zh.md) | 持久标题快照、被引用的来源消息 seq 与异步提供方约定 |
 diff --git a/docs/subsystems/enterprise-desktop.i18n.yaml b/docs/subsystems/enterprise-desktop.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..bb5c8a0197a4df84c8494cc50ff823e60aed893e
+index 0000000000000000000000000000000000000000..016656c050ed26ecbedbf4d8e7317a35e400528d
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.i18n.yaml
 @@ -0,0 +1,13 @@
@@ -3252,11 +3252,11 @@ index 0000000000000000000000000000000000000000..bb5c8a0197a4df84c8494cc50ff823e6
 +  en: b41ffb2ea82d80b9
 +  zh: 09a5dc13306ff9ea
 +/enterprise-desktop-identity/runtime-ownership:
-+  en: a4cd83ca396f983f
-+  zh: 8fd9d33b19a24fb2
++  en: 868bd5c78593cca4
++  zh: ddbb5059e6663238
 diff --git a/docs/subsystems/enterprise-desktop.md b/docs/subsystems/enterprise-desktop.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..40bdbeb03e16ee5b575c62972fc9483b85d3e182
+index 0000000000000000000000000000000000000000..d7007b15da6801be14782b62eb6939c1989698ae
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.md
 @@ -0,0 +1,378 @@
@@ -3375,7 +3375,7 @@ index 0000000000000000000000000000000000000000..40bdbeb03e16ee5b575c62972fc9483b
 +
 +The Host owns discovery, PKCE secrets, authorization-code exchange, token rotation, UserInfo validation, and same-origin grant resolution. The Client receives only account profiles, attempt phases, and non-secret notices.
 +
-+The account scope is a SHA-256 digest of issuer and user ID. It selects the account-local Session and storage roots. The [authentication bundle](../../packages/downstream/enterprise-auth-bundle/README.md) owns that composition, while [credentials](credentials.md) owns the generic reference and record seams.
++The account scope is a SHA-256 digest of issuer and user ID. It selects the account-local Session and storage roots. The [enterprise authentication session library](../../packages/downstream/enterprise-auth-session/README.md) validates stored grants and derives that scope; the [authentication bundle](../../packages/downstream/enterprise-auth-bundle/README.md) owns profile composition, while [credentials](credentials.md) owns the generic reference and record seams.
 +
 +<!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 +
@@ -3640,7 +3640,7 @@ index 0000000000000000000000000000000000000000..40bdbeb03e16ee5b575c62972fc9483b
 +<!-- END GENERATED cordis-surface -->
 diff --git a/docs/subsystems/enterprise-desktop.zh.md b/docs/subsystems/enterprise-desktop.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..82227cec48bd541c1ee6836381dcf45cddda15f9
+index 0000000000000000000000000000000000000000..f3934f82e9c69d01bb3e031ea6aefbac0ee13bc0
 --- /dev/null
 +++ b/docs/subsystems/enterprise-desktop.zh.md
 @@ -0,0 +1,378 @@
@@ -3759,7 +3759,7 @@ index 0000000000000000000000000000000000000000..82227cec48bd541c1ee6836381dcf45c
 +
 +Host 拥有 discovery、PKCE secret、授权码交换、token 轮换、UserInfo 验证和同源 grant 解析。Client 只接收账号资料、登录尝试阶段和非敏感通知。
 +
-+账号范围是 issuer 与用户 ID 的 SHA-256 摘要。它选择账号级 Session 和 storage 根目录。[认证 bundle](../../packages/downstream/enterprise-auth-bundle/README.zh.md) 管理该组合，[凭据](credentials.zh.md) 管理通用引用与记录 seam。
++账号范围是 issuer 与用户 ID 的 SHA-256 摘要。它选择账号级 Session 和 storage 根目录。[企业认证会话库](../../packages/downstream/enterprise-auth-session/README.zh.md) 验证已保存的 grant 并推导该范围；[认证 bundle](../../packages/downstream/enterprise-auth-bundle/README.zh.md) 管理 profile 组合，[凭据](credentials.zh.md) 管理通用引用与记录 seam。
 +
 +<!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 +

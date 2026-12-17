@@ -212,14 +212,20 @@ interface ComposedProfile {
 function applyStoredEnterpriseAccountScope(
   profile: Profile,
   environment: LaunchEnvironmentSnapshot,
-): void {
+): (() => void) | undefined {
   if (!profile.layers.some(layer => layer.packageName === ENTERPRISE_AUTH_BUNDLE)) return
   if (environment.get('DSH_ACCOUNT_SCOPE') !== undefined) return
   const issuer = environment.get('DSH_ENTERPRISE_ISSUER')?.value
   if (issuer === undefined) return
   const clientId = environment.get('DSH_ENTERPRISE_CLIENT_ID')?.value
   const scope = resolveStoredEnterpriseAccountScope(issuer, clientId)
-  if (scope !== null) process.env.DSH_ACCOUNT_SCOPE = scope
+  if (scope === null) return
+  const previous = process.env.DSH_ACCOUNT_SCOPE
+  process.env.DSH_ACCOUNT_SCOPE = scope
+  return () => {
+    if (previous === undefined) delete process.env.DSH_ACCOUNT_SCOPE
+    else process.env.DSH_ACCOUNT_SCOPE = previous
+  }
 }
 
 /**
@@ -307,9 +313,12 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
 
   const app: { current?: Context } = {}
   let disposal: Promise<void> | undefined
+  let restoreAccountScope: (() => void) | undefined
   const dispose = (): Promise<void> => disposal ??= (async () => {
     const failures: unknown[] = []
-    for (const release of [() => app.current?.fiber.dispose(), disposeProxy]) {
+    const restore = restoreAccountScope
+    restoreAccountScope = undefined
+    for (const release of [() => app.current?.fiber.dispose(), disposeProxy, () => restore?.()]) {
       try { await release() } catch (error) { failures.push(error) }
     }
     if (failures.length === 1) throw failures[0]
@@ -319,7 +328,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
     const composed = await composeProfile(
       options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
     )
-    applyStoredEnterpriseAccountScope(composed.profile, options.environment)
+    restoreAccountScope = applyStoredEnterpriseAccountScope(composed.profile, options.environment)
     const appReady = createAppReady()
     const shutdown = createProcessShutdown(dispose)
     const signalShutdown = new AbortController()

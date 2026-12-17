@@ -165,6 +165,18 @@ index facc1db8aaa155c6dcf793df1db462b0411bd4d1..77ea867ff37ae4deb13a911803e9d3b5
        DSH_CLIENT_VERSION: '1.2.2',
      })
      await writeFile(join(root, 'packages/client/example/lib/client.js'), 'module.exports = { changed: true }\n')
+diff --git a/scripts/doc-standard.spec.ts b/scripts/doc-standard.spec.ts
+index 8b2267d361ae59008261ef744344be660b7c6891..d566ea5ba74e54fd48f5e93087940213c2d79a7d 100644
+--- a/scripts/doc-standard.spec.ts
++++ b/scripts/doc-standard.spec.ts
+@@ -115,6 +115,7 @@ const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
+   'packages/util/timeout': 'Zero-dependency timeout utility.',
+   'packages/util/values': 'Stateless lossless-JSON and immutable-value helpers.',
+   'packages/util/workspace-path': 'Zero-dependency Workspace path formatter.',
++  'packages/downstream/enterprise-auth-session': 'Shared persisted enterprise-session validation and account-scope derivation without a plugin entry.',
+ }
+ 
+ function readFrontmatter(file: string): Record<string, unknown> {
 diff --git a/scripts/gen-cli-help.spec.ts b/scripts/gen-cli-help.spec.ts
 index e148d40bd71c870693f94f5e059ce35424fb313a..33c24b006a75f67d94f730fdd0392ebbcbae278e 100644
 --- a/scripts/gen-cli-help.spec.ts
@@ -534,10 +546,18 @@ index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..6d1e826e43ac823947b912b74b3696de
    ]
  }
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index a4ea5fe187676a08f2e6d48f4015636849677152..4d4912dbcdc0f77b7ac6b89b798ba743d136cd21 100644
+index a4ea5fe187676a08f2e6d48f4015636849677152..334b6715765ec030426f2c671fd615e2019a56da 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
-@@ -95,6 +95,15 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -51,6 +51,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
+  * blocks. A package moves on or off this list with its context behavior.
+  */
+ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
++  'packages/downstream/enterprise-auth-session': { kind: 'none', reason: 'Stored-session validation selects account storage and adds no model context or events.' },
+   'packages/boot/remote-config': { kind: 'none', reason: 'Configuration retrieval contributes no model context or tools.' },
+   'packages/experimental/im-bundle': { kind: 'indirect', reason: 'The application bundle delegates message context and tools to the IM packages.' },
+   'packages/experimental/llm-mock': { kind: 'none', reason: 'The mock route answers every call with fixed text and sends no model request.' },
+@@ -95,6 +96,15 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/host/product-telemetry-otel': { kind: 'none', reason: 'The plugin exports explicit analytics records without contributing model context.' },
    'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
    'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
@@ -553,7 +573,7 @@ index a4ea5fe187676a08f2e6d48f4015636849677152..4d4912dbcdc0f77b7ac6b89b798ba743
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -128,6 +137,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -128,6 +138,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/mcp/mcp-manager': { kind: 'indirect', reason: 'The manager only mounts and disposes dsh-mcp-client instances; those instances own every model-facing tool and schema.' },
    'packages/client/ui-jobs': { kind: 'none', reason: 'Browser-side presentation of host-observed output; touches no prompt, message, schema, stream, or tool result.' },
    'packages/client/ui-session-panel': { kind: 'none', reason: 'Browser-side summary of Session facts the Client already holds; touches no prompt, message, schema, stream, or tool result.' },
@@ -561,7 +581,7 @@ index a4ea5fe187676a08f2e6d48f4015636849677152..4d4912dbcdc0f77b7ac6b89b798ba743
    'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to dsh-tool-bash.' },
    'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed DSH_* facts through the shell tools (dsh-tool-bash/dsh-tool-pwsh); it registers no prompt or schema of its own.' },
    'packages/shell/bash-local': { kind: 'indirect', reason: 'The executor backend delegates model rendering to dsh-tool-bash.' },
-@@ -267,6 +277,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -267,6 +278,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },

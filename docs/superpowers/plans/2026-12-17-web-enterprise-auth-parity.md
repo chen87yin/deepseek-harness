@@ -82,7 +82,7 @@ git commit -m "feat: enable enterprise authentication in web profile"
 
 **Files:**
 - Modify: `packages/downstream/credentials-keyring/src/index.ts`
-- Test: `packages/downstream/credentials-keyring/tests/sync-record.spec.ts`
+- Test: `packages/downstream/enterprise-auth-session/tests/session.spec.ts`
 - Modify: `packages/downstream/enterprise-account/src/index.ts`
 - Test: `packages/downstream/enterprise-account/tests/account-scope.spec.ts`
 - Modify: `packages/downstream/enterprise-auth-bundle/src/index.ts`
@@ -105,7 +105,7 @@ In the bundle test, mock `readCredentialRecordSync` and assert `resolveStoredEnt
 
 - [ ] **Step 2: Run tests and confirm failure**
 
-Run: `pnpm exec vitest run packages/downstream/credentials-keyring/tests/sync-record.spec.ts packages/downstream/enterprise-account/tests/account-scope.spec.ts packages/downstream/enterprise-auth-bundle/tests/account-scope.spec.ts`
+Run: `pnpm exec vitest run packages/downstream/enterprise-auth-session/tests/session.spec.ts packages/downstream/enterprise-account/tests/account-scope.spec.ts packages/downstream/enterprise-auth-bundle/tests/account-scope.spec.ts`
 
 Expected: FAIL because the exports do not exist.
 

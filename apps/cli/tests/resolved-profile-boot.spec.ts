@@ -222,6 +222,10 @@ describe('profile User-Agent suffix', () => {
 describe('enterprise account scope', () => {
   const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
 
+  beforeEach(() => {
+    vi.stubEnv('DSH_ACCOUNT_SCOPE', undefined)
+  })
+
   function stageRun(
     environment: ReturnType<typeof createLaunchEnvironmentSnapshot>,
     bundles: readonly string[],
@@ -232,7 +236,6 @@ describe('enterprise account scope', () => {
     writeFileSync(join(home, 'runtime/package.json'), '{"name":"test-runtime","version":"1.0.0"}')
     writeFileSync(join(home, 'package.json'), '{"name":"test-bundle","version":"1.0.0"}')
     vi.stubEnv('DSH_HOME', home)
-    vi.stubEnv('DSH_ACCOUNT_SCOPE', environment.get('DSH_ACCOUNT_SCOPE')?.value)
     vi.spyOn(process, 'on').mockReturnValue(process)
     vi.mocked(installProxyFromEnvironment).mockResolvedValue(async () => {})
     const observation = { bootCalls: 0, scope: undefined as string | undefined }
@@ -280,6 +283,7 @@ describe('enterprise account scope', () => {
     expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledOnce()
     expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledWith(issuer, clientId)
     expect(observation).toEqual({ bootCalls: 1, scope: 'stored-account-scope' })
+    expect(process.env.DSH_ACCOUNT_SCOPE).toBeUndefined()
   })
 
   it('does not overwrite an explicit launch-environment scope', async () => {
@@ -290,6 +294,7 @@ describe('enterprise account scope', () => {
         DSH_ACCOUNT_SCOPE: 'explicit-scope',
       },
     }])
+    vi.stubEnv('DSH_ACCOUNT_SCOPE', 'explicit-scope')
 
     const { run, observation, bootFailure } = stageRun(environment, [enterpriseBundle])
 
@@ -309,6 +314,22 @@ describe('enterprise account scope', () => {
     await expect(run).rejects.toBe(bootFailure)
     expect(resolveStoredEnterpriseAccountScope).not.toHaveBeenCalled()
     expect(observation).toEqual({ bootCalls: 1, scope: undefined })
+  })
+
+  it('does not leak the injected scope into a later non-enterprise profile', async () => {
+    const environment = createLaunchEnvironmentSnapshot([{
+      source: 'process',
+      values: { DSH_ENTERPRISE_ISSUER: 'https://auth.example.com' },
+    }])
+    vi.mocked(resolveStoredEnterpriseAccountScope).mockReturnValue('stored-account-scope')
+
+    const first = stageRun(environment, [enterpriseBundle])
+    await expect(first.run).rejects.toBe(first.bootFailure)
+    const second = stageRun(environment, ['@deepseek-ai/dsh-web-app'])
+    await expect(second.run).rejects.toBe(second.bootFailure)
+
+    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledOnce()
+    expect(second.observation).toEqual({ bootCalls: 1, scope: undefined })
   })
 
   it('leaves a missing issuer to the enterprise plugin configuration check', async () => {

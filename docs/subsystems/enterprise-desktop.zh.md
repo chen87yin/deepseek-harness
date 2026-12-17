@@ -113,7 +113,7 @@ interface PersistedEnterpriseSessionV1 {
 
 Host 拥有 discovery、PKCE secret、授权码交换、token 轮换、UserInfo 验证和同源 grant 解析。Client 只接收账号资料、登录尝试阶段和非敏感通知。
 
-账号范围是 issuer 与用户 ID 的 SHA-256 摘要。它选择账号级 Session 和 storage 根目录。[认证 bundle](../../packages/downstream/enterprise-auth-bundle/README.zh.md) 管理该组合，[凭据](credentials.zh.md) 管理通用引用与记录 seam。
+账号范围是 issuer 与用户 ID 的 SHA-256 摘要。它选择账号级 Session 和 storage 根目录。[企业认证会话库](../../packages/downstream/enterprise-auth-session/README.zh.md) 验证已保存的 grant 并推导该范围；[认证 bundle](../../packages/downstream/enterprise-auth-bundle/README.zh.md) 管理 profile 组合，[凭据](credentials.zh.md) 管理通用引用与记录 seam。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

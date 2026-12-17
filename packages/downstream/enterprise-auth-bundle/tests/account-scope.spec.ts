@@ -1,8 +1,23 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { credentialKey } from '@deepseek-ai/dsh-credentials'
 
-const readCredentialRecordSync = vi.hoisted(() => vi.fn())
-vi.mock('@deepseek-ai/dsh-credentials-keyring', () => ({ readCredentialRecordSync }))
+const native = vi.hoisted(() => ({
+  password: null as string | null,
+  calls: [] as Array<{ service: string; account: string }>,
+}))
+
+vi.mock('@napi-rs/keyring', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@napi-rs/keyring')>()
+  class Entry {
+    constructor(service: string, account: string) {
+      native.calls.push({ service, account })
+    }
+
+    getPassword(): string | null {
+      return native.password
+    }
+  }
+  return { ...actual, Entry }
+})
 
 import { resolveStoredEnterpriseAccountScope } from '../src/index.ts'
 
@@ -25,21 +40,29 @@ const record = {
 } as const
 
 beforeEach(() => {
-  readCredentialRecordSync.mockReset()
+  native.password = null
+  native.calls.length = 0
 })
 
 it('reads the enterprise session once and derives its scope with the configured issuer and client ID', () => {
-  readCredentialRecordSync.mockReturnValue(record)
+  native.password = JSON.stringify(record)
 
   expect(resolveStoredEnterpriseAccountScope(issuer, clientId))
     .toBe('65178287e7cbe79ec1a302494fcadf305c4ed30d23d5e825b4f15d324487cd28')
-  expect(readCredentialRecordSync).toHaveBeenCalledTimes(1)
-  expect(readCredentialRecordSync).toHaveBeenCalledWith(credentialKey('enterprise-account', 'session'))
+  expect(native.calls).toEqual([{
+    service: 'com.shine-ai.harness.credentials',
+    account: 'record:enterprise-account/session',
+  }])
 })
 
 it('returns null when no enterprise session is stored', () => {
-  readCredentialRecordSync.mockReturnValue(undefined)
-
   expect(resolveStoredEnterpriseAccountScope(issuer, clientId)).toBeNull()
-  expect(readCredentialRecordSync).toHaveBeenCalledTimes(1)
+  expect(native.calls).toHaveLength(1)
+})
+
+it('rejects invalid serialized JSON', () => {
+  native.password = '{'
+
+  expect(() => resolveStoredEnterpriseAccountScope(issuer, clientId))
+    .toThrow('enterprise-auth-bundle: stored enterprise session is not JSON')
 })

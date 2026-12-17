@@ -6,7 +6,7 @@
 # Replaces: No downstream plugin extension point exists before profile configuration evaluation
 # Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts
 diff --git a/apps/cli/src/profile-boot.ts b/apps/cli/src/profile-boot.ts
-index d46028c4bb8af3409f37b298f77d059229206dbf..171181e40d6a70f01d2b4949a3b7c711b297d76a 100644
+index d46028c4bb8af3409f37b298f77d059229206dbf..1d70c47ced3440daa608c63fab7acd0cd6e4d774 100644
 --- a/apps/cli/src/profile-boot.ts
 +++ b/apps/cli/src/profile-boot.ts
 @@ -35,9 +35,11 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
@@ -21,36 +21,56 @@ index d46028c4bb8af3409f37b298f77d059229206dbf..171181e40d6a70f01d2b4949a3b7c711
  
  /** Launcher-owned readiness signal committed only after boot and host setup succeed. */
  function createAppReady(): { service: AppReady; commit(): void } {
-@@ -207,6 +209,19 @@ interface ComposedProfile {
+@@ -207,6 +209,25 @@ interface ComposedProfile {
    overlayPaths: string[]
  }
  
 +function applyStoredEnterpriseAccountScope(
 +  profile: Profile,
 +  environment: LaunchEnvironmentSnapshot,
-+): void {
++): (() => void) | undefined {
 +  if (!profile.layers.some(layer => layer.packageName === ENTERPRISE_AUTH_BUNDLE)) return
 +  if (environment.get('DSH_ACCOUNT_SCOPE') !== undefined) return
 +  const issuer = environment.get('DSH_ENTERPRISE_ISSUER')?.value
 +  if (issuer === undefined) return
 +  const clientId = environment.get('DSH_ENTERPRISE_CLIENT_ID')?.value
 +  const scope = resolveStoredEnterpriseAccountScope(issuer, clientId)
-+  if (scope !== null) process.env.DSH_ACCOUNT_SCOPE = scope
++  if (scope === null) return
++  const previous = process.env.DSH_ACCOUNT_SCOPE
++  process.env.DSH_ACCOUNT_SCOPE = scope
++  return () => {
++    if (previous === undefined) delete process.env.DSH_ACCOUNT_SCOPE
++    else process.env.DSH_ACCOUNT_SCOPE = previous
++  }
 +}
 +
  /**
   * Load `name` and compose its effective patch stack: bundle layers in
   * `dsh.profile.bundles` order (a base-backed profile gets the base bundle's
-@@ -304,6 +319,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
+@@ -292,9 +313,12 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
+ 
+   const app: { current?: Context } = {}
+   let disposal: Promise<void> | undefined
++  let restoreAccountScope: (() => void) | undefined
+   const dispose = (): Promise<void> => disposal ??= (async () => {
+     const failures: unknown[] = []
+-    for (const release of [() => app.current?.fiber.dispose(), disposeProxy]) {
++    const restore = restoreAccountScope
++    restoreAccountScope = undefined
++    for (const release of [() => app.current?.fiber.dispose(), disposeProxy, () => restore?.()]) {
+       try { await release() } catch (error) { failures.push(error) }
+     }
+     if (failures.length === 1) throw failures[0]
+@@ -304,6 +328,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
      const composed = await composeProfile(
        options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
      )
-+    applyStoredEnterpriseAccountScope(composed.profile, options.environment)
++    restoreAccountScope = applyStoredEnterpriseAccountScope(composed.profile, options.environment)
      const appReady = createAppReady()
      const shutdown = createProcessShutdown(dispose)
      const signalShutdown = new AbortController()
 diff --git a/apps/cli/tests/resolved-profile-boot.spec.ts b/apps/cli/tests/resolved-profile-boot.spec.ts
-index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a5da68c8f 100644
+index 40630df491942e7a013dcf365c6b723520358757..ff760745c3b644d4e1c2b2a489b8ddc594948e74 100644
 --- a/apps/cli/tests/resolved-profile-boot.spec.ts
 +++ b/apps/cli/tests/resolved-profile-boot.spec.ts
 @@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
@@ -71,13 +91,17 @@ index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a
  
  const homes: string[] = []
  // runProfile writes the suffix into process.env; stubbing first lets afterEach restore it.
-@@ -214,3 +218,121 @@ describe('profile User-Agent suffix', () => {
+@@ -214,3 +218,142 @@ describe('profile User-Agent suffix', () => {
      expect(seen).toBe('dsh-profile/my%20web')
    })
  })
 +
 +describe('enterprise account scope', () => {
 +  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
++
++  beforeEach(() => {
++    vi.stubEnv('DSH_ACCOUNT_SCOPE', undefined)
++  })
 +
 +  function stageRun(
 +    environment: ReturnType<typeof createLaunchEnvironmentSnapshot>,
@@ -89,7 +113,6 @@ index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a
 +    writeFileSync(join(home, 'runtime/package.json'), '{"name":"test-runtime","version":"1.0.0"}')
 +    writeFileSync(join(home, 'package.json'), '{"name":"test-bundle","version":"1.0.0"}')
 +    vi.stubEnv('DSH_HOME', home)
-+    vi.stubEnv('DSH_ACCOUNT_SCOPE', environment.get('DSH_ACCOUNT_SCOPE')?.value)
 +    vi.spyOn(process, 'on').mockReturnValue(process)
 +    vi.mocked(installProxyFromEnvironment).mockResolvedValue(async () => {})
 +    const observation = { bootCalls: 0, scope: undefined as string | undefined }
@@ -137,6 +160,7 @@ index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a
 +    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledOnce()
 +    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledWith(issuer, clientId)
 +    expect(observation).toEqual({ bootCalls: 1, scope: 'stored-account-scope' })
++    expect(process.env.DSH_ACCOUNT_SCOPE).toBeUndefined()
 +  })
 +
 +  it('does not overwrite an explicit launch-environment scope', async () => {
@@ -147,6 +171,7 @@ index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a
 +        DSH_ACCOUNT_SCOPE: 'explicit-scope',
 +      },
 +    }])
++    vi.stubEnv('DSH_ACCOUNT_SCOPE', 'explicit-scope')
 +
 +    const { run, observation, bootFailure } = stageRun(environment, [enterpriseBundle])
 +
@@ -166,6 +191,22 @@ index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a
 +    await expect(run).rejects.toBe(bootFailure)
 +    expect(resolveStoredEnterpriseAccountScope).not.toHaveBeenCalled()
 +    expect(observation).toEqual({ bootCalls: 1, scope: undefined })
++  })
++
++  it('does not leak the injected scope into a later non-enterprise profile', async () => {
++    const environment = createLaunchEnvironmentSnapshot([{
++      source: 'process',
++      values: { DSH_ENTERPRISE_ISSUER: 'https://auth.example.com' },
++    }])
++    vi.mocked(resolveStoredEnterpriseAccountScope).mockReturnValue('stored-account-scope')
++
++    const first = stageRun(environment, [enterpriseBundle])
++    await expect(first.run).rejects.toBe(first.bootFailure)
++    const second = stageRun(environment, ['@deepseek-ai/dsh-web-app'])
++    await expect(second.run).rejects.toBe(second.bootFailure)
++
++    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledOnce()
++    expect(second.observation).toEqual({ bootCalls: 1, scope: undefined })
 +  })
 +
 +  it('leaves a missing issuer to the enterprise plugin configuration check', async () => {

@@ -204,6 +204,7 @@
         "scripts/client-build-environment.ts",
         "scripts/client-build-environment.client.spec.ts",
         "scripts/dev-web.spec.ts",
+        "scripts/doc-standard.spec.ts",
         "scripts/gen-client-catalog.ts",
         "scripts/gen-cli-help.ts",
         "scripts/gen-cli-help.spec.ts",

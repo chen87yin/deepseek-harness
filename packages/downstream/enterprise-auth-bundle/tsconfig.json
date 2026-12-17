@@ -7,8 +7,6 @@
   "include": ["src"],
   "references": [
     { "path": "../../../vendor/cordis" },
-    { "path": "../../credentials/credentials" },
-    { "path": "../credentials-keyring" },
-    { "path": "../enterprise-account" }
+    { "path": "../enterprise-auth-session" }
   ]
 }

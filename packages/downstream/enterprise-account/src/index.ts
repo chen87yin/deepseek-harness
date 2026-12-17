@@ -1,10 +1,15 @@
 /** Enterprise OIDC account service compatible with the Desktop welcome flow. */
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { Context } from '@deepseek-ai/cordis'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import Schema from '@deepseek-ai/schemastery'
-import { credentialKey, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
-import { z } from 'zod'
+import { credentialKey } from '@deepseek-ai/dsh-credentials'
+import {
+  enterpriseAccountScopeFromRecord,
+  matchingEnterpriseSession,
+  normalizeEnterpriseIssuer,
+  type StoredEnterpriseSession,
+} from '@deepseek-ai/dsh-enterprise-auth-session'
 import type { AuthorizationSession } from '@deepseek-ai/dsh-authorization'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { authorizationUrl, createPkceTransaction, discover, EnterpriseOidcError, exchangeCode, fetchUserInfo, refreshAccessToken, revokeRefreshToken, verifyIdToken, type OidcMetadata } from './oidc.ts'
@@ -58,82 +63,12 @@ interface Attempt {
   readonly state: { view: EnterpriseSignInAttempt }
 }
 
-function parseSession(value: unknown): PersistedEnterpriseSessionV1 | undefined {
-  const parsed = z.object({
-    version: z.literal(1),
-    issuer: z.string(),
-    clientId: z.string(),
-    userId: z.string(),
-    tenantId: z.string(),
-    accessToken: z.string(),
-    refreshToken: z.string(),
-    accessTokenExpiresAt: z.number(),
-    scope: z.array(z.string()),
-    profile: z.object({
-      displayName: z.string(),
-      username: z.string().optional(),
-      email: z.string().optional(),
-      avatarUrl: z.string().optional(),
-    }),
-  }).safeParse(value)
-  if (!parsed.success) return undefined
-  const { profile } = parsed.data
+function toPersistedSession(session: StoredEnterpriseSession): PersistedEnterpriseSessionV1 {
   return {
-    version: 1,
-    issuer: parsed.data.issuer,
-    clientId: parsed.data.clientId,
-    userId: parsed.data.userId as EnterpriseUserId,
-    tenantId: parsed.data.tenantId as TenantId,
-    accessToken: parsed.data.accessToken,
-    refreshToken: parsed.data.refreshToken,
-    accessTokenExpiresAt: parsed.data.accessTokenExpiresAt,
-    scope: parsed.data.scope,
-    profile: {
-      displayName: profile.displayName,
-      ...(profile.username === undefined ? {} : { username: profile.username }),
-      ...(profile.email === undefined ? {} : { email: profile.email }),
-      ...(profile.avatarUrl === undefined ? {} : { avatarUrl: profile.avatarUrl }),
-    },
+    ...session,
+    userId: session.userId as EnterpriseUserId,
+    tenantId: session.tenantId as TenantId,
   }
-}
-
-function normalizeIssuer(issuer: string | URL): string {
-  return new URL(issuer).href.replace(/\/+$/u, '')
-}
-
-function parseStoredSession(record: CredentialRecord): PersistedEnterpriseSessionV1 {
-  if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
-  const session = parseSession(record.payload)
-  if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
-  return session
-}
-
-function matchingStoredSession(
-  record: CredentialRecord | undefined,
-  issuer: string,
-  clientId: string,
-): PersistedEnterpriseSessionV1 | null {
-  if (record === undefined) return null
-  const session = parseStoredSession(record)
-  return session.issuer === normalizeIssuer(issuer) && session.clientId === clientId ? session : null
-}
-
-/**
- * Derive the local account scope when a stored enterprise grant matches the configured client.
- * @param record - stored credential record, or undefined while signed out.
- * @param issuer - configured enterprise OIDC issuer.
- * @param clientId - configured enterprise OIDC client ID.
- * @returns the account scope, or null while signed out or when the grant belongs to another client.
- * @throws Error when a stored record is not a valid enterprise grant.
- */
-export function enterpriseAccountScopeFromRecord(
-  record: CredentialRecord | undefined,
-  issuer: string,
-  clientId: string,
-): string | null {
-  const session = matchingStoredSession(record, issuer, clientId)
-  if (session === null) return null
-  return createHash('sha256').update(`${session.issuer}\0${session.userId}`).digest('hex')
 }
 
 /** Enterprise account lifecycle and safe Remote state. */
@@ -163,7 +98,7 @@ export class EnterpriseAccount extends TypertRemoteService {
     super(ctx, 'enterpriseAccount')
     const resolved = Config(config) as Required<Config>
     const issuer = new URL(resolved.issuer)
-    this.issuer = normalizeIssuer(issuer)
+    this.issuer = normalizeEnterpriseIssuer(issuer)
     this.issuerOrigin = issuer.origin
     this.clientId = resolved.clientId
     this.scopes = resolved.scopes
@@ -369,17 +304,20 @@ export class EnterpriseAccount extends TypertRemoteService {
     }
     const record = await this.ctx.credentials.readRecord(KEY)
     await this.ctx.credentials.deleteRecord(KEY)
-    if (record?.kind === 'grant') {
-      const session = parseSession(record.payload)
-      if (session !== undefined) {
-        void discover(this.issuer, this.requestTimeoutMs)
-          .then(metadata => revokeRefreshToken(metadata, {
-            clientId: this.clientId, refreshToken: session.refreshToken, timeoutMs: this.requestTimeoutMs,
-          }))
-          .catch((_revocationFailed: unknown) => {
-            // Local deletion is authoritative; remote revocation is best-effort.
-          })
-      }
+    let session: StoredEnterpriseSession | undefined
+    try {
+      session = matchingEnterpriseSession(record, this.issuer, this.clientId) ?? undefined
+    } catch (_invalidStoredSession) {
+      // An invalid record cannot supply a valid refresh token to revoke.
+    }
+    if (session !== undefined) {
+      void discover(this.issuer, this.requestTimeoutMs)
+        .then(metadata => revokeRefreshToken(metadata, {
+          clientId: this.clientId, refreshToken: session.refreshToken, timeoutMs: this.requestTimeoutMs,
+        }))
+        .catch((_revocationFailed: unknown) => {
+          // Local deletion is authoritative; remote revocation is best-effort.
+        })
     }
     this.clearRefreshRetry()
     this.consecutiveRefreshFailures = 0
@@ -460,7 +398,8 @@ export class EnterpriseAccount extends TypertRemoteService {
 
   private async readSession(): Promise<PersistedEnterpriseSessionV1 | undefined> {
     const record = await this.ctx.credentials.readRecord(KEY)
-    return matchingStoredSession(record, this.issuer, this.clientId) ?? undefined
+    const session = matchingEnterpriseSession(record, this.issuer, this.clientId)
+    return session === null ? undefined : toPersistedSession(session)
   }
 
   private async refreshSession(session: PersistedEnterpriseSessionV1): Promise<PersistedEnterpriseSessionV1 | undefined> {

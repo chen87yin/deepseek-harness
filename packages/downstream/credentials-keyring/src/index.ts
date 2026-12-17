@@ -16,7 +16,7 @@ import {
   type GrantRecord,
   type ResolvedCredential,
 } from '@deepseek-ai/dsh-credentials'
-import { AsyncEntry, Entry, findCredentialsAsync, type Credential } from '@napi-rs/keyring'
+import { AsyncEntry, findCredentialsAsync, type Credential } from '@napi-rs/keyring'
 import z from '@deepseek-ai/schemastery'
 import { parse as parseYaml } from 'yaml'
 
@@ -56,20 +56,6 @@ function nativeInternals(): KeyringInternals {
     entry: (service, account) => new AsyncEntry(service, account, { linux: { store: 'secret-service' } }),
     list: service => findCredentialsAsync(service),
   }
-}
-
-/**
- * Read and validate one stored record through the synchronous native keyring API.
- * @param key - stored record address.
- * @param service - credential-manager service namespace; defaults to the provider's service.
- * @returns the validated record, or undefined while no value is stored.
- */
-export function readCredentialRecordSync(
-  key: CredentialKey,
-  service = DEFAULT_SERVICE,
-): CredentialRecord | undefined {
-  const serialized = new Entry(service, `${RECORD_PREFIX}${key}`, { linux: { store: 'secret-service' } }).getPassword()
-  return serialized === null ? undefined : parseRecord(serialized)
 }
 
 function maskCredential(value: string): string {

@@ -11601,6 +11601,9 @@ importers:
 
   packages/downstream/enterprise-account:
     dependencies:
+      '@deepseek-ai/dsh-enterprise-auth-session':
+        specifier: workspace:*
+        version: link:../enterprise-auth-session
       '@deepseek-ai/dsh-error':
         specifier: workspace:*
         version: link:../../util/error
@@ -11671,9 +11674,6 @@ importers:
 
   packages/downstream/enterprise-auth-bundle:
     dependencies:
-      '@deepseek-ai/dsh-credentials':
-        specifier: workspace:*
-        version: link:../../credentials/credentials
       '@deepseek-ai/dsh-credentials-keyring':
         specifier: workspace:*
         version: link:../credentials-keyring
@@ -11683,6 +11683,9 @@ importers:
       '@deepseek-ai/dsh-enterprise-account-ui':
         specifier: workspace:*
         version: link:../enterprise-account-ui
+      '@deepseek-ai/dsh-enterprise-auth-session':
+        specifier: workspace:*
+        version: link:../enterprise-auth-session
       '@deepseek-ai/dsh-enterprise-brand':
         specifier: workspace:*
         version: link:../enterprise-brand
@@ -11701,6 +11704,19 @@ importers:
       '@deepseek-ai/dsh-tool-enterprise-media':
         specifier: workspace:*
         version: link:../tool-enterprise-media
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
+  packages/downstream/enterprise-auth-session:
+    dependencies:
+      zod:
+        specifier: ^4.1.12
+        version: 4.6.6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

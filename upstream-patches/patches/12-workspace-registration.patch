@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..4dcefaf3e74959d55eddaef1befd7f987da852e4 100644
+index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..120addc3b8ccbd341643b862c232450884f1e1d0 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
 @@ -111,6 +111,20 @@
@@ -30,15 +30,16 @@ index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..4dcefaf3e74959d55eddaef1befd7f98
        "@deepseek-ai/dsh-experimental-speech-to-text": ["./packages/experimental/speech-to-text/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],
-@@ -592,6 +606,7 @@
+@@ -592,6 +606,8 @@
        "@deepseek-ai/dsh-deliverable-file-references": ["./packages/deliverables/deliverable-file-references/src"],
        "@deepseek-ai/dsh-deque": ["./packages/util/deque/src"],
        "@deepseek-ai/dsh-dingtalk": ["./packages/connector/dingtalk/src"],
 +      "@deepseek-ai/dsh-ecom-agent-bridge": ["./packages/downstream/ecom-agent-bridge/src"],
++      "@deepseek-ai/dsh-enterprise-auth-session": ["./packages/downstream/enterprise-auth-session/src"],
        "@deepseek-ai/dsh-error": ["./packages/util/error/src"],
        "@deepseek-ai/dsh-exec-host": ["./packages/experimental/exec-host/src"],
        "@deepseek-ai/dsh-exec-host-local": ["./packages/experimental/exec-host-local/src"],
-@@ -639,6 +654,9 @@
+@@ -639,6 +655,9 @@
        "@deepseek-ai/dsh-mcp-client": ["./packages/mcp/mcp-client/src"],
        "@deepseek-ai/dsh-mcp-manager": ["./packages/mcp/mcp-manager/src"],
        "@deepseek-ai/dsh-mcp-resources": ["./packages/mcp/mcp-resources/src"],
@@ -65,15 +66,16 @@ index af25b5ac6e7cee2403429901ad56e1d1b414a1d4..77d2a0541e98f1ede8b85f6fa40a2559
      { "path": "./packages/computer-use/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index f57b8e54c2ded8dccbf94dc82f9d3057141233cc..0515b834f3425a8796bd2f4777e72380bc88466c 100644
+index f57b8e54c2ded8dccbf94dc82f9d3057141233cc..fa38580452b1108b9ddf2b88d907f6f660e04e95 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -153,6 +153,17 @@
+@@ -153,6 +153,18 @@
  
      { "path": "./packages/account/deepseek-account" },
      { "path": "./packages/account/deepseek-auth" },
 +    { "path": "./packages/downstream/credentials-keyring" },
 +    { "path": "./packages/downstream/enterprise-account" },
++    { "path": "./packages/downstream/enterprise-auth-session" },
 +    { "path": "./packages/downstream/merchant-report/tsconfig.host.json" },
 +    { "path": "./packages/downstream/enterprise-media" },
 +    { "path": "./packages/downstream/enterprise-model-gateway" },

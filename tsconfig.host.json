@@ -155,6 +155,7 @@
     { "path": "./packages/account/deepseek-auth" },
     { "path": "./packages/downstream/credentials-keyring" },
     { "path": "./packages/downstream/enterprise-account" },
+    { "path": "./packages/downstream/enterprise-auth-session" },
     { "path": "./packages/downstream/merchant-report/tsconfig.host.json" },
     { "path": "./packages/downstream/enterprise-media" },
     { "path": "./packages/downstream/enterprise-model-gateway" },
