@@ -229,6 +229,10 @@ export class ChromeManager {
       await this.fileSystem.createDirectory(profileRoot, true)
       await this.fileSystem.createDirectory(taskDirectory, false)
       await this.fileSystem.copyDirectory(templateDirectory, profileDirectory)
+      if ((await this.fileSystem.listEntries(profileDirectory)).includes('DevToolsActivePort')) {
+        // A copied template can retain the previous browser's endpoint; only the new Chrome may publish it.
+        await this.fileSystem.remove(join(profileDirectory, 'DevToolsActivePort'))
+      }
       const started = await this.options.backend.start({
         executablePath: this.options.config.chromeExecutablePath,
         profileDirectory,

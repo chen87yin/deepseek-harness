@@ -244,6 +244,20 @@ describe('ChromeManager', () => {
     expect(owned.cdpEndpoint).toContain('/devtools/browser/')
   })
 
+  it('removes a stale DevTools endpoint from the copied profile without changing the template', async () => {
+    const root = await tempRoot()
+    const source = await template(root)
+    const stale = '65038\n/devtools/browser/stale\n'
+    await writeFile(join(source, 'DevToolsActivePort'), stale)
+    const backend = new FakeChromeBackend()
+    const chrome = manager(root, backend)
+
+    const owned = await chrome.createSession(source, 'session-1')
+
+    await expect(readFile(join(owned.profileDirectory, 'DevToolsActivePort'), 'utf8')).rejects.toThrow()
+    await expect(readFile(join(source, 'DevToolsActivePort'), 'utf8')).resolves.toBe(stale)
+  })
+
   it('reports launch failure, removes the copied profile, and tolerates cleanup failure', async () => {
     const root = await tempRoot()
     const source = await template(root)
