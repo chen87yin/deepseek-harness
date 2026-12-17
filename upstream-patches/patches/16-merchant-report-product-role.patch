@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility; merchant-report-bundle mounts the report plugins when installed, and ecom-agent-bridge is explicitly mounted on its controlled Windows machine
 # Verify: pnpm run verify-product-use
 diff --git a/scripts/product-package-policy.ts b/scripts/product-package-policy.ts
-index de42763769671b39eaa9be433b1f3bf6f88a5432..5861fba35ef274150174feb2246d23b666670d43 100644
+index de42763769671b39eaa9be433b1f3bf6f88a5432..f2bc3eb9938e9dd13701c90306bf330494086587 100644
 --- a/scripts/product-package-policy.ts
 +++ b/scripts/product-package-policy.ts
 @@ -46,6 +46,10 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
@@ -20,3 +20,13 @@ index de42763769671b39eaa9be433b1f3bf6f88a5432..5861fba35ef274150174feb2246d23b6
    'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },
    'packages/typert/generator': { category: 'build', reason: 'Build-time generation of type metadata.' },
    'packages/test-support/agent-loop-testkit': { category: 'test', reason: 'Published agent-loop test harness.' },
+@@ -58,6 +62,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
+   'packages/test-support/session-snapshot': { category: 'test', reason: 'Published Session snapshot replay harness.' },
+   'packages/client/web': { category: 'web-distribution', reason: 'Browser boot kernel bundled into the Web distribution.' },
+   'packages/client/ui-dockkit': { category: 'web-distribution', reason: 'Dock layout package composed into the Web distribution.' },
++  'packages/client/ui-account-notifications': { category: 'optional', reason: 'Disabled by the shipped enterprise authentication bundle and retained for custom non-enterprise profiles.' },
++  'packages/client/ui-brand-official': { category: 'optional', reason: 'Disabled by the shipped enterprise authentication bundle and retained for custom non-enterprise profiles.' },
++  'packages/client/ui-settings-account': { category: 'optional', reason: 'Disabled by the shipped enterprise authentication bundle and retained for custom non-enterprise profiles.' },
+   'packages/util/package-manifest': { category: 'declarations', reason: 'Shared package metadata declarations have no runtime mount.' },
+   'packages/client/config': { category: 'declarations', reason: 'Types of browser-synced plugin configuration; Client Modules implements them and plugins import them type-only.' },
+ }
