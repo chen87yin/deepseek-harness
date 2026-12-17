@@ -52,15 +52,17 @@ kind: "package-reference"
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-ecom-agent-bridge)是所有可接受字段的权威来源。
 
+Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个临时登录或报表 Agent。启动 profile 前，请配置可路由的默认模型。
+
 ### Bridge 方法
 
 - `bridge.syncChromeTemplate` 校验调用方准备的模板标记，并只保留匹配的 `ready` 模板。
 - `bridge.loginPlatform` 结束本机全部 `chrome.exe`，删除 Bridge 自有残留 profile，复制模板，启动一个可见 Chrome，并在临时 Agent 中运行配置的登录 Skill。
-- `bridge.closeBrowser` 关闭该 `bridgeSessionId` 拥有的浏览器，等待退出并删除复制的 profile。
+- `bridge.closeBrowser` 关闭该 `bridgeSessionId` 拥有的浏览器，等待退出并删除复制的 profile。`completed` 保留该 ID 供一次报表生成使用，`failed` 和 `cancelled` 则释放该交互以便恢复。没有浏览器时返回 `NO_ACTIVE_BROWSER`；其他活动交互或不可并发操作占用时返回 `BRIDGE_SESSION_BUSY`。
 - `bridge.generateReport` 在工作区受限的临时 Agent 中运行配置的报表 Skill，并返回 `output/report.html`、`output/data.md` 和 `output/data.json` 的元数据。
-- `bridge.cancelOperation` 通过单独的短连接取消匹配的登录或报表 Agent。
+- `bridge.cancelOperation` 通过单独的短连接取消匹配的登录或报表 Agent。只有匹配的活动操作会返回 `cancelled: true`；已经结束或不匹配的操作返回 `cancelled: false`，且不改写原结果。
 
-保持打开的浏览器会阻止同一 `bridgeSessionId` 再次登录或生成报表。`bridge.closeBrowser` 成功后，该 id 可执行一次报表生成；报表生成不要求浏览器。
+保持打开的浏览器会阻止同一 `bridgeSessionId` 再次登录或生成报表。报表生成不要求浏览器。`bridge.closeBrowser` 以 `completed` 成功关闭后，同一 ID 可执行一次报表生成；以 `failed` 或 `cancelled` 关闭后会释放该 ID，使恢复流程可以重试登录或报表生成。调用方不得在报表正常完成后复用该 ID，恢复时必须先用原 ID 完成重置再重新进入流程。
 
 -----
 

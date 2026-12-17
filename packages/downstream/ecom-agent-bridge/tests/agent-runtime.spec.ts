@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Context } from '@deepseek-ai/cordis'
-import type { UserMessage } from '@deepseek-ai/dsh-llm'
+import type { ReasoningEffortId, UserMessage } from '@deepseek-ai/dsh-llm'
 import type { SkillDefinition } from '@deepseek-ai/dsh-skill'
 import { runSkill, type SkillRuntimeServices } from '../src/agent-runtime.ts'
 
@@ -14,6 +15,11 @@ const SKILL: SkillDefinition = {
   content: 'Navigate to the configured platform and verify the account.',
 }
 const FAKE_CONTEXT = Object.create(null) as Context
+const DEFAULT_SELECTION = {
+  provider: 'default-provider',
+  model: 'default-model',
+  reasoningEffort: brandString<ReasoningEffortId>('high'),
+}
 
 function deferred() {
   let resolve!: () => void
@@ -30,7 +36,11 @@ function runtime(handle?: AgentHandle, skill: SkillDefinition | null = SKILL) {
     return handle
   })
   const get = vi.fn(async () => skill ?? undefined)
-  const services = { agents: { create }, skills: { get } } as SkillRuntimeServices
+  const services = {
+    agents: { create },
+    skills: { get },
+    agentDefaultModel: { currentSelection: () => DEFAULT_SELECTION },
+  } as SkillRuntimeServices
   return { services, create, get }
 }
 
@@ -84,6 +94,7 @@ describe('runSkill', () => {
     expect(options.sessionId).toMatch(/^bridge:[a-f0-9]{64}:login:/u)
     expect(options.sessionId).not.toContain('report:job-1:attempt:1')
     expect(options.meta).toEqual({ cwd: 'C:\\workspace' })
+    expect(options.agentOptions).toEqual(DEFAULT_SELECTION)
     expect(setupAgent).toBe(fake.agent)
     expect(fake.followup).toHaveBeenCalledOnce()
     const message = fake.followup.mock.calls[0]![0]
@@ -204,6 +215,7 @@ describe('runSkill', () => {
         }),
       },
       skills: { get: vi.fn(async () => SKILL) },
+      agentDefaultModel: { currentSelection: () => DEFAULT_SELECTION },
     } as SkillRuntimeServices
 
     await expect(runSkill(services, {
@@ -225,6 +237,7 @@ describe('runSkill', () => {
         }),
       },
       skills: { get: vi.fn(async () => SKILL) },
+      agentDefaultModel: { currentSelection: () => DEFAULT_SELECTION },
     } as SkillRuntimeServices
     await expect(runSkill(rejecting, {
       kind: 'report',

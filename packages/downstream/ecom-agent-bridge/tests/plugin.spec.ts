@@ -294,6 +294,9 @@ describe('bridge plugin activation', () => {
     const ctx = Object.assign(Object.create(null) as Context, {
       agents: { create: vi.fn() },
       skills: { get: vi.fn(async () => undefined) },
+      agentDefaultModel: {
+        currentSelection: () => ({ provider: 'default-provider', model: 'default-model' }),
+      },
     })
     const chrome = dependencies.chrome(values)
     const runner = dependencies.agentRunner(ctx)

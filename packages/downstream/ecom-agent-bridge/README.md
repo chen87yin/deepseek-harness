@@ -52,15 +52,17 @@ Every field is required and path validation occurs before the corresponding oper
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-ecom-agent-bridge) is the authority for every accepted field.
 
+The bridge creates each temporary login or report Agent with the current DSH default model from `agentDefaultModel`. Configure a routable default model before starting the profile.
+
 ### Bridge methods
 
 - `bridge.syncChromeTemplate` validates a caller-prepared template marker and retains only a matching `ready` template.
 - `bridge.loginPlatform` closes every local `chrome.exe`, removes Bridge-owned residual profiles, copies the template, launches one visible Chrome, and runs the configured login Skill in a temporary Agent.
-- `bridge.closeBrowser` closes the browser owned by that `bridgeSessionId`, waits for exit, and deletes its copied profile.
+- `bridge.closeBrowser` closes the browser owned by that `bridgeSessionId`, waits for exit, and deletes its copied profile. `completed` retains the id for one report, while `failed` and `cancelled` release it for recovery. A missing browser returns `NO_ACTIVE_BROWSER`; another active interaction or non-concurrent operation returns `BRIDGE_SESSION_BUSY`.
 - `bridge.generateReport` runs the configured report Skill in a workspace-confined temporary Agent and returns metadata for `output/report.html`, `output/data.md`, and `output/data.json`.
-- `bridge.cancelOperation` cancels the matching login or report Agent through a separate short connection.
+- `bridge.cancelOperation` cancels the matching login or report Agent through a separate short connection. It returns `cancelled: true` only for a matching active operation; an already settled or unmatched operation returns `cancelled: false` without changing its result.
 
-An open browser blocks a second login and report generation with the same `bridgeSessionId`. After `bridge.closeBrowser` succeeds, that id may run one report; a report does not require a browser.
+An open browser blocks a second login and report generation with the same `bridgeSessionId`. A report does not require a browser. A successful `completed` close retains the same id for one report; a `failed` or `cancelled` close releases it so recovery can retry login or report generation. The caller must not reuse an id after a normally completed report, and recovery must reset the original interaction before re-entering the workflow.
 
 -----
 

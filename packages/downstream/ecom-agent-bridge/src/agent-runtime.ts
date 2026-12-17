@@ -2,6 +2,7 @@
 
 import { createHash, randomUUID } from 'node:crypto'
 import type { AgentRegistry, AgentSetup, AgentHandle, Agent } from '@deepseek-ai/dsh-agent'
+import type { AgentDefaultModelConfig } from '@deepseek-ai/dsh-agent-default-model'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -12,6 +13,8 @@ import { renderSkillContent, type SkillRegistry } from '@deepseek-ai/dsh-skill'
 export interface SkillRuntimeServices {
   /** Agent factory that owns and disposes the temporary Session. */
   agents: Pick<AgentRegistry, 'create'>
+  /** Default model selection supplied to an Agent without a Session-specific choice. */
+  agentDefaultModel: Pick<AgentDefaultModelConfig, 'currentSelection'>
   /** Skill registry used to resolve the configured operation skill. */
   skills: Pick<SkillRegistry, 'get'>
 }
@@ -90,6 +93,7 @@ export async function runSkill<T>(
     handle = await services.agents.create({
       sessionId: internalSessionId(request.bridgeSessionId, request.kind),
       meta: { cwd: request.cwd },
+      agentOptions: services.agentDefaultModel.currentSelection(),
       ...request.signal === undefined ? {} : { signal: request.signal },
       setup,
     })

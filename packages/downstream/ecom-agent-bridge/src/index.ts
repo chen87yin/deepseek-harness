@@ -8,7 +8,7 @@ import { activateBridge, createDefaultBridgeDependencies } from './plugin.ts'
 export const name = 'ecom-agent-bridge'
 
 /** Services required to create one-shot login and report Agents. */
-export const inject = ['agents', 'skills']
+export const inject = ['agentDefaultModel', 'agents', 'skills']
 
 export { Config, type BridgeConfig }
 

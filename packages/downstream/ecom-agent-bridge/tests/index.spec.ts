@@ -28,7 +28,7 @@ describe('bridge plugin entry', () => {
     await apply(context, CONFIG)
 
     expect(name).toBe('ecom-agent-bridge')
-    expect(inject).toEqual(['agents', 'skills'])
+    expect(inject).toEqual(['agentDefaultModel', 'agents', 'skills'])
     expect(activateBridge).toHaveBeenCalledWith(context, CONFIG, expect.any(Object))
   })
 })

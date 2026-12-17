@@ -2,6 +2,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type {} from '@deepseek-ai/dsh-skill'
 import { createBridgeAgentRunner, BridgeRuntime } from './bridge.ts'
 import { runSkill, type BridgeAgentRunner } from './agent-runtime.ts'
@@ -34,7 +35,7 @@ export function createDefaultBridgeDependencies(): BridgeActivationDependencies 
       backend: new WindowsChromeBackend(),
     }),
     agentRunner: ctx => createBridgeAgentRunner(request =>
-      runSkill({ agents: ctx.agents, skills: ctx.skills }, request)),
+      runSkill({ agents: ctx.agents, skills: ctx.skills, agentDefaultModel: ctx.agentDefaultModel }, request)),
     server: handler => new NamedPipeServer({ handler }),
   }
 }
