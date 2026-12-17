@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { Context } from '@deepseek-ai/cordis'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import Schema from '@deepseek-ai/schemastery'
-import { credentialKey } from '@deepseek-ai/dsh-credentials'
+import { credentialKey, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
 import { z } from 'zod'
 import type { AuthorizationSession } from '@deepseek-ai/dsh-authorization'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -97,6 +97,45 @@ function parseSession(value: unknown): PersistedEnterpriseSessionV1 | undefined 
   }
 }
 
+function normalizeIssuer(issuer: string | URL): string {
+  return new URL(issuer).href.replace(/\/+$/u, '')
+}
+
+function parseStoredSession(record: CredentialRecord): PersistedEnterpriseSessionV1 {
+  if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
+  const session = parseSession(record.payload)
+  if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
+  return session
+}
+
+function matchingStoredSession(
+  record: CredentialRecord | undefined,
+  issuer: string,
+  clientId: string,
+): PersistedEnterpriseSessionV1 | null {
+  if (record === undefined) return null
+  const session = parseStoredSession(record)
+  return session.issuer === normalizeIssuer(issuer) && session.clientId === clientId ? session : null
+}
+
+/**
+ * Derive the local account scope when a stored enterprise grant matches the configured client.
+ * @param record - stored credential record, or undefined while signed out.
+ * @param issuer - configured enterprise OIDC issuer.
+ * @param clientId - configured enterprise OIDC client ID.
+ * @returns the account scope, or null while signed out or when the grant belongs to another client.
+ * @throws Error when a stored record is not a valid enterprise grant.
+ */
+export function enterpriseAccountScopeFromRecord(
+  record: CredentialRecord | undefined,
+  issuer: string,
+  clientId: string,
+): string | null {
+  const session = matchingStoredSession(record, issuer, clientId)
+  if (session === null) return null
+  return createHash('sha256').update(`${session.issuer}\0${session.userId}`).digest('hex')
+}
+
 /** Enterprise account lifecycle and safe Remote state. */
 export class EnterpriseAccount extends TypertRemoteService {
   static inject = ['credentials', 'authorization']
@@ -124,7 +163,7 @@ export class EnterpriseAccount extends TypertRemoteService {
     super(ctx, 'enterpriseAccount')
     const resolved = Config(config) as Required<Config>
     const issuer = new URL(resolved.issuer)
-    this.issuer = issuer.href.replace(/\/+$/u, '')
+    this.issuer = normalizeIssuer(issuer)
     this.issuerOrigin = issuer.origin
     this.clientId = resolved.clientId
     this.scopes = resolved.scopes
@@ -174,11 +213,7 @@ export class EnterpriseAccount extends TypertRemoteService {
   @Remote
   async getAccountScope(): Promise<string | null> {
     const record = await this.ctx.credentials.readRecord(KEY)
-    if (record === undefined) return null
-    if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
-    const session = parseSession(record.payload)
-    if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
-    return createHash('sha256').update(`${session.issuer}\0${session.userId}`).digest('hex')
+    return enterpriseAccountScopeFromRecord(record, this.issuer, this.clientId)
   }
 
   /**
@@ -187,11 +222,8 @@ export class EnterpriseAccount extends TypertRemoteService {
    */
   @Remote
   async getProfile(): Promise<EnterpriseProfile | null> {
-    const record = await this.ctx.credentials.readRecord(KEY)
-    if (record === undefined) return null
-    if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
-    const session = parseSession(record.payload)
-    if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
+    const session = await this.readSession()
+    if (session === undefined) return null
     return {
       identity: { issuer: session.issuer, userId: session.userId, tenantId: session.tenantId },
       ...session.profile,
@@ -428,11 +460,7 @@ export class EnterpriseAccount extends TypertRemoteService {
 
   private async readSession(): Promise<PersistedEnterpriseSessionV1 | undefined> {
     const record = await this.ctx.credentials.readRecord(KEY)
-    if (record === undefined) return undefined
-    if (record.kind !== 'grant') throw /* plain-error: Corrupt persisted grant is a storage invariant failure. */ new Error('enterprise-account: invalid credential record')
-    const session = parseSession(record.payload)
-    if (session === undefined) throw /* plain-error: Corrupt persisted session is a storage invariant failure. */ new Error('enterprise-account: invalid session payload')
-    return session
+    return matchingStoredSession(record, this.issuer, this.clientId) ?? undefined
   }
 
   private async refreshSession(session: PersistedEnterpriseSessionV1): Promise<PersistedEnterpriseSessionV1 | undefined> {

@@ -41,7 +41,6 @@
     - id: credentials-keyring
       name: '@deepseek-ai/dsh-credentials-keyring'
       config:
-        service: com.shine-ai.harness.credentials
         legacyFile: !!js dshHomePath('.credentials.yaml')
 
     - id: enterprise-account

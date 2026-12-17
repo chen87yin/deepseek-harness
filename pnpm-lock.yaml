@@ -11671,6 +11671,9 @@ importers:
 
   packages/downstream/enterprise-auth-bundle:
     dependencies:
+      '@deepseek-ai/dsh-credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
       '@deepseek-ai/dsh-credentials-keyring':
         specifier: workspace:*
         version: link:../credentials-keyring

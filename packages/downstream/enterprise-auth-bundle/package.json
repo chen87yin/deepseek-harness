@@ -37,6 +37,7 @@
     }
   },
   "dependencies": {
+    "@deepseek-ai/dsh-credentials": "workspace:*",
     "@deepseek-ai/dsh-enterprise-account": "workspace:*",
     "@deepseek-ai/dsh-enterprise-account-ui": "workspace:*",
     "@deepseek-ai/dsh-enterprise-brand": "workspace:*",
