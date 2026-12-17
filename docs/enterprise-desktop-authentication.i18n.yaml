@@ -2,60 +2,60 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/enterprise-desktop-authentication.md
-/enterprise-desktop-authentication-and-model-gateway:
-  en: e0bd49500a4808df
-  zh: fa6cc9b9a854e609
-/enterprise-desktop-authentication-and-model-gateway/summary:
-  en: d023f785a48ac1bd
-  zh: d16a9e49cb5fd4c1
-/enterprise-desktop-authentication-and-model-gateway/table-of-contents:
-  en: 58e642c44b789534
-  zh: c3f9684ff5bcc873
-/enterprise-desktop-authentication-and-model-gateway/scope-and-components:
-  en: 6d07be445d180978
-  zh: 36aa8d2d6201d6ce
-/enterprise-desktop-authentication-and-model-gateway/identity-and-tenant-rules:
+/enterprise-web-and-desktop-authentication-and-model-gateway:
+  en: 0e474859a100cddd
+  zh: ff666030824f1c13
+/enterprise-web-and-desktop-authentication-and-model-gateway/summary:
+  en: 0c6afacd756caad5
+  zh: e815669fe356762c
+/enterprise-web-and-desktop-authentication-and-model-gateway/table-of-contents:
+  en: 49d5b0566c5b7c99
+  zh: 9a5a078dae5c35c6
+/enterprise-web-and-desktop-authentication-and-model-gateway/scope-and-components:
+  en: d36aeaf9b3c21421
+  zh: cb8d9ca9570c887d
+/enterprise-web-and-desktop-authentication-and-model-gateway/identity-and-tenant-rules:
   en: 479588150cd440d2
   zh: 84a3d3786cc379e8
-/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract:
+/enterprise-web-and-desktop-authentication-and-model-gateway/oidc-client-contract:
   en: 1afca1f448b2da1f
   zh: f63ce1aa816882d3
-/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract/sign-in-flow:
+/enterprise-web-and-desktop-authentication-and-model-gateway/oidc-client-contract/sign-in-flow:
   en: 5226d23896f5f764
   zh: 05428d93e05064ff
-/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract/token-endpoint-and-userinfo:
+/enterprise-web-and-desktop-authentication-and-model-gateway/oidc-client-contract/token-endpoint-and-userinfo:
   en: ea72b3cb9a50d31e
   zh: c2a0540496ff520b
-/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog:
+/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog:
   en: 170fc23e4d649a2b
   zh: 8b606d849d47ecec
-/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-generation:
+/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-generation:
   en: c8fc13f77fd2d2ee
   zh: 5e27730d07e67d10
-/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-editing:
+/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-editing:
   en: 291c5d6a3d0f085d
   zh: e31d717a047bf07f
-/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/video-generation:
+/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/video-generation:
   en: 6f799a555ea329f3
   zh: 8eac6bacfcebe791
-/enterprise-desktop-authentication-and-model-gateway/token-and-key-lifecycle:
+/enterprise-web-and-desktop-authentication-and-model-gateway/token-and-key-lifecycle:
   en: 42b81a372d2cb727
   zh: 8d35abe13fefce83
-/enterprise-desktop-authentication-and-model-gateway/credential-storage-and-account-isolation:
-  en: d0a213dc3413dc66
-  zh: 1c314845ad8427f5
-/enterprise-desktop-authentication-and-model-gateway/desktop-admission-and-packaging:
-  en: 1c4bf374ea3837de
-  zh: 94ec05a3c164f984
-/enterprise-desktop-authentication-and-model-gateway/failure-and-recovery:
-  en: b2e2baee359de8c4
-  zh: 91127fe458131214
-/enterprise-desktop-authentication-and-model-gateway/verification-status-and-remaining-work:
-  en: 38eefc79556be6b6
-  zh: d60d71b93f169123
-/enterprise-desktop-authentication-and-model-gateway/further-exploration:
-  en: 84a1a9841c61d37a
-  zh: ac5fab811a2738f9
-/enterprise-desktop-authentication-and-model-gateway/dev-note:
+/enterprise-web-and-desktop-authentication-and-model-gateway/credential-storage-and-account-isolation:
+  en: 19961cf934657877
+  zh: 20c50b80a7a50dab
+/enterprise-web-and-desktop-authentication-and-model-gateway/web-and-desktop-admission-and-packaging:
+  en: a4f3977a2de8c750
+  zh: a7c9af887d139ed5
+/enterprise-web-and-desktop-authentication-and-model-gateway/failure-and-recovery:
+  en: 54a39765f9b7ca98
+  zh: 4ad0de268e94d735
+/enterprise-web-and-desktop-authentication-and-model-gateway/verification-status-and-remaining-work:
+  en: f62ff27b6e50b0d8
+  zh: b770ca7e69d52213
+/enterprise-web-and-desktop-authentication-and-model-gateway/further-exploration:
+  en: 51fae16a3c4f6764
+  zh: b91b859a7705656e
+/enterprise-web-and-desktop-authentication-and-model-gateway/dev-note:
   en: b75c8458928b72b9
   zh: b75c8458928b72b9

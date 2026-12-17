@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-enterprise-auth-bundle",
-  "description": "Enterprise OIDC Desktop authentication profile layer",
+  "description": "Enterprise OIDC authentication profile layer for DSH Web and Desktop",
   "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"

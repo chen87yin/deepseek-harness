@@ -3,32 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/downstream/enterprise-auth-bundle/README.md
 /:
-  en: 374d9d7b68bb4da5
-  zh: 4ade0764471da1aa
+  en: 4626986c5e085ac1
+  zh: e52fc6c61212b555
 /deepseek-ai-dsh-enterprise-auth-bundle:
   en: d7706d6bcd6a448c
   zh: 1d6ce4f70ec37a08
 /deepseek-ai-dsh-enterprise-auth-bundle/summary:
-  en: 99c599dc7c3a8b55
-  zh: 966098b9ef8cfe3a
+  en: 2329b0d44eb8d357
+  zh: 28481a49af6e6392
 /deepseek-ai-dsh-enterprise-auth-bundle/table-of-contents:
   en: 5770ea9dd8b45091
   zh: d470c2e083255a33
 /deepseek-ai-dsh-enterprise-auth-bundle/install:
-  en: 81ae55602ebda1c1
-  zh: 6384e261afe9cbf2
+  en: c4b3f6c0a5a4e926
+  zh: 147c18b04f630775
 /deepseek-ai-dsh-enterprise-auth-bundle/configuration:
-  en: 26d5fa9ce3a3672e
-  zh: 445835de6cb164c7
+  en: 7fda9bcd9e31971b
+  zh: 6cbd7fbdc15020a0
 /deepseek-ai-dsh-enterprise-auth-bundle/dev-note:
   en: a745dfb402de8336
   zh: 5a16cf48cb0f8378
 /deepseek-ai-dsh-enterprise-auth-bundle/model-experience:
-  en: af2666cbda0e5057
-  zh: 99d2a8cfc915a0cd
+  en: b768a4f5ba7e59fa
+  zh: 08bc5d45626ee730
 /deepseek-ai-dsh-enterprise-auth-bundle/model-experience/kv-cache-effect:
   en: 1d0d80c035a2ffb2
   zh: 7d2efbc20d88a63f
 /deepseek-ai-dsh-enterprise-auth-bundle/known-limitations-and-deferred-work:
-  en: 9a4f4b98d806ca9b
-  zh: 4a16840c4155a958
+  en: 061509ff760a8685
+  zh: 084b70c80c38e3a7

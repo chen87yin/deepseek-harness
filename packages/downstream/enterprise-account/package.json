@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-enterprise-account",
-  "description": "Enterprise OIDC account authentication for Desktop",
+  "description": "Enterprise OIDC account authentication for DSH Web and Desktop",
   "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"

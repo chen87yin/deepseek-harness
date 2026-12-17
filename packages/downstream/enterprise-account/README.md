@@ -1,5 +1,5 @@
 ---
-description: "Authenticate Desktop through one enterprise OIDC issuer and expose only a tenant-scoped identity to the Client."
+description: "Authenticate DSH Desktop through one enterprise OIDC issuer and reuse the stored account in Web."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Sign in to Desktop with an enterprise OIDC account. The Host performs discovery, Authorization Code with PKCE, token refresh, and UserInfo validation; the Client receives only safe account state.
+Sign in to DSH Desktop with an enterprise OIDC account and reuse that session in DSH Web. The Host performs discovery, Authorization Code with PKCE, token refresh, UserInfo validation, and stored-account scope resolution; the Client receives only safe account state.
 
 ## Table of Contents
 
@@ -24,9 +24,11 @@ Sign in to Desktop with an enterprise OIDC account. The Host performs discovery,
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount `@deepseek-ai/dsh-enterprise-account` in the Desktop profile after disabling `deepseek-account` and `ui-settings-account`. Set `DSH_ENTERPRISE_AUTH=1` for the Desktop process so the native welcome flow uses the `enterpriseAccount` Remote surface and removes API-key and later-setup admission.
+The default `desktop` and `web` profiles load this service through `@deepseek-ai/dsh-enterprise-auth-bundle`. Desktop opens the OIDC sign-in flow; Web reuses a matching session already stored in the shared OS credential manager without opening a login page, then uses the same account-scoped Session and storage roots. Restart Web after changing the stored account.
 
-The service uses the OIDC `sub` claim as `userId` and requires a separate `tenant_id` claim. It stores access and refresh tokens as one owner-scoped grant record and publishes no token or raw claim through Remote.
+Mount `@deepseek-ai/dsh-enterprise-account` in a custom profile after disabling `deepseek-account` and `ui-settings-account`. Set `DSH_ENTERPRISE_AUTH=1` for the Desktop process so the native welcome flow uses the `enterpriseAccount` Remote surface and removes API-key and later-setup admission.
+
+The service uses the OIDC `sub` claim as `userId` and requires a separate `tenant_id` claim. It stores access and refresh tokens as one owner-scoped grant record, uses that grant only when its issuer and client ID match the current configuration, and publishes no token or raw claim through Remote.
 
 <a id="configuration"></a>
 ## Configuration
@@ -56,7 +58,7 @@ None.
 
 ## Model Experience
 
-None, as enterprise authentication supplies Desktop admission and account identity but no model-visible input.
+None, as enterprise authentication supplies account identity and model-route selection but no model-visible input.
 
 #### KV Cache effect
 
@@ -65,3 +67,4 @@ None; enterprise account state does not modify model request prefixes.
 ## Known Limitations and Deferred Work
 
 - **Remote access-token revocation is not supported** — access-token lifetime bounds server-side rejection after account or tenant disablement.
+- **Changing the stored account requires restarting Web** — Web resolves the account scope at startup and does not watch credential changes.

@@ -1,10 +1,10 @@
-# Enterprise desktop authentication and model gateway
+# Enterprise Web and Desktop authentication and model gateway
 
 English | [中文](enterprise-desktop-authentication.zh.md)
 
 ## Summary
 
-This reference defines the current integration between one enterprise OIDC issuer, DSH Desktop, and the enterprise model gateway. The Desktop admits only an authenticated enterprise account, keeps OIDC tokens in the Host, and exposes a credential-free account state to the Client. After login, the Host obtains an account-scoped gateway address and key, reads the platform model catalog, projects chat-selectable models into one pi-ai provider route, and lets agents generate images or videos with catalog generation models. Tokens and gateway keys remain in the operating-system credential manager. Package READMEs own package configuration; this page owns the cross-package flow and backend-facing protocol.
+This reference defines the current integration between one enterprise OIDC issuer, DSH Web and Desktop, and the enterprise model gateway. Desktop admits only an authenticated enterprise account and opens the OIDC sign-in flow. Web reuses a matching Desktop login from the shared operating-system keyring without opening a login page. Both then use the same account-scoped gateway, Session, and storage data. Tokens and gateway keys remain in the operating-system credential manager. Package READMEs own package configuration; this page owns the cross-package flow and backend-facing protocol.
 
 ## Table of Contents
 
@@ -14,7 +14,7 @@ This reference defines the current integration between one enterprise OIDC issue
 - [Model gateway credentials and catalog](#model-gateway-bootstrap-contract)
 - [Token and key lifecycle](#token-and-key-lifecycle)
 - [Credential storage and account isolation](#credential-storage-and-account-isolation)
-- [Desktop admission and packaging](#desktop-admission-and-packaging)
+- [Web and Desktop admission and packaging](#desktop-admission-and-packaging)
 - [Failure and recovery](#failure-and-recovery)
 - [Verification status and remaining work](#verification-status-and-remaining-work)
 - [Further Exploration](#further-exploration)
@@ -33,7 +33,8 @@ The deployment uses one enterprise IdP for all customers, while keeping applicat
 | `enterprise-account` | Runs discovery, PKCE login, token refresh, UserInfo validation, and safe account state |
 | `enterprise-model-gateway` | Exchanges an access token for gateway credentials, projects chat models, and generates images from platform catalog models |
 | `credentials-keyring` | Stores references and records in Windows Credential Manager, macOS Keychain, or Linux Secret Service |
-| `enterprise-auth-bundle` | Composes authentication, account UI, gateway access, and account-scoped storage for Desktop |
+| `enterprise-auth-bundle` | Composes authentication, account UI, gateway access, and account-scoped storage for Web and Desktop |
+| Profile launcher | Resolves the stored enterprise account scope before Web Session and storage configuration evaluates |
 | Desktop shell | Enforces admission, opens the system browser, restarts the Host when the account scope changes, and embeds the OIDC issuer in packaged builds |
 
 ```text
@@ -41,7 +42,10 @@ System browser -> OIDC authorization endpoint -> 127.0.0.1 callback -> Desktop H
 Desktop Host -> OIDC discovery, token endpoint, UserInfo, and OS keyring
 Desktop Host -> enterprise bootstrap and model-catalog -> pi-ai chat projection
 Desktop Client <- safe account profile and notices
+Web profile launcher -> OS keyring -> account scope -> account-scoped Session and storage
 ```
+
+Web reads an existing enterprise session only when its stored issuer and client ID match the launch configuration. A missing, mismatched, or unavailable session cannot make Web select another account's storage; an unreadable or malformed record stops startup. Web does not initiate OIDC login or watch account changes.
 
 The access token authorizes bootstrap and the platform model-catalog request. The gateway key authorizes model requests. Neither credential substitutes for the other.
 
@@ -234,16 +238,18 @@ The keyring provider stores each credential reference under `ref:<name>` and eac
 
 The Desktop bundle imports an existing version-1 `.credentials.yaml` once. It validates every entry, writes all references and records to the keyring, and removes the plaintext file only after every write succeeds. An unsupported document, unknown top-level field, invalid record, or failed write stops startup rather than deleting unverified credential material. OIDC tokens, gateway keys, cookies, PKCE verifiers, and raw claims must not enter the Client state, persisted Session text, logs, or URLs.
 
-The Desktop account scope is `SHA-256(issuer + NUL + userId)`. The bundle places Session JSONL files under `$DSH_HOME/accounts/<scope>/sessions` and JSON storage under `$DSH_HOME/accounts/<scope>/storages`. After login, the Desktop stops the current Host, starts a replacement Host with the new `DSH_ACCOUNT_SCOPE`, and reloads the Web application when the scope changes. Platform browser preferences are also partitioned by origin and stable account identity.
+Both Web and Desktop use the shared `record:enterprise-account/session` keyring record. A matching grant yields the account scope `SHA-256(issuer + NUL + userId)`. The bundle places Session JSONL files under `$DSH_HOME/accounts/<scope>/sessions` and JSON storage under `$DSH_HOME/accounts/<scope>/storages`.
+
+Before Web evaluates profile configuration, the profile launcher reads that stored session and validates its issuer and client ID against `DSH_ENTERPRISE_ISSUER` and `DSH_ENTERPRISE_CLIENT_ID`. It sets `DSH_ACCOUNT_SCOPE` only for the Web profile that actually loads the enterprise bundle and only when no explicit scope exists. Web has no login page and no account-change watcher; restart Web after changing the stored account. After Desktop login, the Desktop stops the current Host, starts a replacement Host with the new `DSH_ACCOUNT_SCOPE`, and reloads the Web application when the scope changes. Platform browser preferences are also partitioned by origin and stable account identity.
 
 This bundle does not currently create a distinct full `DSH_HOME` for each account. Shared settings, plugin state, generated Office output, other shared home paths, and user-selected workspace files remain outside the account-scoped Session and storage roots. Deployments that require complete local-machine isolation between customer accounts still need that additional partitioning.
 
 -----
 
 <a id="desktop-admission-and-packaging"></a>
-## Desktop admission and packaging
+## Web and Desktop admission and packaging
 
-The shipped `desktop` profile contains `dsh-base`, `dsh-web-app`, and `dsh-enterprise-auth-bundle`. The bundle disables the built-in DeepSeek account UI, account notifications, and account model route; replaces the file credential provider; adds the enterprise account Remote contribution; mounts the account UI; and connects the model gateway. An existing Desktop Web profile is upgraded by appending the enterprise bundle.
+The shipped `desktop` and `web` profiles contain `dsh-base`, `dsh-web-app`, and `dsh-enterprise-auth-bundle`; Desktop also includes `dsh-merchant-report-bundle`. The bundle disables the built-in DeepSeek account UI, account notifications, and account model routes; replaces the file credential provider; adds the enterprise account Remote contribution; mounts the account UI; and connects the model gateway. App-boot upgrades an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and require explicit installation of the enterprise bundle.
 
 Enterprise authentication is the only admission route when `DSH_ENTERPRISE_AUTH=1`. API-key presence and later setup cannot admit the workspace in this mode. Development enables the mode explicitly. Packaged non-test builds always enforce enterprise authentication, and a packaged build without an embedded or launch-environment `DSH_ENTERPRISE_ISSUER` fails closed.
 
@@ -264,6 +270,8 @@ The Host classifies failures before exposing them to the Client. Transport detai
 | Discovery or ID Token validation failure | End the attempt as `protocol` |
 | Sign-in attempt times out | End the attempt as `expired` |
 | User cancels or closes the attempt | End the attempt as `cancelled` |
+| Web stored session has another issuer or client ID | Treat Web as signed out and use the unscoped storage roots |
+| Web keyring read or stored-session parsing fails | Stop Web startup instead of selecting another account's storage |
 | One transient OIDC refresh failure | Keep the local session and retry once after 60 seconds |
 | Two consecutive transient OIDC refresh failures | Delete the local session and return to enterprise login |
 | `invalid_grant` refresh response | Delete the local session immediately and return to enterprise login |
@@ -285,7 +293,7 @@ Sign-out and definitive session expiry remove the model gateway key and provider
 <a id="verification-status-and-remaining-work"></a>
 ## Verification status and remaining work
 
-The implementation has focused automated coverage for OIDC request construction, token refresh and retry boundaries, same-origin access grants, bootstrap validation, platform-catalog validation, capability projection, generation-only catalogs, image and video request/response validation, video polling and failure mapping, generation-key retry, durable image and file attachment storage, independent catalog refresh, retained-catalog fallback, gateway error mapping, one-hour renewal, unchanged-expiry handling, model `AUTH` recovery, account UI notices, keyring writes, and legacy migration. A manual integration on 2026-11-24 completed enterprise login and bootstrap, received the same platform catalog for two test accounts, verified the configured `wan3.0-video` model with `selectableInChat=false`, and confirmed that real video submission reached gateway quota validation without account or tenant fields in the catalog.
+The implementation has focused automated coverage for OIDC request construction, token refresh and retry boundaries, same-origin access grants, bootstrap validation, platform-catalog validation, capability projection, generation-only catalogs, image and video request/response validation, video polling and failure mapping, generation-key retry, durable image and file attachment storage, independent catalog refresh, retained-catalog fallback, gateway error mapping, one-hour renewal, unchanged-expiry handling, model `AUTH` recovery, account UI notices, keyring writes, legacy migration, stored-session validation, and pre-boot Web account-scope resolution. A manual integration on 2026-11-24 completed enterprise login and bootstrap, received the same platform catalog for two test accounts, verified the configured `wan3.0-video` model with `selectableInChat=false`, and confirmed that real video submission reached gateway quota validation without account or tenant fields in the catalog. On 2026-12-17, Web startup reusing the same isolated `DSH_HOME` and enterprise issuer as Desktop resolved both Session and storage under the stored account scope and reached readiness without an interactive OIDC login.
 
 Release qualification still requires these external checks:
 
@@ -303,7 +311,7 @@ Release qualification still requires these external checks:
 - [Enterprise account](../packages/downstream/enterprise-account/README.md) - package configuration, Remote state, and token lifecycle.
 - [Enterprise model gateway](../packages/downstream/enterprise-model-gateway/README.md) - bootstrap bridge, pi-ai route, and image/video generation configuration.
 - [Model catalog protocol](../.agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.md) - platform catalog fields, generation metadata, and Java backend contract.
-- [Enterprise authentication bundle](../packages/downstream/enterprise-auth-bundle/README.md) - Desktop profile composition.
+- [Enterprise authentication bundle](../packages/downstream/enterprise-auth-bundle/README.md) - Web and Desktop profile composition.
 - [Credential keyring](../packages/downstream/credentials-keyring/README.md) - platform credential storage and legacy migration.
 - [Java backend protocol](../.agents/notes/proposed/architecture/2026-11-18-enterprise-oidc-java-backend-protocol.md) - server endpoints, token claims, persistence, and error responses.
 - [Desktop packaging](../apps/desktop/packaging/README.md) - installer configuration and platform release procedures.

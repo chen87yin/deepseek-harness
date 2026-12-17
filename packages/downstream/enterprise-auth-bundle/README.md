@@ -1,5 +1,5 @@
 ---
-description: "Install the downstream enterprise OIDC account provider and disable the built-in DeepSeek API-key and account surfaces."
+description: "Install enterprise OIDC authentication for DSH Web and Desktop and disable the built-in DeepSeek API-key and account surfaces."
 kind: "package-bundle"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Install enterprise OIDC Desktop authentication as one profile layer. The bundle disables the built-in DeepSeek API-key and account-model routes, replaces the file credential store with the OS credential manager, enables explicit Typert discovery, mounts the enterprise account provider, and connects its authenticated session to the account-scoped model gateway.
+Install enterprise OIDC authentication for DSH Web and Desktop as one profile layer. The bundle disables the built-in DeepSeek API-key and account-model routes, replaces the file credential store with the OS credential manager, enables explicit Typert discovery, mounts the enterprise account provider, and connects its authenticated session to the account-scoped model gateway.
 
 ## Table of Contents
 
@@ -24,13 +24,15 @@ Install enterprise OIDC Desktop authentication as one profile layer. The bundle 
 <a id="install"></a>
 ## Install
 
-The Desktop distribution's managed profile includes this bundle by default and upgrades an existing Web profile by appending it. The normal Desktop launch therefore enables enterprise authentication without a manual plugin command.
+The shipped `desktop` and `web` profiles include this bundle by default. App-boot upgrades an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default; custom Web selections remain unchanged.
 
-For a custom profile, install it explicitly:
+Add the bundle explicitly to a custom Web profile when its existing bundle list was preserved:
 
 ```sh
-dsh plugin --profile desktop add @deepseek-ai/dsh-enterprise-auth-bundle
+dsh plugin --profile web add @deepseek-ai/dsh-enterprise-auth-bundle
 ```
+
+When Web loads the bundle, the profile launcher reads the shared enterprise-account record before Session and storage configuration, validates its issuer and client ID, and applies the resulting account scope. Web reuses an existing Desktop login without opening an OIDC login page; restart Web after the stored account changes.
 
 Development starts Desktop with `DSH_ENTERPRISE_AUTH=1`. Packaged builds enable it automatically when `DSH_ENTERPRISE_ISSUER` is embedded during packaging. Production builds must use an HTTPS issuer. Test deployments may explicitly set `DSH_ENTERPRISE_AUTH_HTTP_ORIGIN` to the same HTTP origin.
 
@@ -41,6 +43,7 @@ Development starts Desktop with `DSH_ENTERPRISE_AUTH=1`. Packaged builds enable 
 |---|---|
 | `DSH_ENTERPRISE_ISSUER` | Exact OIDC issuer URL, optionally path-prefixed |
 | `DSH_ENTERPRISE_CLIENT_ID` | Public Desktop client ID; defaults to `dsh-desktop` |
+| `DSH_ACCOUNT_SCOPE` | Explicit account scope; prevents Web startup from substituting the stored session's scope |
 | `DSH_ENTERPRISE_AUTH` | Must be `1` to enforce Desktop admission |
 | `DSH_ENTERPRISE_AUTH_HTTP_ORIGIN` | Optional test-only HTTP origin exception |
 
@@ -58,7 +61,7 @@ The model-gateway row uses `DSH_ENTERPRISE_ISSUER` as its API origin and remains
 
 ## Model Experience
 
-None, as the bundle changes Desktop authentication composition without adding model-visible input.
+None, as the bundle changes authentication composition without adding model-visible input.
 
 #### KV Cache effect
 
@@ -67,3 +70,4 @@ None; the bundle does not change model request prefixes.
 ## Known Limitations and Deferred Work
 
 - **Account switching requires a Host restart** — login changes the account storage scope and restarts the Host; in-application account switching remains unsupported.
+- **Web has no login flow and does not watch account changes** — Web resolves the stored account scope only at startup and must be restarted after an account change.

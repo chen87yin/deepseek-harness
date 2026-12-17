@@ -318,14 +318,15 @@
       "id": "17-web-enterprise-profile-boot",
       "file": "patches/17-web-enterprise-profile-boot.patch",
       "title": "Enterprise account scope before profile boot",
-      "concern": "Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates",
+      "concern": "Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates, and reference the downstream bundle from the CLI project",
       "owner": "apps/cli",
-      "reason": "Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin.",
+      "reason": "Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin; the CLI source import and compiler project reference expose the resolver at that call point.",
       "replaces": "No downstream plugin extension point exists before profile configuration evaluation",
       "verify": "pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts",
       "include": [
         "apps/cli/src/profile-boot.ts",
-        "apps/cli/tests/resolved-profile-boot.spec.ts"
+        "apps/cli/tests/resolved-profile-boot.spec.ts",
+        "apps/cli/tsconfig.json"
       ],
       "exclude": []
     }

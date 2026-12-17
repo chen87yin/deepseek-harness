@@ -1,10 +1,10 @@
-# 企业桌面认证与模型网关
+# 企业 Web 与 Desktop 认证及模型网关
 
 [English](enterprise-desktop-authentication.md) | 中文
 
 ## 概述
 
-本参考文档定义单一企业 OIDC issuer、DSH Desktop 与企业模型网关之间的当前集成方式。Desktop 只允许已认证的企业账号进入，把 OIDC token 保存在 Host，并向 Client 暴露不含凭据的账号状态。登录完成后，Host 获取账号级网关地址和 Key，读取平台模型目录，把聊天可选模型投影为一个 pi-ai 提供方路由，并允许 Agent 使用目录生成模型创建图片或视频。token 和网关 Key 保存在操作系统凭据管理器中。各 package README 负责包级配置；本页负责跨包流程和面向后端的协议。
+本参考文档定义单一企业 OIDC issuer、DSH Web 与 Desktop 以及企业模型网关之间的当前集成方式。Desktop 只允许已认证的企业账号进入，并打开 OIDC 登录流程。Web 不打开登录页面，而是复用共享操作系统 Keyring 中匹配的 Desktop 登录。两者随后使用相同的账号级网关、Session 与 storage 数据。token 和网关 Key 保存在操作系统凭据管理器中。各 package README 负责包级配置；本页负责跨包流程和面向后端的协议。
 
 ## 目录
 
@@ -14,7 +14,7 @@
 - [模型网关凭据与目录](#model-gateway-bootstrap-contract)
 - [Token 与 Key 生命周期](#token-and-key-lifecycle)
 - [凭据存储与账号隔离](#credential-storage-and-account-isolation)
-- [Desktop 准入与打包](#desktop-admission-and-packaging)
+- [Web 与 Desktop 准入与打包](#desktop-admission-and-packaging)
 - [失败与恢复](#failure-and-recovery)
 - [验证状态与剩余工作](#verification-status-and-remaining-work)
 - [进一步探索](#further-exploration)
@@ -33,7 +33,8 @@
 | `enterprise-account` | 执行 discovery、PKCE 登录、token 刷新、UserInfo 验证和安全账号状态发布 |
 | `enterprise-model-gateway` | 使用 access token 换取网关凭据、投影聊天模型并使用平台目录模型生成图片 |
 | `credentials-keyring` | 在 Windows Credential Manager、macOS Keychain 或 Linux Secret Service 中保存引用和记录 |
-| `enterprise-auth-bundle` | 为 Desktop 组合认证、账号 UI、网关访问和账号级存储 |
+| `enterprise-auth-bundle` | 为 Web 与 Desktop 组合认证、账号 UI、网关访问和账号级存储 |
+| Profile 启动器 | 在 Web Session 与 storage 配置求值前解析已保存的企业账号范围 |
 | Desktop shell | 执行准入、打开系统浏览器、在账号范围变化时重启 Host，并在打包应用内嵌 OIDC issuer |
 
 ```text
@@ -41,7 +42,10 @@ System browser -> OIDC authorization endpoint -> 127.0.0.1 callback -> Desktop H
 Desktop Host -> OIDC discovery, token endpoint, UserInfo, and OS keyring
 Desktop Host -> enterprise bootstrap and model-catalog -> pi-ai chat projection
 Desktop Client <- safe account profile and notices
+Web profile launcher -> OS keyring -> account scope -> account-scoped Session and storage
 ```
+
+只有当已保存企业会话的 issuer 与 client ID 都和启动配置一致时，Web 才读取该会话。缺失、不匹配或不可用的会话都不能让 Web 选择另一个账号的存储；无法读取或格式错误的记录会阻止启动。Web 不发起 OIDC 登录，也不监听账号变更。
 
 access token 授权 bootstrap 和平台 model-catalog 请求，网关 Key 授权模型请求。两个凭据不能互相替代。
 
@@ -234,16 +238,18 @@ Keyring provider 在操作系统凭据管理器中把每个凭据引用保存为
 
 Desktop bundle 会一次性导入已有的 version-1 `.credentials.yaml`。它验证每个条目，把所有引用和记录写入 Keyring，并且只在全部写入成功后删除明文文件。不支持的文件、未知顶层字段、无效记录或写入失败都会停止启动，而不是删除未验证的凭据材料。OIDC token、网关 Key、Cookie、PKCE verifier 和原始 claim 不得进入 Client 状态、持久化 Session 文本、日志或 URL。
 
-Desktop 账号范围为 `SHA-256(issuer + NUL + userId)`。bundle 把 Session JSONL 文件放在 `$DSH_HOME/accounts/<scope>/sessions`，把 JSON 存储放在 `$DSH_HOME/accounts/<scope>/storages`。登录后，账号范围变化时，Desktop 停止当前 Host，使用新的 `DSH_ACCOUNT_SCOPE` 启动替代 Host，并重新加载 Web 应用。Platform 浏览器偏好也按 origin 和稳定账号身份分区。
+Web 与 Desktop 使用共享的 `record:enterprise-account/session` Keyring 记录。匹配的 grant 产生账号范围 `SHA-256(issuer + NUL + userId)`。bundle 把 Session JSONL 文件放在 `$DSH_HOME/accounts/<scope>/sessions`，把 JSON 存储放在 `$DSH_HOME/accounts/<scope>/storages`。
+
+在 Web 求值 profile 配置前，profile 启动器读取该已保存会话，并根据 `DSH_ENTERPRISE_ISSUER` 和 `DSH_ENTERPRISE_CLIENT_ID` 验证其 issuer 和 client ID。只有当 Web profile 实际加载企业 bundle、并且不存在显式范围时，启动器才设置 `DSH_ACCOUNT_SCOPE`。Web 没有登录页面和账号变更监听器；更改已保存账号后需要重启 Web。Desktop 登录后，账号范围变化时，Desktop 停止当前 Host，使用新的 `DSH_ACCOUNT_SCOPE` 启动替代 Host，并重新加载 Web 应用。Platform 浏览器偏好也按 origin 和稳定账号身份分区。
 
 当前 bundle 不会为每个账号创建独立的完整 `DSH_HOME`。共享设置、插件状态、生成的 Office 输出、其他共享 home 路径和用户选择的 workspace 文件仍在账号级 Session 与 storage 根目录之外。要求客户账号之间具备完整本机隔离的部署，仍需补上这部分分区。
 
 -----
 
 <a id="desktop-admission-and-packaging"></a>
-## Desktop 准入与打包
+## Web 与 Desktop 准入与打包
 
-随附的 `desktop` profile 包含 `dsh-base`、`dsh-web-app` 和 `dsh-enterprise-auth-bundle`。该 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。已有 Desktop Web profile 会通过追加企业 bundle 完成升级。
+随附的 `desktop` 和 `web` profile 包含 `dsh-base`、`dsh-web-app` 和 `dsh-enterprise-auth-bundle`；Desktop 还包含 `dsh-merchant-report-bundle`。该 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会升级它。自定义 Web 组合包选择保持不变，需要显式安装企业 bundle。
 
 `DSH_ENTERPRISE_AUTH=1` 时，企业认证是唯一准入路径。该模式下，API Key 存在或稍后设置都不能让工作区进入。开发环境显式启用该模式。打包的非测试构建始终强制企业认证；打包构建缺少内嵌或启动环境中的 `DSH_ENTERPRISE_ISSUER` 时会快速失败。
 
@@ -264,6 +270,8 @@ Host 先对失败分类，再向 Client 暴露。传输细节和响应体不会�
 | discovery 或 ID Token 验证失败 | 以 `protocol` 结束该次登录尝试 |
 | 登录尝试超时 | 以 `expired` 结束该次登录尝试 |
 | 用户取消或关闭尝试 | 以 `cancelled` 结束该次登录尝试 |
+| Web 已保存会话的 issuer 或 client ID 不同 | 将 Web 视为未登录，并使用未分账号的 storage 根目录 |
+| Web Keyring 读取或已保存会话解析失败 | 停止 Web 启动，不选择另一个账号的存储 |
 | 一次临时 OIDC 刷新失败 | 保留本地会话，并在 60 秒后重试一次 |
 | 连续两次临时 OIDC 刷新失败 | 删除本地会话并返回企业登录 |
 | refresh 响应为 `invalid_grant` | 立即删除本地会话并返回企业登录 |
@@ -285,7 +293,7 @@ Host 先对失败分类，再向 Client 暴露。传输细节和响应体不会�
 <a id="verification-status-and-remaining-work"></a>
 ## 验证状态与剩余工作
 
-当前实现已有聚焦自动化覆盖：OIDC 请求构造、token 刷新与重试边界、同源凭据租约、bootstrap 验证、平台目录校验、能力投影、仅生成模型目录、图片与视频请求/响应校验、视频轮询和失败映射、生成 Key 重试、图片与文件附件持久化、独立目录刷新、保留目录回退、网关错误映射、1 小时续期、`expiresAt` 不变处理、模型 `AUTH` 恢复、账号 UI 通知、Keyring 写入和旧数据迁移。2026-11-24 的手动集成已跑通企业登录和 bootstrap，两个测试账号收到相同平台目录，验证了已配置的 `selectableInChat=false` 视频模型 `wan3.0-video`，并确认真实视频提交已进入网关额度校验，目录中不含账号或租户字段。
+当前实现已有聚焦自动化覆盖：OIDC 请求构造、token 刷新与重试边界、同源凭据租约、bootstrap 验证、平台目录校验、能力投影、仅生成模型目录、图片与视频请求/响应校验、视频轮询和失败映射、生成 Key 重试、图片与文件附件持久化、独立目录刷新、保留目录回退、网关错误映射、1 小时续期、`expiresAt` 不变处理、模型 `AUTH` 恢复、账号 UI 通知、Keyring 写入、旧数据迁移、已保存会话验证和 Web 启动前账号范围解析。2026-11-24 的手动集成已跑通企业登录和 bootstrap，两个测试账号收到相同平台目录，验证了已配置的 `selectableInChat=false` 视频模型 `wan3.0-video`，并确认真实视频提交已进入网关额度校验，目录中不含账号或租户字段。2026-12-17，复用与 Desktop 相同隔离 `DSH_HOME` 和企业 issuer 的 Web 启动将 Session 与 storage 都解析到已保存的账号范围，并在不进行交互式 OIDC 登录的情况下达到就绪状态。
 
 发布验收仍需要以下外部检查：
 
@@ -303,7 +311,7 @@ Host 先对失败分类，再向 Client 暴露。传输细节和响应体不会�
 - [企业账号](../packages/downstream/enterprise-account/README.zh.md) - package 配置、Remote 状态和 token 生命周期。
 - [企业模型网关](../packages/downstream/enterprise-model-gateway/README.zh.md) - bootstrap 桥接、pi-ai 路由和图片/视频生成配置。
 - [模型目录协议](../.agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.zh.md) - 平台目录字段、生成元数据和 Java 后端约定。
-- [企业认证 bundle](../packages/downstream/enterprise-auth-bundle/README.zh.md) - Desktop profile 组合。
+- [企业认证 bundle](../packages/downstream/enterprise-auth-bundle/README.zh.md) - Web 与 Desktop profile 组合。
 - [凭据 Keyring](../packages/downstream/credentials-keyring/README.zh.md) - 各平台凭据存储和旧数据迁移。
 - [Java 后端协议](../.agents/notes/proposed/architecture/2026-11-18-enterprise-oidc-java-backend-protocol.zh.md) - 服务端 endpoint、token claim、持久化和错误响应。
 - [Desktop 打包](../apps/desktop/packaging/README.zh.md) - 安装器配置和各平台发布流程。

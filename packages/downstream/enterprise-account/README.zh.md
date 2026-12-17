@@ -1,5 +1,5 @@
 ---
-description: "通过一个企业 OIDC issuer 认证 Desktop，并只向 Client 暴露带租户范围的身份。"
+description: "通过一个企业 OIDC issuer 认证 DSH Desktop，并在 Web 中复用已保存账号。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用企业 OIDC 账号登录 Desktop。Host 执行发现、带 PKCE 的 Authorization Code、token 刷新和 UserInfo 验证；Client 只接收安全账号状态。
+使用企业 OIDC 账号登录 DSH Desktop，并在 DSH Web 中复用该会话。Host 执行发现、带 PKCE 的 Authorization Code、token 刷新、UserInfo 验证和已保存账号范围解析；Client 只接收安全账号状态。
 
 ## 目录
 
@@ -24,9 +24,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-在禁用 `deepseek-account` 和 `ui-settings-account` 后，将 `@deepseek-ai/dsh-enterprise-account` 挂载到 Desktop profile。为 Desktop 进程设置 `DSH_ENTERPRISE_AUTH=1`，使原生欢迎流程使用 `enterpriseAccount` Remote 接口，并删除 API Key 和稍后配置准入。
+默认的 `desktop` 和 `web` profile 通过 `@deepseek-ai/dsh-enterprise-auth-bundle` 加载此服务。Desktop 打开 OIDC 登录流程；Web 不打开登录页面，而是复用共享操作系统凭据管理器中已保存的匹配会话，然后使用相同的账号级 Session 与 storage 根目录。更改已保存账号后，需要重启 Web。
 
-服务把 OIDC `sub` claim 用作 `userId`，并要求独立的 `tenant_id` claim。它把 access token 和 refresh token 保存为一条插件所有的 grant 记录，不通过 Remote 发布 token 或原始 claim。
+在禁用 `deepseek-account` 和 `ui-settings-account` 后，将 `@deepseek-ai/dsh-enterprise-account` 挂载到自定义 profile。为 Desktop 进程设置 `DSH_ENTERPRISE_AUTH=1`，使原生欢迎流程使用 `enterpriseAccount` Remote 接口，并删除 API Key 和稍后配置准入。
+
+服务把 OIDC `sub` claim 用作 `userId`，并要求独立的 `tenant_id` claim。它把 access token 和 refresh token 保存为一条插件所有的 grant 记录，仅在记录的 issuer 和 client ID 与当前配置一致时使用，并且不通过 Remote 发布 token 或原始 claim。
 
 <a id="configuration"></a>
 ## 配置
@@ -57,7 +59,7 @@ Token 刷新采用单飞。首次临时刷新失败会在 `refreshRetryDelayMs` 
 <a id="model-experience"></a>
 ## 模型体验
 
-无。企业认证提供 Desktop 准入和账号身份，但不提供模型可见输入。
+无。企业认证提供账号身份和模型路由选择，但不提供模型可见输入。
 
 #### KV Cache 影响
 
@@ -67,3 +69,4 @@ Token 刷新采用单飞。首次临时刷新失败会在 `refreshRetryDelayMs` 
 ## 已知限制和后续工作
 
 - **不支持远端 access-token 撤销** —— 账户或租户停用后，access-token 生命周期限制服务端拒绝的延迟。
+- **更改已保存账号后需要重启 Web** —— Web 在启动时解析账号范围，不监听凭据变更。

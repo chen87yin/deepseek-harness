@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
+/:
+  en: 3068ccf976286050
+  zh: 9aa6440e6b3fbd02
+/enterprise-authentication-in-the-default-web-profile:
+  en: 58971f9a89595666
+  zh: f4194f5ac78e443a
+/enterprise-authentication-in-the-default-web-profile/change:
+  en: 628f36486889a84e
+  zh: 4849878c87c033f8
+/enterprise-authentication-in-the-default-web-profile/migration:
+  en: 8c2120529a654913
+  zh: 85f38645fa2cca8d

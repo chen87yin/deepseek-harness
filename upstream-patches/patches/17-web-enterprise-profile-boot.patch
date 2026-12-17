@@ -1,8 +1,8 @@
 # Upstream patch: 17-web-enterprise-profile-boot
 # Title: Enterprise account scope before profile boot
-# Concern: Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates
+# Concern: Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates, and reference the downstream bundle from the CLI project
 # Owner: apps/cli
-# Reason: Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin.
+# Reason: Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin; the CLI source import and compiler project reference expose the resolver at that call point.
 # Replaces: No downstream plugin extension point exists before profile configuration evaluation
 # Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts
 diff --git a/apps/cli/src/profile-boot.ts b/apps/cli/src/profile-boot.ts
@@ -193,3 +193,17 @@ index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a
 +    expect(observation).toEqual({ bootCalls: 0, scope: undefined })
 +  })
 +})
+diff --git a/apps/cli/tsconfig.json b/apps/cli/tsconfig.json
+index c52e4793e290b42da30cde4a866d1d1bdce37f8a..d81840e3d5e689f3bfee4d9bc5d577ad6002154f 100644
+--- a/apps/cli/tsconfig.json
++++ b/apps/cli/tsconfig.json
+@@ -77,6 +77,9 @@
+     {
+       "path": "../../packages/boot/plugin-manager"
+     },
++    {
++      "path": "../../packages/downstream/enterprise-auth-bundle"
++    },
+     {
+       "path": "../../packages/util/atomic-write"
+     }

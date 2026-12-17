@@ -2476,7 +2476,7 @@ index 0000000000000000000000000000000000000000..272b57da4bafb041817e29263537932c
 +后端把不适合的模型标记为聊天可选仍会破坏 agent turn。因此必须依据真实网关行为审查能力元数据和选择器可见性。
 diff --git a/docs/enterprise-desktop-authentication.i18n.yaml b/docs/enterprise-desktop-authentication.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e1dbd56675241593805a93c645a4e8114835923
+index 0000000000000000000000000000000000000000..3b218f2a75382495301714d3b0d970f9fab4b85c
 --- /dev/null
 +++ b/docs/enterprise-desktop-authentication.i18n.yaml
 @@ -0,0 +1,61 @@
@@ -2484,76 +2484,76 @@ index 0000000000000000000000000000000000000000..3e1dbd56675241593805a93c645a4e81
 +# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 +# After editing either side, bring the other along and re-record with:
 +#   pnpm run verify-translation-pairing --write docs/enterprise-desktop-authentication.md
-+/enterprise-desktop-authentication-and-model-gateway:
-+  en: e0bd49500a4808df
-+  zh: fa6cc9b9a854e609
-+/enterprise-desktop-authentication-and-model-gateway/summary:
-+  en: d023f785a48ac1bd
-+  zh: d16a9e49cb5fd4c1
-+/enterprise-desktop-authentication-and-model-gateway/table-of-contents:
-+  en: 58e642c44b789534
-+  zh: c3f9684ff5bcc873
-+/enterprise-desktop-authentication-and-model-gateway/scope-and-components:
-+  en: 6d07be445d180978
-+  zh: 36aa8d2d6201d6ce
-+/enterprise-desktop-authentication-and-model-gateway/identity-and-tenant-rules:
++/enterprise-web-and-desktop-authentication-and-model-gateway:
++  en: 0e474859a100cddd
++  zh: ff666030824f1c13
++/enterprise-web-and-desktop-authentication-and-model-gateway/summary:
++  en: 0c6afacd756caad5
++  zh: e815669fe356762c
++/enterprise-web-and-desktop-authentication-and-model-gateway/table-of-contents:
++  en: 49d5b0566c5b7c99
++  zh: 9a5a078dae5c35c6
++/enterprise-web-and-desktop-authentication-and-model-gateway/scope-and-components:
++  en: d36aeaf9b3c21421
++  zh: cb8d9ca9570c887d
++/enterprise-web-and-desktop-authentication-and-model-gateway/identity-and-tenant-rules:
 +  en: 479588150cd440d2
 +  zh: 84a3d3786cc379e8
-+/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract:
++/enterprise-web-and-desktop-authentication-and-model-gateway/oidc-client-contract:
 +  en: 1afca1f448b2da1f
 +  zh: f63ce1aa816882d3
-+/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract/sign-in-flow:
++/enterprise-web-and-desktop-authentication-and-model-gateway/oidc-client-contract/sign-in-flow:
 +  en: 5226d23896f5f764
 +  zh: 05428d93e05064ff
-+/enterprise-desktop-authentication-and-model-gateway/oidc-client-contract/token-endpoint-and-userinfo:
++/enterprise-web-and-desktop-authentication-and-model-gateway/oidc-client-contract/token-endpoint-and-userinfo:
 +  en: ea72b3cb9a50d31e
 +  zh: c2a0540496ff520b
-+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog:
++/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog:
 +  en: 170fc23e4d649a2b
 +  zh: 8b606d849d47ecec
-+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-generation:
++/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-generation:
 +  en: c8fc13f77fd2d2ee
 +  zh: 5e27730d07e67d10
-+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-editing:
++/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/image-editing:
 +  en: 291c5d6a3d0f085d
 +  zh: e31d717a047bf07f
-+/enterprise-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/video-generation:
++/enterprise-web-and-desktop-authentication-and-model-gateway/model-gateway-credentials-and-catalog/video-generation:
 +  en: 6f799a555ea329f3
 +  zh: 8eac6bacfcebe791
-+/enterprise-desktop-authentication-and-model-gateway/token-and-key-lifecycle:
++/enterprise-web-and-desktop-authentication-and-model-gateway/token-and-key-lifecycle:
 +  en: 42b81a372d2cb727
 +  zh: 8d35abe13fefce83
-+/enterprise-desktop-authentication-and-model-gateway/credential-storage-and-account-isolation:
-+  en: d0a213dc3413dc66
-+  zh: 1c314845ad8427f5
-+/enterprise-desktop-authentication-and-model-gateway/desktop-admission-and-packaging:
-+  en: 1c4bf374ea3837de
-+  zh: 94ec05a3c164f984
-+/enterprise-desktop-authentication-and-model-gateway/failure-and-recovery:
-+  en: b2e2baee359de8c4
-+  zh: 91127fe458131214
-+/enterprise-desktop-authentication-and-model-gateway/verification-status-and-remaining-work:
-+  en: 38eefc79556be6b6
-+  zh: d60d71b93f169123
-+/enterprise-desktop-authentication-and-model-gateway/further-exploration:
-+  en: 84a1a9841c61d37a
-+  zh: ac5fab811a2738f9
-+/enterprise-desktop-authentication-and-model-gateway/dev-note:
++/enterprise-web-and-desktop-authentication-and-model-gateway/credential-storage-and-account-isolation:
++  en: 19961cf934657877
++  zh: 20c50b80a7a50dab
++/enterprise-web-and-desktop-authentication-and-model-gateway/web-and-desktop-admission-and-packaging:
++  en: a4f3977a2de8c750
++  zh: a7c9af887d139ed5
++/enterprise-web-and-desktop-authentication-and-model-gateway/failure-and-recovery:
++  en: 54a39765f9b7ca98
++  zh: 4ad0de268e94d735
++/enterprise-web-and-desktop-authentication-and-model-gateway/verification-status-and-remaining-work:
++  en: f62ff27b6e50b0d8
++  zh: b770ca7e69d52213
++/enterprise-web-and-desktop-authentication-and-model-gateway/further-exploration:
++  en: 51fae16a3c4f6764
++  zh: b91b859a7705656e
++/enterprise-web-and-desktop-authentication-and-model-gateway/dev-note:
 +  en: b75c8458928b72b9
 +  zh: b75c8458928b72b9
 diff --git a/docs/enterprise-desktop-authentication.md b/docs/enterprise-desktop-authentication.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd53a29ad3
+index 0000000000000000000000000000000000000000..c9a1cb8a0cf9764e0238a4c2f5f049ba00e14159
 --- /dev/null
 +++ b/docs/enterprise-desktop-authentication.md
-@@ -0,0 +1,315 @@
-+# Enterprise desktop authentication and model gateway
+@@ -0,0 +1,323 @@
++# Enterprise Web and Desktop authentication and model gateway
 +
 +English | [中文](enterprise-desktop-authentication.zh.md)
 +
 +## Summary
 +
-+This reference defines the current integration between one enterprise OIDC issuer, DSH Desktop, and the enterprise model gateway. The Desktop admits only an authenticated enterprise account, keeps OIDC tokens in the Host, and exposes a credential-free account state to the Client. After login, the Host obtains an account-scoped gateway address and key, reads the platform model catalog, projects chat-selectable models into one pi-ai provider route, and lets agents generate images or videos with catalog generation models. Tokens and gateway keys remain in the operating-system credential manager. Package READMEs own package configuration; this page owns the cross-package flow and backend-facing protocol.
++This reference defines the current integration between one enterprise OIDC issuer, DSH Web and Desktop, and the enterprise model gateway. Desktop admits only an authenticated enterprise account and opens the OIDC sign-in flow. Web reuses a matching Desktop login from the shared operating-system keyring without opening a login page. Both then use the same account-scoped gateway, Session, and storage data. Tokens and gateway keys remain in the operating-system credential manager. Package READMEs own package configuration; this page owns the cross-package flow and backend-facing protocol.
 +
 +## Table of Contents
 +
@@ -2563,7 +2563,7 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +- [Model gateway credentials and catalog](#model-gateway-bootstrap-contract)
 +- [Token and key lifecycle](#token-and-key-lifecycle)
 +- [Credential storage and account isolation](#credential-storage-and-account-isolation)
-+- [Desktop admission and packaging](#desktop-admission-and-packaging)
++- [Web and Desktop admission and packaging](#desktop-admission-and-packaging)
 +- [Failure and recovery](#failure-and-recovery)
 +- [Verification status and remaining work](#verification-status-and-remaining-work)
 +- [Further Exploration](#further-exploration)
@@ -2582,7 +2582,8 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +| `enterprise-account` | Runs discovery, PKCE login, token refresh, UserInfo validation, and safe account state |
 +| `enterprise-model-gateway` | Exchanges an access token for gateway credentials, projects chat models, and generates images from platform catalog models |
 +| `credentials-keyring` | Stores references and records in Windows Credential Manager, macOS Keychain, or Linux Secret Service |
-+| `enterprise-auth-bundle` | Composes authentication, account UI, gateway access, and account-scoped storage for Desktop |
++| `enterprise-auth-bundle` | Composes authentication, account UI, gateway access, and account-scoped storage for Web and Desktop |
++| Profile launcher | Resolves the stored enterprise account scope before Web Session and storage configuration evaluates |
 +| Desktop shell | Enforces admission, opens the system browser, restarts the Host when the account scope changes, and embeds the OIDC issuer in packaged builds |
 +
 +```text
@@ -2590,7 +2591,10 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +Desktop Host -> OIDC discovery, token endpoint, UserInfo, and OS keyring
 +Desktop Host -> enterprise bootstrap and model-catalog -> pi-ai chat projection
 +Desktop Client <- safe account profile and notices
++Web profile launcher -> OS keyring -> account scope -> account-scoped Session and storage
 +```
++
++Web reads an existing enterprise session only when its stored issuer and client ID match the launch configuration. A missing, mismatched, or unavailable session cannot make Web select another account's storage; an unreadable or malformed record stops startup. Web does not initiate OIDC login or watch account changes.
 +
 +The access token authorizes bootstrap and the platform model-catalog request. The gateway key authorizes model requests. Neither credential substitutes for the other.
 +
@@ -2783,16 +2787,18 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +
 +The Desktop bundle imports an existing version-1 `.credentials.yaml` once. It validates every entry, writes all references and records to the keyring, and removes the plaintext file only after every write succeeds. An unsupported document, unknown top-level field, invalid record, or failed write stops startup rather than deleting unverified credential material. OIDC tokens, gateway keys, cookies, PKCE verifiers, and raw claims must not enter the Client state, persisted Session text, logs, or URLs.
 +
-+The Desktop account scope is `SHA-256(issuer + NUL + userId)`. The bundle places Session JSONL files under `$DSH_HOME/accounts/<scope>/sessions` and JSON storage under `$DSH_HOME/accounts/<scope>/storages`. After login, the Desktop stops the current Host, starts a replacement Host with the new `DSH_ACCOUNT_SCOPE`, and reloads the Web application when the scope changes. Platform browser preferences are also partitioned by origin and stable account identity.
++Both Web and Desktop use the shared `record:enterprise-account/session` keyring record. A matching grant yields the account scope `SHA-256(issuer + NUL + userId)`. The bundle places Session JSONL files under `$DSH_HOME/accounts/<scope>/sessions` and JSON storage under `$DSH_HOME/accounts/<scope>/storages`.
++
++Before Web evaluates profile configuration, the profile launcher reads that stored session and validates its issuer and client ID against `DSH_ENTERPRISE_ISSUER` and `DSH_ENTERPRISE_CLIENT_ID`. It sets `DSH_ACCOUNT_SCOPE` only for the Web profile that actually loads the enterprise bundle and only when no explicit scope exists. Web has no login page and no account-change watcher; restart Web after changing the stored account. After Desktop login, the Desktop stops the current Host, starts a replacement Host with the new `DSH_ACCOUNT_SCOPE`, and reloads the Web application when the scope changes. Platform browser preferences are also partitioned by origin and stable account identity.
 +
 +This bundle does not currently create a distinct full `DSH_HOME` for each account. Shared settings, plugin state, generated Office output, other shared home paths, and user-selected workspace files remain outside the account-scoped Session and storage roots. Deployments that require complete local-machine isolation between customer accounts still need that additional partitioning.
 +
 +-----
 +
 +<a id="desktop-admission-and-packaging"></a>
-+## Desktop admission and packaging
++## Web and Desktop admission and packaging
 +
-+The shipped `desktop` profile contains `dsh-base`, `dsh-web-app`, and `dsh-enterprise-auth-bundle`. The bundle disables the built-in DeepSeek account UI, account notifications, and account model route; replaces the file credential provider; adds the enterprise account Remote contribution; mounts the account UI; and connects the model gateway. An existing Desktop Web profile is upgraded by appending the enterprise bundle.
++The shipped `desktop` and `web` profiles contain `dsh-base`, `dsh-web-app`, and `dsh-enterprise-auth-bundle`; Desktop also includes `dsh-merchant-report-bundle`. The bundle disables the built-in DeepSeek account UI, account notifications, and account model routes; replaces the file credential provider; adds the enterprise account Remote contribution; mounts the account UI; and connects the model gateway. App-boot upgrades an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and require explicit installation of the enterprise bundle.
 +
 +Enterprise authentication is the only admission route when `DSH_ENTERPRISE_AUTH=1`. API-key presence and later setup cannot admit the workspace in this mode. Development enables the mode explicitly. Packaged non-test builds always enforce enterprise authentication, and a packaged build without an embedded or launch-environment `DSH_ENTERPRISE_ISSUER` fails closed.
 +
@@ -2813,6 +2819,8 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +| Discovery or ID Token validation failure | End the attempt as `protocol` |
 +| Sign-in attempt times out | End the attempt as `expired` |
 +| User cancels or closes the attempt | End the attempt as `cancelled` |
++| Web stored session has another issuer or client ID | Treat Web as signed out and use the unscoped storage roots |
++| Web keyring read or stored-session parsing fails | Stop Web startup instead of selecting another account's storage |
 +| One transient OIDC refresh failure | Keep the local session and retry once after 60 seconds |
 +| Two consecutive transient OIDC refresh failures | Delete the local session and return to enterprise login |
 +| `invalid_grant` refresh response | Delete the local session immediately and return to enterprise login |
@@ -2834,7 +2842,7 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +<a id="verification-status-and-remaining-work"></a>
 +## Verification status and remaining work
 +
-+The implementation has focused automated coverage for OIDC request construction, token refresh and retry boundaries, same-origin access grants, bootstrap validation, platform-catalog validation, capability projection, generation-only catalogs, image and video request/response validation, video polling and failure mapping, generation-key retry, durable image and file attachment storage, independent catalog refresh, retained-catalog fallback, gateway error mapping, one-hour renewal, unchanged-expiry handling, model `AUTH` recovery, account UI notices, keyring writes, and legacy migration. A manual integration on 2026-11-24 completed enterprise login and bootstrap, received the same platform catalog for two test accounts, verified the configured `wan3.0-video` model with `selectableInChat=false`, and confirmed that real video submission reached gateway quota validation without account or tenant fields in the catalog.
++The implementation has focused automated coverage for OIDC request construction, token refresh and retry boundaries, same-origin access grants, bootstrap validation, platform-catalog validation, capability projection, generation-only catalogs, image and video request/response validation, video polling and failure mapping, generation-key retry, durable image and file attachment storage, independent catalog refresh, retained-catalog fallback, gateway error mapping, one-hour renewal, unchanged-expiry handling, model `AUTH` recovery, account UI notices, keyring writes, legacy migration, stored-session validation, and pre-boot Web account-scope resolution. A manual integration on 2026-11-24 completed enterprise login and bootstrap, received the same platform catalog for two test accounts, verified the configured `wan3.0-video` model with `selectableInChat=false`, and confirmed that real video submission reached gateway quota validation without account or tenant fields in the catalog. On 2026-12-17, Web startup reusing the same isolated `DSH_HOME` and enterprise issuer as Desktop resolved both Session and storage under the stored account scope and reached readiness without an interactive OIDC login.
 +
 +Release qualification still requires these external checks:
 +
@@ -2852,7 +2860,7 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +- [Enterprise account](../packages/downstream/enterprise-account/README.md) - package configuration, Remote state, and token lifecycle.
 +- [Enterprise model gateway](../packages/downstream/enterprise-model-gateway/README.md) - bootstrap bridge, pi-ai route, and image/video generation configuration.
 +- [Model catalog protocol](../.agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.md) - platform catalog fields, generation metadata, and Java backend contract.
-+- [Enterprise authentication bundle](../packages/downstream/enterprise-auth-bundle/README.md) - Desktop profile composition.
++- [Enterprise authentication bundle](../packages/downstream/enterprise-auth-bundle/README.md) - Web and Desktop profile composition.
 +- [Credential keyring](../packages/downstream/credentials-keyring/README.md) - platform credential storage and legacy migration.
 +- [Java backend protocol](../.agents/notes/proposed/architecture/2026-11-18-enterprise-oidc-java-backend-protocol.md) - server endpoints, token claims, persistence, and error responses.
 +- [Desktop packaging](../apps/desktop/packaging/README.md) - installer configuration and platform release procedures.
@@ -2864,17 +2872,17 @@ index 0000000000000000000000000000000000000000..57416f571abcdd6b4a128242c4c5c8dd
 +None.
 diff --git a/docs/enterprise-desktop-authentication.zh.md b/docs/enterprise-desktop-authentication.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff116a42c3
+index 0000000000000000000000000000000000000000..57e5202d89d9cc97eb0abb7988b1900316baaa9d
 --- /dev/null
 +++ b/docs/enterprise-desktop-authentication.zh.md
-@@ -0,0 +1,315 @@
-+# 企业桌面认证与模型网关
+@@ -0,0 +1,323 @@
++# 企业 Web 与 Desktop 认证及模型网关
 +
 +[English](enterprise-desktop-authentication.md) | 中文
 +
 +## 概述
 +
-+本参考文档定义单一企业 OIDC issuer、DSH Desktop 与企业模型网关之间的当前集成方式。Desktop 只允许已认证的企业账号进入，把 OIDC token 保存在 Host，并向 Client 暴露不含凭据的账号状态。登录完成后，Host 获取账号级网关地址和 Key，读取平台模型目录，把聊天可选模型投影为一个 pi-ai 提供方路由，并允许 Agent 使用目录生成模型创建图片或视频。token 和网关 Key 保存在操作系统凭据管理器中。各 package README 负责包级配置；本页负责跨包流程和面向后端的协议。
++本参考文档定义单一企业 OIDC issuer、DSH Web 与 Desktop 以及企业模型网关之间的当前集成方式。Desktop 只允许已认证的企业账号进入，并打开 OIDC 登录流程。Web 不打开登录页面，而是复用共享操作系统 Keyring 中匹配的 Desktop 登录。两者随后使用相同的账号级网关、Session 与 storage 数据。token 和网关 Key 保存在操作系统凭据管理器中。各 package README 负责包级配置；本页负责跨包流程和面向后端的协议。
 +
 +## 目录
 +
@@ -2884,7 +2892,7 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +- [模型网关凭据与目录](#model-gateway-bootstrap-contract)
 +- [Token 与 Key 生命周期](#token-and-key-lifecycle)
 +- [凭据存储与账号隔离](#credential-storage-and-account-isolation)
-+- [Desktop 准入与打包](#desktop-admission-and-packaging)
++- [Web 与 Desktop 准入与打包](#desktop-admission-and-packaging)
 +- [失败与恢复](#failure-and-recovery)
 +- [验证状态与剩余工作](#verification-status-and-remaining-work)
 +- [进一步探索](#further-exploration)
@@ -2903,7 +2911,8 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +| `enterprise-account` | 执行 discovery、PKCE 登录、token 刷新、UserInfo 验证和安全账号状态发布 |
 +| `enterprise-model-gateway` | 使用 access token 换取网关凭据、投影聊天模型并使用平台目录模型生成图片 |
 +| `credentials-keyring` | 在 Windows Credential Manager、macOS Keychain 或 Linux Secret Service 中保存引用和记录 |
-+| `enterprise-auth-bundle` | 为 Desktop 组合认证、账号 UI、网关访问和账号级存储 |
++| `enterprise-auth-bundle` | 为 Web 与 Desktop 组合认证、账号 UI、网关访问和账号级存储 |
++| Profile 启动器 | 在 Web Session 与 storage 配置求值前解析已保存的企业账号范围 |
 +| Desktop shell | 执行准入、打开系统浏览器、在账号范围变化时重启 Host，并在打包应用内嵌 OIDC issuer |
 +
 +```text
@@ -2911,7 +2920,10 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +Desktop Host -> OIDC discovery, token endpoint, UserInfo, and OS keyring
 +Desktop Host -> enterprise bootstrap and model-catalog -> pi-ai chat projection
 +Desktop Client <- safe account profile and notices
++Web profile launcher -> OS keyring -> account scope -> account-scoped Session and storage
 +```
++
++只有当已保存企业会话的 issuer 与 client ID 都和启动配置一致时，Web 才读取该会话。缺失、不匹配或不可用的会话都不能让 Web 选择另一个账号的存储；无法读取或格式错误的记录会阻止启动。Web 不发起 OIDC 登录，也不监听账号变更。
 +
 +access token 授权 bootstrap 和平台 model-catalog 请求，网关 Key 授权模型请求。两个凭据不能互相替代。
 +
@@ -3104,16 +3116,18 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +
 +Desktop bundle 会一次性导入已有的 version-1 `.credentials.yaml`。它验证每个条目，把所有引用和记录写入 Keyring，并且只在全部写入成功后删除明文文件。不支持的文件、未知顶层字段、无效记录或写入失败都会停止启动，而不是删除未验证的凭据材料。OIDC token、网关 Key、Cookie、PKCE verifier 和原始 claim 不得进入 Client 状态、持久化 Session 文本、日志或 URL。
 +
-+Desktop 账号范围为 `SHA-256(issuer + NUL + userId)`。bundle 把 Session JSONL 文件放在 `$DSH_HOME/accounts/<scope>/sessions`，把 JSON 存储放在 `$DSH_HOME/accounts/<scope>/storages`。登录后，账号范围变化时，Desktop 停止当前 Host，使用新的 `DSH_ACCOUNT_SCOPE` 启动替代 Host，并重新加载 Web 应用。Platform 浏览器偏好也按 origin 和稳定账号身份分区。
++Web 与 Desktop 使用共享的 `record:enterprise-account/session` Keyring 记录。匹配的 grant 产生账号范围 `SHA-256(issuer + NUL + userId)`。bundle 把 Session JSONL 文件放在 `$DSH_HOME/accounts/<scope>/sessions`，把 JSON 存储放在 `$DSH_HOME/accounts/<scope>/storages`。
++
++在 Web 求值 profile 配置前，profile 启动器读取该已保存会话，并根据 `DSH_ENTERPRISE_ISSUER` 和 `DSH_ENTERPRISE_CLIENT_ID` 验证其 issuer 和 client ID。只有当 Web profile 实际加载企业 bundle、并且不存在显式范围时，启动器才设置 `DSH_ACCOUNT_SCOPE`。Web 没有登录页面和账号变更监听器；更改已保存账号后需要重启 Web。Desktop 登录后，账号范围变化时，Desktop 停止当前 Host，使用新的 `DSH_ACCOUNT_SCOPE` 启动替代 Host，并重新加载 Web 应用。Platform 浏览器偏好也按 origin 和稳定账号身份分区。
 +
 +当前 bundle 不会为每个账号创建独立的完整 `DSH_HOME`。共享设置、插件状态、生成的 Office 输出、其他共享 home 路径和用户选择的 workspace 文件仍在账号级 Session 与 storage 根目录之外。要求客户账号之间具备完整本机隔离的部署，仍需补上这部分分区。
 +
 +-----
 +
 +<a id="desktop-admission-and-packaging"></a>
-+## Desktop 准入与打包
++## Web 与 Desktop 准入与打包
 +
-+随附的 `desktop` profile 包含 `dsh-base`、`dsh-web-app` 和 `dsh-enterprise-auth-bundle`。该 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。已有 Desktop Web profile 会通过追加企业 bundle 完成升级。
++随附的 `desktop` 和 `web` profile 包含 `dsh-base`、`dsh-web-app` 和 `dsh-enterprise-auth-bundle`；Desktop 还包含 `dsh-merchant-report-bundle`。该 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会升级它。自定义 Web 组合包选择保持不变，需要显式安装企业 bundle。
 +
 +`DSH_ENTERPRISE_AUTH=1` 时，企业认证是唯一准入路径。该模式下，API Key 存在或稍后设置都不能让工作区进入。开发环境显式启用该模式。打包的非测试构建始终强制企业认证；打包构建缺少内嵌或启动环境中的 `DSH_ENTERPRISE_ISSUER` 时会快速失败。
 +
@@ -3134,6 +3148,8 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +| discovery 或 ID Token 验证失败 | 以 `protocol` 结束该次登录尝试 |
 +| 登录尝试超时 | 以 `expired` 结束该次登录尝试 |
 +| 用户取消或关闭尝试 | 以 `cancelled` 结束该次登录尝试 |
++| Web 已保存会话的 issuer 或 client ID 不同 | 将 Web 视为未登录，并使用未分账号的 storage 根目录 |
++| Web Keyring 读取或已保存会话解析失败 | 停止 Web 启动，不选择另一个账号的存储 |
 +| 一次临时 OIDC 刷新失败 | 保留本地会话，并在 60 秒后重试一次 |
 +| 连续两次临时 OIDC 刷新失败 | 删除本地会话并返回企业登录 |
 +| refresh 响应为 `invalid_grant` | 立即删除本地会话并返回企业登录 |
@@ -3155,7 +3171,7 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +<a id="verification-status-and-remaining-work"></a>
 +## 验证状态与剩余工作
 +
-+当前实现已有聚焦自动化覆盖：OIDC 请求构造、token 刷新与重试边界、同源凭据租约、bootstrap 验证、平台目录校验、能力投影、仅生成模型目录、图片与视频请求/响应校验、视频轮询和失败映射、生成 Key 重试、图片与文件附件持久化、独立目录刷新、保留目录回退、网关错误映射、1 小时续期、`expiresAt` 不变处理、模型 `AUTH` 恢复、账号 UI 通知、Keyring 写入和旧数据迁移。2026-11-24 的手动集成已跑通企业登录和 bootstrap，两个测试账号收到相同平台目录，验证了已配置的 `selectableInChat=false` 视频模型 `wan3.0-video`，并确认真实视频提交已进入网关额度校验，目录中不含账号或租户字段。
++当前实现已有聚焦自动化覆盖：OIDC 请求构造、token 刷新与重试边界、同源凭据租约、bootstrap 验证、平台目录校验、能力投影、仅生成模型目录、图片与视频请求/响应校验、视频轮询和失败映射、生成 Key 重试、图片与文件附件持久化、独立目录刷新、保留目录回退、网关错误映射、1 小时续期、`expiresAt` 不变处理、模型 `AUTH` 恢复、账号 UI 通知、Keyring 写入、旧数据迁移、已保存会话验证和 Web 启动前账号范围解析。2026-11-24 的手动集成已跑通企业登录和 bootstrap，两个测试账号收到相同平台目录，验证了已配置的 `selectableInChat=false` 视频模型 `wan3.0-video`，并确认真实视频提交已进入网关额度校验，目录中不含账号或租户字段。2026-12-17，复用与 Desktop 相同隔离 `DSH_HOME` 和企业 issuer 的 Web 启动将 Session 与 storage 都解析到已保存的账号范围，并在不进行交互式 OIDC 登录的情况下达到就绪状态。
 +
 +发布验收仍需要以下外部检查：
 +
@@ -3173,7 +3189,7 @@ index 0000000000000000000000000000000000000000..ded92675f24336869b505808d42170ff
 +- [企业账号](../packages/downstream/enterprise-account/README.zh.md) - package 配置、Remote 状态和 token 生命周期。
 +- [企业模型网关](../packages/downstream/enterprise-model-gateway/README.zh.md) - bootstrap 桥接、pi-ai 路由和图片/视频生成配置。
 +- [模型目录协议](../.agents/notes/implemented/architecture/2026-11-23-enterprise-model-catalog-protocol.zh.md) - 平台目录字段、生成元数据和 Java 后端约定。
-+- [企业认证 bundle](../packages/downstream/enterprise-auth-bundle/README.zh.md) - Desktop profile 组合。
++- [企业认证 bundle](../packages/downstream/enterprise-auth-bundle/README.zh.md) - Web 与 Desktop profile 组合。
 +- [凭据 Keyring](../packages/downstream/credentials-keyring/README.zh.md) - 各平台凭据存储和旧数据迁移。
 +- [Java 后端协议](../.agents/notes/proposed/architecture/2026-11-18-enterprise-oidc-java-backend-protocol.zh.md) - 服务端 endpoint、token claim、持久化和错误响应。
 +- [Desktop 打包](../apps/desktop/packaging/README.zh.md) - 安装器配置和各平台发布流程。
@@ -4080,6 +4096,92 @@ index 0000000000000000000000000000000000000000..e3fdb67edd378cefa08bb360f41510b0
 +2. 删除返回 `B0475` 的响应路径；改用其余已定义的认证与网关失败。
 +3. 重启 Java 服务，并使用带 `model_gateway` scope 的 access token 调用 bootstrap。确认 `data.modelGateway` 只包含 `baseUrl`、`apiKey`、`expiresAt` 和 `configVersion`，不再包含 `renewable`。
 +4. 重启 Desktop，确认账号区域不再仅因 bootstrap 字段显示租户到期续期提示。
+diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..fde7847e6f1ef1ea397be0b49f59834ba1f4186e
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml
+@@ -0,0 +1,16 @@
++# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
++/:
++  en: 3068ccf976286050
++  zh: 9aa6440e6b3fbd02
++/enterprise-authentication-in-the-default-web-profile:
++  en: 58971f9a89595666
++  zh: f4194f5ac78e443a
++/enterprise-authentication-in-the-default-web-profile/change:
++  en: 628f36486889a84e
++  zh: 4849878c87c033f8
++/enterprise-authentication-in-the-default-web-profile/migration:
++  en: 8c2120529a654913
++  zh: 85f38645fa2cca8d
+diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..be43c43b25083a773536f75ec7849bf81595c787
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
+@@ -0,0 +1,26 @@
++---
++kind: upgrade-guide
++description: "The default Web profile now enables enterprise OIDC and disables built-in DeepSeek account and API-key model routes."
++---
++
++# Enterprise authentication in the default Web profile
++
++English | [中文](guide.zh.md)
++
++## Change
++
++The shipped `web` profile now includes `@deepseek-ai/dsh-enterprise-auth-bundle` after `@deepseek-ai/dsh-base` and `@deepseek-ai/dsh-web-app`. The bundle disables the built-in DeepSeek account and API-key model routes, replaces the file credential provider with the OS keyring, and uses the enterprise model gateway. Web reuses a matching Desktop enterprise login and the same account-scoped Session and storage data without opening an OIDC login page.
++
++App-boot automatically migrates an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and need the enterprise bundle added explicitly. A running Web process does not watch account changes.
++
++## Migration
++
++1. Restart Web with the same `DSH_HOME`, `DSH_ENTERPRISE_ISSUER`, and non-default `DSH_ENTERPRISE_CLIENT_ID` used by Desktop. Set the deployment-specific values in the launch environment before starting Web.
++2. Open `$DSH_HOME/profiles/web/package.json` and inspect `dsh.profile.bundles`. If the list is exactly `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"]`, the next launch applies the new default. If the list contains custom bundles and lacks `@deepseek-ai/dsh-enterprise-auth-bundle`, add it:
++
++   ```sh
++   dsh plugin --profile web add @deepseek-ai/dsh-enterprise-auth-bundle
++   ```
++
++3. Restart Web. Confirm it shows the existing Desktop enterprise account without an OIDC login page, offers the enterprise models, and shows the same Sessions and storage data. Restart Web again after a later Desktop account change.
++4. If you must keep the built-in DeepSeek account or API-key model routes, select a custom profile whose bundle list excludes `@deepseek-ai/dsh-enterprise-auth-bundle`.
+diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.zh.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..99dc90ec7ed464325b03df13ca499a668132fb43
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.zh.md
+@@ -0,0 +1,26 @@
++---
++kind: upgrade-guide
++description: "默认 Web profile 现在启用企业 OIDC，并禁用内置 DeepSeek 账号与 API Key 模型路由。"
++---
++
++# 默认 Web profile 启用企业认证
++
++[English](guide.md) | 中文
++
++## 变更
++
++随附的 `web` profile 现在在 `@deepseek-ai/dsh-base` 和 `@deepseek-ai/dsh-web-app` 之后包含 `@deepseek-ai/dsh-enterprise-auth-bundle`。该 bundle 禁用内置 DeepSeek 账号与 API Key 模型路由，把文件凭据提供方替换为操作系统 Keyring，并使用企业模型网关。Web 不打开 OIDC 登录页面，而是复用匹配的 Desktop 企业登录以及相同的账号级 Session 和 storage 数据。
++
++只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会自动迁移它。自定义 Web 组合包选择保持不变，需要显式添加企业 bundle。运行中的 Web 进程不监听账号变更。
++
++## 迁移
++
++1. 使用与 Desktop 相同的 `DSH_HOME`、`DSH_ENTERPRISE_ISSUER` 和非默认 `DSH_ENTERPRISE_CLIENT_ID` 重启 Web。在启动 Web 前，将单位专用值设置到启动环境中。
++2. 打开 `$DSH_HOME/profiles/web/package.json`，检查 `dsh.profile.bundles`。如果列表恰好为 `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"]`，下次启动会应用新的默认值。如果列表包含自定义 bundle 但缺少 `@deepseek-ai/dsh-enterprise-auth-bundle`，请添加它：
++
++   ```sh
++   dsh plugin --profile web add @deepseek-ai/dsh-enterprise-auth-bundle
++   ```
++
++3. 重启 Web。确认无需 OIDC 登录页面即可显示已有的 Desktop 企业账号、提供企业模型，并显示相同的 Session 与 storage 数据。之后在 Desktop 更改账号时，再次重启 Web。
++4. 如果必须保留内置 DeepSeek 账号或 API Key 模型路由，请选择不包含 `@deepseek-ai/dsh-enterprise-auth-bundle` 的自定义 profile。
 diff --git a/docs/user/index.i18n.yaml b/docs/user/index.i18n.yaml
 index 7092b27888107a5f4177a6e0f122d9441fda0f1d..6e9558484dd32410222db0150b092bb5b1bed2b9 100644
 --- a/docs/user/index.i18n.yaml
@@ -4158,7 +4260,7 @@ index a28f056b82dd7b067112e4c38111aad7b88d85d2..9c90325f2cf9bb58d48c96c4b1502a44
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index 6a440a05c6f651174fd4c592cd7243d7479e804d..16d19721323a42904a6a1e95d3a9a7d3e15796ae 100644
+index 6a440a05c6f651174fd4c592cd7243d7479e804d..5dd50c1101f8a6bf7bb1892380877bcb5e0361ef 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 @@ -232,6 +232,24 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
@@ -4171,7 +4273,7 @@ index 6a440a05c6f651174fd4c592cd7243d7479e804d..16d19721323a42904a6a1e95d3a9a7d3
 +|---|---|---|
 +| `@deepseek-ai/dsh-credentials-keyring` | yes | OS credential-manager provider for DeepSeek Harness |
 +| `@deepseek-ai/dsh-ecom-agent-bridge` | yes | Local Windows bridge for Chrome template login and report generation agents |
-+| `@deepseek-ai/dsh-enterprise-account` | yes | Enterprise OIDC account authentication for Desktop |
++| `@deepseek-ai/dsh-enterprise-account` | yes | Enterprise OIDC account authentication for DSH Web and Desktop |
 +| `@deepseek-ai/dsh-enterprise-account-ui` | no | Enterprise account launcher and sign-out UI |
 +| `@deepseek-ai/dsh-enterprise-brand` | no | Downstream enterprise product branding for the Web and Desktop client |
 +| `@deepseek-ai/dsh-enterprise-media` | yes | Downstream Host service for enterprise generated-media files |
