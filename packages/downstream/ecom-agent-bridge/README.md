@@ -54,6 +54,8 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 The bridge creates each temporary login or report Agent with the current DSH default model from `agentDefaultModel`. Configure a routable default model before starting the profile.
 
+The active profile must provide CUA with system input available and the shell services used by `@deepseek-ai/dsh-tool-pwsh`. The bridge mounts that official tool only in the temporary login Agent because the configured login Skill reads the real pointer position before human-like movement. Report Agents receive neither CUA nor `pwsh`.
+
 ### Bridge methods
 
 - `bridge.syncChromeTemplate` validates a caller-prepared template marker and retains only a matching `ready` template.
@@ -74,14 +76,14 @@ An open browser blocks a second login and report generation with the same `bridg
 
 The bridge owns one active external interaction. The runtime coordinates template state, the Bridge-owned browser, the current temporary Agent, cancellation, and cleanup; the Named Pipe layer only authenticates callers and validates line-delimited requests.
 
-Login and report Agents receive isolated tool roots. Login Agents can use Playwright MCP attached to the exact copied-profile CDP endpoint, host-side credential filling, and a login-result tool. Report Agents receive only workspace-confined `read`, `write`, and `edit` tools; their outputs are re-read and hashed by the bridge.
+Login and report Agents select separate native tool roots. Login Agents block inherited tools, mount `pwsh` for the configured CUA login Skill's pointer lookup, receive the profile's CUA program tool, and register a login-result tool. They automatically answer only Chrome CUA application access with a session grant, deny other CUA application requests, and approve CUA system input for the temporary Agent. Chrome starts without a remote debugging endpoint and closes through process-tree termination. Report Agents receive only workspace-confined `read`, `write`, and `edit` tools; their outputs are re-read and hashed by the bridge.
 
 | Source | Responsibility |
 |---|---|
 | [`src/server.ts`](src/server.ts) | Named Pipe authentication, 1 MiB framing limit, discovery publication, and close cleanup |
 | [`src/bridge.ts`](src/bridge.ts) | Five-method state machine, cancellation, Agent orchestration, and runtime disposal |
-| [`src/chrome.ts`](src/chrome.ts), [`src/cdp.ts`](src/cdp.ts) | Process ownership, template copies, visible launch, CDP readiness, close, and residual cleanup |
-| [`src/login-tools.ts`](src/login-tools.ts), [`src/credentials.ts`](src/credentials.ts) | Endpoint-bound browser tools and Host-memory credentials |
+| [`src/chrome.ts`](src/chrome.ts) | Process ownership, template copies, visible launch, close, and residual cleanup |
+| [`src/login-tools.ts`](src/login-tools.ts) | Login tool isolation, CUA consent, result recording, and cancellation |
 | [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | Workspace confinement and fixed artifact validation |
 
 </details>
@@ -105,7 +107,7 @@ Login and report Agents receive isolated tool roots. Login Agents can use Playwr
 
 #### What the model sees
 
-The configured login or report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, and accounts without passwords; the report message names the three required output files.
+The configured login or report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, accounts, and passwords because the CUA login Skill types them as system input; the report message names the three required output files.
 
 #### Token effect
 
@@ -119,11 +121,11 @@ Independent: each operation starts an empty Session. Changes to the configured S
 
 #### What the model sees
 
-The mounted Playwright MCP schemas bound to the bridge CDP endpoint, plus `bridge_login_fill` and `bridge_login_result`. `bridge_login_fill` accepts platform and CSS selector arguments and returns only whether filling and submission occurred; credentials never enter arguments or results.
+The CUA program tool supplied by the enabled profile, `pwsh` for the login Skill's pointer lookup, and `bridge_login_result`. The login Skill observes and operates the Bridge-owned Chrome with CUA; no Playwright MCP or browser debugging endpoint is mounted.
 
 #### Token effect
 
-Conditional: schemas are visible only in a login Agent. Successful fill and result calls add their arguments and boolean results to the temporary Session; the configured credentials remain in Host memory.
+Conditional: the CUA and `pwsh` tool schemas are visible only in a login Agent. The task message carries the caller-supplied accounts and passwords into that temporary Agent and its Session, while the result call adds one boolean outcome. CUA consent calls can add one temporary approval result without reaching normal user Sessions.
 
 #### KV Cache effect
 
@@ -151,6 +153,7 @@ Append-only after each tool call within the temporary report Agent. A new report
 - **One interaction at a time** — the bridge owns at most one active `bridgeSessionId` and one copied-profile Chrome.
 - **Templates remain caller-owned** — the bridge validates synchronized template metadata but does not initialize, repair, or modify templates or Chrome extensions.
 - **No automatic recovery** — the bridge does not resume login or report work after its process restarts; startup removes Bridge-owned residual processes and profiles.
+- **Login credentials enter the temporary login Agent** — the configured CUA login Skill types caller-supplied credentials as system input, so those credentials enter that temporary Agent's model context and local Session history.
 - **Reports use fixed artifacts** — `output/report.html`, `output/data.md`, and `output/data.json` are the only accepted report outputs.
 
 <a id="dev-note"></a>

@@ -6,7 +6,7 @@
 
 **Architecture:** 一个 `@deepseek-ai/dsh-ecom-agent-bridge` Cordis 插件。`BridgeRuntime` 独占 `bridgeSessionId`、浏览器和当前操作；传输层只负责 Named Pipe 认证和 JSON 行消息；Chrome、Agent、文件系统和 Named Pipe 都通过窄接口接入，使状态机和失败清理不依赖真实浏览器。登录和报表分别创建临时 DSH Agent，浏览器始终由 Bridge 持有。
 
-**Tech Stack:** TypeScript、Cordis、Schemastery、Zod、Node.js `net`/`fs`、DSH Agent/Skill/Tool/MCP API、Vitest、Windows Named Pipe、Chrome CDP、Playwright MCP。
+**Tech Stack:** TypeScript、Cordis、Schemastery、Zod、Node.js `net`/`fs`、DSH Agent/Skill/Tool/User Questions API、CUA、`pwsh`、Vitest、Windows Named Pipe。
 
 **Spec:** [DSH Agent Bridge 功能设计](../specs/2026-12-16-dsh-agent-bridge-design.md)
 
@@ -23,8 +23,8 @@
 - `bridgeSessionId` 是调用方提供的外部不透明 ID；不得直接用作 DSH `SessionId`。
 - 同一时间只有一个活动 `bridgeSessionId` 和一个 Bridge Chrome。
 - 登录前结束本机全部 `chrome.exe`；关闭、正常退出和启动清理只能结束命令参数指向本 Bridge profile 根目录的 Chrome。
-- 登录 Agent 只获得绑定到本次 Chrome CDP 的浏览器工具、登录凭据工具和登录结果工具；报表 Agent 只获得工作区文件工具。
-- 密码、认证 token 和凭据值不得进入 prompt、Session、模型工具结果、日志或错误响应。
+- 登录 Agent 屏蔽继承工具，只获得 CUA、当前登录 Skill 读取指针位置所需的 `pwsh` 和登录结果工具；报表 Agent 只获得工作区文件工具。
+- 登录账号和密码会进入临时登录 Agent 的任务消息和本地 Session 历史，但不得进入错误响应、报表 Agent、调用方认证信息或新增日志。
 - 报表 Agent 只能读取指定工作区、写入该工作区的 `output`；输出固定为 `report.html`、`data.md`、`data.json`。
 - 所有路径和根目录来自校验后的插件配置；不写死部署路径、Skill 名称或等待超时。
 - 使用 `HarnessError` 表达预期失败，错误码使用设计文档中的稳定大写集合。
@@ -72,7 +72,7 @@
 
 在 `protocol.spec.ts` 断言五个方法只接受设计文档中的字段；`protocolVersion !== 1`、未知方法、缺少必填字段和多余字段都失败。增加 `loginPassword` 不进入任何错误消息或日志表述的用例。
 
-断言 `BridgeErrorCode` 恰好包含设计文档的十二个公开错误码，防止发送错误码或遗漏调用方需要处理的失败。
+断言 `BridgeErrorCode` 恰好包含设计文档的十三个公开错误码，防止发送错误码或遗漏调用方需要处理的失败。
 
 断言 `BridgeConfig` 拒绝相对路径、空 Skill 名和非正等待时间。
 
@@ -235,7 +235,6 @@ git commit -m "feat: validate bridge template and paths"
 
 **Files:**
 - Create: `packages/downstream/ecom-agent-bridge/src/chrome.ts`
-- Create: `packages/downstream/ecom-agent-bridge/src/cdp.ts`
 - Test: `packages/downstream/ecom-agent-bridge/tests/chrome.spec.ts`
 
 **Interfaces:**
@@ -243,7 +242,7 @@ git commit -m "feat: validate bridge template and paths"
 - Produces:
   - `ChromeProcess { pid; executablePath; commandLine }`
   - `ChromeBackend { list(): Promise<ChromeProcess[]>; terminate(pids, tree): Promise<void>; waitForPidsToExit(pids, timeoutMs): Promise<void>; launch(options): Promise<OwnedChrome> }`
-  - `OwnedChrome { bridgeSessionId; profileDirectory; cdpEndpoint; process: ChromeProcess; close(): Promise<void> }`
+  - `OwnedChrome { bridgeSessionId; profileDirectory; process: ChromeProcess; close(): Promise<void> }`
   - `ChromeManager.endAllChrome()`、`createSession(template, id)`、`closeSession(chrome)`、`cleanupResiduals(activeId?)`
 
 - [ ] **Step 1: 写 Chrome 生命周期测试**
@@ -255,9 +254,9 @@ git commit -m "feat: validate bridge template and paths"
 - 普通用户的 Chrome 不匹配 profile 根目录时不被结束后清理。
 - 含路径分隔符、上级目录片段和控制字符的 `bridgeSessionId` 仍映射到 profile 根目录下的固定摘要目录。
 - 创建会话前 profile 根目录中非活动目录全部删除，活动 profile 保留。
-- 正常启动只产生一个可见 Chrome，参数包含独立 `--user-data-dir` 和 `--remote-debugging-port=0`。
+- 正常启动只产生一个可见 Chrome，参数包含独立 `--user-data-dir`，不包含远程调试端口。
 - Chrome 在调用 `closeSession()` 前已经退出时仍删除对应 profile。
-- 关闭先请求 CDP `Browser.close`，超时后只终止该 Chrome 的进程树；profile 删除失败返回 `PROFILE_CLEANUP_FAILED`。
+- 关闭只终止该 Chrome 的进程树并等待退出；profile 删除失败返回 `PROFILE_CLEANUP_FAILED`。
 
 - [ ] **Step 2: 运行测试并确认失败**
 
@@ -267,9 +266,9 @@ Expected: FAIL，Chrome 管理器不存在。
 
 - [ ] **Step 3: 实现 Windows Chrome 适配器和可注入管理器**
 
-真实 Windows 后端枚举 `chrome.exe` 的 PID 和命令行，参数结束由系统进程 API 执行，不使用字符串拼接的 shell 命令。启动后等待 profile 中的 `DevToolsActivePort` 和 CDP 版本接口就绪，再返回端点。
+真实 Windows 后端枚举 `chrome.exe` 的 PID 和命令行，参数结束由系统进程 API 执行，不使用字符串拼接的 shell 命令。启动后等待操作系统确认进程已经启动。
 
-模板复制到 `profileRoot/<sha256(bridgeSessionId)>/profile`，不写回模板。目录名使用固定长度摘要，不保留调用方 ID 的原始字符。Bridge 自有 Chrome 的关闭和残留清理使用子进程管理与 CDP；只有 `endAllChrome()` 按 `chrome.exe` 名称结束全部实例。
+模板复制到 `profileRoot/<sha256(bridgeSessionId)>/profile`，不写回模板。目录名使用固定长度摘要，不保留调用方 ID 的原始字符。Bridge 自有 Chrome 的关闭和残留清理使用子进程管理；只有 `endAllChrome()` 按 `chrome.exe` 名称结束全部实例。
 
 - [ ] **Step 4: 运行测试**
 
@@ -280,7 +279,7 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git add packages/downstream/ecom-agent-bridge/src/chrome.ts packages/downstream/ecom-agent-bridge/src/cdp.ts packages/downstream/ecom-agent-bridge/tests/chrome.spec.ts
+git add packages/downstream/ecom-agent-bridge/src/chrome.ts packages/downstream/ecom-agent-bridge/tests/chrome.spec.ts
 git commit -m "feat: manage bridge chrome and profiles"
 ```
 
@@ -331,27 +330,24 @@ git commit -m "feat: run bridge operations as scoped agents"
 
 ---
 
-### Task 6: 绑定登录浏览器和凭据工具
+### Task 6: 隔离登录 Agent 的 CUA 工具
 
 **Files:**
 - Create: `packages/downstream/ecom-agent-bridge/src/login-tools.ts`
-- Create: `packages/downstream/ecom-agent-bridge/src/credentials.ts`
 - Test: `packages/downstream/ecom-agent-bridge/tests/login-tools.spec.ts`
 
 **Interfaces:**
-- Consumes: 登录 Agent 的 scoped context、`OwnedChrome.cdpEndpoint`、`loginProfiles`、Playwright MCP。
+- Consumes: 登录 Agent 的 scoped context、profile 提供的 CUA 工具、`@deepseek-ai/dsh-tool-pwsh`、`user-questions/request`。
 - Produces:
-  - `mountLoginTools(agentCtx, chrome, profiles): LoginOperationControl`
-  - 每个 Agent 私有 MCP 浏览器工具，启动参数固定包含 `--cdp-endpoint <本次端点>`，不包含 launch/isolated 模式
-  - 工具 `bridge_login_fill({ platform, accountSelector, passwordSelector, submitSelector? })`
+  - `mountLoginTools(agentCtx, { cancelAgent? }): LoginOperationControl`
   - 工具 `bridge_login_result({ succeeded, reason? })`
-  - `LoginOperationControl.result()`、`cancel()`、`clearCredentials()`
+  - `LoginOperationControl.result()`、`cancel()`
 
 - [ ] **Step 1: 写工具和秘密隔离测试**
 
-断言登录 Agent 的工具只包含 Playwright MCP 工具、`bridge_login_fill` 和 `bridge_login_result`；全局 `read`、`write`、`pwsh` 和第二个浏览器启动工具均不可见。
+断言登录 Agent 屏蔽继承工具，只挂载官方 `pwsh`、注册 `bridge_login_result`，并保留由 CUA provider 在 `agent/created` 阶段加入的 `cua_run_code`。
 
-断言 `bridge_login_fill` 的 schema 和结果没有账号或密码字段；当前页面 origin 不等于该平台 `loginUrl` origin 时拒绝填入；工具只向 Host 凭据存储取值并通过浏览器页面填入。检查捕获到的 Agent 消息、工具事件和日志序列化结果中均不出现密码值。
+断言临时登录 Agent 只为 Chrome 的 CUA 应用访问和 CUA 系统输入自动答复批准，拒绝其他 CUA 应用访问，并把非 CUA 问题交给下一个回答方。任务消息按配置登录 Skill 的要求携带账号和密码。
 
 断言成功 Skill 正常结束但没有调用 `bridge_login_result` 时得到 `LOGIN_FAILED`，调用 `{ succeeded: false }` 也得到 `LOGIN_FAILED`。
 
@@ -363,9 +359,9 @@ Expected: FAIL，登录工具模块不存在。
 
 - [ ] **Step 3: 实现按操作挂载的浏览器和凭据能力**
 
-通过 DSH MCP 客户端在登录 Agent scope 内挂载固定版本的 `@playwright/mcp`，只传入本次 CDP 端点。把凭据放在 closure 持有的 Host 存储中，`bridge_login_fill` 直接操作当前页面；返回值只说明是否填入和提交。用登录 URL 的 origin 校验目标页面，避免密码被填到其他来源。
+在登录 Agent scope 内选择原生工具根并屏蔽继承工具，挂载官方 `pwsh` 只用于当前登录 Skill 读取光标位置。CUA provider 通过 `agent/created` 把 `cua_run_code` 加入该 Agent，登录 Skill 只通过 CUA 操作 Bridge 启动的 Chrome。为临时 Agent 安装 scoped `user-questions/request` 回答方，仅批准 Chrome 应用访问和系统输入。
 
-`bridge_login_result` 只保存当前操作的结构化成功或失败结果。无论运行成功、失败或取消，`finally` 都清空凭据引用和一次性控制对象。
+`bridge_login_result` 只保存当前操作的结构化成功或失败结果。无论运行成功、失败或取消，`finally` 都释放临时 Agent、工具和一次性控制对象。
 
 - [ ] **Step 4: 运行测试**
 
@@ -376,8 +372,8 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git add packages/downstream/ecom-agent-bridge/src/login-tools.ts packages/downstream/ecom-agent-bridge/src/credentials.ts packages/downstream/ecom-agent-bridge/tests/login-tools.spec.ts
-git commit -m "feat: bind bridge login tools to owned chrome"
+git add packages/downstream/ecom-agent-bridge/src/login-tools.ts packages/downstream/ecom-agent-bridge/tests/login-tools.spec.ts
+git commit -m "feat: isolate bridge login agent tools"
 ```
 
 ---

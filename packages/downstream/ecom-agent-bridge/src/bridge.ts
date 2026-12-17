@@ -91,13 +91,15 @@ function throwIfAborted(signal: AbortSignal, code: 'LOGIN_CANCELLED' | 'REPORT_C
 
 function loginMessage(profiles: LoginParams['loginProfiles']): string {
   return [
-    'Complete and verify the requested platform logins using the configured skill.',
-    JSON.stringify(profiles.map(({ platform, loginUrl, loginAccount }) => ({
+    'Complete and verify the requested platform logins using the configured login skill and CUA only.',
+    'Use the bridge-owned visible Chrome. Do not use Playwright MCP, browser DevTools, or CDP.',
+    JSON.stringify(profiles.map(({ platform, loginUrl, loginAccount, loginPassword }) => ({
       platform,
       loginUrl,
       loginAccount,
+      loginPassword,
     }))),
-    'Use bridge_login_fill for credentials and call bridge_login_result with the verified outcome.',
+    'Call bridge_login_result with the verified outcome.',
   ].join('\n')
 }
 
@@ -197,8 +199,6 @@ export class BridgeRuntime {
         signal: cancellation.signal,
         setup: async (agentCtx) => {
           loginControl = await this.dependencies.mountLoginTools(agentCtx, {
-            chrome,
-            profiles: params.loginProfiles,
             cancelAgent: () => {
               cancellation.abort()
               return Promise.resolve()
@@ -233,7 +233,6 @@ export class BridgeRuntime {
         ? new BridgeError('LOGIN_CANCELLED', { cause: error })
         : failure('LOGIN_FAILED', error)
     } finally {
-      loginControl?.clearCredentials()
       this.activeOperation = undefined
       settled.resolve()
     }
@@ -243,18 +242,22 @@ export class BridgeRuntime {
    * Close the exact browser owned by an interaction and remove its profile.
    * @param params - owning session id and close reason.
    * @returns success only after process exit and profile deletion.
+   * @throws {BridgeError} NO_ACTIVE_BROWSER when this id owns no browser, or BRIDGE_SESSION_BUSY
+   * when another interaction or non-concurrent operation occupies the bridge.
    */
   async closeBrowser(params: CloseParams): Promise<BridgeCloseBrowserResult> {
     this.assertAvailable()
-    if (this.browser === undefined || this.browser.bridgeSessionId !== params.bridgeSessionId) {
-      throw new BridgeError('BRIDGE_SESSION_BUSY')
-    }
     const previous = this.state
     this.state = beginCloseBrowser(this.state, params.bridgeSessionId)
     try {
-      await this.dependencies.chrome.closeSession(this.browser)
+      const browser = this.browser
+      /* v8 ignore next -- browser-open always retains the matching owned browser. */
+      if (browser === undefined || browser.bridgeSessionId !== params.bridgeSessionId) {
+        throw new BridgeError('BRIDGE_SESSION_BUSY')
+      }
+      await this.dependencies.chrome.closeSession(browser)
       this.browser = undefined
-      this.state = finishCloseBrowser(this.state, params.bridgeSessionId)
+      this.state = finishCloseBrowser(this.state, params.bridgeSessionId, params.reason)
       return { closed: true, profileRemoved: true }
     } catch (error) {
       this.state = previous

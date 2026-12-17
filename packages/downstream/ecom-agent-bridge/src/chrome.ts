@@ -1,4 +1,4 @@
-/** Chrome process ownership, copied profiles, CDP startup, and cleanup. */
+/** Chrome process ownership, copied profiles, visible launch, and cleanup. */
 
 import { execFile, spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -8,7 +8,6 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
-import { requestBrowserClose, waitForChromeCdp } from './cdp.ts'
 import type { BridgeConfig } from './config.ts'
 import { BridgeError } from './error.ts'
 
@@ -24,8 +23,6 @@ export interface WindowsChromeBackendIo {
   delay(ms: number): Promise<void>
   /** Return the current millisecond timestamp. */
   now(): number
-  /** Resolve the browser CDP endpoint published by a copied profile. */
-  waitForCdp(profileDirectory: string, timeoutMs: number, hasExited: () => boolean): Promise<string>
 }
 
 /** Production operating-system operations used by {@link WindowsChromeBackend}. */
@@ -40,7 +37,6 @@ export const WINDOWS_CHROME_IO: WindowsChromeBackendIo = {
   spawn: (executable, args, options) => spawn(executable, [...args], options),
   delay,
   now: Date.now,
-  waitForCdp: waitForChromeCdp,
 }
 
 /** One running Chrome process discovered on the local machine. */
@@ -59,7 +55,7 @@ export interface ChromeStartOptions {
   executablePath: string
   /** Fresh copied profile used only by this session. */
   profileDirectory: string
-  /** Break before CDP readiness. */
+  /** Break before the operating system acknowledges process launch. */
   startupTimeoutMs: number
   /** Whether the launched window is visible. */
   visible: boolean
@@ -71,8 +67,6 @@ export interface OwnedChrome {
   bridgeSessionId: string
   /** Copied user-data-dir used by this process. */
   profileDirectory: string
-  /** Browser-level DevTools WebSocket endpoint. */
-  cdpEndpoint: string
   /** Process identity retained for close and diagnostics. */
   process: ChromeProcess
   /** Close this exact browser, wait, and remove its profile. */
@@ -87,8 +81,8 @@ export interface ChromeBackend {
   terminate(pids: readonly number[], tree: boolean): Promise<void>
   /** Resolve only after every named process has exited. */
   waitForPidsToExit(pids: readonly number[], timeoutMs: number): Promise<void>
-  /** Start one process and resolve after its CDP endpoint is ready. */
-  start(options: ChromeStartOptions): Promise<{ process: ChromeProcess; cdpEndpoint: string }>
+  /** Start one process and resolve after the operating system acknowledges the spawn. */
+  start(options: ChromeStartOptions): Promise<{ process: ChromeProcess }>
 }
 
 /** File operations used for template copies and profile ownership. */
@@ -111,8 +105,6 @@ export interface ChromeManagerOptions {
   backend: ChromeBackend
   /** Optional filesystem adapter used by focused tests or alternate hosts. */
   fileSystem?: Partial<ChromeFileSystem>
-  /** Optional CDP close function; production defaults to {@link requestBrowserClose}. */
-  requestCdpClose?: (endpoint: string, timeoutMs: number) => Promise<void>
 }
 
 const defaultFileSystem: ChromeFileSystem = {
@@ -162,12 +154,10 @@ function bridgeError(code: 'CHROME_CLOSE_FAILED' | 'CHROME_LAUNCH_FAILED' | 'PRO
 /** Owns all Chrome process and copied-profile operations for one bridge instance. */
 export class ChromeManager {
   private readonly fileSystem: ChromeFileSystem
-  private readonly requestCdpClose: (endpoint: string, timeoutMs: number) => Promise<void>
 
-  /** @param options - configured paths, process backend, and optional filesystem/CDP adapters. */
+  /** @param options - configured paths, process backend, and optional filesystem adapters. */
   constructor(private readonly options: ChromeManagerOptions) {
     this.fileSystem = { ...defaultFileSystem, ...options.fileSystem }
-    this.requestCdpClose = options.requestCdpClose ?? requestBrowserClose
   }
 
   /** End every local Chrome process and prove none remains. */
@@ -216,7 +206,7 @@ export class ChromeManager {
   }
 
   /**
-   * Copy a template and launch one visible Chrome with its private CDP endpoint.
+   * Copy a template and launch one visible Bridge-owned Chrome process.
    * @param templateDirectory - validated template directory owned by the caller.
    * @param bridgeSessionId - caller-provided interaction id used only through a digest.
    * @returns the live bridge-owned Chrome handle.
@@ -229,10 +219,6 @@ export class ChromeManager {
       await this.fileSystem.createDirectory(profileRoot, true)
       await this.fileSystem.createDirectory(taskDirectory, false)
       await this.fileSystem.copyDirectory(templateDirectory, profileDirectory)
-      if ((await this.fileSystem.listEntries(profileDirectory)).includes('DevToolsActivePort')) {
-        // A copied template can retain the previous browser's endpoint; only the new Chrome may publish it.
-        await this.fileSystem.remove(join(profileDirectory, 'DevToolsActivePort'))
-      }
       const started = await this.options.backend.start({
         executablePath: this.options.config.chromeExecutablePath,
         profileDirectory,
@@ -242,7 +228,6 @@ export class ChromeManager {
       const owned: OwnedChrome = {
         bridgeSessionId,
         profileDirectory,
-        cdpEndpoint: started.cdpEndpoint,
         process: started.process,
         close: () => this.closeSession(owned),
       }
@@ -260,33 +245,12 @@ export class ChromeManager {
   /**
    * Close one Bridge-owned Chrome, wait for exit, and remove its copied profile.
    * @param chrome - handle returned from {@link createSession}.
-   * @param requestClose - optional CDP close override used to verify fallback behavior.
    */
-  async closeSession(
-    chrome: OwnedChrome,
-    requestClose: (endpoint: string, timeoutMs: number) => Promise<void> = this.requestCdpClose,
-  ): Promise<void> {
+  async closeSession(chrome: OwnedChrome): Promise<void> {
     const pid = chrome.process.pid
-    let cdpCloseRequested: boolean
     try {
-      await requestClose(chrome.cdpEndpoint, this.options.config.chromeExitTimeoutMs)
-      cdpCloseRequested = true
-    } catch (_cdpCloseFailed) {
-      // The process-tree termination below establishes whether the browser can still be closed.
-      cdpCloseRequested = false
-    }
-    try {
-      if (cdpCloseRequested) {
-        try {
-          await this.options.backend.waitForPidsToExit([pid], this.options.config.chromeExitTimeoutMs)
-        } catch (_stillRunning) {
-          await this.options.backend.terminate([pid], true)
-          await this.options.backend.waitForPidsToExit([pid], this.options.config.chromeExitTimeoutMs)
-        }
-      } else {
-        await this.options.backend.terminate([pid], true)
-        await this.options.backend.waitForPidsToExit([pid], this.options.config.chromeExitTimeoutMs)
-      }
+      await this.options.backend.terminate([pid], true)
+      await this.options.backend.waitForPidsToExit([pid], this.options.config.chromeExitTimeoutMs)
     } catch (error) {
       throw bridgeError('CHROME_CLOSE_FAILED', error)
     }
@@ -369,9 +333,8 @@ export class WindowsChromeBackend implements ChromeBackend {
     throw new ChromeBackendError('Chrome processes did not exit before the deadline')
   }
 
-  async start(options: ChromeStartOptions): Promise<{ process: ChromeProcess; cdpEndpoint: string }> {
+  async start(options: ChromeStartOptions): Promise<{ process: ChromeProcess }> {
     const args = [
-      '--remote-debugging-port=0',
       `--user-data-dir=${options.profileDirectory}`,
       '--no-first-run',
       '--no-default-browser-check',
@@ -382,36 +345,43 @@ export class WindowsChromeBackend implements ChromeBackend {
       windowsHide: !options.visible,
       stdio: 'ignore',
     })
-    const state: { exited: boolean; spawnFailure: Error | undefined } = {
-      exited: false,
-      spawnFailure: undefined,
-    }
-    child.once('exit', () => { state.exited = true })
-    child.once('error', (error) => {
-      state.exited = true
-      state.spawnFailure = error
+    const started = new Promise<void>((resolve, reject) => {
+      let settled = false
+      const finish = (error?: Error): void => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        if (error === undefined) resolve()
+        else reject(error)
+      }
+      const timer = setTimeout(() => {
+        finish(new ChromeBackendError('Chrome did not start before the deadline'))
+      }, options.startupTimeoutMs)
+      child.once('spawn', () => { finish() })
+      child.once('error', (error) => { finish(error) })
+      child.once('exit', () => {
+        finish(new ChromeBackendError('Chrome exited before launch completed'))
+      })
+      if (child.pid === undefined) finish(new ChromeBackendError('Chrome could not be started'))
     })
-    if (child.pid === undefined) {
-      throw new ChromeBackendError('Chrome could not be started')
-    }
     try {
-      const cdpEndpoint = await this.io.waitForCdp(
-        options.profileDirectory,
-        options.startupTimeoutMs,
-        () => state.exited,
-      )
-      if (state.spawnFailure !== undefined) throw state.spawnFailure
-      if (state.exited) throw new ChromeBackendError('Chrome exited while its CDP endpoint was being resolved')
+      await started
+      if (child.pid === undefined) throw new ChromeBackendError('Chrome could not be started')
       return {
         process: {
           pid: child.pid,
           executablePath: options.executablePath,
           commandLine: `${options.executablePath} ${args.join(' ')}`,
         },
-        cdpEndpoint,
       }
     } catch (error) {
-      await this.terminate([child.pid], true)
+      if (child.pid !== undefined) {
+        try {
+          await this.terminate([child.pid], true)
+        } catch (_terminationFailed) {
+          // The launch failure remains primary; a later cleanup pass can retry process termination.
+        }
+      }
       throw error
     }
   }

@@ -29,7 +29,7 @@ export interface SkillRunRequest<T> {
   cwd: string
   /** Configured existing skill to render into the first turn. */
   skillName: string
-  /** Non-secret task message appended after the rendered skill. */
+  /** Task message appended after the rendered skill. */
   message: string
   /** Composition registered only in this temporary Agent's scope. */
   setup?: AgentSetup
@@ -71,7 +71,7 @@ function isCancelled(signal: AbortSignal | undefined, explicit: boolean): boolea
 /**
  * Run one configured skill in a fresh temporary DSH Agent and always dispose that Agent.
  * @param services - Agent factory and skill registry from the bridge plugin context.
- * @param request - non-secret operation input and scoped composition.
+ * @param request - operation input and scoped composition.
  * @returns completed value, cancellation, or the contained failure.
  */
 export async function runSkill<T>(

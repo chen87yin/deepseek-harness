@@ -230,13 +230,14 @@ Bridge 执行顺序：
 2. 检查没有其他活动 `bridgeSessionId` 正在登录、持有浏览器或生成报表。
 3. 结束本机所有 Chrome 进程并等待全部退出，作为受控机器的启动前置条件。
 4. 从模板复制会话 profile。
-5. 启动唯一且可见的 Chrome，使用会话 profile 作为 `--user-data-dir`，并创建本地 CDP 连接。
+5. 启动唯一且可见的 Chrome，使用会话 profile 作为 `--user-data-dir`，不开放远程调试端口。
 6. 按第 6.3 节的 DSH Agent 绑定创建受限登录 Agent Session，调用配置的平台登录 Skill。
-7. 把 Bridge 启动的浏览器 CDP 入口交给该 Session 的浏览器工具，确保 Skill操作当前 Chrome，且不能自行启动或选择其他浏览器。
-8. 将登录账号和密码放入仅当前登录操作可读的 Bridge Host 内存，由登录工具使用。密码不进入 prompt、Agent Session、模型输出或日志。
-9. 等待登录 Skill 返回成功。
-10. 清除内存中的密码和一次性登录上下文。
-11. 保持浏览器和会话 profile 打开，返回成功结果。
+7. 为临时登录 Agent 屏蔽继承工具，挂载登录 Skill 读取指针位置所需的 `pwsh`，并从已启用 profile 获得 CUA 工具。登录 Skill 只通过 CUA 操作 Bridge 启动的 Chrome，不使用 Playwright MCP、browser DevTools 或 CDP，也不能自行启动或选择其他浏览器。
+8. 将本次登录平台的账号和密码放入当前临时 Agent 的任务消息，因为配置的 CUA 登录 Skill 会以系统输入逐字输入凭据。凭据由此进入临时 Agent 的模型上下文和本地 Session 历史；Bridge 不另行保存密码或把密码写入错误响应和新增日志。
+9. 临时登录 Agent 只自动批准 Bridge 启动的 Chrome 的 CUA 应用访问和系统输入，拒绝其他应用的 CUA 访问。
+10. 等待登录 Skill 返回成功。
+11. 释放临时登录 Agent、工具和一次性操作上下文。
+12. 保持浏览器和会话 profile 打开，返回成功结果。
 
 响应：
 
@@ -270,7 +271,7 @@ Bridge 执行顺序：
 Bridge 执行顺序：
 
 1. 确认浏览器属于该 `bridgeSessionId`。没有该 ID 的打开浏览器时返回 `NO_ACTIVE_BROWSER`，不得返回 `BRIDGE_SESSION_BUSY`。
-2. 通过 CDP 请求 Chrome 正常关闭，必要时结束 Bridge 拥有的 Chrome 进程树。
+2. 结束 Bridge 拥有的 Chrome 进程树。
 3. 等待 Chrome 进程全部退出。
 4. 删除会话 profile。
 5. 清除活动浏览器会话。
@@ -417,7 +418,7 @@ Bridge 只返回工作区内的相对路径、大小和摘要，不处理这些�
 2. 结束本机所有 Chrome 进程。
 3. 等待全部 Chrome 进程退出。
 4. 使用会话 profile 启动一个可见 Chrome。
-5. 等待 CDP 就绪。
+5. 等待操作系统确认 Chrome 进程已经启动。
 
 浏览器打开后一直保留，直到调用方调用 `bridge.closeBrowser`、用户取消后清理，或 DSH Bridge 正常退出。
 
@@ -435,7 +436,7 @@ Bridge 配置包含：
 1. Bridge 为当前操作生成独立的内部 DSH `SessionId`，例如 `bridge:<bridgeSessionId>:login:<随机ID>`。该 ID 与调用方提供的 `bridgeSessionId` 分开保存，不通过本地协议返回。
 2. Bridge 调用 `ctx.agents.create({ sessionId: dshSessionId, setup })` 创建新的 Agent，获得包含 `agent` 和 `dispose()` 的 `AgentHandle`。
 3. `setup` 为当前 Agent 限制可用工具：
-   - 登录 Agent 获得当前会话 Chrome 的浏览器工具和 Bridge 专用凭据工具。
+   - 登录 Agent 屏蔽继承工具，挂载当前登录 Skill 读取指针位置所需的 `pwsh`，获得 profile 提供的 CUA 程序工具和登录结果工具；它为 Chrome CUA 应用访问和系统输入提供临时授权，并拒绝其他应用访问。
    - 报表生成 Agent 只获得工作区和报表生成所需工具，不注册浏览器控制。
 4. Bridge 通过 `ctx.skills.get(skillName, { cwd })` 取得配置的 Skill定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给模型自行猜测。
 5. Bridge 通过 `agent.followup(userMessage)` 提交执行任务，等待`agent.whenIdle()` 收敛。
@@ -450,6 +451,7 @@ Bridge 配置包含：
 - Bridge 拥有浏览器、会话 profile 和输出目录；Agent Session 只执行当前 Skill 调用。
 - Session 结束或取消不改变调用方的业务状态。
 - Bridge 不把调用方认证 token 交给 Agent Session。
+- 登录账号和密码会进入临时登录 Agent 的任务消息和本地 Session 历史，不会进入 Bridge 错误响应、报表 Agent 或调用方认证信息。
 
 ## 7. 错误模型
 
@@ -500,7 +502,7 @@ packages/downstream/ecom-agent-bridge/
 - 本地 Named Pipe Server 和消息校验。
 - 模板同步与路径校验。
 - Chrome 进程、模板复制和会话 profile 清理。
-- 平台登录 Skill 的浏览器绑定和内存登录信息传递。
+- 平台登录 Skill 的 CUA 工具隔离、临时授权和输入传递。
 - 报表生成 Agent Session 和产物元数据检查。
 - 当前操作取消。
 
@@ -510,12 +512,13 @@ Chrome 可执行路径、模板根目录、会话 profile 根目录和工作区�
 
 - 五个对外方法统一使用 `bridge.<动词><对象>` 命名。
 - 调用方可同步模板状态；只有 `ready` 且校验成功后才能启动浏览器。
-- `bridge.loginPlatform` 只启动一个 Chrome，复制模板，并把该浏览器的控制入口交给平台登录 Skill；Skill 不能自行启动第二个浏览器。
+- `bridge.loginPlatform` 结束本机全部 Chrome，复制模板，只启动一个不开放远程调试端口的 Chrome，并让平台登录 Skill 只通过 CUA 操作该浏览器；不得使用 Playwright MCP、browser DevTools 或 CDP，也不得自行启动第二个浏览器。
 - 登录成功后浏览器保持打开，登录 Agent Session 结束不关闭浏览器。
-- 账号密码不进入 prompt、Agent Session、模型输出和日志。
+- 账号密码只进入临时登录 Agent 的任务消息和本地 Session 历史；错误响应和新增日志不包含密码。
 - `bridge.closeBrowser` 关闭 Chrome、删除会话 profile 后才返回成功。
 - 当前 ID 没有浏览器时，`bridge.closeBrowser` 返回 `NO_ACTIVE_BROWSER`；只有其他会话占用时才返回 `BRIDGE_SESSION_BUSY`。
 - Bridge 启动时、以及每次 `bridge.loginPlatform` 创建新 profile 前，都能清除自己任务根目录下遗留的 Chrome 进程和会话 profile。
 - `bridge.generateReport` 只读取指定工作区，生成约定的三个输出文件，不访问外部服务或接收调用方认证信息。
 - `bridge.cancelOperation` 对匹配的活动操作返回 `cancelled:true`；对已经结束或不匹配的操作返回 `cancelled:false`，不改写原结果。
 - 会话 profile 目录使用 `bridgeSessionId` 的哈希，不直接拼接外部 ID。
+- 临时登录 Agent 不继承普通会话工具，只获得 CUA、当前登录 Skill 的指针辅助工具和结果工具；CUA 其他应用访问被拒绝。

@@ -42,7 +42,7 @@ describe('bridge session state', () => {
   })
 
   it('allows one report with the same id after its browser is closed', () => {
-    const closed = finishCloseBrowser(beginCloseBrowser(browserOpenForLogin(), ID_A), ID_A)
+    const closed = finishCloseBrowser(beginCloseBrowser(browserOpenForLogin(), ID_A), ID_A, 'completed')
     expect(closed).toEqual({ phase: 'browser-closed', bridgeSessionId: ID_A })
 
     const report = beginReport(closed, ID_A)
@@ -52,6 +52,31 @@ describe('bridge session state', () => {
       afterBrowser: true,
     })
     expect(finishReport(report, ID_A)).toEqual({ phase: 'idle' })
+  })
+
+  it.each(['failed', 'cancelled'] as const)(
+    'releases the id after a %s browser close',
+    (reason) => {
+      const closed = finishCloseBrowser(beginCloseBrowser(browserOpenForLogin(), ID_A), ID_A, reason)
+      expect(closed).toEqual({ phase: 'idle' })
+    },
+  )
+
+  it('distinguishes a missing browser from another active interaction', () => {
+    expect(() => beginCloseBrowser(idleBridgeSession(), ID_A)).toThrow(
+      expect.objectContaining({ code: 'NO_ACTIVE_BROWSER' }),
+    )
+
+    const closed = finishCloseBrowser(beginCloseBrowser(browserOpenForLogin(), ID_A), ID_A, 'completed')
+    expect(() => beginCloseBrowser(closed, ID_A)).toThrow(
+      expect.objectContaining({ code: 'NO_ACTIVE_BROWSER' }),
+    )
+    expect(() => beginCloseBrowser(closed, ID_B)).toThrow(
+      expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }),
+    )
+    expect(() => beginCloseBrowser(beginReport(idleBridgeSession(), ID_A), ID_A)).toThrow(
+      expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }),
+    )
   })
 
   it('allows a direct report with a fresh id and ends it on success or failure', () => {
@@ -91,7 +116,7 @@ describe('bridge session state', () => {
     const login = beginLogin(idleBridgeSession(), ID_A)
     const open = browserOpenForLogin()
     const report = beginReport(idleBridgeSession(), ID_A)
-    const closed = finishCloseBrowser(beginCloseBrowser(open, ID_A), ID_A)
+    const closed = finishCloseBrowser(beginCloseBrowser(open, ID_A), ID_A, 'completed')
 
     expect(() => beginLogin(login, ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
     expect(() => beginLogin(login, ID_A)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
@@ -99,9 +124,9 @@ describe('bridge session state', () => {
     expect(() => failLoginBeforeBrowser(login, ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
     expect(() => finishSuccessfulLogin(login, ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
     expect(() => beginCloseBrowser(open, ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
-    expect(() => beginCloseBrowser(closed, ID_A)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
-    expect(() => finishCloseBrowser(open, ID_A)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
-    expect(() => finishCloseBrowser(beginCloseBrowser(open, ID_A), ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
+    expect(() => beginCloseBrowser(closed, ID_A)).toThrow(expect.objectContaining({ code: 'NO_ACTIVE_BROWSER' }))
+    expect(() => finishCloseBrowser(open, ID_A, 'completed')).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
+    expect(() => finishCloseBrowser(beginCloseBrowser(open, ID_A), ID_B, 'completed')).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
     expect(() => beginReport(open, ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
     expect(() => finishReport(report, ID_B)).toThrow(expect.objectContaining({ code: 'BRIDGE_SESSION_BUSY' }))
   })

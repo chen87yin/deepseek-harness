@@ -54,6 +54,8 @@ kind: "package-reference"
 
 Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个临时登录或报表 Agent。启动 profile 前，请配置可路由的默认模型。
 
+当前 profile 必须提供启用系统输入的 CUA，以及 `@deepseek-ai/dsh-tool-pwsh` 使用的 shell 服务。配置的登录 Skill 会先读取真实光标位置再执行拟人移动，因此 Bridge 只在临时登录 Agent 中挂载这个官方工具；报表 Agent 同时不获得 CUA 和 `pwsh`。
+
 ### Bridge 方法
 
 - `bridge.syncChromeTemplate` 校验调用方准备的模板标记，并只保留匹配的 `ready` 模板。
@@ -74,14 +76,14 @@ Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个�
 
 Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、Bridge 自有浏览器、当前临时 Agent、取消和清理；Named Pipe 层只认证调用方并校验按行分隔的请求。
 
-登录和报表 Agent 获得相互隔离的工具根。登录 Agent 可以使用附加到精确复制 profile CDP 端点的 Playwright MCP、Host 侧凭据填入工具和登录结果工具。报表 Agent 只获得受工作区限制的 `read`、`write` 和 `edit` 工具；Bridge 会重新读取并计算其输出的哈希。
+登录和报表 Agent 选择相互独立的原生工具根。登录 Agent 屏蔽继承工具，为配置的 CUA 登录 Skill 挂载用于读取光标位置的 `pwsh`，获得 profile 提供的 CUA 程序工具，并注册登录结果工具。它会仅对 Chrome 的 CUA 应用访问自动授予会话级许可，拒绝其他 CUA 应用请求，并为该临时 Agent 批准 CUA 系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭。报表 Agent 只获得受工作区限制的 `read`、`write` 和 `edit` 工具；Bridge 会重新读取并计算其输出的哈希。
 
 | 源码 | 职责 |
 |---|---|
 | [`src/server.ts`](src/server.ts) | Named Pipe 认证、1 MiB 分帧限制、发现文件发布和关闭清理 |
 | [`src/bridge.ts`](src/bridge.ts) | 五个方法的状态机、取消、Agent 编排和运行时释放 |
-| [`src/chrome.ts`](src/chrome.ts), [`src/cdp.ts`](src/cdp.ts) | 进程所有权、模板复制、可见启动、CDP 就绪、关闭和残留清理 |
-| [`src/login-tools.ts`](src/login-tools.ts), [`src/credentials.ts`](src/credentials.ts) | 绑定端点的浏览器工具和 Host 内存凭据 |
+| [`src/chrome.ts`](src/chrome.ts) | 进程所有权、模板复制、可见启动、关闭和残留清理 |
+| [`src/login-tools.ts`](src/login-tools.ts) | 登录工具隔离、CUA 授权、结果记录和取消 |
 | [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | 工作区限制与固定产物校验 |
 
 </details>
@@ -105,7 +107,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。登录消息列出平台键、登录 URL 和账号，但不包含密码；报表消息说明三个必需的输出文件。
+配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码；报表消息说明三个必需的输出文件。
 
 #### Token 影响
 
@@ -119,11 +121,11 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-绑定到 Bridge CDP 端点的已挂载 Playwright MCP schema，以及 `bridge_login_fill` 和 `bridge_login_result`。`bridge_login_fill` 接受平台和 CSS 选择器参数，只返回是否填入和提交；凭据从不进入参数或结果。
+已启用 profile 提供的 CUA 程序工具、供登录 Skill 读取光标位置的 `pwsh`，以及 `bridge_login_result`。登录 Skill 通过 CUA 观察和操作 Bridge 拥有的 Chrome；不挂载 Playwright MCP，也不开放浏览器调试端点。
 
 #### Token 影响
 
-条件性：schema 只在登录 Agent 中可见。成功的填入和结果调用会把其参数与布尔结果追加到临时 Session；配置的凭据保留在 Host 内存中。
+条件性：CUA 与 `pwsh` 工具 schema 只在登录 Agent 中可见。任务消息会把调用方提供的账号和密码带入该临时 Agent 及其 Session，结果调用只追加一个布尔结果。CUA 授权调用可能追加一个临时批准结果，但不会进入普通用户 Session。
 
 #### KV Cache 影响
 
@@ -151,6 +153,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 - **一次只处理一个交互** — Bridge 最多拥有一个活动 `bridgeSessionId` 和一个使用复制 profile 的 Chrome。
 - **模板仍归调用方所有** — Bridge 校验同步的模板元数据，但不初始化、修复或修改模板或 Chrome 扩展。
 - **无自动恢复** — Bridge 进程重启后不会恢复登录或报表操作；启动时会删除 Bridge 自有的残留进程和 profile。
+- **登录凭据会进入临时登录 Agent** — 配置的 CUA 登录 Skill 会以系统输入逐字输入调用方提供的凭据，因此这些凭据会进入该临时 Agent 的模型上下文和本地 Session 历史。
 - **报表使用固定产物** — `output/report.html`、`output/data.md` 和 `output/data.json` 是唯一接受的三份报表输出。
 
 <a id="dev-note"></a>

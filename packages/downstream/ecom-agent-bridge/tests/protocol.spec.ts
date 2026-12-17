@@ -31,11 +31,12 @@ describe('bridge protocol', () => {
     ])
   })
 
-  it('publishes the exact twelve public error codes', () => {
+  it('publishes the exact thirteen public error codes', () => {
     expect(BRIDGE_ERROR_CODES).toEqual([
       'TEMPLATE_NOT_READY',
       'TEMPLATE_INVALID',
       'BRIDGE_SESSION_BUSY',
+      'NO_ACTIVE_BROWSER',
       'BROWSER_STILL_OPEN',
       'CHROME_CLOSE_FAILED',
       'CHROME_LAUNCH_FAILED',

@@ -70,7 +70,6 @@ async function browserWithCloseFailure(serverCloseFails: boolean) {
   const browser: OwnedChrome = {
     bridgeSessionId: 'session-1',
     profileDirectory: 'C:\\profiles\\profile',
-    cdpEndpoint: 'ws://browser',
     process: { pid: 1, executablePath: 'chrome.exe', commandLine: '' },
     close: async () => {},
   }

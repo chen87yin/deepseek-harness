@@ -5,6 +5,9 @@ import { BridgeError } from './error.ts'
 /** Lifecycle phase of the bridge's sole active interaction. */
 export type BridgeSessionPhase = 'idle' | 'login-running' | 'browser-open' | 'closing-browser' | 'browser-closed' | 'report-running'
 
+/** Why a caller relinquished the browser for one interaction. */
+export type BridgeCloseReason = 'completed' | 'failed' | 'cancelled'
+
 /** The currently running login, report, or close operation. */
 export interface ActiveOperation {
   /** Public operation name that cancellation targets. */
@@ -94,6 +97,10 @@ export function finishSuccessfulLogin(
  * @param id - requested opaque interaction id.
  */
 export function assertCanClose(state: BridgeSessionState, id: string): void {
+  if (state.phase === 'idle'
+    || (state.phase === 'browser-closed' && state.bridgeSessionId === id)) {
+    throw new BridgeError('NO_ACTIVE_BROWSER')
+  }
   requireId(state, id)
   if (state.phase !== 'browser-open') busy()
 }
@@ -110,13 +117,20 @@ export function beginCloseBrowser(state: BridgeSessionState, id: string): Bridge
 }
 
 /**
- * Finish browser and profile cleanup while retaining the id for one optional report.
+ * Finish browser and profile cleanup. A completed close retains the id for one report;
+ * failure and cancellation release the interaction for same-id recovery.
  * @param state - current bridge state.
  * @param id - closing interaction id.
- * @returns browser-closed state.
+ * @param reason - whether the browser work completed or ended in failure/cancellation.
+ * @returns browser-closed state after completion, otherwise idle state.
  */
-export function finishCloseBrowser(state: BridgeSessionState, id: string): BridgeSessionState {
+export function finishCloseBrowser(
+  state: BridgeSessionState,
+  id: string,
+  reason: BridgeCloseReason,
+): BridgeSessionState {
   if (state.phase !== 'closing-browser' || state.bridgeSessionId !== id) busy()
+  if (reason !== 'completed') return idleBridgeSession()
   return { phase: 'browser-closed', bridgeSessionId: id }
 }
 

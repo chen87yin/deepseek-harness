@@ -55,7 +55,7 @@ class FakeChromeBackend implements ChromeBackend {
     }
   }
 
-  async start(options: ChromeStartOptions): Promise<{ process: ChromeProcess; cdpEndpoint: string }> {
+  async start(options: ChromeStartOptions): Promise<{ process: ChromeProcess }> {
     if (this.failStart) throw new Error('launch failed')
     this.starts.push(options)
     const pid = 100 + this.starts.length
@@ -65,7 +65,7 @@ class FakeChromeBackend implements ChromeBackend {
       commandLine: `${options.executablePath} --user-data-dir="${options.profileDirectory}"`,
     }
     this.processes.push(process)
-    return { process, cdpEndpoint: `ws://127.0.0.1:${pid}/devtools/browser/test` }
+    return { process }
   }
 }
 
@@ -74,7 +74,6 @@ function manager(
   backend: FakeChromeBackend,
   overrides: {
     fileSystem?: Partial<ChromeFileSystem>
-    requestCdpClose?: (endpoint: string, timeoutMs: number) => Promise<void>
   } = {},
 ) {
   return new ChromeManager({
@@ -85,7 +84,6 @@ function manager(
       profileRoot: join(root, 'profiles'),
     },
     backend,
-    requestCdpClose: overrides.requestCdpClose ?? (async () => {}),
     ...overrides.fileSystem === undefined ? {} : { fileSystem: overrides.fileSystem },
   })
 }
@@ -241,21 +239,7 @@ describe('ChromeManager', () => {
     expect(basename(owned.profileDirectory)).toBe('profile')
     expect(await readFile(join(owned.profileDirectory, 'Preferences'), 'utf8')).toContain('installed')
     expect(await readFile(join(source, 'Preferences'), 'utf8')).toContain('installed')
-    expect(owned.cdpEndpoint).toContain('/devtools/browser/')
-  })
-
-  it('removes a stale DevTools endpoint from the copied profile without changing the template', async () => {
-    const root = await tempRoot()
-    const source = await template(root)
-    const stale = '65038\n/devtools/browser/stale\n'
-    await writeFile(join(source, 'DevToolsActivePort'), stale)
-    const backend = new FakeChromeBackend()
-    const chrome = manager(root, backend)
-
-    const owned = await chrome.createSession(source, 'session-1')
-
-    await expect(readFile(join(owned.profileDirectory, 'DevToolsActivePort'), 'utf8')).rejects.toThrow()
-    await expect(readFile(join(source, 'DevToolsActivePort'), 'utf8')).resolves.toBe(stale)
+    expect(owned.process.pid).toBe(101)
   })
 
   it('reports launch failure, removes the copied profile, and tolerates cleanup failure', async () => {
@@ -283,7 +267,7 @@ describe('ChromeManager', () => {
     })
   })
 
-  it('falls back to terminating an owned process tree and still removes its profile', async () => {
+  it('terminates an owned process tree and removes its profile', async () => {
     const root = await tempRoot()
     const source = await template(root)
     const backend = new FakeChromeBackend()
@@ -296,7 +280,7 @@ describe('ChromeManager', () => {
     await expect(readFile(join(owned.profileDirectory, 'Preferences'), 'utf8')).rejects.toThrow()
   })
 
-  it('removes the profile even when Chrome exited before close was requested', async () => {
+  it('removes the profile when Chrome already exited before close', async () => {
     const root = await tempRoot()
     const source = await template(root)
     const backend = new FakeChromeBackend()
@@ -304,28 +288,12 @@ describe('ChromeManager', () => {
     const owned = await chrome.createSession(source, 'session-1')
     backend.processes = []
 
-    await expect(chrome.closeSession(owned, async () => {
-      throw new Error('browser already exited')
-    })).resolves.toBeUndefined()
+    await expect(chrome.closeSession(owned)).resolves.toBeUndefined()
 
     await expect(readFile(join(owned.profileDirectory, 'Preferences'), 'utf8')).rejects.toThrow()
   })
 
-  it('closes a responsive CDP browser without process-tree termination', async () => {
-    const root = await tempRoot()
-    const source = await template(root)
-    const backend = new FakeChromeBackend()
-    const chrome = manager(root, backend)
-    const owned = await chrome.createSession(source, 'session-1')
-    backend.processes = []
-
-    await owned.close()
-
-    expect(backend.terminated).toEqual([])
-    await expect(stat(dirname(owned.profileDirectory))).rejects.toThrow()
-  })
-
-  it('reports CHROME_CLOSE_FAILED when both CDP close and process-tree termination fail', async () => {
+  it('reports CHROME_CLOSE_FAILED when process-tree termination fails', async () => {
     const root = await tempRoot()
     const source = await template(root)
     const backend = new FakeChromeBackend()
@@ -333,9 +301,7 @@ describe('ChromeManager', () => {
     const owned = await chrome.createSession(source, 'session-1')
     backend.throwTerminate = true
 
-    await expect(chrome.closeSession(owned, async () => {
-      throw new Error('cdp failed')
-    })).rejects.toMatchObject({ code: 'CHROME_CLOSE_FAILED' })
+    await expect(chrome.closeSession(owned)).rejects.toMatchObject({ code: 'CHROME_CLOSE_FAILED' })
   })
 
   it('reports profile cleanup failure instead of complete success', async () => {
@@ -382,18 +348,12 @@ describe('WindowsChromeBackend', () => {
   function backend(overrides: {
     exec?: Mock<WindowsChromeBackendIo['exec']>
     spawn?: Mock<WindowsChromeBackendIo['spawn']>
-    waitForCdp?: Mock<WindowsChromeBackendIo['waitForCdp']>
   } = {}) {
     const child = new FakeChildProcess()
     const exec: Mock<WindowsChromeBackendIo['exec']> = overrides.exec ?? vi.fn(async () => ({ stdout: '' }))
-    const spawn: Mock<WindowsChromeBackendIo['spawn']> = overrides.spawn ?? vi.fn(() => child as ChildProcess)
-    const waitForCdp: Mock<WindowsChromeBackendIo['waitForCdp']> = overrides.waitForCdp ?? vi.fn(async (
-      _profile: string,
-      _timeout: number,
-      hasExited: () => boolean,
-    ) => {
-      expect(hasExited()).toBe(false)
-      return 'ws://browser'
+    const spawn: Mock<WindowsChromeBackendIo['spawn']> = overrides.spawn ?? vi.fn(() => {
+      queueMicrotask(() => { child.emit('spawn') })
+      return child as ChildProcess
     })
     let now = 0
     const delay = vi.fn(async (ms: number) => {
@@ -402,11 +362,10 @@ describe('WindowsChromeBackend', () => {
     const value = new WindowsChromeBackend({
       exec,
       spawn,
-      waitForCdp,
       delay,
       now: () => now,
     })
-    return { value, child, exec, spawn, waitForCdp, delay }
+    return { value, child, exec, spawn, delay }
   }
 
   it('parses empty, single, and mixed PowerShell process results', async () => {
@@ -471,7 +430,7 @@ describe('WindowsChromeBackend', () => {
     await expect(stuck.value.waitForPidsToExit([], 100)).resolves.toBeUndefined()
   })
 
-  it('starts visible Chrome with scrubbed environment and rejects spawn or CDP races', async () => {
+  it('starts visible Chrome with scrubbed environment and no remote debugging endpoint', async () => {
     const started = backend()
     await expect(started.value.start({
       executablePath: 'C:\\Chrome\\chrome.exe',
@@ -480,13 +439,13 @@ describe('WindowsChromeBackend', () => {
       visible: true,
     })).resolves.toMatchObject({
       process: { pid: 200, executablePath: 'C:\\Chrome\\chrome.exe' },
-      cdpEndpoint: 'ws://browser',
     })
     expect(started.spawn).toHaveBeenCalledWith(
       'C:\\Chrome\\chrome.exe',
-      expect.arrayContaining(['--remote-debugging-port=0', '--user-data-dir=C:\\profiles\\profile']),
+      expect.arrayContaining(['--user-data-dir=C:\\profiles\\profile']),
       expect.objectContaining({ windowsHide: false, stdio: 'ignore' }),
     )
+    expect(started.spawn.mock.calls[0]?.[1]).not.toContain('--remote-debugging-port=0')
 
     const noPidChild = new FakeChildProcess()
     noPidChild.pid = undefined
@@ -505,10 +464,12 @@ describe('WindowsChromeBackend', () => {
     })).rejects.toMatchObject({ code: 'BRIDGE_CHROME_BACKEND_ERROR' })
     await new Promise(resolve => setImmediate(resolve))
 
-    const exited = backend()
-    exited.waitForCdp.mockImplementation(async () => {
-      exited.child.emit('exit', 1, null)
-      return 'ws://browser'
+    const exitedChild = new FakeChildProcess()
+    const exited = backend({
+      spawn: vi.fn(() => {
+        queueMicrotask(() => { exitedChild.emit('exit', 1, null) })
+        return exitedChild as ChildProcess
+      }),
     })
     await expect(exited.value.start({
       executablePath: 'chrome.exe',
@@ -517,10 +478,12 @@ describe('WindowsChromeBackend', () => {
       visible: false,
     })).rejects.toMatchObject({ code: 'BRIDGE_CHROME_BACKEND_ERROR' })
 
-    const spawnError = backend()
-    spawnError.waitForCdp.mockImplementation(async () => {
-      spawnError.child.emit('error', new Error('spawn failed'))
-      return 'ws://browser'
+    const errorChild = new FakeChildProcess()
+    const spawnError = backend({
+      spawn: vi.fn(() => {
+        queueMicrotask(() => { errorChild.emit('error', new Error('spawn failed')) })
+        return errorChild as ChildProcess
+      }),
     })
     await expect(spawnError.value.start({
       executablePath: 'chrome.exe',
@@ -529,14 +492,15 @@ describe('WindowsChromeBackend', () => {
       visible: false,
     })).rejects.toThrow('spawn failed')
 
-    const cdpFailure = backend()
-    cdpFailure.waitForCdp.mockRejectedValue(new Error('cdp failed'))
-    await expect(cdpFailure.value.start({
+    const timedOutChild = new FakeChildProcess()
+    const timedOut = backend({
+      spawn: vi.fn(() => timedOutChild as ChildProcess),
+    })
+    await expect(timedOut.value.start({
       executablePath: 'chrome.exe',
       profileDirectory: 'profile',
       startupTimeoutMs: 1,
       visible: false,
-    })).rejects.toThrow('cdp failed')
-    expect(cdpFailure.exec).toHaveBeenCalled()
+    })).rejects.toMatchObject({ code: 'BRIDGE_CHROME_BACKEND_ERROR' })
   })
 })

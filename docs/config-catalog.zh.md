@@ -1410,7 +1410,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-ecom-agent-bridge`
 
-- `inject`: `agents` · `skills`
+- `inject`: `agentDefaultModel` · `agents` · `skills`
 - `source`: [`packages/downstream/ecom-agent-bridge/src/config.ts`](../packages/downstream/ecom-agent-bridge/src/config.ts)
 
 ```ts config-catalog
@@ -1418,7 +1418,7 @@ export interface Config {
 export interface BridgeConfig {
   /** Absolute path to the Chrome executable launched for login. */
   chromeExecutablePath: string
-  /** Positive deadline for CDP readiness after launching Chrome. */
+  /** Positive deadline for Chrome process launch acknowledgement. */
   chromeStartupTimeoutMs: number
   /** Positive deadline for terminating all Chrome processes. */
   chromeExitTimeoutMs: number

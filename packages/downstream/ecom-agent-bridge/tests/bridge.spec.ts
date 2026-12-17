@@ -108,7 +108,6 @@ class FakeChrome {
       const browser: OwnedChrome = {
         bridgeSessionId,
         profileDirectory: `C:\\profiles\\${bridgeSessionId}\\profile`,
-        cdpEndpoint: 'ws://127.0.0.1:9222/devtools/browser/test',
         process,
         close: async () => this.manager.closeSession(browser),
       }
@@ -211,15 +210,12 @@ function harness(
   const template = fakeTemplates(templateRecord(root))
   let loginControl: LoginOperationControl | undefined
   const loginCancel = vi.fn(async () => {})
-  const loginClear = vi.fn()
   const mountLoginTools = vi.fn(async (_ctx: Context, options: { cancelAgent?: () => Promise<void> }) => {
     let cancelled = false
     loginControl = {
       result: () => !cancelled && runner.loginSucceeds ? { succeeded: true } : undefined,
-      clearCredentials: loginClear,
       cancel: async () => {
         cancelled = true
-        loginClear()
         await options.cancelAgent?.()
         await loginCancel()
       },
@@ -247,7 +243,6 @@ function harness(
     mountLoginTools,
     mountReportTools,
     loginCancel,
-    loginClear,
     get loginControl() {
       return loginControl
     },
@@ -303,8 +298,10 @@ describe('BridgeRuntime login and browser lifecycle', () => {
       'create-session',
     ])
     expect(test.mountLoginTools).toHaveBeenCalledOnce()
-    expect(JSON.stringify(test.runner.requests[0]!.request.message)).not.toContain('secret-password')
-    expect(test.loginClear).toHaveBeenCalledOnce()
+    expect(test.runner.requests[0]!.request.message).toContain('"loginPassword":"secret-password"')
+    expect(test.runner.requests[0]!.request.message).toContain('CUA')
+    expect(test.runner.requests[0]!.request.message).not.toContain('mcp__playwright')
+    expect(test.runner.requests[0]!.request.message).toContain('bridge_login_result')
   })
 
   it('rejects login when the template is unavailable or another session owns Chrome', async () => {
@@ -353,6 +350,52 @@ describe('BridgeRuntime login and browser lifecycle', () => {
       reason: 'failed',
     })).resolves.toEqual({ closed: true, profileRemoved: true })
   })
+
+  it('rejects close for another active session and allows only a missing browser to report no active browser', async () => {
+    const root = await tempRoot()
+    const test = harness(root)
+    await test.runtime.loginPlatform({
+      bridgeSessionId: 'session-1',
+      loginProfiles: [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }],
+    })
+
+    await expect(test.runtime.closeBrowser({
+      bridgeSessionId: 'session-2',
+      reason: 'failed',
+    })).rejects.toMatchObject({ code: 'BRIDGE_SESSION_BUSY' })
+    await test.runtime.closeBrowser({ bridgeSessionId: 'session-1', reason: 'completed' })
+    await expect(test.runtime.closeBrowser({
+      bridgeSessionId: 'session-1',
+      reason: 'completed',
+    })).rejects.toMatchObject({ code: 'NO_ACTIVE_BROWSER' })
+  })
+
+  it.each(['failed', 'cancelled'] as const)(
+    'releases the bridge session after a %s browser close',
+    async (reason) => {
+      const root = await tempRoot()
+      const test = harness(root)
+      const profiles = [{
+        platform: 'TAOBAO',
+        loginUrl: 'https://example.test/login',
+        loginAccount: 'account',
+        loginPassword: 'secret',
+      }]
+      await test.runtime.loginPlatform({ bridgeSessionId: 'session-1', loginProfiles: profiles })
+
+      await test.runtime.closeBrowser({ bridgeSessionId: 'session-1', reason })
+
+      await expect(test.runtime.loginPlatform({
+        bridgeSessionId: 'session-1',
+        loginProfiles: profiles,
+      })).resolves.toEqual({ loginSucceeded: true, browserKeptOpen: true })
+    },
+  )
 
   it('rejects report while the same browser is open and allows it once after close', async () => {
     const root = await tempRoot()
@@ -588,7 +631,7 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(test.runtime.closeBrowser({
       bridgeSessionId: 'missing',
       reason: 'failed',
-    })).rejects.toMatchObject({ code: 'BRIDGE_SESSION_BUSY' })
+    })).rejects.toMatchObject({ code: 'NO_ACTIVE_BROWSER' })
     await test.runtime.dispose()
     await expect(test.runtime.dispose()).resolves.toBeUndefined()
     await expect(test.runtime.syncChromeTemplate({
