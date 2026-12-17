@@ -35,9 +35,11 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
 import { DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { provideCmdline, type AppReady } from '@deepseek-ai/dsh-cmdline'
+import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
 import { createProcessShutdown, type ProcessShutdown } from './process-shutdown.ts'
 
 const NAME = 'dsh'
+const ENTERPRISE_AUTH_BUNDLE = '@deepseek-ai/dsh-enterprise-auth-bundle'
 
 /** Launcher-owned readiness signal committed only after boot and host setup succeed. */
 function createAppReady(): { service: AppReady; commit(): void } {
@@ -207,6 +209,19 @@ interface ComposedProfile {
   overlayPaths: string[]
 }
 
+function applyStoredEnterpriseAccountScope(
+  profile: Profile,
+  environment: LaunchEnvironmentSnapshot,
+): void {
+  if (!profile.layers.some(layer => layer.packageName === ENTERPRISE_AUTH_BUNDLE)) return
+  if (environment.get('DSH_ACCOUNT_SCOPE') !== undefined) return
+  const issuer = environment.get('DSH_ENTERPRISE_ISSUER')?.value
+  if (issuer === undefined) return
+  const clientId = environment.get('DSH_ENTERPRISE_CLIENT_ID')?.value
+  const scope = resolveStoredEnterpriseAccountScope(issuer, clientId)
+  if (scope !== null) process.env.DSH_ACCOUNT_SCOPE = scope
+}
+
 /**
  * Load `name` and compose its effective patch stack: bundle layers in
  * `dsh.profile.bundles` order (a base-backed profile gets the base bundle's
@@ -304,6 +319,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
     const composed = await composeProfile(
       options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
     )
+    applyStoredEnterpriseAccountScope(composed.profile, options.environment)
     const appReady = createAppReady()
     const shutdown = createProcessShutdown(dispose)
     const signalShutdown = new AbortController()

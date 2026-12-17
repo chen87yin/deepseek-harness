@@ -1,0 +1,195 @@
+# Upstream patch: 17-web-enterprise-profile-boot
+# Title: Enterprise account scope before profile boot
+# Concern: Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates
+# Owner: apps/cli
+# Reason: Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin.
+# Replaces: No downstream plugin extension point exists before profile configuration evaluation
+# Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts
+diff --git a/apps/cli/src/profile-boot.ts b/apps/cli/src/profile-boot.ts
+index d46028c4bb8af3409f37b298f77d059229206dbf..171181e40d6a70f01d2b4949a3b7c711b297d76a 100644
+--- a/apps/cli/src/profile-boot.ts
++++ b/apps/cli/src/profile-boot.ts
+@@ -35,9 +35,11 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+ import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
+ import { DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
+ import { provideCmdline, type AppReady } from '@deepseek-ai/dsh-cmdline'
++import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
+ import { createProcessShutdown, type ProcessShutdown } from './process-shutdown.ts'
+ 
+ const NAME = 'dsh'
++const ENTERPRISE_AUTH_BUNDLE = '@deepseek-ai/dsh-enterprise-auth-bundle'
+ 
+ /** Launcher-owned readiness signal committed only after boot and host setup succeed. */
+ function createAppReady(): { service: AppReady; commit(): void } {
+@@ -207,6 +209,19 @@ interface ComposedProfile {
+   overlayPaths: string[]
+ }
+ 
++function applyStoredEnterpriseAccountScope(
++  profile: Profile,
++  environment: LaunchEnvironmentSnapshot,
++): void {
++  if (!profile.layers.some(layer => layer.packageName === ENTERPRISE_AUTH_BUNDLE)) return
++  if (environment.get('DSH_ACCOUNT_SCOPE') !== undefined) return
++  const issuer = environment.get('DSH_ENTERPRISE_ISSUER')?.value
++  if (issuer === undefined) return
++  const clientId = environment.get('DSH_ENTERPRISE_CLIENT_ID')?.value
++  const scope = resolveStoredEnterpriseAccountScope(issuer, clientId)
++  if (scope !== null) process.env.DSH_ACCOUNT_SCOPE = scope
++}
++
+ /**
+  * Load `name` and compose its effective patch stack: bundle layers in
+  * `dsh.profile.bundles` order (a base-backed profile gets the base bundle's
+@@ -304,6 +319,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
+     const composed = await composeProfile(
+       options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
+     )
++    applyStoredEnterpriseAccountScope(composed.profile, options.environment)
+     const appReady = createAppReady()
+     const shutdown = createProcessShutdown(dispose)
+     const signalShutdown = new AbortController()
+diff --git a/apps/cli/tests/resolved-profile-boot.spec.ts b/apps/cli/tests/resolved-profile-boot.spec.ts
+index 40630df491942e7a013dcf365c6b723520358757..a3151b22469d31df4444a05eb27de37a5da68c8f 100644
+--- a/apps/cli/tests/resolved-profile-boot.spec.ts
++++ b/apps/cli/tests/resolved-profile-boot.spec.ts
+@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
+ import { tmpdir } from 'node:os'
+ import { join, relative } from 'node:path'
+ import { Context } from '@deepseek-ai/cordis'
++import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
+ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
+ import {
+   boot, composeEntries, createRuntimeResolution,
+@@ -23,6 +24,9 @@ vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
+   }
+ })
+ vi.mock('@deepseek-ai/dsh-http-proxy', () => ({ installProxyFromEnvironment: vi.fn() }))
++vi.mock('@deepseek-ai/dsh-enterprise-auth-bundle', () => ({
++  resolveStoredEnterpriseAccountScope: vi.fn(),
++}))
+ 
+ const homes: string[] = []
+ // runProfile writes the suffix into process.env; stubbing first lets afterEach restore it.
+@@ -214,3 +218,121 @@ describe('profile User-Agent suffix', () => {
+     expect(seen).toBe('dsh-profile/my%20web')
+   })
+ })
++
++describe('enterprise account scope', () => {
++  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
++
++  function stageRun(
++    environment: ReturnType<typeof createLaunchEnvironmentSnapshot>,
++    bundles: readonly string[],
++  ) {
++    const home = mkdtempSync(join(tmpdir(), 'dsh-profile-enterprise-scope-'))
++    homes.push(home)
++    mkdirSync(join(home, 'runtime'))
++    writeFileSync(join(home, 'runtime/package.json'), '{"name":"test-runtime","version":"1.0.0"}')
++    writeFileSync(join(home, 'package.json'), '{"name":"test-bundle","version":"1.0.0"}')
++    vi.stubEnv('DSH_HOME', home)
++    vi.stubEnv('DSH_ACCOUNT_SCOPE', environment.get('DSH_ACCOUNT_SCOPE')?.value)
++    vi.spyOn(process, 'on').mockReturnValue(process)
++    vi.mocked(installProxyFromEnvironment).mockResolvedValue(async () => {})
++    const observation = { bootCalls: 0, scope: undefined as string | undefined }
++    const bootFailure = new Error('stop after observing the environment')
++    vi.mocked(boot).mockImplementation(() => {
++      observation.bootCalls++
++      observation.scope = process.env.DSH_ACCOUNT_SCOPE
++      return Promise.reject(bootFailure)
++    })
++    const profile: Profile = {
++      skippedBundles: [],
++      name: 'web',
++      dir: home,
++      patchPath: join(home, 'cordis.patch.yml'),
++      patches: [],
++      layers: bundles.map(packageName => ({
++        packageName,
++        packageDir: home,
++        patchPaths: [],
++        patches: [],
++      })),
++    }
++    const run = runProfile({
++      environment,
++      profile: 'web',
++      resolvedProfile: { profile, installAnchor: join(home, 'runtime/package.json') },
++      patchFiles: [],
++      args: [],
++    })
++    return { run, observation, bootFailure }
++  }
++
++  it('sets the stored scope before boot when the enterprise bundle is loaded', async () => {
++    const issuer = 'https://auth.example.com'
++    const clientId = 'web-client'
++    const environment = createLaunchEnvironmentSnapshot([{
++      source: 'process',
++      values: { DSH_ENTERPRISE_ISSUER: issuer, DSH_ENTERPRISE_CLIENT_ID: clientId },
++    }])
++    vi.mocked(resolveStoredEnterpriseAccountScope).mockReturnValue('stored-account-scope')
++
++    const { run, observation, bootFailure } = stageRun(environment, [enterpriseBundle])
++
++    await expect(run).rejects.toBe(bootFailure)
++    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledOnce()
++    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledWith(issuer, clientId)
++    expect(observation).toEqual({ bootCalls: 1, scope: 'stored-account-scope' })
++  })
++
++  it('does not overwrite an explicit launch-environment scope', async () => {
++    const environment = createLaunchEnvironmentSnapshot([{
++      source: 'process',
++      values: {
++        DSH_ENTERPRISE_ISSUER: 'https://auth.example.com',
++        DSH_ACCOUNT_SCOPE: 'explicit-scope',
++      },
++    }])
++
++    const { run, observation, bootFailure } = stageRun(environment, [enterpriseBundle])
++
++    await expect(run).rejects.toBe(bootFailure)
++    expect(resolveStoredEnterpriseAccountScope).not.toHaveBeenCalled()
++    expect(observation).toEqual({ bootCalls: 1, scope: 'explicit-scope' })
++  })
++
++  it('does not read the stored scope without the enterprise bundle', async () => {
++    const environment = createLaunchEnvironmentSnapshot([{
++      source: 'process',
++      values: { DSH_ENTERPRISE_ISSUER: 'https://auth.example.com' },
++    }])
++
++    const { run, observation, bootFailure } = stageRun(environment, ['@deepseek-ai/dsh-web-app'])
++
++    await expect(run).rejects.toBe(bootFailure)
++    expect(resolveStoredEnterpriseAccountScope).not.toHaveBeenCalled()
++    expect(observation).toEqual({ bootCalls: 1, scope: undefined })
++  })
++
++  it('leaves a missing issuer to the enterprise plugin configuration check', async () => {
++    const environment = createLaunchEnvironmentSnapshot([])
++
++    const { run, observation, bootFailure } = stageRun(environment, [enterpriseBundle])
++
++    await expect(run).rejects.toBe(bootFailure)
++    expect(resolveStoredEnterpriseAccountScope).not.toHaveBeenCalled()
++    expect(observation).toEqual({ bootCalls: 1, scope: undefined })
++  })
++
++  it('stops before boot when the stored scope cannot be read', async () => {
++    const environment = createLaunchEnvironmentSnapshot([{
++      source: 'process',
++      values: { DSH_ENTERPRISE_ISSUER: 'https://auth.example.com' },
++    }])
++    const failure = new Error('keyring unavailable')
++    vi.mocked(resolveStoredEnterpriseAccountScope).mockImplementation(() => { throw failure })
++
++    const { run, observation } = stageRun(environment, [enterpriseBundle])
++
++    await expect(run).rejects.toBe(failure)
++    expect(resolveStoredEnterpriseAccountScope).toHaveBeenCalledOnce()
++    expect(observation).toEqual({ bootCalls: 0, scope: undefined })
++  })
++})
