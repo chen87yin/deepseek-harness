@@ -1,4 +1,4 @@
-/** Stateful orchestration of the five public bridge methods. */
+/** Stateful orchestration of the six public bridge methods. */
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { BridgeConfig } from './config.ts'
@@ -36,6 +36,7 @@ import type {
   BridgeLoginPlatformParamsSchema,
   BridgeLoginPlatformResult,
   BridgeMethodResult,
+  BridgeResetSessionResult,
   BridgeRequest,
   BridgeSyncChromeTemplateParamsSchema,
   BridgeSyncChromeTemplateResult,
@@ -110,6 +111,7 @@ export class BridgeRuntime {
   private state: BridgeSessionState = idleBridgeSession()
   private browser: OwnedChrome | undefined
   private activeOperation: ActiveOperation | undefined
+  private resetting: Promise<BridgeResetSessionResult> | undefined
   private disposed = false
 
   /** @param dependencies - configured adapters and bridge-owned resources. */
@@ -141,6 +143,8 @@ export class BridgeRuntime {
         return this.generateReport(request.params)
       case 'bridge.cancelOperation':
         return this.cancelOperation(request.params)
+      case 'bridge.resetSession':
+        return this.resetSession()
     }
   }
 
@@ -173,8 +177,11 @@ export class BridgeRuntime {
       bridgeSessionId: params.bridgeSessionId,
       cancel: async () => {
         cancellation.abort()
-        await loginControl?.cancel()
-        await settled.promise
+        try {
+          await loginControl?.cancel()
+        } finally {
+          await settled.promise
+        }
       },
     }
     this.activeOperation = operation
@@ -358,6 +365,7 @@ export class BridgeRuntime {
     target: 'login' | 'report'
     reason: string
   }): Promise<{ cancelled: boolean }> {
+    this.assertAvailable()
     const operation = this.activeOperation
     if (operation === undefined
       || operation.bridgeSessionId !== params.bridgeSessionId
@@ -368,11 +376,36 @@ export class BridgeRuntime {
     return { cancelled: true }
   }
 
+  /**
+   * Cancel active work, close the Bridge-owned browser, and restore idle state.
+   * @returns whether an active Bridge interaction was reset.
+   */
+  async resetSession(): Promise<BridgeResetSessionResult> {
+    this.assertNotDisposed()
+    if (this.resetting !== undefined) return this.resetting
+    if (!this.hasActiveSession()) return { reset: false }
+
+    const resetting = this.performReset()
+    this.resetting = resetting
+    try {
+      return await resetting
+    } finally {
+      if (this.resetting === resetting) this.resetting = undefined
+    }
+  }
+
   /** Cancel in-flight work and close any browser still owned by the plugin. */
   async dispose(): Promise<void> {
     if (this.disposed) return
     this.disposed = true
     let firstError: unknown
+    if (this.resetting !== undefined) {
+      try {
+        await this.resetting
+      } catch (error) {
+        firstError = error
+      }
+    }
     if (this.activeOperation !== undefined) {
       try {
         await this.activeOperation.cancel()
@@ -396,7 +429,48 @@ export class BridgeRuntime {
     }
   }
 
+  private hasActiveSession(): boolean {
+    return this.state.phase !== 'idle'
+      || this.browser !== undefined
+      || this.activeOperation !== undefined
+  }
+
+  private async performReset(): Promise<BridgeResetSessionResult> {
+    const operation = this.activeOperation
+    if (operation !== undefined) {
+      try {
+        await operation.cancel()
+      } catch (error) {
+        if (this.activeOperation === operation) {
+          throw new BridgeError('BRIDGE_RESET_FAILED', { cause: error })
+        }
+      }
+    }
+
+    const browser = this.browser
+    if (browser !== undefined) {
+      try {
+        await this.dependencies.chrome.closeSession(browser)
+      } catch (error) {
+        if (error instanceof BridgeError
+          && (error.code === 'CHROME_CLOSE_FAILED' || error.code === 'PROFILE_CLEANUP_FAILED')) {
+          throw error
+        }
+        throw new BridgeError('BRIDGE_RESET_FAILED', { cause: error })
+      }
+      if (this.browser === browser) this.browser = undefined
+    }
+
+    this.state = idleBridgeSession()
+    return { reset: true }
+  }
+
   private assertAvailable(): void {
+    this.assertNotDisposed()
+    if (this.resetting !== undefined) throw new BridgeError('BRIDGE_SESSION_BUSY')
+  }
+
+  private assertNotDisposed(): void {
     if (this.disposed) throw new BridgeError('BRIDGE_SESSION_BUSY')
   }
 }
