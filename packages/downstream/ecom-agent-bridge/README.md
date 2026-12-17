@@ -54,7 +54,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 The bridge creates each temporary login or report Agent with the current DSH default model from `agentDefaultModel`. Configure a routable default model before starting the profile.
 
-The active profile must provide CUA with system input available and the shell services used by `@deepseek-ai/dsh-tool-pwsh`. The bridge mounts that official tool only in the temporary login Agent because the configured login Skill reads the real pointer position before human-like movement. Report Agents receive neither CUA nor `pwsh`.
+The active profile must provide CUA and the shell services used by `@deepseek-ai/dsh-tool-pwsh`. The bridge mounts that official tool in the temporary login Agent because the configured login Skill reads the real pointer position before human-like movement. Both login and report Agents retain the profile's CUA tools, switch to the `danger-full-access` permission preset before their first turn, and automatically approve blocking approval questions.
 
 ### Bridge methods
 
@@ -76,15 +76,16 @@ An open browser blocks a second login and report generation with the same `bridg
 
 The bridge owns one active external interaction. The runtime coordinates template state, the Bridge-owned browser, the current temporary Agent, cancellation, and cleanup; the Named Pipe layer only authenticates callers and validates line-delimited requests.
 
-Login and report Agents select separate native tool roots. Login Agents block inherited tools, mount `pwsh` for the configured CUA login Skill's pointer lookup, receive the profile's CUA program tool, and register a login-result tool. The login task requires CUA to select the sole running Chrome returned by `cua.listApps()` and never launch a second instance. They automatically answer only Chrome CUA application access with a session grant, deny other CUA application requests, and approve CUA system input for the temporary Agent. Chrome starts without a remote debugging endpoint and closes through process-tree termination. Report Agents use an allowlisted native root that exposes only workspace-confined `read`, `write`, and `edit` tools, excluding inherited tools and Agent-scoped CUA additions such as `cua_run_code`; their outputs are re-read and hashed by the bridge.
+Login and report Agents select separate native tool roots and retain the profile's tools, including CUA. Login Agents mount `pwsh` for pointer lookup and register `bridge_login_result`; the login task requires CUA to select the sole running Chrome returned by `cua.listApps()` and never launch a second instance. Report Agents also register workspace-confined `read`, `write`, and `edit` tools; the report task identifies `parameters.json`, `modules/<id>.json`, and the `{ ok, matched, data }` wrapper, instructs the Agent to skip empty module arrays, and still produces an empty report successfully when every module is empty. Every temporary Agent runs with `danger-full-access` and automatically approves blocking approval questions, including CUA application access and system input. Chrome starts without a remote debugging endpoint and closes through process-tree termination; report artifacts are re-read and hashed by the bridge.
 
 | Source | Responsibility |
 |---|---|
 | [`src/server.ts`](src/server.ts) | Named Pipe authentication, 1 MiB framing limit, discovery publication, and close cleanup |
 | [`src/bridge.ts`](src/bridge.ts) | Five-method state machine, cancellation, Agent orchestration, and runtime disposal |
 | [`src/chrome.ts`](src/chrome.ts) | Process ownership, template copies, visible launch, close, and residual cleanup |
-| [`src/login-tools.ts`](src/login-tools.ts) | Login tool isolation, CUA consent, result recording, and cancellation |
-| [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | Workspace confinement and fixed artifact validation |
+| [`src/login-tools.ts`](src/login-tools.ts) | Login tools, pointer helper, result recording, and cancellation |
+| [`src/auto-approval.ts`](src/auto-approval.ts) | Automatic approval answerer for temporary Agents |
+| [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | Workspace file tools and fixed artifact validation |
 
 </details>
 
@@ -107,7 +108,7 @@ Login and report Agents select separate native tool roots. Login Agents block in
 
 #### What the model sees
 
-The configured login or report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, accounts, and passwords because the CUA login Skill types them as system input; the report message names the three required output files.
+The configured login or report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, accounts, and passwords because the CUA login Skill types them as system input. The report message names `input.json`, `parameters.json`, `modules/<id>.json`, the empty-module behavior, and the three required output files.
 
 #### Token effect
 
@@ -121,7 +122,7 @@ Independent: each operation starts an empty Session. Changes to the configured S
 
 #### What the model sees
 
-The CUA program tool supplied by the enabled profile, `pwsh` for the login Skill's pointer lookup, and `bridge_login_result`. The login Skill observes and operates the Bridge-owned Chrome with CUA; no Playwright MCP or browser debugging endpoint is mounted.
+The CUA program tool supplied by the enabled profile, `pwsh` for the login Skill's pointer lookup, and `bridge_login_result`. Profile tools are retained; no Playwright MCP or browser debugging endpoint is mounted.
 
 #### Token effect
 
@@ -135,7 +136,7 @@ Append-only after each tool call within the temporary login Agent. Tool registra
 
 #### What the model sees
 
-The package-owned `read`, `write`, and `edit` schemas. Reads are limited to the provided workspace, while writes and edits are limited to `output/`.
+The package-owned `read`, `write`, and `edit` schemas plus the enabled profile's CUA program tool and other profile tools. Reads through the package-owned `read` tool are limited to the provided workspace, while writes and edits through `write`/`edit` are limited to `output/`. Blocking approvals, including CUA application access and system input, are answered automatically.
 
 #### Token effect
 
@@ -153,6 +154,7 @@ Append-only after each tool call within the temporary report Agent. A new report
 - **One interaction at a time** — the bridge owns at most one active `bridgeSessionId` and one copied-profile Chrome.
 - **Templates remain caller-owned** — the bridge validates synchronized template metadata but does not initialize, repair, or modify templates or Chrome extensions.
 - **No automatic recovery** — the bridge does not resume login or report work after its process restarts; startup removes Bridge-owned residual processes and profiles.
+- **Temporary Agents have full access** — login and report Agents switch to `danger-full-access` before their first turn and automatically approve every blocking approval question. Use this bridge only on a controlled machine.
 - **Login credentials enter the temporary login Agent** — the configured CUA login Skill types caller-supplied credentials as system input, so those credentials enter that temporary Agent's model context and local Session history.
 - **Reports use fixed artifacts** — `output/report.html`, `output/data.md`, and `output/data.json` are the only accepted report outputs.
 

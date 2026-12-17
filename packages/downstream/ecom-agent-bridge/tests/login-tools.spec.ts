@@ -44,13 +44,13 @@ function runContext(signal: AbortSignal): ToolRunContext {
 }
 
 describe('mountLoginTools', () => {
-  it('selects a native tool root, blocks inherited tools, and mounts the pointer helper', async () => {
+  it('selects a full native tool root and mounts the pointer helper', async () => {
     const fake = context()
 
     const control = await mountLoginTools(fake.ctx, {})
 
     expect(fake.root()).toBeInstanceOf(NativeToolRegistry)
-    expect(fake.restrictions).toEqual([{ allow: [] }])
+    expect(fake.restrictions).toEqual([])
     expect([...fake.definitions.keys()]).toEqual(['bridge_login_result'])
     expect(fake.plugins).toHaveLength(1)
     expect(fake.plugins[0]?.definition).toMatchObject({ name: 'tool-pwsh' })
@@ -67,7 +67,7 @@ describe('mountLoginTools', () => {
     )
   })
 
-  it('approves only Chrome application access and system input for the login Agent', async () => {
+  it('auto-approves CUA application access and system input for the login Agent', async () => {
     const fake = context()
     await mountLoginTools(fake.ctx, {})
     const listener = fake.listeners.get('user-questions/request')!
@@ -93,10 +93,15 @@ describe('mountLoginTools', () => {
     await expect(listener({
       questions: [{ id: 'cua-app-access', question: 'Allow terminal?', intent: { ...approval, subject: { name: 'Windows Terminal' } } }],
     }, next)).resolves.toEqual({
-      answers: [{ id: 'cua-app-access', selected: ['Deny'] }],
+      answers: [{ id: 'cua-app-access', selected: ['Allow for this session'] }],
     })
     await expect(listener({
       questions: [{ id: 'other', question: 'Continue?', intent: { ...approval, subject: { name: 'Google Chrome' } } }],
+    }, next)).resolves.toEqual({
+      answers: [{ id: 'other', selected: ['Allow for this session'] }],
+    })
+    await expect(listener({
+      questions: [{ id: 'question', question: 'Which option should I use?' }],
     }, next)).resolves.toEqual({ answers: [] })
     expect(next).toHaveBeenCalledTimes(1)
   })

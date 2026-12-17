@@ -3,39 +3,11 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, win32 } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, ToolArgsError, type ToolRegistry } from '@deepseek-ai/dsh-tools'
+import { defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
 import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
+import { installAutoApproval } from './auto-approval.ts'
 import { BridgeError } from './error.ts'
 import { containedPath, containedWritablePath } from './paths.ts'
-
-const REPORT_TOOL_NAMES = new Set(['read', 'write', 'edit'])
-
-/** Native root that hides inherited tools and own-scope additions such as CUA. */
-function reportToolRoot(): ToolRegistry {
-  const root = new NativeToolRegistry('report tool root')
-  const allowed = (name: string): boolean => REPORT_TOOL_NAMES.has(name)
-  return {
-    register(tool) {
-      return allowed(tool.name) ? root.register(tool) : () => {}
-    },
-    include(source) {
-      return root.include({
-        get(name, scope) {
-          return allowed(name) ? source.get(name, scope) : undefined
-        },
-        getAll(scope) {
-          return source.getAll(scope).filter(tool => allowed(tool.name))
-        },
-      })
-    },
-    get(name, scope) {
-      return allowed(name) ? root.get(name, scope) : undefined
-    },
-    getAll(scope) {
-      return root.getAll(scope)
-    },
-  }
-}
 
 function absolutePath(base: string, filePath: string): string {
   return win32.isAbsolute(filePath) ? filePath : win32.resolve(base, filePath)
@@ -60,12 +32,13 @@ async function writableOutputFile(workspace: string, filePath: string): Promise<
 }
 
 /**
- * Select an allowlisted native root containing only workspace-confined read, write, and edit tools.
+ * Select a native report tool surface and register workspace-confined file tools.
  * @param agentCtx - unpublished report Agent scope.
  * @param workspace - validated report workspace directory.
  */
 export function mountReportTools(agentCtx: Context, workspace: string): void {
-  agentCtx.tools.setRoot(reportToolRoot())
+  agentCtx.tools.setRoot(new NativeToolRegistry())
+  installAutoApproval(agentCtx)
   agentCtx.tools.register(defineTool({
     name: 'read',
     description: 'Read a UTF-8 file inside the current report workspace.',

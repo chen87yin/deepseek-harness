@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolDefinition, ToolRegistry, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { mountReportTools, prepareReportWorkspace } from '../src/report-tools.ts'
@@ -16,6 +16,7 @@ async function tempRoot(): Promise<string> {
 
 function context() {
   const definitions = new Map<string, ToolDefinition>()
+  const listeners = new Map<string, (request: unknown, next: () => Promise<unknown>) => unknown>()
   let root: ToolRegistry | undefined
   const cuaTool: ToolDefinition = {
     name: 'cua_run_code',
@@ -47,8 +48,12 @@ function context() {
         return () => { definitions.delete(definition.name) }
       },
     },
+    on(name: string, listener: (request: unknown, next: () => Promise<unknown>) => unknown) {
+      listeners.set(name, listener)
+      return () => {}
+    },
   } as Context
-  return { ctx, definitions, root: () => root }
+  return { ctx, definitions, listeners, root: () => root }
 }
 
 function runContext(): ToolRunContext {
@@ -60,16 +65,38 @@ afterEach(async () => {
 })
 
 describe('mountReportTools', () => {
-  it('publishes only controlled read, write, and edit tools', async () => {
+  it('registers report file tools without hiding CUA and auto-approves CUA consent', async () => {
     const root = await tempRoot()
     await mkdir(join(root, 'output'))
     const fake = context()
 
     mountReportTools(fake.ctx, root)
 
-    expect(fake.root()?.getAll().map(tool => tool.name).sort()).toEqual(['edit', 'read', 'write'])
-    expect(fake.root()?.get('cua_run_code')).toBeUndefined()
+    expect(fake.root()?.getAll().map(tool => tool.name).sort()).toEqual(['cua_run_code', 'edit', 'read', 'write'])
+    expect(fake.root()?.get('cua_run_code')).toBeDefined()
     expect([...fake.definitions.keys()].sort()).toEqual(['edit', 'read', 'write'])
+    const listener = fake.listeners.get('user-questions/request')!
+    const next = vi.fn(async () => ({ answers: [] }))
+    const approval = {
+      kind: 'approval' as const,
+      approve: 'Allow for this session',
+      reject: 'Deny',
+      subject: { name: 'Windows Terminal' },
+    }
+    await expect(listener({
+      questions: [{ id: 'cua-app-access', question: 'Allow terminal?', intent: approval }],
+    }, next)).resolves.toEqual({
+      answers: [{ id: 'cua-app-access', selected: ['Allow for this session'] }],
+    })
+    await expect(listener({
+      questions: [{ id: 'other', question: 'Continue?', intent: approval }],
+    }, next)).resolves.toEqual({
+      answers: [{ id: 'other', selected: ['Allow for this session'] }],
+    })
+    await expect(listener({
+      questions: [{ id: 'question', question: 'Which option should I use?' }],
+    }, next)).resolves.toEqual({ answers: [] })
+    expect(next).toHaveBeenCalledTimes(1)
     for (const definition of fake.definitions.values()) {
       expect(definition.output.render({}, 'ok')).toEqual([{ type: 'text', text: 'ok' }])
     }

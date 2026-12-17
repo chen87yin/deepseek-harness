@@ -307,7 +307,14 @@ export class BridgeRuntime {
         bridgeSessionId: params.bridgeSessionId,
         cwd: workspace,
         skillName: this.dependencies.config.reportSkillName,
-        message: 'Generate report.html, data.md, and data.json in output/ from this workspace.',
+        message: [
+          'Analyze this report workspace with the configured report skill and generate output/report.html, output/data.md, and output/data.json.',
+          'input.json is report configuration, not business data.',
+          'parameters.json contains the requested parameter values such as date_period.',
+          'Modules are listed in input.json.modules; each module output is modules/<id>.json with structure { ok, matched, data: rows }.',
+          'Read parameters.json and every listed module file. Skip modules whose data array is empty and analyze the remaining modules.',
+          'If every module data array is empty, still generate an empty report successfully.',
+        ].join('\n'),
         signal: cancellation.signal,
         setup: (agentCtx) => {
           this.dependencies.mountReportTools(agentCtx, workspace)

@@ -296,6 +296,7 @@ describe('bridge plugin activation', () => {
       agentDefaultModel: {
         currentSelection: () => ({ provider: 'default-provider', model: 'default-model' }),
       },
+      get: vi.fn(() => undefined),
     })
     const chrome = dependencies.chrome(values)
     const runner = dependencies.agentRunner(ctx)

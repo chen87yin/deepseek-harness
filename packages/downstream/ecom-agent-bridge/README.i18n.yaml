@@ -21,14 +21,14 @@
   en: a4356d9663b2fb1d
   zh: fa9d23b06fac2e3a
 /deepseek-ai-dsh-ecom-agent-bridge/use-this-package/minimal-configuration:
-  en: 1effe1e319c3ad6b
-  zh: 7ba42c308a62d615
+  en: 6625bce60c84316c
+  zh: 91f845e8488ded63
 /deepseek-ai-dsh-ecom-agent-bridge/use-this-package/bridge-methods:
   en: c9ebcf3d2ed1e2b6
   zh: 2b858ea3391c341d
 /deepseek-ai-dsh-ecom-agent-bridge/understand-the-implementation:
-  en: 44ddc0d17b952aac
-  zh: c2abeb81ae059941
+  en: d143d2852a197ac1
+  zh: e7903c7dae155641
 /deepseek-ai-dsh-ecom-agent-bridge/further-exploration:
   en: a892f3bbb85d4cf2
   zh: 3963bc29a35cf78e
@@ -39,8 +39,8 @@
   en: 3a5a3809729430c3
   zh: 1d1debb997f370e6
 /deepseek-ai-dsh-ecom-agent-bridge/model-experience/temporary-agent-task/what-the-model-sees:
-  en: f961fdf44c1fd134
-  zh: 629d1e2a5b5abb3b
+  en: 007bccb2ef49d24e
+  zh: f6ae7beb958c5b25
 /deepseek-ai-dsh-ecom-agent-bridge/model-experience/temporary-agent-task/token-effect:
   en: d63fe2a85d031c9c
   zh: 4ae162d242973f9a
@@ -51,8 +51,8 @@
   en: b942bcb10b5c5360
   zh: 56ced0c98b9d0fb8
 /deepseek-ai-dsh-ecom-agent-bridge/model-experience/login-only-tools/what-the-model-sees:
-  en: 3f64bc86f4bbc799
-  zh: 8383d111fc3efdc9
+  en: a860e9ce660ba963
+  zh: 536058c8eae23406
 /deepseek-ai-dsh-ecom-agent-bridge/model-experience/login-only-tools/token-effect:
   en: 15c17552f4e8e904
   zh: d490f91eecedec55
@@ -63,8 +63,8 @@
   en: db4035becaf5fda7
   zh: 5a8257f1093eef76
 /deepseek-ai-dsh-ecom-agent-bridge/model-experience/report-only-tools/what-the-model-sees:
-  en: be44719ecda7c9ca
-  zh: aae2ee4dc5f2c924
+  en: 37f088924ba9311b
+  zh: d959e641836c2855
 /deepseek-ai-dsh-ecom-agent-bridge/model-experience/report-only-tools/token-effect:
   en: ee6734bd76c4b54d
   zh: 99ea2710374a7161
@@ -72,8 +72,8 @@
   en: f84a5ba8d388b7b7
   zh: c7f7c4c11e43e732
 /deepseek-ai-dsh-ecom-agent-bridge/known-limitations-and-deferred-work:
-  en: 58b878bb3e3ada71
-  zh: 918088ac04893ffd
+  en: 1f4687ff8ce2b597
+  zh: b311a3e4e77fec2e
 /deepseek-ai-dsh-ecom-agent-bridge/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: e88aeb617ffb74ea

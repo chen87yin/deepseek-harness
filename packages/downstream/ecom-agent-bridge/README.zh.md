@@ -54,7 +54,7 @@ kind: "package-reference"
 
 Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个临时登录或报表 Agent。启动 profile 前，请配置可路由的默认模型。
 
-当前 profile 必须提供启用系统输入的 CUA，以及 `@deepseek-ai/dsh-tool-pwsh` 使用的 shell 服务。配置的登录 Skill 会先读取真实光标位置再执行拟人移动，因此 Bridge 只在临时登录 Agent 中挂载这个官方工具；报表 Agent 同时不获得 CUA 和 `pwsh`。
+当前 profile 必须提供 CUA，以及 `@deepseek-ai/dsh-tool-pwsh` 使用的 shell 服务。配置的登录 Skill 会先读取真实光标位置再执行拟人移动，因此 Bridge 在临时登录 Agent 中挂载这个官方工具。登录和报表 Agent 都保留 profile 的 CUA 工具，在首轮前切换到 `danger-full-access` 权限预设，并自动批准阻塞式审批问题。
 
 ### Bridge 方法
 
@@ -76,15 +76,16 @@ Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个�
 
 Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、Bridge 自有浏览器、当前临时 Agent、取消和清理；Named Pipe 层只认证调用方并校验按行分隔的请求。
 
-登录和报表 Agent 选择相互独立的原生工具根。登录 Agent 屏蔽继承工具，为配置的 CUA 登录 Skill 挂载用于读取光标位置的 `pwsh`，获得 profile 提供的 CUA 程序工具，并注册登录结果工具。登录任务要求 CUA 通过 `cua.listApps()` 选中唯一运行中的 Chrome，不得再启动第二个实例。它会仅对 Chrome 的 CUA 应用访问自动授予会话级许可，拒绝其他 CUA 应用请求，并为该临时 Agent 批准 CUA 系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭。报表 Agent 使用白名单原生工具根，只暴露受工作区限制的 `read`、`write` 和 `edit` 工具，同时排除继承工具和 Agent 作用域新增的 CUA 工具（如 `cua_run_code`）；Bridge 会重新读取并计算其输出的哈希。
+登录和报表 Agent 选择相互独立的原生工具根，并保留 profile 提供的工具（包括 CUA）。登录 Agent 为读取指针位置挂载 `pwsh` 并注册 `bridge_login_result`；登录任务要求 CUA 通过 `cua.listApps()` 选中唯一运行中的 Chrome，不得再启动第二个实例。报表 Agent 另外注册受工作区限制的 `read`、`write` 和 `edit` 工具；报表任务消息会说明 `parameters.json`、`modules/<id>.json` 和 `{ ok, matched, data }` 包装结构，要求跳过 `data` 为空的模块，并在所有模块都为空时仍正常生成空报表。每个临时 Agent 都以 `danger-full-access` 运行，并自动批准阻塞式审批问题，包括 CUA 应用访问和系统输入。Chrome 启动时不开放远程调试端点，并通过进程树终止关闭；Bridge 会重新读取并计算报表产物的哈希。
 
 | 源码 | 职责 |
 |---|---|
 | [`src/server.ts`](src/server.ts) | Named Pipe 认证、1 MiB 分帧限制、发现文件发布和关闭清理 |
 | [`src/bridge.ts`](src/bridge.ts) | 五个方法的状态机、取消、Agent 编排和运行时释放 |
 | [`src/chrome.ts`](src/chrome.ts) | 进程所有权、模板复制、可见启动、关闭和残留清理 |
-| [`src/login-tools.ts`](src/login-tools.ts) | 登录工具隔离、CUA 授权、结果记录和取消 |
-| [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | 工作区限制与固定产物校验 |
+| [`src/login-tools.ts`](src/login-tools.ts) | 登录工具、指针辅助、结果记录和取消 |
+| [`src/auto-approval.ts`](src/auto-approval.ts) | 临时 Agent 的自动审批回答方 |
+| [`src/report-tools.ts`](src/report-tools.ts), [`src/artifacts.ts`](src/artifacts.ts) | 工作区文件工具与固定产物校验 |
 
 </details>
 
@@ -107,7 +108,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码；报表消息说明三个必需的输出文件。
+配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码。报表消息说明 `input.json`、`parameters.json`、`modules/<id>.json`、空模块规则以及三个必需的输出文件。
 
 #### Token 影响
 
@@ -121,7 +122,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-已启用 profile 提供的 CUA 程序工具、供登录 Skill 读取光标位置的 `pwsh`，以及 `bridge_login_result`。登录 Skill 通过 CUA 观察和操作 Bridge 拥有的 Chrome；不挂载 Playwright MCP，也不开放浏览器调试端点。
+已启用 profile 提供的 CUA 程序工具、供登录 Skill 读取光标位置的 `pwsh`，以及 `bridge_login_result`。profile 工具会被保留；不挂载 Playwright MCP，也不开放浏览器调试端点。
 
 #### Token 影响
 
@@ -135,7 +136,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-包自有的 `read`、`write` 和 `edit` schema。读取限于提供的工作区，写入和编辑限于 `output/`。
+包自有的 `read`、`write` 和 `edit` schema，以及已启用 profile 的 CUA 程序工具和其他 profile 工具。通过包自有 `read` 的读取限于提供的工作区，通过 `write`/`edit` 的写入和编辑限于 `output/`。阻塞式审批（包括 CUA 应用访问和系统输入）会自动回答。
 
 #### Token 影响
 
@@ -153,6 +154,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 - **一次只处理一个交互** — Bridge 最多拥有一个活动 `bridgeSessionId` 和一个使用复制 profile 的 Chrome。
 - **模板仍归调用方所有** — Bridge 校验同步的模板元数据，但不初始化、修复或修改模板或 Chrome 扩展。
 - **无自动恢复** — Bridge 进程重启后不会恢复登录或报表操作；启动时会删除 Bridge 自有的残留进程和 profile。
+- **临时 Agent 拥有完全权限** — 登录和报表 Agent 会在首轮前切换到 `danger-full-access`，并自动批准每个阻塞式审批问题。只能在受控机器上使用本 Bridge。
 - **登录凭据会进入临时登录 Agent** — 配置的 CUA 登录 Skill 会以系统输入逐字输入调用方提供的凭据，因此这些凭据会进入该临时 Agent 的模型上下文和本地 Session 历史。
 - **报表使用固定产物** — `output/report.html`、`output/data.md` 和 `output/data.json` 是唯一接受的三份报表输出。
 

@@ -232,9 +232,9 @@ Bridge 执行顺序：
 4. 从模板复制会话 profile。
 5. 启动唯一且可见的 Chrome，使用会话 profile 作为 `--user-data-dir`，不开放远程调试端口。
 6. 按第 6.3 节的 DSH Agent 绑定创建受限登录 Agent Session，调用配置的平台登录 Skill。
-7. 为临时登录 Agent 屏蔽继承工具，挂载登录 Skill 读取指针位置所需的 `pwsh`，并从已启用 profile 获得 CUA 工具。登录 Skill 必须先通过 `cua.listApps()` 绑定唯一运行中的 Bridge Chrome；找不到运行实例时失败，不得用 `cua.getApp` 或 `launch()` 再启动浏览器。登录 Skill 只通过 CUA 操作该 Chrome，不使用 Playwright MCP、browser DevTools 或 CDP。
+7. 为临时登录 Agent 选择原生工具根，保留已启用 profile 提供的 CUA 和其他工具，并挂载登录 Skill 读取指针位置所需的 `pwsh`。登录 Skill 必须先通过 `cua.listApps()` 绑定唯一运行中的 Bridge Chrome；找不到运行实例时失败，不得用 `cua.getApp` 或 `launch()` 再启动浏览器。登录 Skill 不使用 Playwright MCP、browser DevTools 或 CDP。
 8. 将本次登录平台的账号和密码放入当前临时 Agent 的任务消息，因为配置的 CUA 登录 Skill 会以系统输入逐字输入凭据。凭据由此进入临时 Agent 的模型上下文和本地 Session 历史；Bridge 不另行保存密码或把密码写入错误响应和新增日志。
-9. 临时登录 Agent 只自动批准 Bridge 启动的 Chrome 的 CUA 应用访问和系统输入，拒绝其他应用的 CUA 访问。
+9. 临时 Agent 在首轮前切换到 `danger-full-access` 权限预设，并自动批准所有阻塞式审批问题，包括 CUA 应用访问和系统输入。
 10. 等待登录 Skill 返回成功。
 11. 释放临时登录 Agent、工具和一次性操作上下文。
 12. 保持浏览器和会话 profile 打开，返回成功结果。
@@ -436,8 +436,8 @@ Bridge 配置包含：
 1. Bridge 为当前操作生成独立的内部 DSH `SessionId`，例如 `bridge:<bridgeSessionId>:login:<随机ID>`。该 ID 与调用方提供的 `bridgeSessionId` 分开保存，不通过本地协议返回。
 2. Bridge 调用 `ctx.agents.create({ sessionId: dshSessionId, setup })` 创建新的 Agent，获得包含 `agent` 和 `dispose()` 的 `AgentHandle`。
 3. `setup` 为当前 Agent 限制可用工具：
-   - 登录 Agent 屏蔽继承工具，挂载当前登录 Skill 读取指针位置所需的 `pwsh`，获得 profile 提供的 CUA 程序工具和登录结果工具；它为 Chrome CUA 应用访问和系统输入提供临时授权，并拒绝其他应用访问。
-   - 报表生成 Agent 使用白名单原生工具根，只获得工作区和报表生成所需的 `read`、`write`、`edit` 工具；该根同时排除继承工具和 Agent 作用域新增的 CUA 工具，不注册浏览器控制。
+   - 登录 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，挂载当前登录 Skill 读取指针位置所需的 `pwsh`，并注册登录结果工具。
+   - 报表生成 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，并注册工作区受限的 `read`、`write`、`edit` 工具。任务消息说明工作区输入结构和空模块处理规则。
 4. Bridge 通过 `ctx.skills.get(skillName, { cwd })` 取得配置的 Skill定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给模型自行猜测。
 5. Bridge 通过 `agent.followup(userMessage)` 提交执行任务，等待`agent.whenIdle()` 收敛。
 6. 用户取消时调用 `agent.cancel({ kind: "user" })` 并等待收敛。
@@ -452,6 +452,7 @@ Bridge 配置包含：
 - Session 结束或取消不改变调用方的业务状态。
 - Bridge 不把调用方认证 token 交给 Agent Session。
 - 登录账号和密码会进入临时登录 Agent 的任务消息和本地 Session 历史，不会进入 Bridge 错误响应、报表 Agent 或调用方认证信息。
+- 登录和报表临时 Agent 在首轮前切换到 `danger-full-access`，并自动批准所有阻塞式审批问题。
 
 ## 7. 错误模型
 
@@ -502,7 +503,7 @@ packages/downstream/ecom-agent-bridge/
 - 本地 Named Pipe Server 和消息校验。
 - 模板同步与路径校验。
 - Chrome 进程、模板复制和会话 profile 清理。
-- 平台登录 Skill 的 CUA 工具隔离、临时授权和输入传递。
+- 临时 Agent 的完全权限、自动审批和输入传递。
 - 报表生成 Agent Session 和产物元数据检查。
 - 当前操作取消。
 
@@ -518,7 +519,8 @@ Chrome 可执行路径、模板根目录、会话 profile 根目录和工作区�
 - `bridge.closeBrowser` 关闭 Chrome、删除会话 profile 后才返回成功。
 - 当前 ID 没有浏览器时，`bridge.closeBrowser` 返回 `NO_ACTIVE_BROWSER`；只有其他会话占用时才返回 `BRIDGE_SESSION_BUSY`。
 - Bridge 启动时、以及每次 `bridge.loginPlatform` 创建新 profile 前，都能清除自己任务根目录下遗留的 Chrome 进程和会话 profile。
-- `bridge.generateReport` 只读取指定工作区，生成约定的三个输出文件，不访问外部服务或接收调用方认证信息。
+- `bridge.generateReport` 使用指定工作区并生成约定的三个输出文件；Bridge 不向报表 Agent 注入调用方认证信息，并重新校验产物。
+- `bridge.generateReport` 的任务消息明确区分 `input.json` 配置、`parameters.json` 参数和 `modules/<id>.json` 模块数据；空模块跳过分析，所有模块都为空时仍成功生成空报表。
 - `bridge.cancelOperation` 对匹配的活动操作返回 `cancelled:true`；对已经结束或不匹配的操作返回 `cancelled:false`，不改写原结果。
 - 会话 profile 目录使用 `bridgeSessionId` 的哈希，不直接拼接外部 ID。
-- 临时登录 Agent 不继承普通会话工具，只获得 CUA、当前登录 Skill 的指针辅助工具和结果工具；CUA 其他应用访问被拒绝。
+- 临时登录和报表 Agent 使用 `danger-full-access` 并保留 profile 工具；阻塞式审批由临时 Agent 自动批准。

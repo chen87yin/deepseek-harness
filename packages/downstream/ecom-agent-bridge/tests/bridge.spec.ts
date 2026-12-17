@@ -472,6 +472,13 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     expect(test.chrome.events).toEqual([])
     expect(test.runner.requests[0]!.request.kind).toBe('report')
     expect(test.mountReportTools).toHaveBeenCalledWith(expect.anything(), workspace)
+    const message = test.runner.requests[0]!.request.message
+    expect(message).toContain('input.json is report configuration, not business data')
+    expect(message).toContain('parameters.json')
+    expect(message).toContain('modules/<id>.json')
+    expect(message).toContain('{ ok, matched, data: rows }')
+    expect(message).toContain('Skip modules whose data array is empty')
+    expect(message).toContain('If every module data array is empty, still generate an empty report successfully')
   })
 
   it('rejects a workspace outside the configured root', async () => {

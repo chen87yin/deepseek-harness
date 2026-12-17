@@ -3,6 +3,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
+import type {} from '@deepseek-ai/dsh-permission-presets'
 import type {} from '@deepseek-ai/dsh-skill'
 import { createBridgeAgentRunner, BridgeRuntime } from './bridge.ts'
 import { runSkill, type BridgeAgentRunner } from './agent-runtime.ts'
@@ -34,8 +35,17 @@ export function createDefaultBridgeDependencies(): BridgeActivationDependencies 
       config,
       backend: new WindowsChromeBackend(),
     }),
-    agentRunner: ctx => createBridgeAgentRunner(request =>
-      runSkill({ agents: ctx.agents, skills: ctx.skills, agentDefaultModel: ctx.agentDefaultModel }, request)),
+    agentRunner: (ctx) => {
+      return createBridgeAgentRunner((request) => {
+        const permissionPresets = ctx.get('permissionPresets')
+        return runSkill({
+          agents: ctx.agents,
+          skills: ctx.skills,
+          agentDefaultModel: ctx.agentDefaultModel,
+          ...permissionPresets === undefined ? {} : { permissionPresets },
+        }, request)
+      })
+    },
     server: handler => new NamedPipeServer({ handler }),
   }
 }

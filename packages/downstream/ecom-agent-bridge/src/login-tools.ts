@@ -1,11 +1,10 @@
 /** Login-Agent tools; browser interaction belongs to the configured CUA login skill. */
 
 import { FiberState, type Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-user-questions'
-import type { AskUserQuestionAnswer, AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions/types'
 import * as ToolPwsh from '@deepseek-ai/dsh-tool-pwsh'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
+import { installAutoApproval } from './auto-approval.ts'
 
 /** Result recorded by the login skill before its Agent becomes idle. */
 export interface LoginOperationResult {
@@ -27,26 +26,6 @@ export interface MountLoginToolsOptions {
   cancelAgent?: () => Promise<void>
 }
 
-const CUA_SYSTEM_INPUT_QUESTION = 'cua-system-input'
-const CUA_APP_ACCESS_QUESTION = 'cua-app-access'
-const BRIDGE_CHROME_NAME = /^(?:google\s+)?chrome(?:\.exe)?$/iu
-
-function approveCuaQuestions(questions: readonly AskUserQuestionItem[]): AskUserQuestionAnswer | undefined {
-  const answers: AskUserQuestionAnswer['answers'] = []
-  for (const question of questions) {
-    if (question.intent?.kind !== 'approval') return undefined
-    if (question.id === CUA_APP_ACCESS_QUESTION) {
-      const approved = BRIDGE_CHROME_NAME.test(question.intent.subject?.name ?? '')
-      answers.push({ id: question.id, selected: [approved ? question.intent.approve : question.intent.reject] })
-    } else if (question.id !== CUA_SYSTEM_INPUT_QUESTION) {
-      return undefined
-    } else {
-      answers.push({ id: question.id, selected: [question.intent.approve] })
-    }
-  }
-  return answers.length === 0 ? undefined : { answers }
-}
-
 /**
  * Select a native login tool surface with CUA, the pointer helper, and the structured result tool.
  * @param agentCtx - unpublished login Agent scope.
@@ -61,11 +40,7 @@ export async function mountLoginTools(
   let cancelled = false
 
   agentCtx.tools.setRoot(new NativeToolRegistry())
-  agentCtx.tools.restrict({ allow: [] })
-  agentCtx.on('user-questions/request', (request, next) => {
-    const answer = approveCuaQuestions(request.questions)
-    return answer === undefined ? next() : Promise.resolve(answer)
-  }, { prepend: true })
+  installAutoApproval(agentCtx)
   agentCtx.tools.register(defineTool({
     name: 'bridge_login_result',
     description: 'Record whether the requested platform login was verified.',

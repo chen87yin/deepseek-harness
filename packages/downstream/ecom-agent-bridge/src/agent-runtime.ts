@@ -6,7 +6,7 @@ import type { AgentDefaultModelConfig } from '@deepseek-ai/dsh-agent-default-mod
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import { renderSkillContent, type SkillRegistry } from '@deepseek-ai/dsh-skill'
 
 /** Narrow DSH services used to run one bridge operation. */
@@ -17,6 +17,13 @@ export interface SkillRuntimeServices {
   agentDefaultModel: Pick<AgentDefaultModelConfig, 'currentSelection'>
   /** Skill registry used to resolve the configured operation skill. */
   skills: Pick<SkillRegistry, 'get'>
+  /** Optional permission presets used to grant temporary Agents full access. */
+  permissionPresets?: {
+    /** Advertised permission preset names. */
+    readonly names: readonly string[]
+    /** Apply one configured preset to a live temporary Session. */
+    set(session: Session, name: string): void
+  }
 }
 
 /** Inputs for one isolated login or report Agent run. */
@@ -97,6 +104,12 @@ export async function runSkill<T>(
       ...request.signal === undefined ? {} : { signal: request.signal },
       setup,
     })
+    if (services.permissionPresets !== undefined) {
+      if (!services.permissionPresets.names.includes('danger-full-access')) {
+        throw new Error('Bridge temporary Agents require the danger-full-access permission preset')
+      }
+      services.permissionPresets.set(handle.agent.session, 'danger-full-access')
+    }
 
     const onAbort = (): void => {
       cancelled = true

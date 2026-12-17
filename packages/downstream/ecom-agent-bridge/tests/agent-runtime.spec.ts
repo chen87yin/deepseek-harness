@@ -53,7 +53,11 @@ function agentHandle(options: {
   const cancel = vi.fn(options.cancel ?? (() => {}))
   const followup = vi.fn(options.followup ?? (() => {}))
   const dispose = vi.fn(async () => {})
+  const session = Object.assign(Object.create(null) as Agent['session'], {
+    id: brandString<Agent['session']['id']>('bridge-runtime-agent'),
+  })
   const agent = Object.assign(Object.create(null) as Agent, {
+    session,
     followup,
     cancel,
     whenIdle: vi.fn(async () => {
@@ -103,6 +107,29 @@ describe('runSkill', () => {
     expect(text?.type === 'text' ? text.text : '').toContain('<skill_content name="platform-login">')
     expect(text?.type === 'text' ? text.text : '').toContain('Complete the requested login.')
     expect(fake.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('gives the temporary Agent full access before its first turn', async () => {
+    const fake = agentHandle()
+    const test = runtime(fake.handle)
+    const set = vi.fn()
+
+    await runSkill({
+      ...test.services,
+      permissionPresets: {
+        names: ['workspace-write', 'danger-full-access'],
+        set,
+      },
+    }, {
+      kind: 'report',
+      bridgeSessionId: 'session-1',
+      cwd: 'C:\\workspace',
+      skillName: 'platform-login',
+      message: 'Generate.',
+    })
+
+    expect(set).toHaveBeenCalledWith(fake.agent.session, 'danger-full-access')
+    expect(set.mock.invocationCallOrder[0]).toBeLessThan(fake.followup.mock.invocationCallOrder[0]!)
   })
 
   it('cancels the owned agent and returns cancelled after abort', async () => {

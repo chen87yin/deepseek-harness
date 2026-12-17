@@ -12,6 +12,7 @@
     { "path": "../../core/agent-default-model" },
     { "path": "../../core/tools" },
     { "path": "../../llm/llm" },
+    { "path": "../../interaction/permission-presets" },
     { "path": "../../interaction/user-questions" },
     { "path": "../../skill/skill" },
     { "path": "../../shell/tool-pwsh" },

@@ -6,7 +6,7 @@
 
 **Architecture:** 一个 `@deepseek-ai/dsh-ecom-agent-bridge` Cordis 插件。`BridgeRuntime` 独占 `bridgeSessionId`、浏览器和当前操作；传输层只负责 Named Pipe 认证和 JSON 行消息；Chrome、Agent、文件系统和 Named Pipe 都通过窄接口接入，使状态机和失败清理不依赖真实浏览器。登录和报表分别创建临时 DSH Agent，浏览器始终由 Bridge 持有。
 
-**Tech Stack:** TypeScript、Cordis、Schemastery、Zod、Node.js `net`/`fs`、DSH Agent/Skill/Tool/User Questions API、CUA、`pwsh`、Vitest、Windows Named Pipe。
+**Tech Stack:** TypeScript、Cordis、Schemastery、Zod、Node.js `net`/`fs`、DSH Agent/Skill/Tool/Permission Presets/User Questions API、CUA、`pwsh`、Vitest、Windows Named Pipe。
 
 **Spec:** [DSH Agent Bridge 功能设计](../specs/2026-12-16-dsh-agent-bridge-design.md)
 
@@ -23,7 +23,7 @@
 - `bridgeSessionId` 是调用方提供的外部不透明 ID；不得直接用作 DSH `SessionId`。
 - 同一时间只有一个活动 `bridgeSessionId` 和一个 Bridge Chrome。
 - 登录前结束本机全部 `chrome.exe`；关闭、正常退出和启动清理只能结束命令参数指向本 Bridge profile 根目录的 Chrome。
-- 登录 Agent 屏蔽继承工具，只获得 CUA、当前登录 Skill 读取指针位置所需的 `pwsh` 和登录结果工具；报表 Agent 只获得工作区文件工具。
+- 临时登录和报表 Agent 保留 profile/CUA 工具，在首轮前切换 `danger-full-access` 并自动批准阻塞式审批；登录 Agent 挂载 `pwsh` 和结果工具，报表 Agent 注册 `read`、`write`、`edit` 并收到工作区输入与空模块规则。
 - 登录账号和密码会进入临时登录 Agent 的任务消息和本地 Session 历史，但不得进入错误响应、报表 Agent、调用方认证信息或新增日志。
 - 报表 Agent 只能读取指定工作区、写入该工作区的 `output`；输出固定为 `report.html`、`data.md`、`data.json`。
 - 所有路径和根目录来自校验后的插件配置；不写死部署路径、Skill 名称或等待超时。
@@ -330,14 +330,15 @@ git commit -m "feat: run bridge operations as scoped agents"
 
 ---
 
-### Task 6: 隔离登录 Agent 的 CUA 工具
+### Task 6: 配置临时 Agent 工具与授权
 
 **Files:**
 - Create: `packages/downstream/ecom-agent-bridge/src/login-tools.ts`
+- Create: `packages/downstream/ecom-agent-bridge/src/auto-approval.ts`
 - Test: `packages/downstream/ecom-agent-bridge/tests/login-tools.spec.ts`
 
 **Interfaces:**
-- Consumes: 登录 Agent 的 scoped context、profile 提供的 CUA 工具、`@deepseek-ai/dsh-tool-pwsh`、`user-questions/request`。
+- Consumes: 登录 Agent 的 scoped context、profile 提供的 CUA 工具、`@deepseek-ai/dsh-tool-pwsh`、`permissionPresets`、`user-questions/request`。
 - Produces:
   - `mountLoginTools(agentCtx, { cancelAgent? }): LoginOperationControl`
   - 工具 `bridge_login_result({ succeeded, reason? })`
@@ -345,9 +346,9 @@ git commit -m "feat: run bridge operations as scoped agents"
 
 - [ ] **Step 1: 写工具和秘密隔离测试**
 
-断言登录 Agent 屏蔽继承工具，只挂载官方 `pwsh`、注册 `bridge_login_result`，并保留由 CUA provider 在 `agent/created` 阶段加入的 `cua_run_code`。
+断言登录 Agent 不屏蔽继承工具，挂载官方 `pwsh`、注册 `bridge_login_result`，并保留由 CUA provider 在 `agent/created` 阶段加入的 `cua_run_code`。
 
-断言临时登录 Agent 只为 Chrome 的 CUA 应用访问和 CUA 系统输入自动答复批准，拒绝其他 CUA 应用访问，并把非 CUA 问题交给下一个回答方。任务消息按配置登录 Skill 的要求携带账号和密码。
+断言临时 Bridge Agent 自动批准所有阻塞式审批问题，并把非审批问题交给下一个回答方；临时 Agent 在首轮前应用 `danger-full-access`。任务消息按配置登录 Skill 的要求携带账号和密码。
 
 断言成功 Skill 正常结束但没有调用 `bridge_login_result` 时得到 `LOGIN_FAILED`，调用 `{ succeeded: false }` 也得到 `LOGIN_FAILED`。
 
@@ -359,7 +360,7 @@ Expected: FAIL，登录工具模块不存在。
 
 - [ ] **Step 3: 实现按操作挂载的浏览器和凭据能力**
 
-在登录 Agent scope 内选择原生工具根并屏蔽继承工具，挂载官方 `pwsh` 只用于当前登录 Skill 读取光标位置。CUA provider 通过 `agent/created` 把 `cua_run_code` 加入该 Agent；任务消息要求登录 Skill 先用 `cua.listApps()` 绑定唯一运行中的 Bridge Chrome，缺少运行实例时失败，不得启动第二个浏览器。为临时 Agent 安装 scoped `user-questions/request` 回答方，仅批准 Chrome 应用访问和系统输入。
+在登录 Agent scope 内选择原生工具根，挂载官方 `pwsh` 只用于当前登录 Skill 读取光标位置。CUA provider 通过 `agent/created` 把 `cua_run_code` 加入该 Agent；任务消息要求登录 Skill 先用 `cua.listApps()` 绑定唯一运行中的 Bridge Chrome，缺少运行实例时失败，不得启动第二个浏览器。为临时 Agent 安装 scoped `user-questions/request` 回答方，自动批准所有阻塞式审批；临时 Agent 首轮前切换到 `danger-full-access`。
 
 `bridge_login_result` 只保存当前操作的结构化成功或失败结果。无论运行成功、失败或取消，`finally` 都释放临时 Agent、工具和一次性控制对象。
 
@@ -390,14 +391,14 @@ git commit -m "feat: isolate bridge login agent tools"
 - Consumes: 已验证的 `workspaceDirectory`、报表 Skill、Agent scoped context。
 - Produces:
   - `mountReportTools(agentCtx, workspace): void`
-  - 报表 Agent 独有的标准文件工具名 `read`、`write`、`edit`，其中读取限于工作区，写入和修改限于 `workspace/output`
+- 报表 Agent 注册标准文件工具 `read`、`write`、`edit`，其中读取限于工作区，写入和修改限于 `workspace/output`，同时保留 profile/CUA 工具
   - `validateWorkspaceInputs(workspace): Promise<void>`
   - `collectArtifacts(workspace): Promise<ReportArtifact[]>`
   - `ReportArtifact { type, path, contentType, sizeBytes, sha256 }`
 
 - [ ] **Step 1: 写隔离和产物测试**
 
-断言报表 Agent 看不到浏览器、shell、搜索或全局普通文件工具。通过 `read` 读取工作区外绝对路径、逃逸路径或指向工作区外的链接时失败；通过 `write`/`edit` 写工作区输入或 `output` 以外路径时失败。
+断言报表 Agent 保留 profile/CUA 工具并自动批准阻塞式审批。通过 `read` 读取工作区外绝对路径、逃逸路径或指向工作区外的链接时失败；通过 `write`/`edit` 写工作区输入或 `output` 以外路径时失败。报告任务消息明确说明 `input.json`、`parameters.json`、`modules/<id>.json`、空模块跳过和全空仍成功生成空报表。
 
 断言输入缺少 `input.json`、`parameters.json` 或 `modules/` 时返回 `INVALID_WORKSPACE`。断言三个指定普通文件齐全时按固定顺序返回相对路径、大小和 SHA-256；缺少文件、链接、目录替代文件或类型不符时返回 `REPORT_GENERATION_FAILED`。
 
@@ -409,7 +410,7 @@ Expected: FAIL，报表工具和产物模块不存在。
 
 - [ ] **Step 3: 实现报表工具和产物检查**
 
-为报表 Agent 建立只含三个标准文件工具名的独立 tool scope。所有路径先解析为工作区内的真实路径再委托文件操作；读取允许整个工作区，写操作只允许 `output`。进入 Agent 前验证输入，运行前清空 `output`，避免旧文件被当成本次产物。
+为报表 Agent 选择原生工具根，注册三个标准文件工具并保留 profile/CUA 工具。所有路径先解析为工作区内的真实路径再委托文件操作；读取允许整个工作区，写操作只允许 `output`。进入 Agent 前验证输入，运行前清空 `output`，避免旧文件被当成本次产物。
 
 Agent 结束后只接受 `output` 下三个指定普通文件，并流式计算摘要和字节数；任何越界链接、非普通文件或缺失文件都使本次报表失败。
 
