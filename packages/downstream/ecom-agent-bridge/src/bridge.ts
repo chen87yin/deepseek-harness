@@ -390,7 +390,7 @@ export class BridgeRuntime {
     try {
       return await resetting
     } finally {
-      if (this.resetting === resetting) this.resetting = undefined
+      this.resetting = undefined
     }
   }
 
@@ -440,10 +440,8 @@ export class BridgeRuntime {
     if (operation !== undefined) {
       try {
         await operation.cancel()
-      } catch (error) {
-        if (this.activeOperation === operation) {
-          throw new BridgeError('BRIDGE_RESET_FAILED', { cause: error })
-        }
+      } catch (_cancellationFailed) {
+        // ActiveOperation.cancel waits for settlement before reporting a cancellation-control failure.
       }
     }
 
@@ -458,7 +456,7 @@ export class BridgeRuntime {
         }
         throw new BridgeError('BRIDGE_RESET_FAILED', { cause: error })
       }
-      if (this.browser === browser) this.browser = undefined
+      this.browser = undefined
     }
 
     this.state = idleBridgeSession()

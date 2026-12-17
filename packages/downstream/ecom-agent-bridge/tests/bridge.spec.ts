@@ -15,7 +15,7 @@ import type {
   ChromeProcess,
 } from '../src/chrome.ts'
 import type { BridgeConfig } from '../src/config.ts'
-import { BridgeError } from '../src/error.ts'
+import { BridgeError, type BridgeErrorCode } from '../src/error.ts'
 import type { LoginOperationControl } from '../src/login-tools.ts'
 import type {
   BridgeAgentRunner,
@@ -95,6 +95,7 @@ class FakeChrome {
   failCleanup = false
   failCreate = false
   failClose = false
+  failCloseError: BridgeErrorCode = 'PROFILE_CLEANUP_FAILED'
   onEndAll: (() => void) | undefined
   browser: OwnedChrome | undefined
 
@@ -129,7 +130,7 @@ class FakeChrome {
     closeSession: async () => {
       this.closeCalls++
       this.events.push('close-session')
-      if (this.failClose) throw new BridgeError('PROFILE_CLEANUP_FAILED')
+      if (this.failClose) throw new BridgeError(this.failCloseError)
       this.browser = undefined
     },
   }
@@ -146,7 +147,9 @@ function holdClose(chrome: FakeChrome) {
   }
   return {
     entered: entered.promise,
-    release: () => release.resolve(undefined),
+    release: () => {
+      release.resolve(undefined)
+    },
   }
 }
 
@@ -1069,13 +1072,17 @@ describe('BridgeRuntime session reset', () => {
     const pending = test.runtime.loginPlatform(loginParams('session-1'))
     void pending.catch(() => {})
     await test.runner.started.promise
+    const cancelEntered = Promise.withResolvers<undefined>()
+    test.loginCancel.mockImplementationOnce(async () => {
+      cancelEntered.resolve(undefined)
+    })
 
     let resetSettled = false
     const reset = test.runtime.resetSession()
     void reset.then(() => {
       resetSettled = true
     })
-    await Promise.resolve()
+    await cancelEntered.promise
     expect(resetSettled).toBe(false)
     expect(test.chrome.closeCalls).toBe(0)
 
@@ -1096,13 +1103,17 @@ describe('BridgeRuntime session reset', () => {
     })
     void pending.catch(() => {})
     await test.runner.started.promise
+    const cancelEntered = Promise.withResolvers<undefined>()
+    test.runner.requests[0]!.request.signal?.addEventListener('abort', () => {
+      cancelEntered.resolve(undefined)
+    }, { once: true })
 
     let resetSettled = false
     const reset = test.runtime.resetSession()
     void reset.then(() => {
       resetSettled = true
     })
-    await Promise.resolve()
+    await cancelEntered.promise
     expect(resetSettled).toBe(false)
 
     test.runner.finishIgnoringCancel()
@@ -1111,22 +1122,24 @@ describe('BridgeRuntime session reset', () => {
     expect(test.chrome.closeCalls).toBe(0)
   })
 
-  it('keeps the session busy after cleanup failure and succeeds on retry', async () => {
-    const test = harness(await tempRoot())
-    await test.runtime.loginPlatform(loginParams('session-1'))
-    test.chrome.failClose = true
+  it.each(['CHROME_CLOSE_FAILED', 'PROFILE_CLEANUP_FAILED'] as const)(
+    'keeps the session busy after %s and succeeds on retry',
+    async (code) => {
+      const test = harness(await tempRoot())
+      await test.runtime.loginPlatform(loginParams('session-1'))
+      test.chrome.failClose = true
+      test.chrome.failCloseError = code
 
-    await expect(test.runtime.resetSession()).rejects.toMatchObject({
-      code: 'PROFILE_CLEANUP_FAILED',
-    })
-    await expect(test.runtime.loginPlatform(loginParams('session-2'))).rejects.toMatchObject({
-      code: 'BRIDGE_SESSION_BUSY',
-    })
+      await expect(test.runtime.resetSession()).rejects.toMatchObject({ code })
+      await expect(test.runtime.loginPlatform(loginParams('session-2'))).rejects.toMatchObject({
+        code: 'BRIDGE_SESSION_BUSY',
+      })
 
-    test.chrome.failClose = false
-    await expect(test.runtime.resetSession()).resolves.toEqual({ reset: true })
-    expect(test.chrome.closeCalls).toBe(2)
-  })
+      test.chrome.failClose = false
+      await expect(test.runtime.resetSession()).resolves.toEqual({ reset: true })
+      expect(test.chrome.closeCalls).toBe(2)
+    },
+  )
 
   it('maps an unexpected cleanup failure to BRIDGE_RESET_FAILED', async () => {
     const test = harness(await tempRoot())
@@ -1206,13 +1219,46 @@ describe('BridgeRuntime session reset', () => {
     expect(test.chrome.closeCalls).toBe(1)
   })
 
+  it('surfaces an in-flight reset failure and retries cleanup during disposal', async () => {
+    const test = harness(await tempRoot())
+    await test.runtime.loginPlatform(loginParams('session-1'))
+    const closeSession = test.chrome.manager.closeSession
+    const closeEntered = Promise.withResolvers<undefined>()
+    const releaseClose = Promise.withResolvers<undefined>()
+    let closeCalls = 0
+    test.chrome.manager.closeSession = async (browser: OwnedChrome) => {
+      closeCalls++
+      if (closeCalls === 1) {
+        closeEntered.resolve(undefined)
+        await releaseClose.promise
+        throw new BridgeError('PROFILE_CLEANUP_FAILED')
+      }
+      await closeSession(browser)
+    }
+
+    const reset = test.runtime.resetSession()
+    void reset.catch(() => {})
+    await closeEntered.promise
+    const disposing = test.runtime.dispose()
+    void disposing.catch(() => {})
+    releaseClose.resolve(undefined)
+
+    await expect(reset).rejects.toMatchObject({ code: 'PROFILE_CLEANUP_FAILED' })
+    await expect(disposing).rejects.toMatchObject({ code: 'PROFILE_CLEANUP_FAILED' })
+    expect(closeCalls).toBe(2)
+  })
+
   it('waits for login settlement when cancellation control rejects', async () => {
     const test = harness(await tempRoot())
     test.runner.mode = 'ignore-cancel'
     const pending = test.runtime.loginPlatform(loginParams('session-1'))
     void pending.catch(() => {})
     await test.runner.started.promise
-    test.loginCancel.mockRejectedValueOnce(new Error('login cancel failed'))
+    const cancelEntered = Promise.withResolvers<undefined>()
+    test.loginCancel.mockImplementationOnce(async () => {
+      cancelEntered.resolve(undefined)
+      throw new Error('login cancel failed')
+    })
 
     let resetOutcome: unknown = 'pending'
     const reset = test.runtime.resetSession().then(
@@ -1223,8 +1269,7 @@ describe('BridgeRuntime session reset', () => {
         resetOutcome = error
       },
     )
-    await Promise.resolve()
-    await Promise.resolve()
+    await cancelEntered.promise
     expect(resetOutcome).toBe('pending')
 
     test.runner.finishIgnoringCancel()
