@@ -232,7 +232,7 @@ Bridge 执行顺序：
 4. 从模板复制会话 profile。
 5. 启动唯一且可见的 Chrome，使用会话 profile 作为 `--user-data-dir`，不开放远程调试端口。
 6. 按第 6.3 节的 DSH Agent 绑定创建受限登录 Agent Session，调用配置的平台登录 Skill。
-7. 为临时登录 Agent 屏蔽继承工具，挂载登录 Skill 读取指针位置所需的 `pwsh`，并从已启用 profile 获得 CUA 工具。登录 Skill 只通过 CUA 操作 Bridge 启动的 Chrome，不使用 Playwright MCP、browser DevTools 或 CDP，也不能自行启动或选择其他浏览器。
+7. 为临时登录 Agent 屏蔽继承工具，挂载登录 Skill 读取指针位置所需的 `pwsh`，并从已启用 profile 获得 CUA 工具。登录 Skill 必须先通过 `cua.listApps()` 绑定唯一运行中的 Bridge Chrome；找不到运行实例时失败，不得用 `cua.getApp` 或 `launch()` 再启动浏览器。登录 Skill 只通过 CUA 操作该 Chrome，不使用 Playwright MCP、browser DevTools 或 CDP。
 8. 将本次登录平台的账号和密码放入当前临时 Agent 的任务消息，因为配置的 CUA 登录 Skill 会以系统输入逐字输入凭据。凭据由此进入临时 Agent 的模型上下文和本地 Session 历史；Bridge 不另行保存密码或把密码写入错误响应和新增日志。
 9. 临时登录 Agent 只自动批准 Bridge 启动的 Chrome 的 CUA 应用访问和系统输入，拒绝其他应用的 CUA 访问。
 10. 等待登录 Skill 返回成功。
@@ -512,7 +512,7 @@ Chrome 可执行路径、模板根目录、会话 profile 根目录和工作区�
 
 - 五个对外方法统一使用 `bridge.<动词><对象>` 命名。
 - 调用方可同步模板状态；只有 `ready` 且校验成功后才能启动浏览器。
-- `bridge.loginPlatform` 结束本机全部 Chrome，复制模板，只启动一个不开放远程调试端口的 Chrome，并让平台登录 Skill 只通过 CUA 操作该浏览器；不得使用 Playwright MCP、browser DevTools 或 CDP，也不得自行启动第二个浏览器。
+- `bridge.loginPlatform` 结束本机全部 Chrome，复制模板，只启动一个不开放远程调试端口的 Chrome，并让平台登录 Skill 先通过 `cua.listApps()` 绑定这个运行中的 Chrome，再只通过 CUA 操作它；不得使用 Playwright MCP、browser DevTools 或 CDP，也不得自行启动第二个浏览器。
 - 登录成功后浏览器保持打开，登录 Agent Session 结束不关闭浏览器。
 - 账号密码只进入临时登录 Agent 的任务消息和本地 Session 历史；错误响应和新增日志不包含密码。
 - `bridge.closeBrowser` 关闭 Chrome、删除会话 profile 后才返回成功。

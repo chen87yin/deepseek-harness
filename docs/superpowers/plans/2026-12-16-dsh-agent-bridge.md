@@ -359,7 +359,7 @@ Expected: FAIL，登录工具模块不存在。
 
 - [ ] **Step 3: 实现按操作挂载的浏览器和凭据能力**
 
-在登录 Agent scope 内选择原生工具根并屏蔽继承工具，挂载官方 `pwsh` 只用于当前登录 Skill 读取光标位置。CUA provider 通过 `agent/created` 把 `cua_run_code` 加入该 Agent，登录 Skill 只通过 CUA 操作 Bridge 启动的 Chrome。为临时 Agent 安装 scoped `user-questions/request` 回答方，仅批准 Chrome 应用访问和系统输入。
+在登录 Agent scope 内选择原生工具根并屏蔽继承工具，挂载官方 `pwsh` 只用于当前登录 Skill 读取光标位置。CUA provider 通过 `agent/created` 把 `cua_run_code` 加入该 Agent；任务消息要求登录 Skill 先用 `cua.listApps()` 绑定唯一运行中的 Bridge Chrome，缺少运行实例时失败，不得启动第二个浏览器。为临时 Agent 安装 scoped `user-questions/request` 回答方，仅批准 Chrome 应用访问和系统输入。
 
 `bridge_login_result` 只保存当前操作的结构化成功或失败结果。无论运行成功、失败或取消，`finally` 都释放临时 Agent、工具和一次性控制对象。
 

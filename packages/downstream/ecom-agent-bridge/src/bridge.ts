@@ -92,7 +92,9 @@ function throwIfAborted(signal: AbortSignal, code: 'LOGIN_CANCELLED' | 'REPORT_C
 function loginMessage(profiles: LoginParams['loginProfiles']): string {
   return [
     'Complete and verify the requested platform logins using the configured login skill and CUA only.',
-    'Use the bridge-owned visible Chrome. Do not use Playwright MCP, browser DevTools, or CDP.',
+    'The Bridge already started the only Chrome. Call cua.listApps(), select the sole running Chrome, and pass its id to cua.getApp with profile.requireRunningChrome = true.',
+    'Never call cua.getApp on an isRunning:false entry or launch another Chrome; if no running Chrome is returned, report failure with bridge_login_result.',
+    'Do not use Playwright MCP, browser DevTools, or CDP.',
     JSON.stringify(profiles.map(({ platform, loginUrl, loginAccount, loginPassword }) => ({
       platform,
       loginUrl,

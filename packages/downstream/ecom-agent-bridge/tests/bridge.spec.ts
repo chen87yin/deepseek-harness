@@ -301,6 +301,9 @@ describe('BridgeRuntime login and browser lifecycle', () => {
     expect(test.runner.requests[0]!.request.message).toContain('"loginPassword":"secret-password"')
     expect(test.runner.requests[0]!.request.message).toContain('CUA')
     expect(test.runner.requests[0]!.request.message).not.toContain('mcp__playwright')
+    expect(test.runner.requests[0]!.request.message).toContain('cua.listApps()')
+    expect(test.runner.requests[0]!.request.message).toContain('requireRunningChrome = true')
+    expect(test.runner.requests[0]!.request.message).toContain('Never call cua.getApp on an isRunning:false entry')
     expect(test.runner.requests[0]!.request.message).toContain('bridge_login_result')
   })
 
