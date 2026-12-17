@@ -1,23 +1,24 @@
 # Upstream patch: 10-profile-integration
-# Title: Web and Desktop profile bundle integration
-# Concern: Compose and migrate Web and Desktop profiles with the enterprise bundle
+# Title: Web and Desktop downstream profile integration
+# Concern: Compose and migrate Web and Desktop profiles with enterprise authentication and merchant reporting
 # Owner: packages/util/official-bundles
-# Reason: Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run and profile-recovery behavior inconsistent.
-# Replaces: Downstream enterprise-auth-bundle composition for runtime
+# Reason: Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run, profile-recovery, and default Web/Desktop composition inconsistent.
+# Replaces: Downstream enterprise-auth-bundle and merchant-report-bundle composition for runtime
 # Verify: pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts packages/boot/app-boot/tests/profile.spec.ts apps/desktop/tests/project-manager.spec.ts
 diff --git a/packages/boot/app-boot/tests/profile.spec.ts b/packages/boot/app-boot/tests/profile.spec.ts
-index 8133c8736207006bd781082f1ec1a066959c9d41..134bbc7a306b9eb502d361412e2e37484b51bbb1 100644
+index 8133c8736207006bd781082f1ec1a066959c9d41..fa74cccbe94abb5f6f870a57ee608211b04e00bb 100644
 --- a/packages/boot/app-boot/tests/profile.spec.ts
 +++ b/packages/boot/app-boot/tests/profile.spec.ts
-@@ -397,6 +397,38 @@ describe('loadProfile', () => {
+@@ -397,6 +397,40 @@ describe('loadProfile', () => {
      ])
    })
  
-+  it('adds enterprise authentication to an old default Web profile without rewriting a custom Web list', () => {
++  it('adds enterprise authentication and merchant reporting to an old default Web profile without rewriting a custom Web list', () => {
 +    const anchor = stageInstallation({
 +      '@deepseek-ai/dsh-base': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
++      '@deepseek-ai/dsh-merchant-report-bundle': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
 +    })
 +    const stockHome = tmp()
@@ -28,6 +29,7 @@ index 8133c8736207006bd781082f1ec1a066959c9d41..134bbc7a306b9eb502d361412e2e3748
 +      '@deepseek-ai/dsh-base',
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
 +    ])
 +
 +    const customHome = tmp()
@@ -90,10 +92,10 @@ index cf8e87cdc730fda83d8fbfc714db236960989fdb..05befbba0528ed4b2984f0e308704302
  ### 可选与已退役组合包
  
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index 27a240e94c84526fa9b746d595c04a80b0e91efb..51695f6b9975a051f5f36f6930bd9eeecfa0bad4 100644
+index 27a240e94c84526fa9b746d595c04a80b0e91efb..ee51c37be3347950dcbdce57eb3dba18edbde09b 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
-@@ -12,7 +12,19 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
+@@ -12,7 +12,20 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'],
    },
    web: {
@@ -102,6 +104,7 @@ index 27a240e94c84526fa9b746d595c04a80b0e91efb..51695f6b9975a051f5f36f6930bd9eee
 +      '@deepseek-ai/dsh-base',
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
 +    ],
 +  },
 +  desktop: {
@@ -114,7 +117,7 @@ index 27a240e94c84526fa9b746d595c04a80b0e91efb..51695f6b9975a051f5f36f6930bd9eee
    },
    headless: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
-@@ -37,6 +49,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
+@@ -37,6 +50,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   */
  export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
    headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
@@ -136,10 +139,10 @@ index eba57e054f06c6b8207a1116aa8b4c16b11742aa..966ca8647b7e7a280f9fe2f363270f8d
    '@deepseek-ai/dsh-headless',
    '@deepseek-ai/dsh-sdk-app',
 diff --git a/packages/util/official-bundles/tests/official-bundles.spec.ts b/packages/util/official-bundles/tests/official-bundles.spec.ts
-index 54d97566ef16be2f9b870f785673f9f006f73aec..42bdbb2342d1684036b562fd28a3e98406104d83 100644
+index 54d97566ef16be2f9b870f785673f9f006f73aec..6b675617090f304f2ccd02bfdad6fdd042db72d8 100644
 --- a/packages/util/official-bundles/tests/official-bundles.spec.ts
 +++ b/packages/util/official-bundles/tests/official-bundles.spec.ts
-@@ -44,7 +44,21 @@ describe('Shipped profile templates', () => {
+@@ -44,7 +44,22 @@ describe('Shipped profile templates', () => {
    it('stack each mode bundle on base except the standalone minimal SDK and Computer Use MCP trees, and the preset roster on the SDK app', () => {
      expect(PROFILE_TEMPLATES).toEqual({
        acp: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'] },
@@ -149,6 +152,7 @@ index 54d97566ef16be2f9b870f785673f9f006f73aec..42bdbb2342d1684036b562fd28a3e984
 +          '@deepseek-ai/dsh-base',
 +          '@deepseek-ai/dsh-web-app',
 +          '@deepseek-ai/dsh-enterprise-auth-bundle',
++          '@deepseek-ai/dsh-merchant-report-bundle',
 +        ],
 +      },
 +      desktop: {

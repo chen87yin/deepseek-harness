@@ -2476,7 +2476,7 @@ index 0000000000000000000000000000000000000000..272b57da4bafb041817e29263537932c
 +后端把不适合的模型标记为聊天可选仍会破坏 agent turn。因此必须依据真实网关行为审查能力元数据和选择器可见性。
 diff --git a/docs/enterprise-desktop-authentication.i18n.yaml b/docs/enterprise-desktop-authentication.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..3b218f2a75382495301714d3b0d970f9fab4b85c
+index 0000000000000000000000000000000000000000..62bd6346963656e27dab2c1425e3a628b9f73bcf
 --- /dev/null
 +++ b/docs/enterprise-desktop-authentication.i18n.yaml
 @@ -0,0 +1,61 @@
@@ -2527,8 +2527,8 @@ index 0000000000000000000000000000000000000000..3b218f2a75382495301714d3b0d970f9
 +  en: 19961cf934657877
 +  zh: 20c50b80a7a50dab
 +/enterprise-web-and-desktop-authentication-and-model-gateway/web-and-desktop-admission-and-packaging:
-+  en: a4f3977a2de8c750
-+  zh: a7c9af887d139ed5
++  en: 1b2a9bc3022d6d6b
++  zh: d4eace5b8c4871c4
 +/enterprise-web-and-desktop-authentication-and-model-gateway/failure-and-recovery:
 +  en: 54a39765f9b7ca98
 +  zh: 4ad0de268e94d735
@@ -2543,7 +2543,7 @@ index 0000000000000000000000000000000000000000..3b218f2a75382495301714d3b0d970f9
 +  zh: b75c8458928b72b9
 diff --git a/docs/enterprise-desktop-authentication.md b/docs/enterprise-desktop-authentication.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..c9a1cb8a0cf9764e0238a4c2f5f049ba00e14159
+index 0000000000000000000000000000000000000000..853350a9a95393a4816d67805a482498436d35c2
 --- /dev/null
 +++ b/docs/enterprise-desktop-authentication.md
 @@ -0,0 +1,323 @@
@@ -2798,7 +2798,7 @@ index 0000000000000000000000000000000000000000..c9a1cb8a0cf9764e0238a4c2f5f049ba
 +<a id="desktop-admission-and-packaging"></a>
 +## Web and Desktop admission and packaging
 +
-+The shipped `desktop` and `web` profiles contain `dsh-base`, `dsh-web-app`, and `dsh-enterprise-auth-bundle`; Desktop also includes `dsh-merchant-report-bundle`. The bundle disables the built-in DeepSeek account UI, account notifications, and account model routes; replaces the file credential provider; adds the enterprise account Remote contribution; mounts the account UI; and connects the model gateway. App-boot upgrades an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and require explicit installation of the enterprise bundle.
++The shipped `desktop` and `web` profiles contain `dsh-base`, `dsh-web-app`, `dsh-enterprise-auth-bundle`, and `dsh-merchant-report-bundle`. The enterprise bundle disables the built-in DeepSeek account UI, account notifications, and account model routes; replaces the file credential provider; adds the enterprise account Remote contribution; mounts the account UI; and connects the model gateway. The merchant-report bundle adds the authenticated report center and requires `DSH_MERCHANT_REPORT_API_BASE`. App-boot upgrades an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and require explicit installation of the desired bundles.
 +
 +Enterprise authentication is the only admission route when `DSH_ENTERPRISE_AUTH=1`. API-key presence and later setup cannot admit the workspace in this mode. Development enables the mode explicitly. Packaged non-test builds always enforce enterprise authentication, and a packaged build without an embedded or launch-environment `DSH_ENTERPRISE_ISSUER` fails closed.
 +
@@ -2872,7 +2872,7 @@ index 0000000000000000000000000000000000000000..c9a1cb8a0cf9764e0238a4c2f5f049ba
 +None.
 diff --git a/docs/enterprise-desktop-authentication.zh.md b/docs/enterprise-desktop-authentication.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..57e5202d89d9cc97eb0abb7988b1900316baaa9d
+index 0000000000000000000000000000000000000000..f91129854832a559bc5e2843c2618761c0473a39
 --- /dev/null
 +++ b/docs/enterprise-desktop-authentication.zh.md
 @@ -0,0 +1,323 @@
@@ -3127,7 +3127,7 @@ index 0000000000000000000000000000000000000000..57e5202d89d9cc97eb0abb7988b19003
 +<a id="desktop-admission-and-packaging"></a>
 +## Web 与 Desktop 准入与打包
 +
-+随附的 `desktop` 和 `web` profile 包含 `dsh-base`、`dsh-web-app` 和 `dsh-enterprise-auth-bundle`；Desktop 还包含 `dsh-merchant-report-bundle`。该 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会升级它。自定义 Web 组合包选择保持不变，需要显式安装企业 bundle。
++随附的 `desktop` 和 `web` profile 包含 `dsh-base`、`dsh-web-app`、`dsh-enterprise-auth-bundle` 和 `dsh-merchant-report-bundle`。企业认证 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。商户报表 bundle 添加已认证的报表中心，并要求设置 `DSH_MERCHANT_REPORT_API_BASE`。只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会升级它。自定义 Web 组合包选择保持不变，需要显式安装所需的 bundle。
 +
 +`DSH_ENTERPRISE_AUTH=1` 时，企业认证是唯一准入路径。该模式下，API Key 存在或稍后设置都不能让工作区进入。开发环境显式启用该模式。打包的非测试构建始终强制企业认证；打包构建缺少内嵌或启动环境中的 `DSH_ENTERPRISE_ISSUER` 时会快速失败。
 +
@@ -4098,7 +4098,7 @@ index 0000000000000000000000000000000000000000..e3fdb67edd378cefa08bb360f41510b0
 +4. 重启 Desktop，确认账号区域不再仅因 bootstrap 字段显示租户到期续期提示。
 diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..fde7847e6f1ef1ea397be0b49f59834ba1f4186e
+index 0000000000000000000000000000000000000000..4fc4581c1a03f6e9ee80b384307941d6da227c72
 --- /dev/null
 +++ b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml
 @@ -0,0 +1,16 @@
@@ -4107,81 +4107,83 @@ index 0000000000000000000000000000000000000000..fde7847e6f1ef1ea397be0b49f59834b
 +# After editing either side, bring the other along and re-record with:
 +#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
 +/:
-+  en: 3068ccf976286050
-+  zh: 9aa6440e6b3fbd02
-+/enterprise-authentication-in-the-default-web-profile:
-+  en: 58971f9a89595666
-+  zh: f4194f5ac78e443a
-+/enterprise-authentication-in-the-default-web-profile/change:
-+  en: 628f36486889a84e
-+  zh: 4849878c87c033f8
-+/enterprise-authentication-in-the-default-web-profile/migration:
-+  en: 8c2120529a654913
-+  zh: 85f38645fa2cca8d
++  en: bb6541c9d8641e5d
++  zh: 0d8469432fa160b6
++/enterprise-authentication-and-merchant-reporting-in-the-default-web-profile:
++  en: 5a613e3e2f41af11
++  zh: 6a4e26d2fac9d00a
++/enterprise-authentication-and-merchant-reporting-in-the-default-web-profile/change:
++  en: 6a13c24e498e59f6
++  zh: 557a530f05b10144
++/enterprise-authentication-and-merchant-reporting-in-the-default-web-profile/migration:
++  en: ce945cb975ad8462
++  zh: dbf656b832f2bad3
 diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..be43c43b25083a773536f75ec7849bf81595c787
+index 0000000000000000000000000000000000000000..244f0f25d60e55bbf32e4ee1cbdd3db6a6fa719f
 --- /dev/null
 +++ b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +---
 +kind: upgrade-guide
-+description: "The default Web profile now enables enterprise OIDC and disables built-in DeepSeek account and API-key model routes."
++description: "The default Web profile now enables enterprise OIDC and merchant reporting and disables built-in DeepSeek account and API-key model routes."
 +---
 +
-+# Enterprise authentication in the default Web profile
++# Enterprise authentication and merchant reporting in the default Web profile
 +
 +English | [中文](guide.zh.md)
 +
 +## Change
 +
-+The shipped `web` profile now includes `@deepseek-ai/dsh-enterprise-auth-bundle` after `@deepseek-ai/dsh-base` and `@deepseek-ai/dsh-web-app`. The bundle disables the built-in DeepSeek account and API-key model routes, replaces the file credential provider with the OS keyring, and uses the enterprise model gateway. Web reuses a matching Desktop enterprise login and the same account-scoped Session and storage data without opening an OIDC login page.
++The shipped `web` profile now includes `@deepseek-ai/dsh-enterprise-auth-bundle` and `@deepseek-ai/dsh-merchant-report-bundle` after `@deepseek-ai/dsh-base` and `@deepseek-ai/dsh-web-app`. The enterprise bundle disables the built-in DeepSeek account and API-key model routes, replaces the file credential provider with the OS keyring, and uses the enterprise model gateway. Web reuses a matching Desktop enterprise login and the same account-scoped Session and storage data without opening an OIDC login page. The merchant-report bundle adds the authenticated report center and requires `DSH_MERCHANT_REPORT_API_BASE`.
 +
-+App-boot automatically migrates an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and need the enterprise bundle added explicitly. A running Web process does not watch account changes.
++App-boot automatically migrates an existing Web profile only when its bundle list exactly matches the former `dsh-base` plus `dsh-web-app` default. Custom Web bundle selections remain unchanged and need each desired bundle added explicitly. A running Web process does not watch account changes.
 +
 +## Migration
 +
-+1. Restart Web with the same `DSH_HOME`, `DSH_ENTERPRISE_ISSUER`, and non-default `DSH_ENTERPRISE_CLIENT_ID` used by Desktop. Set the deployment-specific values in the launch environment before starting Web.
-+2. Open `$DSH_HOME/profiles/web/package.json` and inspect `dsh.profile.bundles`. If the list is exactly `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"]`, the next launch applies the new default. If the list contains custom bundles and lacks `@deepseek-ai/dsh-enterprise-auth-bundle`, add it:
++1. Restart Web with the same `DSH_HOME`, `DSH_ENTERPRISE_ISSUER`, non-default `DSH_ENTERPRISE_CLIENT_ID`, and `DSH_MERCHANT_REPORT_API_BASE` used by Desktop. Set the deployment-specific values in the launch environment before starting Web.
++2. Open `$DSH_HOME/profiles/web/package.json` and inspect `dsh.profile.bundles`. If the list is exactly `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"]`, the next launch applies the new default. If the list contains custom bundles, add each missing desired bundle:
 +
 +   ```sh
 +   dsh plugin --profile web add @deepseek-ai/dsh-enterprise-auth-bundle
++   dsh plugin --profile web add @deepseek-ai/dsh-merchant-report-bundle
 +   ```
 +
-+3. Restart Web. Confirm it shows the existing Desktop enterprise account without an OIDC login page, offers the enterprise models, and shows the same Sessions and storage data. Restart Web again after a later Desktop account change.
-+4. If you must keep the built-in DeepSeek account or API-key model routes, select a custom profile whose bundle list excludes `@deepseek-ai/dsh-enterprise-auth-bundle`.
++3. Restart Web. Confirm it shows the existing Desktop enterprise account without an OIDC login page, offers the enterprise models, shows the report center, and shows the same Sessions and storage data. Restart Web again after a later Desktop account change.
++4. If you must keep the built-in DeepSeek account or API-key model routes, select a custom profile whose bundle list excludes `@deepseek-ai/dsh-enterprise-auth-bundle`. Exclude `@deepseek-ai/dsh-merchant-report-bundle` to hide the report center.
 diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..99dc90ec7ed464325b03df13ca499a668132fb43
+index 0000000000000000000000000000000000000000..3ca9dc88db05b879d81da4240d5f35c915252bde
 --- /dev/null
 +++ b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.zh.md
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +---
 +kind: upgrade-guide
-+description: "默认 Web profile 现在启用企业 OIDC，并禁用内置 DeepSeek 账号与 API Key 模型路由。"
++description: "默认 Web profile 现在启用企业 OIDC 和商户报表，并禁用内置 DeepSeek 账号与 API Key 模型路由。"
 +---
 +
-+# 默认 Web profile 启用企业认证
++# 默认 Web profile 启用企业认证和商户报表
 +
 +[English](guide.md) | 中文
 +
 +## 变更
 +
-+随附的 `web` profile 现在在 `@deepseek-ai/dsh-base` 和 `@deepseek-ai/dsh-web-app` 之后包含 `@deepseek-ai/dsh-enterprise-auth-bundle`。该 bundle 禁用内置 DeepSeek 账号与 API Key 模型路由，把文件凭据提供方替换为操作系统 Keyring，并使用企业模型网关。Web 不打开 OIDC 登录页面，而是复用匹配的 Desktop 企业登录以及相同的账号级 Session 和 storage 数据。
++随附的 `web` profile 现在在 `@deepseek-ai/dsh-base` 和 `@deepseek-ai/dsh-web-app` 之后包含 `@deepseek-ai/dsh-enterprise-auth-bundle` 和 `@deepseek-ai/dsh-merchant-report-bundle`。企业认证 bundle 禁用内置 DeepSeek 账号与 API Key 模型路由，把文件凭据提供方替换为操作系统 Keyring，并使用企业模型网关。Web 不打开 OIDC 登录页面，而是复用匹配的 Desktop 企业登录以及相同的账号级 Session 和 storage 数据。商户报表 bundle 添加已认证的报表中心，并要求设置 `DSH_MERCHANT_REPORT_API_BASE`。
 +
-+只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会自动迁移它。自定义 Web 组合包选择保持不变，需要显式添加企业 bundle。运行中的 Web 进程不监听账号变更。
++只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会自动迁移它。自定义 Web 组合包选择保持不变，需要显式添加所需的每个 bundle。运行中的 Web 进程不监听账号变更。
 +
 +## 迁移
 +
-+1. 使用与 Desktop 相同的 `DSH_HOME`、`DSH_ENTERPRISE_ISSUER` 和非默认 `DSH_ENTERPRISE_CLIENT_ID` 重启 Web。在启动 Web 前，将单位专用值设置到启动环境中。
-+2. 打开 `$DSH_HOME/profiles/web/package.json`，检查 `dsh.profile.bundles`。如果列表恰好为 `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"]`，下次启动会应用新的默认值。如果列表包含自定义 bundle 但缺少 `@deepseek-ai/dsh-enterprise-auth-bundle`，请添加它：
++1. 使用与 Desktop 相同的 `DSH_HOME`、`DSH_ENTERPRISE_ISSUER`、非默认 `DSH_ENTERPRISE_CLIENT_ID` 和 `DSH_MERCHANT_REPORT_API_BASE` 重启 Web。在启动 Web 前，将部署专用值设置到启动环境中。
++2. 打开 `$DSH_HOME/profiles/web/package.json`，检查 `dsh.profile.bundles`。如果列表恰好为 `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"]`，下次启动会应用新的默认值。如果列表包含自定义 bundle，请添加每个缺少且需要的 bundle：
 +
 +   ```sh
 +   dsh plugin --profile web add @deepseek-ai/dsh-enterprise-auth-bundle
++   dsh plugin --profile web add @deepseek-ai/dsh-merchant-report-bundle
 +   ```
 +
-+3. 重启 Web。确认无需 OIDC 登录页面即可显示已有的 Desktop 企业账号、提供企业模型，并显示相同的 Session 与 storage 数据。之后在 Desktop 更改账号时，再次重启 Web。
-+4. 如果必须保留内置 DeepSeek 账号或 API Key 模型路由，请选择不包含 `@deepseek-ai/dsh-enterprise-auth-bundle` 的自定义 profile。
++3. 重启 Web。确认无需 OIDC 登录页面即可显示已有的 Desktop 企业账号、提供企业模型、显示报表中心，并显示相同的 Session 与 storage 数据。之后在 Desktop 更改账号时，再次重启 Web。
++4. 如果必须保留内置 DeepSeek 账号或 API Key 模型路由，请选择不包含 `@deepseek-ai/dsh-enterprise-auth-bundle` 的自定义 profile。排除 `@deepseek-ai/dsh-merchant-report-bundle` 可隐藏报表中心。
 diff --git a/docs/user/index.i18n.yaml b/docs/user/index.i18n.yaml
 index 7092b27888107a5f4177a6e0f122d9441fda0f1d..6e9558484dd32410222db0150b092bb5b1bed2b9 100644
 --- a/docs/user/index.i18n.yaml

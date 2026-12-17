@@ -249,7 +249,7 @@ Web 与 Desktop 使用共享的 `record:enterprise-account/session` Keyring 记�
 <a id="desktop-admission-and-packaging"></a>
 ## Web 与 Desktop 准入与打包
 
-随附的 `desktop` 和 `web` profile 包含 `dsh-base`、`dsh-web-app` 和 `dsh-enterprise-auth-bundle`；Desktop 还包含 `dsh-merchant-report-bundle`。该 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会升级它。自定义 Web 组合包选择保持不变，需要显式安装企业 bundle。
+随附的 `desktop` 和 `web` profile 包含 `dsh-base`、`dsh-web-app`、`dsh-enterprise-auth-bundle` 和 `dsh-merchant-report-bundle`。企业认证 bundle 禁用内置 DeepSeek 账号 UI、账号通知和账号模型路由；替换文件凭据 provider；添加企业账号 Remote contribution；挂载账号 UI；并连接模型网关。商户报表 bundle 添加已认证的报表中心，并要求设置 `DSH_MERCHANT_REPORT_API_BASE`。只有当已有 Web profile 的组合包列表与原先的 `dsh-base` 加 `dsh-web-app` 默认值完全一致时，app-boot 才会升级它。自定义 Web 组合包选择保持不变，需要显式安装所需的 bundle。
 
 `DSH_ENTERPRISE_AUTH=1` 时，企业认证是唯一准入路径。该模式下，API Key 存在或稍后设置都不能让工作区进入。开发环境显式启用该模式。打包的非测试构建始终强制企业认证；打包构建缺少内嵌或启动环境中的 `DSH_ENTERPRISE_ISSUER` 时会快速失败。
 

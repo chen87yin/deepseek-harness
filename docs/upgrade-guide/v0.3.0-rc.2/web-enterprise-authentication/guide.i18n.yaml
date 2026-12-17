@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.md
 /:
-  en: 3068ccf976286050
-  zh: 9aa6440e6b3fbd02
-/enterprise-authentication-in-the-default-web-profile:
-  en: 58971f9a89595666
-  zh: f4194f5ac78e443a
-/enterprise-authentication-in-the-default-web-profile/change:
-  en: 628f36486889a84e
-  zh: 4849878c87c033f8
-/enterprise-authentication-in-the-default-web-profile/migration:
-  en: 8c2120529a654913
-  zh: 85f38645fa2cca8d
+  en: bb6541c9d8641e5d
+  zh: 0d8469432fa160b6
+/enterprise-authentication-and-merchant-reporting-in-the-default-web-profile:
+  en: 5a613e3e2f41af11
+  zh: 6a4e26d2fac9d00a
+/enterprise-authentication-and-merchant-reporting-in-the-default-web-profile/change:
+  en: 6a13c24e498e59f6
+  zh: 557a530f05b10144
+/enterprise-authentication-and-merchant-reporting-in-the-default-web-profile/migration:
+  en: ce945cb975ad8462
+  zh: dbf656b832f2bad3

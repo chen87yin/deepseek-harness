@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-随包提供的 Desktop profile 默认包含本 Bundle，因此 Desktop 无需安装额外插件即可使用商户报表生成和运行记录。其他 profile 可以将本 Bundle 作为一层加入或移除。它挂载 Host API 集成、Client 报表中心以及生成的 Remote 包注册。移除 Bundle 后，下一次启动 profile 时侧栏入口和服务一并移除。
+随包提供的 Desktop 和 Web profile 默认包含本 Bundle，因此两者都无需安装额外插件即可使用商户报表生成和运行记录。其他 profile 可以将本 Bundle 作为一层加入或移除。它挂载 Host API 集成、Client 报表中心以及生成的 Remote 包注册。移除 Bundle 后，下一次启动 profile 时侧栏入口和服务一并移除。
 
 ## 目录
 
@@ -25,7 +25,7 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
-Desktop profile 默认包含本 Bundle。其他已提供企业账号和 Typert Loader 的 profile 可用以下命令加入本 Bundle，或在移除后重新安装：
+随包提供的 Desktop 和 Web profile 默认包含本 Bundle。其他已提供企业账号和 Typert Loader 的 profile 可用以下命令加入本 Bundle，或在移除后重新安装：
 
 ```text
 dsh plugin --profile desktop add @deepseek-ai/dsh-merchant-report-bundle

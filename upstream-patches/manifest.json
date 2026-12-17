@@ -181,11 +181,11 @@
     {
       "id": "10-profile-integration",
       "file": "patches/10-profile-integration.patch",
-      "title": "Web and Desktop profile bundle integration",
-      "concern": "Compose and migrate Web and Desktop profiles with the enterprise bundle",
+      "title": "Web and Desktop downstream profile integration",
+      "concern": "Compose and migrate Web and Desktop profiles with enterprise authentication and merchant reporting",
       "owner": "packages/util/official-bundles",
-      "reason": "Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run and profile-recovery behavior inconsistent.",
-      "replaces": "Downstream enterprise-auth-bundle composition for runtime",
+      "reason": "Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run, profile-recovery, and default Web/Desktop composition inconsistent.",
+      "replaces": "Downstream enterprise-auth-bundle and merchant-report-bundle composition for runtime",
       "verify": "pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts packages/boot/app-boot/tests/profile.spec.ts apps/desktop/tests/project-manager.spec.ts",
       "include": ["packages/util/official-bundles/**", "packages/boot/app-boot/tests/profile.spec.ts"],
       "exclude": []

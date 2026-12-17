@@ -397,11 +397,12 @@ describe('loadProfile', () => {
     ])
   })
 
-  it('adds enterprise authentication to an old default Web profile without rewriting a custom Web list', () => {
+  it('adds enterprise authentication and merchant reporting to an old default Web profile without rewriting a custom Web list', () => {
     const anchor = stageInstallation({
       '@deepseek-ai/dsh-base': { patch: '[]\n' },
       '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
       '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
+      '@deepseek-ai/dsh-merchant-report-bundle': { patch: '[]\n' },
       '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
     })
     const stockHome = tmp()
@@ -412,6 +413,7 @@ describe('loadProfile', () => {
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
+      '@deepseek-ai/dsh-merchant-report-bundle',
     ])
 
     const customHome = tmp()
