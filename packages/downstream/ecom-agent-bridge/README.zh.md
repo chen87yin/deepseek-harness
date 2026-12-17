@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用此包可以让同机 Windows 应用通过经过认证的 Named Pipe 请求 Chrome 模板校验、平台登录、浏览器生命周期管理和报表生成。桥接服务会保留登录 Chrome 供调用方继续使用，并在不启动浏览器的情况下执行报表生成。它面向专用受控 Windows 机器，并在每次登录前结束本机全部 Chrome 进程。它不初始化模板、不连接扩展、不访问业务服务，也不保存调用方业务状态。
+使用此包可以让同机 Windows 应用通过经过认证的 Named Pipe 请求 Chrome 模板校验、平台登录、浏览器生命周期管理、会话重置和报表生成。桥接服务会保留登录 Chrome 供调用方继续使用，并在不启动浏览器的情况下执行报表生成。它面向专用受控 Windows 机器，并在每次登录前结束本机全部 Chrome 进程。它不初始化模板、不连接扩展、不访问业务服务，也不保存调用方业务状态。
 
 ## 目录
 
@@ -63,6 +63,7 @@ Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个�
 - `bridge.closeBrowser` 关闭该 `bridgeSessionId` 拥有的浏览器，等待退出并删除复制的 profile。`completed` 保留该 ID 供一次报表生成使用，`failed` 和 `cancelled` 则释放该交互以便恢复。没有浏览器时返回 `NO_ACTIVE_BROWSER`；其他活动交互或不可并发操作占用时返回 `BRIDGE_SESSION_BUSY`。
 - `bridge.generateReport` 在工作区受限的临时 Agent 中运行配置的报表 Skill，并返回 `output/report.html`、`output/data.md` 和 `output/data.json` 的元数据。
 - `bridge.cancelOperation` 通过单独的短连接取消匹配的登录或报表 Agent。只有匹配的活动操作会返回 `cancelled: true`；已经结束或不匹配的操作返回 `cancelled: false`，且不改写原结果。
+- `bridge.resetSession` 取消活动的登录或报表并等待其结束，关闭 Bridge 拥有的 Chrome，删除复制的 profile，并恢复空闲状态。没有活动 Bridge 交互时返回 `reset: false`。清理失败会保留可重试的会话状态并返回稳定错误。
 
 保持打开的浏览器会阻止同一 `bridgeSessionId` 再次登录或生成报表。报表生成不要求浏览器。`bridge.closeBrowser` 以 `completed` 成功关闭后，同一 ID 可执行一次报表生成；以 `failed` 或 `cancelled` 关闭后会释放该 ID，使恢复流程可以重试登录或报表生成。调用方不得在报表正常完成后复用该 ID，恢复时必须先用原 ID 完成重置再重新进入流程。
 
@@ -81,7 +82,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 | 源码 | 职责 |
 |---|---|
 | [`src/server.ts`](src/server.ts) | Named Pipe 认证、1 MiB 分帧限制、发现文件发布和关闭清理 |
-| [`src/bridge.ts`](src/bridge.ts) | 五个方法的状态机、取消、Agent 编排和运行时释放 |
+| [`src/bridge.ts`](src/bridge.ts) | 六个方法的状态机、取消、会话重置、Agent 编排和运行时释放 |
 | [`src/chrome.ts`](src/chrome.ts) | 进程所有权、模板复制、可见启动、关闭和残留清理 |
 | [`src/login-tools.ts`](src/login-tools.ts) | 登录工具、指针辅助、结果记录和取消 |
 | [`src/auto-approval.ts`](src/auto-approval.ts) | 临时 Agent 的自动审批回答方 |

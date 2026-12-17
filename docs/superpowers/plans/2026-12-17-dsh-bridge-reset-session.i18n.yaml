@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-dsh-bridge-reset-session.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/superpowers/plans/2026-12-17-dsh-bridge-reset-session.md
+/dsh-bridge-reset-session-implementation-plan:
+  en: b9b9f0ee58b10f90
+  zh: 3c97562cf64c58ff
+/dsh-bridge-reset-session-implementation-plan/global-constraints:
+  en: 5bf066f3410aa7e6
+  zh: cb3475936bc0c92a
+/dsh-bridge-reset-session-implementation-plan/review-focus:
+  en: 7d302ce168ff0a88
+  zh: fcb6d3875dfd8e32
+/dsh-bridge-reset-session-implementation-plan/review-focus/task-1-protocol-and-stable-reset-error:
+  en: aaee3ec37922cd68
+  zh: d56e90b63cf60ec4
+/dsh-bridge-reset-session-implementation-plan/review-focus/task-2-runtime-reset-behavior-and-concurrency:
+  en: a91e045036ca8077
+  zh: f9c723c946d25bbb
+/dsh-bridge-reset-session-implementation-plan/review-focus/task-3-documentation-and-final-contract:
+  en: 0b2ba7c0d36005c4
+  zh: 2d2b05e794dfa367

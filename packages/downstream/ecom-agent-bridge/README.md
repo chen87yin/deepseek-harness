@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to let a same-machine Windows application request Chrome template validation, platform login, browser lifecycle, and report generation through an authenticated Named Pipe. The bridge keeps its login Chrome open for the caller to use and runs report generation without a browser. It is intended for a controlled Windows machine and closes every local Chrome process before each login. It does not initialize templates, connect extensions, access business services, or retain caller business state.
+Use this package to let a same-machine Windows application request Chrome template validation, platform login, browser lifecycle, session reset, and report generation through an authenticated Named Pipe. The bridge keeps its login Chrome open for the caller to use and runs report generation without a browser. It is intended for a controlled Windows machine and closes every local Chrome process before each login. It does not initialize templates, connect extensions, access business services, or retain caller business state.
 
 ## Table of Contents
 
@@ -63,6 +63,7 @@ The active profile must provide CUA and the shell services used by `@deepseek-ai
 - `bridge.closeBrowser` closes the browser owned by that `bridgeSessionId`, waits for exit, and deletes its copied profile. `completed` retains the id for one report, while `failed` and `cancelled` release it for recovery. A missing browser returns `NO_ACTIVE_BROWSER`; another active interaction or non-concurrent operation returns `BRIDGE_SESSION_BUSY`.
 - `bridge.generateReport` runs the configured report Skill in a workspace-confined temporary Agent and returns metadata for `output/report.html`, `output/data.md`, and `output/data.json`.
 - `bridge.cancelOperation` cancels the matching login or report Agent through a separate short connection. It returns `cancelled: true` only for a matching active operation; an already settled or unmatched operation returns `cancelled: false` without changing its result.
+- `bridge.resetSession` cancels an active login or report and waits for it to settle, closes the Bridge-owned Chrome, removes its copied profile, and restores idle state. It returns `reset: false` when no Bridge interaction is active. Cleanup failure keeps the session retryable and returns a stable error.
 
 An open browser blocks a second login and report generation with the same `bridgeSessionId`. A report does not require a browser. A successful `completed` close retains the same id for one report; a `failed` or `cancelled` close releases it so recovery can retry login or report generation. The caller must not reuse an id after a normally completed report, and recovery must reset the original interaction before re-entering the workflow.
 
@@ -81,7 +82,7 @@ Login and report Agents select separate native tool roots and retain the profile
 | Source | Responsibility |
 |---|---|
 | [`src/server.ts`](src/server.ts) | Named Pipe authentication, 1 MiB framing limit, discovery publication, and close cleanup |
-| [`src/bridge.ts`](src/bridge.ts) | Five-method state machine, cancellation, Agent orchestration, and runtime disposal |
+| [`src/bridge.ts`](src/bridge.ts) | Six-method state machine, cancellation, session reset, Agent orchestration, and runtime disposal |
 | [`src/chrome.ts`](src/chrome.ts) | Process ownership, template copies, visible launch, close, and residual cleanup |
 | [`src/login-tools.ts`](src/login-tools.ts) | Login tools, pointer helper, result recording, and cancellation |
 | [`src/auto-approval.ts`](src/auto-approval.ts) | Automatic approval answerer for temporary Agents |
