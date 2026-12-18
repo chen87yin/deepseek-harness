@@ -132,6 +132,32 @@ describe('runSkill', () => {
     expect(set.mock.invocationCallOrder[0]).toBeLessThan(fake.followup.mock.invocationCallOrder[0]!)
   })
 
+  it('returns a coded failure when the full-access preset is unavailable', async () => {
+    const fake = agentHandle()
+    const test = runtime(fake.handle)
+
+    const result = await runSkill({
+      ...test.services,
+      permissionPresets: {
+        names: ['workspace-write'],
+        set: vi.fn(),
+      },
+    }, {
+      kind: 'report',
+      bridgeSessionId: 'session-1',
+      cwd: 'C:\\workspace',
+      skillName: 'platform-login',
+      message: 'Generate.',
+    })
+
+    expect(result).toMatchObject({
+      status: 'failed',
+      error: { code: 'BRIDGE_RUNTIME_CONFIGURATION_INVALID' },
+    })
+    expect(fake.followup).not.toHaveBeenCalled()
+    expect(fake.dispose).toHaveBeenCalledOnce()
+  })
+
   it('cancels the owned agent and returns cancelled after abort', async () => {
     const idle = deferred()
     let cancelCause: unknown

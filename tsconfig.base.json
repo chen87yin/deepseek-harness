@@ -561,6 +561,8 @@
       "@deepseek-ai/dsh-message-feedback/types": ["./packages/feedback/message-feedback/src/types.ts"],
       "@deepseek-ai/dsh-webhook/types": ["./packages/experimental/webhook/src/types.ts"],
       "@deepseek-ai/dsh-app-cast/client": ["./packages/computer-use/app-cast/src/client/index.ts"],
+      "@deepseek-ai/dsh-merchant-report/client": ["./packages/downstream/merchant-report/src/client/index.ts"],
+      "@deepseek-ai/dsh-merchant-report-ui/client": ["./packages/downstream/merchant-report-ui/src/client/index.ts"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],

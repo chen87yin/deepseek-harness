@@ -106,7 +106,10 @@ export async function runSkill<T>(
     })
     if (services.permissionPresets !== undefined) {
       if (!services.permissionPresets.names.includes('danger-full-access')) {
-        throw new Error('Bridge temporary Agents require the danger-full-access permission preset')
+        throw new HarnessError(
+          'Bridge temporary Agents require the danger-full-access permission preset',
+          'BRIDGE_RUNTIME_CONFIGURATION_INVALID',
+        )
       }
       services.permissionPresets.set(handle.agent.session, 'danger-full-access')
     }

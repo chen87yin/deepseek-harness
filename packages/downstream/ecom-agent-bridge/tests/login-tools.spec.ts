@@ -62,9 +62,18 @@ describe('mountLoginTools', () => {
   it('fails when the pointer helper cannot activate in the profile', async () => {
     const fake = context(FiberState.PENDING)
 
-    await expect(mountLoginTools(fake.ctx, {})).rejects.toThrow(
-      'The temporary login Agent requires shell, shellEnv, and workingDirectory services for tool-pwsh',
-    )
+    let failure: unknown
+    try {
+      await mountLoginTools(fake.ctx, {})
+    } catch (error) {
+      failure = error
+    }
+
+    expect(failure).toMatchObject({
+      name: 'HarnessError',
+      code: 'BRIDGE_RUNTIME_CONFIGURATION_INVALID',
+      message: 'The temporary login Agent requires shell, shellEnv, and workingDirectory services for tool-pwsh',
+    })
   })
 
   it('auto-approves CUA application access and system input for the login Agent', async () => {

@@ -1,6 +1,7 @@
 /** Login-Agent tools; browser interaction belongs to the configured CUA login skill. */
 
 import { FiberState, type Context } from '@deepseek-ai/cordis'
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import * as ToolPwsh from '@deepseek-ai/dsh-tool-pwsh'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
@@ -63,7 +64,10 @@ export async function mountLoginTools(
   }))
   const pwsh = await agentCtx.plugin(ToolPwsh, { enableRunInBackground: false })
   if (pwsh.state !== FiberState.ACTIVE) {
-    throw new Error('The temporary login Agent requires shell, shellEnv, and workingDirectory services for tool-pwsh')
+    throw new HarnessError(
+      'The temporary login Agent requires shell, shellEnv, and workingDirectory services for tool-pwsh',
+      'BRIDGE_RUNTIME_CONFIGURATION_INVALID',
+    )
   }
 
   return {
