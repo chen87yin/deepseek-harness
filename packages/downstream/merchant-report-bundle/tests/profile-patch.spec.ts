@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 interface ProfileRow {
   readonly id?: string
   readonly name?: string
+  readonly disabled?: unknown
   readonly config?: Record<string, unknown>
   readonly insert?: readonly ProfileRow[]
 }
@@ -49,13 +50,32 @@ describe('merchant report bundle', () => {
       id: 'merchant-report-ui',
       name: '@deepseek-ai/dsh-merchant-report-ui',
     }))
+    const bridge = inserted.find(row => row.id === 'ecom-agent-bridge')
+    expect(bridge).toMatchObject({
+      name: '@deepseek-ai/dsh-ecom-agent-bridge',
+      disabled: "process.platform !== 'win32'",
+    })
+    expect(Object.keys(bridge?.config ?? {})).toEqual([
+      'chromeExecutablePath',
+      'chromeStartupTimeoutMs',
+      'chromeExitTimeoutMs',
+      'templateRoot',
+      'templateMarkerPath',
+      'profileRoot',
+      'workspaceRoot',
+      'extensionId',
+      'loginSkillName',
+    ])
+    expect(JSON.stringify(bridge?.config)).toContain('DSH_ECOM_AGENT_BRIDGE_TEMPLATE_ROOT')
+    expect(JSON.stringify(bridge?.config)).toContain('process.env.LOCALAPPDATA')
   })
 
-  it('declares both plugins as bundle dependencies', () => {
+  it('declares every mounted plugin as a bundle dependency', () => {
     const manifest: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'))
     expect(manifest).toMatchObject({
       dsh: { bundle: { patch: './cordis.patch.yml' } },
       dependencies: {
+        '@deepseek-ai/dsh-ecom-agent-bridge': 'workspace:*',
         '@deepseek-ai/dsh-enterprise-account': 'workspace:*',
         '@deepseek-ai/dsh-file-reference': 'workspace:*',
         '@deepseek-ai/dsh-merchant-report': 'workspace:*',

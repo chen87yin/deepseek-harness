@@ -36,6 +36,7 @@
     }
   },
   "dependencies": {
+    "@deepseek-ai/dsh-ecom-agent-bridge": "workspace:*",
     "@deepseek-ai/dsh-enterprise-account": "workspace:*",
     "@deepseek-ai/dsh-file-reference": "workspace:*",
     "@deepseek-ai/dsh-merchant-report": "workspace:*",

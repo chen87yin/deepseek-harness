@@ -8,6 +8,8 @@
     ".superpowers-client-bundle.log",
     "desktop-applied-video.png",
     "HANDOFF.md",
+    "start-web.bat",
+    "stop-web.bat",
     "docs/superpowers/**",
     "scripts/tmp-gateway-check.mjs",
     "scripts/tmp-oidc-proxy.mjs"
@@ -306,11 +308,11 @@
     {
       "id": "16-merchant-report-product-role",
       "file": "patches/16-merchant-report-product-role.patch",
-      "title": "Optional downstream product roles",
-      "concern": "Declare the ecom agent bridge and disabled account UI packages as optional product integrations",
+      "title": "Optional downstream account UI roles",
+      "concern": "Declare the disabled account UI packages as optional product integrations",
       "owner": "scripts/product-package-policy.ts",
       "reason": "The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves.",
-      "replaces": "No runtime responsibility; ecom-agent-bridge is explicitly mounted on its controlled Windows machine, and the account UI packages remain available only to custom non-enterprise profiles",
+      "replaces": "No runtime responsibility; the account UI packages remain available only to custom non-enterprise profiles",
       "verify": "pnpm run verify-product-use",
       "include": ["scripts/product-package-policy.ts"],
       "exclude": []

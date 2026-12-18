@@ -13,3 +13,18 @@
 
     - id: merchant-report-ui
       name: '@deepseek-ai/dsh-merchant-report-ui'
+
+    # Windows-only local Named Pipe bridge used by same-machine report callers.
+    - id: ecom-agent-bridge
+      name: '@deepseek-ai/dsh-ecom-agent-bridge'
+      disabled: !!js process.platform !== 'win32'
+      config:
+        chromeExecutablePath: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_CHROME_EXECUTABLE_PATH ?? process.getBuiltinModule('node:path').join(process.env.ProgramFiles ?? process.getBuiltinModule('node:path').join('C:', 'Program Files'), 'Google', 'Chrome', 'Application', 'chrome.exe')"
+        chromeStartupTimeoutMs: !!js "Number(process.env.DSH_ECOM_AGENT_BRIDGE_CHROME_STARTUP_TIMEOUT_MS ?? 30000)"
+        chromeExitTimeoutMs: !!js "Number(process.env.DSH_ECOM_AGENT_BRIDGE_CHROME_EXIT_TIMEOUT_MS ?? 15000)"
+        templateRoot: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_TEMPLATE_ROOT ?? process.getBuiltinModule('node:path').join(process.env.LOCALAPPDATA ?? '', 'ecom-chrom-bridge')"
+        templateMarkerPath: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_TEMPLATE_MARKER_PATH ?? process.getBuiltinModule('node:path').join(process.env.LOCALAPPDATA ?? '', 'ecom-chrom-bridge', 'chrome-template.json')"
+        profileRoot: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_PROFILE_ROOT ?? process.getBuiltinModule('node:path').join(process.env.LOCALAPPDATA ?? '', 'DeepSeek Harness', 'ecom-agent-bridge', 'tasks')"
+        workspaceRoot: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_WORKSPACE_ROOT ?? process.getBuiltinModule('node:path').join(process.env.LOCALAPPDATA ?? '', 'ecom-chrom-bridge', 'jobs')"
+        extensionId: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_EXTENSION_ID ?? 'dlioojcceacbffnbinpchecondjfkaje'"
+        loginSkillName: !!js "process.env.DSH_ECOM_AGENT_BRIDGE_LOGIN_SKILL_NAME ?? 'platform-login'"

@@ -11907,6 +11907,9 @@ importers:
 
   packages/downstream/merchant-report-bundle:
     dependencies:
+      '@deepseek-ai/dsh-ecom-agent-bridge':
+        specifier: workspace:*
+        version: link:../ecom-agent-bridge
       '@deepseek-ai/dsh-enterprise-account':
         specifier: workspace:*
         version: link:../enterprise-account

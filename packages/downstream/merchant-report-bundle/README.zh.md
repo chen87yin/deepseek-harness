@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-随包提供的 Desktop 和 Web profile 默认包含本 Bundle，因此两者都无需安装额外插件即可使用商户报表生成和运行记录。其他 profile 可以将本 Bundle 作为一层加入或移除。它挂载 Host API 集成、Client 报表中心以及生成的 Remote 包注册。移除 Bundle 后，下一次启动 profile 时侧栏入口和服务一并移除。
+随包提供的 Desktop 和 Web profile 默认包含本 Bundle，因此两者都无需安装额外插件即可使用商户报表生成和运行记录。其他 profile 可以将本 Bundle 作为一层加入或移除。它挂载 Host API 集成、Client 报表中心以及生成的 Remote 包注册。在 Windows 上，它还会启动本地电商 agent bridge，为同机应用提供 Chrome 登录和报表生成能力。移除 Bundle 后，下一次启动 profile 时侧栏入口和服务一并移除。
 
 ## 目录
 
@@ -34,13 +34,15 @@ dsh plugin --profile desktop remove @deepseek-ai/dsh-merchant-report-bundle
 
 将 `DSH_MERCHANT_REPORT_API_BASE` 设置为报表 API 基址，通常为 `https://host/api/v1`。缺少该值会使 Host 行在加载时失败。
 
+在 Windows 上，本 Bundle 还会挂载 `@deepseek-ai/dsh-ecom-agent-bridge`。Bridge 默认使用 `ProgramFiles` 下的 Chrome，并将模板、标记、任务和工作区数据放在 `%LOCALAPPDATA%` 下（`ecom-chrom-bridge` 与 `DeepSeek Harness\ecom-agent-bridge\tasks`）。可在宿主进程中设置 `DSH_ECOM_AGENT_BRIDGE_*` 环境变量，或覆盖 `ecom-agent-bridge` 行来修改这些路径；完整映射见[桥接参考](../ecom-agent-bridge/README.zh.md)。非 Windows 宿主会禁用 Bridge 行。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-补丁更新现有 `typert-loader` 包列表，并插入 `merchant-report` 与 `merchant-report-ui` 两行。Host 包拥有 HTTP 认证与校验，Client 包拥有全部可见报表界面。
+补丁更新现有 `typert-loader` 包列表，并插入 `merchant-report`、`merchant-report-ui` 以及受 Windows 平台控制的 `ecom-agent-bridge` 三行。Host 包拥有 HTTP 认证与校验，Client 包拥有全部可见报表界面，Bridge 包拥有本地 Named Pipe、Chrome 生命周期和临时 Agent 执行。
 
 </details>
 
@@ -67,6 +69,8 @@ dsh plugin --profile desktop remove @deepseek-ai/dsh-merchant-report-bundle
 - 定时报表执行不属于本 Bundle。
 - API 基址保持为部署配置，而不是 Bundle 常量。
 - profile 补丁会替换完整的 `typert-loader.packages` 数组。上游组合新增其他 Typert 贡献者时，必须将其与 `file-reference`、`enterprise-account` 和 `merchant-report` 一并加入本 Bundle 补丁。
+- 电商 agent bridge 仅在 Windows 上运行，其他宿主会将其禁用。
+- 电商 agent bridge 为当前用户发布一个发现文件，因此同一时间只能运行一个提供 Bridge 服务的 DSH 进程。
 
 <a id="dev-note"></a>
 ### 开发备注

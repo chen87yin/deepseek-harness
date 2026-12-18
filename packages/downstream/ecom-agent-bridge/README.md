@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to let a same-machine Windows application request Chrome template validation, platform login, browser lifecycle, session reset, and report generation through an authenticated Named Pipe. The bridge keeps its login Chrome open for the caller to use and runs report generation without a browser. It is intended for a controlled Windows machine and closes every local Chrome process before each login. It does not initialize templates, connect extensions, access business services, or retain caller business state.
+Use this package to let a same-machine Windows application request Chrome template validation, platform login, browser lifecycle, session reset, and report generation through an authenticated Named Pipe. The bridge keeps its login Chrome open for the caller to use and runs report generation without a browser. The shipped Web and Desktop profiles enable it on Windows. It is intended for a controlled Windows machine and closes every local Chrome process before each login. It does not initialize templates, connect extensions, access business services, or retain caller business state.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Use this package to let a same-machine Windows application request Chrome templa
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the package explicitly on the controlled host that also provides DSH Agent and Skill services.
+The shipped Web and Desktop profiles include this package on Windows through `@deepseek-ai/dsh-merchant-report-bundle`. Mount it explicitly in other profiles or override its shipped configuration.
 
 ### When to choose it
 
@@ -33,7 +33,7 @@ Choose this package when a local Windows caller must hand Chrome login and repor
 
 ### Minimal configuration
 
-Every field is required and path validation occurs before the corresponding operation uses a path.
+Direct mounts must supply every field, and path validation occurs before the corresponding operation uses a path.
 
 ```yaml
 - name: '@deepseek-ai/dsh-ecom-agent-bridge'
@@ -50,6 +50,8 @@ Every field is required and path validation occurs before the corresponding oper
 ```
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-ecom-agent-bridge) is the authority for every accepted field.
+
+The shipped Web and Desktop profiles supply these defaults on Windows: Chrome under `ProgramFiles`, `templateRoot`, `templateMarkerPath`, and `workspaceRoot` under `%LOCALAPPDATA%\ecom-chrom-bridge` (`chrome-template.json` for the marker and `jobs` for workspaces), `profileRoot` under `%LOCALAPPDATA%\DeepSeek Harness\ecom-agent-bridge\tasks`, extension id `dlioojcceacbffnbinpchecondjfkaje`, login skill `platform-login`, and timeouts of 30000 ms and 15000 ms. Override any field with the matching `DSH_ECOM_AGENT_BRIDGE_*` environment variable (`CHROME_EXECUTABLE_PATH`, `CHROME_STARTUP_TIMEOUT_MS`, `CHROME_EXIT_TIMEOUT_MS`, `TEMPLATE_ROOT`, `TEMPLATE_MARKER_PATH`, `PROFILE_ROOT`, `WORKSPACE_ROOT`, `EXTENSION_ID`, `LOGIN_SKILL_NAME`) or with an `ecom-agent-bridge` profile patch. Non-Windows hosts disable the shipped row.
 
 The bridge creates each temporary login or report Agent with the current DSH default model from `agentDefaultModel`. Configure a routable default model before starting the profile.
 
@@ -151,6 +153,7 @@ Append-only after each tool call within the temporary report Agent. A new report
 <a id="known-limitations-and-deferred-work"></a>
 
 - **Controlled Windows host only** — login requires exclusive control of every local `chrome.exe` process, and the caller connects to a same-user Windows Named Pipe.
+- **One bridge-serving host at a time** — the current-user discovery file names one process, so do not run Web and Desktop bridge instances concurrently.
 - **One interaction at a time** — the bridge owns at most one active `bridgeSessionId` and one copied-profile Chrome.
 - **Templates remain caller-owned** — the bridge validates synchronized template metadata but does not initialize, repair, or modify templates or Chrome extensions.
 - **No automatic recovery** — the bridge does not resume login or report work after its process restarts; startup removes Bridge-owned residual processes and profiles.

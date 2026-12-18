@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用此包可以让同机 Windows 应用通过经过认证的 Named Pipe 请求 Chrome 模板校验、平台登录、浏览器生命周期管理、会话重置和报表生成。桥接服务会保留登录 Chrome 供调用方继续使用，并在不启动浏览器的情况下执行报表生成。它面向专用受控 Windows 机器，并在每次登录前结束本机全部 Chrome 进程。它不初始化模板、不连接扩展、不访问业务服务，也不保存调用方业务状态。
+使用此包可以让同机 Windows 应用通过经过认证的 Named Pipe 请求 Chrome 模板校验、平台登录、浏览器生命周期管理、会话重置和报表生成。桥接服务会保留登录 Chrome 供调用方继续使用，并在不启动浏览器的情况下执行报表生成。随包提供的 Web 和 Desktop profile 会在 Windows 上启用它。它面向专用受控 Windows 机器，并在每次登录前结束本机全部 Chrome 进程。它不初始化模板、不连接扩展、不访问业务服务，也不保存调用方业务状态。
 
 ## 目录
 
@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-在同时提供 DSH Agent 和 Skill 服务的受控主机上显式挂载此包。
+随包提供的 Web 和 Desktop profile 通过 `@deepseek-ai/dsh-merchant-report-bundle` 在 Windows 上包含此包。其他 profile 可显式挂载它，或覆盖随包提供的配置。
 
 ### 适用场景
 
@@ -33,7 +33,7 @@ kind: "package-reference"
 
 ### 最小配置
 
-所有字段均为必填项，路径会在对应操作使用路径前完成校验。
+直接挂载时必须提供所有字段，路径会在对应操作使用路径前完成校验。
 
 ```yaml
 - name: '@deepseek-ai/dsh-ecom-agent-bridge'
@@ -50,6 +50,8 @@ kind: "package-reference"
 ```
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-ecom-agent-bridge)是所有可接受字段的权威来源。
+
+随包提供的 Web 和 Desktop profile 在 Windows 上提供以下默认值：`ProgramFiles` 下的 Chrome；位于 `%LOCALAPPDATA%\ecom-chrom-bridge` 下的 `templateRoot`、`templateMarkerPath` 与 `workspaceRoot`（标记文件为 `chrome-template.json`，工作区位于 `jobs`）；位于 `%LOCALAPPDATA%\DeepSeek Harness\ecom-agent-bridge\tasks` 下的 `profileRoot`；扩展 ID `dlioojcceacbffnbinpchecondjfkaje`；登录 Skill `platform-login`；以及 30000 ms 和 15000 ms 的超时。可使用对应的 `DSH_ECOM_AGENT_BRIDGE_*` 环境变量（`CHROME_EXECUTABLE_PATH`、`CHROME_STARTUP_TIMEOUT_MS`、`CHROME_EXIT_TIMEOUT_MS`、`TEMPLATE_ROOT`、`TEMPLATE_MARKER_PATH`、`PROFILE_ROOT`、`WORKSPACE_ROOT`、`EXTENSION_ID`、`LOGIN_SKILL_NAME`），或通过 `ecom-agent-bridge` profile 补丁覆盖任一字段。非 Windows 宿主会禁用随包提供的配置行。
 
 Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个临时登录或报表 Agent。启动 profile 前，请配置可路由的默认模型。
 
@@ -151,6 +153,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 <a id="known-limitations-and-deferred-work"></a>
 
 - **仅限受控 Windows 主机** — 登录需要独占控制本机所有 `chrome.exe` 进程，调用方通过同用户 Windows Named Pipe 连接。
+- **同一时间只能有一个提供 Bridge 服务的主机** — 当前用户的发现文件只指向一个进程，因此不能同时运行 Web 和 Desktop 的 Bridge 实例。
 - **一次只处理一个交互** — Bridge 最多拥有一个活动 `bridgeSessionId` 和一个使用复制 profile 的 Chrome。
 - **模板仍归调用方所有** — Bridge 校验同步的模板元数据，但不初始化、修复或修改模板或 Chrome 扩展。
 - **无自动恢复** — Bridge 进程重启后不会恢复登录或报表操作；启动时会删除 Bridge 自有的残留进程和 profile。

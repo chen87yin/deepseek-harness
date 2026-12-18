@@ -1,23 +1,15 @@
 # Upstream patch: 16-merchant-report-product-role
-# Title: Optional downstream product roles
-# Concern: Declare the ecom agent bridge and disabled account UI packages as optional product integrations
+# Title: Optional downstream account UI roles
+# Concern: Declare the disabled account UI packages as optional product integrations
 # Owner: scripts/product-package-policy.ts
 # Reason: The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves.
-# Replaces: No runtime responsibility; ecom-agent-bridge is explicitly mounted on its controlled Windows machine, and the account UI packages remain available only to custom non-enterprise profiles
+# Replaces: No runtime responsibility; the account UI packages remain available only to custom non-enterprise profiles
 # Verify: pnpm run verify-product-use
 diff --git a/scripts/product-package-policy.ts b/scripts/product-package-policy.ts
-index de42763769671b39eaa9be433b1f3bf6f88a5432..790fccb1dd9527afda2ada7247f6417d72951515 100644
+index de42763769671b39eaa9be433b1f3bf6f88a5432..ca7869efc8ed31b14005b56b7631cf70fbb20706 100644
 --- a/scripts/product-package-policy.ts
 +++ b/scripts/product-package-policy.ts
-@@ -46,6 +46,7 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
-   'packages/connector/feishu': { category: 'optional', reason: 'Separately installed app plugin: the Feishu CLI, its skills, and the account operations of a user-authorized Feishu account.' },
-   'packages/connector/tencent-meeting': { category: 'optional', reason: 'Separately installed app plugin that requires tmeet and a user-authorized Tencent Meeting account.' },
-   'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
-+  'packages/downstream/ecom-agent-bridge': { category: 'optional', reason: 'Explicitly mounted on a controlled Windows machine; requires configured Chrome, template, profile, workspace, and skills before opening its local service.' },
-   'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },
-   'packages/typert/generator': { category: 'build', reason: 'Build-time generation of type metadata.' },
-   'packages/test-support/agent-loop-testkit': { category: 'test', reason: 'Published agent-loop test harness.' },
-@@ -58,6 +59,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
+@@ -58,6 +58,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
    'packages/test-support/session-snapshot': { category: 'test', reason: 'Published Session snapshot replay harness.' },
    'packages/client/web': { category: 'web-distribution', reason: 'Browser boot kernel bundled into the Web distribution.' },
    'packages/client/ui-dockkit': { category: 'web-distribution', reason: 'Dock layout package composed into the Web distribution.' },
