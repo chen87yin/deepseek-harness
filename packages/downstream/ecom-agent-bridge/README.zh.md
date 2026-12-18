@@ -29,7 +29,7 @@ kind: "package-reference"
 
 ### 适用场景
 
-当本地 Windows 调用方需要把 Chrome 登录和报表生成交给 DSH，同时继续拥有任务、上传和业务数据时，选择此包。它不是通用远程自动化服务：调用方使用同用户 Named Pipe，准备 Chrome 模板，并提供配置的登录和报表 Skill。
+当本地 Windows 调用方需要把 Chrome 登录和报表生成交给 DSH，同时继续拥有任务、上传和业务数据时，选择此包。它不是通用远程自动化服务：调用方使用同用户 Named Pipe，准备 Chrome 模板，配置登录 Skill，并为每次报表请求选择报表 Skill 和店铺。
 
 ### 最小配置
 
@@ -47,7 +47,6 @@ kind: "package-reference"
     workspaceRoot: 'C:\Users\user\AppData\Local\ecom-chrom-bridge\jobs'
     extensionId: 'dlioojcceacbffnbinpchecondjfkaje'
     loginSkillName: 'platform-login'
-    reportSkillName: 'report-generation'
 ```
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-ecom-agent-bridge)是所有可接受字段的权威来源。
@@ -61,7 +60,7 @@ Bridge 会使用 `agentDefaultModel` 中的当前 DSH 默认模型创建每个�
 - `bridge.syncChromeTemplate` 校验调用方准备的模板标记，并只保留匹配的 `ready` 模板。
 - `bridge.loginPlatform` 结束本机全部 `chrome.exe`，删除 Bridge 自有残留 profile，复制模板，启动一个可见 Chrome，并在临时 Agent 中运行配置的登录 Skill。
 - `bridge.closeBrowser` 关闭该 `bridgeSessionId` 拥有的浏览器，等待退出并删除复制的 profile。`completed` 保留该 ID 供一次报表生成使用，`failed` 和 `cancelled` 则释放该交互以便恢复。没有浏览器时返回 `NO_ACTIVE_BROWSER`；其他活动交互或不可并发操作占用时返回 `BRIDGE_SESSION_BUSY`。
-- `bridge.generateReport` 在工作区受限的临时 Agent 中运行配置的报表 Skill，并返回 `output/report.html`、`output/data.md` 和 `output/data.json` 的元数据。
+- `bridge.generateReport` 运行请求指定的 `skillName`，并向临时报表 Agent 提供请求指定的 `shopName`；它返回 `output/report.html`、`output/data.md` 和 `output/data.json` 的元数据。
 - `bridge.cancelOperation` 通过单独的短连接取消匹配的登录或报表 Agent。只有匹配的活动操作会返回 `cancelled: true`；已经结束或不匹配的操作返回 `cancelled: false`，且不改写原结果。
 - `bridge.resetSession` 取消活动的登录或报表并等待其结束，关闭 Bridge 拥有的 Chrome，删除复制的 profile，并恢复空闲状态。没有活动 Bridge 交互时返回 `reset: false`。清理失败会保留可重试的会话状态并返回稳定错误。
 
@@ -109,7 +108,7 @@ Bridge 同一时间只拥有一个外部交互。运行时协调模板状态、B
 
 #### 模型看到什么
 
-配置的登录或报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码。报表消息说明 `input.json`、`parameters.json`、`modules/<id>.json`、空模块规则以及三个必需的输出文件。它要求验证前由同一模型生成三份产物，通过报表 Skill 自带的脚本执行浏览器检查，禁止通过 CUA 或手工浏览器检查验证报表，并在该脚本通过后停止。
+配置的登录 Skill 或请求选择的报表 Skill 渲染为一个 `<skill_content>` 块，后面跟随包自有的任务消息。由于 CUA 登录 Skill 会以系统输入逐字输入凭据，登录消息列出平台键、登录 URL、账号和密码。报表消息说明所选店铺、`input.json`、`parameters.json`、`modules/<id>.json`、空模块规则以及三个必需的输出文件。它要求验证前由同一模型生成三份产物，通过报表 Skill 自带的脚本执行浏览器检查，禁止通过 CUA 或手工浏览器检查验证报表，并在该脚本通过后停止。
 
 #### Token 影响
 

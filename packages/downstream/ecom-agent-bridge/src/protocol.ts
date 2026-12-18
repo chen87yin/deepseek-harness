@@ -1,6 +1,7 @@
 /** Strict local Named Pipe messages accepted by the ecom agent bridge. */
 
 import { z } from 'zod'
+import { isSkillName } from '@deepseek-ai/dsh-skill'
 import { BRIDGE_ERROR_CODES } from './error.ts'
 
 /** Public bridge method names in protocol order. */
@@ -68,6 +69,8 @@ export const BridgeCloseBrowserParamsSchema = z.object({
 export const BridgeGenerateReportParamsSchema = z.object({
   bridgeSessionId: nonEmpty,
   workspaceDirectory: nonEmpty,
+  skillName: z.string().refine(isSkillName, 'Expected a kebab-case skill name'),
+  shopName: z.string().refine(value => value.trim().length > 0, 'Expected a nonblank shop name'),
 }).strict()
 
 /** Operation cancellation parameters. */

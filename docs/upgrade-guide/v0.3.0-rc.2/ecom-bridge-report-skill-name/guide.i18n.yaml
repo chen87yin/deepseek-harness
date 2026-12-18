@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.md
+/:
+  en: f9a49da1cb7dc0be
+  zh: b0e89cda54e36350
+/ecom-agent-bridge-report-requests-select-their-skill-and-shop:
+  en: 71eb305ebd81c822
+  zh: 8a8b881e820520c5
+/ecom-agent-bridge-report-requests-select-their-skill-and-shop/change:
+  en: b3f0cfe47dc6d521
+  zh: 5f4b32c533115b5b
+/ecom-agent-bridge-report-requests-select-their-skill-and-shop/migration:
+  en: 191728f3acd54b02
+  zh: 04585cb45c9f6a74

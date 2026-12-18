@@ -1432,8 +1432,6 @@ export interface BridgeConfig {
   extensionId: string
   /** Existing DSH skill that logs in to the requested platforms. */
   loginSkillName: string
-  /** Existing DSH skill that writes report artifacts. */
-  reportSkillName: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-ecom-agent-bridge -->

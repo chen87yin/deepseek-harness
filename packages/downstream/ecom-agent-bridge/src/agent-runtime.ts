@@ -34,7 +34,7 @@ export interface SkillRunRequest<T> {
   bridgeSessionId: string
   /** Working directory attached to the internal Session. */
   cwd: string
-  /** Configured existing skill to render into the first turn. */
+  /** Existing skill to render into the first turn. */
   skillName: string
   /** Task message appended after the rendered skill. */
   message: string
@@ -58,11 +58,11 @@ export interface BridgeAgentRunner {
   run<T>(request: SkillRunRequest<T>): Promise<SkillRunResult<T>>
 }
 
-/** Internal failure for an unavailable or unloadable configured skill. */
+/** Internal failure for an unavailable or unloadable skill. */
 export class SkillRuntimeError extends HarnessError {
-  /** @param name - configured skill name. @param options - preserved registry cause. */
+  /** @param name - requested skill name. @param options - preserved registry cause. */
   constructor(name: string, options?: ErrorOptions) {
-    super(`Configured bridge skill "${name}" is unavailable`, 'BRIDGE_SKILL_UNAVAILABLE', options)
+    super(`Bridge skill "${name}" is unavailable`, 'BRIDGE_SKILL_UNAVAILABLE', options)
   }
 }
 

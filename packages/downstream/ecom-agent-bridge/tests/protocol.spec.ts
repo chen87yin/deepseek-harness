@@ -17,7 +17,6 @@ const VALID_CONFIG = {
   workspaceRoot: 'C:\\Users\\user\\AppData\\Local\\ecom-chrom-bridge\\jobs',
   extensionId: 'dlioojcceacbffnbinpchecondjfkaje',
   loginSkillName: 'platform-login',
-  reportSkillName: 'report-generation',
 } as const
 
 describe('bridge protocol', () => {
@@ -98,6 +97,8 @@ describe('bridge protocol', () => {
     ['bridge.generateReport', {
       bridgeSessionId: 'session-2',
       workspaceDirectory: 'C:\\workspace',
+      skillName: 'inventory-weekly-report',
+      shopName: '南窗物香氛旗舰店',
     }],
     ['bridge.cancelOperation', {
       bridgeSessionId: 'session-1',
@@ -143,6 +144,54 @@ describe('bridge protocol', () => {
       params: { bridgeSessionId: 'session-1' },
     })).toThrow()
   })
+
+  it('requires a nonblank report skill name', () => {
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.generateReport',
+      params: {
+        bridgeSessionId: 'session-2',
+        workspaceDirectory: 'C:\\workspace',
+        shopName: '测试店铺',
+      },
+    })).toThrow()
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.generateReport',
+      params: {
+        bridgeSessionId: 'session-2',
+        workspaceDirectory: 'C:\\workspace',
+        skillName: '  ',
+        shopName: '测试店铺',
+      },
+    })).toThrow()
+  })
+
+  it('requires a nonblank report shop name', () => {
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.generateReport',
+      params: {
+        bridgeSessionId: 'session-2',
+        workspaceDirectory: 'C:\\workspace',
+        skillName: 'inventory-weekly-report',
+      },
+    })).toThrow()
+    expect(() => BridgeRequestSchema.parse({
+      type: 'request',
+      requestId: '2f8fbc6e-3df4-4a0a-9dc1-45c7995df0be',
+      method: 'bridge.generateReport',
+      params: {
+        bridgeSessionId: 'session-2',
+        workspaceDirectory: 'C:\\workspace',
+        skillName: 'inventory-weekly-report',
+        shopName: '  ',
+      },
+    })).toThrow()
+  })
 })
 
 describe('bridge errors', () => {
@@ -169,7 +218,6 @@ describe('bridge config', () => {
     ['relative Chrome path', { chromeExecutablePath: 'chrome.exe' }],
     ['relative template root', { templateRoot: 'relative\\templates' }],
     ['empty login skill', { loginSkillName: '  ' }],
-    ['empty report skill', { reportSkillName: '' }],
     ['zero startup timeout', { chromeStartupTimeoutMs: 0 }],
     ['negative exit timeout', { chromeExitTimeoutMs: -1 }],
     ['invalid extension id', { extensionId: 'not-an-extension-id' }],

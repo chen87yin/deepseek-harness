@@ -73,7 +73,6 @@ function config(root: string): BridgeConfig {
     workspaceRoot: root,
     extensionId: 'dlioojcceacbffnbinpchecondjfkaje',
     loginSkillName: 'platform-login',
-    reportSkillName: 'report-generation',
   }
 }
 
@@ -445,12 +444,16 @@ describe('BridgeRuntime login and browser lifecycle', () => {
     await expect(test.runtime.generateReport({
       bridgeSessionId: 'session-1',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'BROWSER_STILL_OPEN' })
 
     await test.runtime.closeBrowser({ bridgeSessionId: 'session-1', reason: 'completed' })
     await expect(test.runtime.generateReport({
       bridgeSessionId: 'session-1',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).resolves.toMatchObject({
       artifacts: [
         { type: 'HTML', path: 'output/report.html', sizeBytes: 15 },
@@ -488,6 +491,38 @@ describe('BridgeRuntime login and browser lifecycle', () => {
 })
 
 describe('BridgeRuntime reports, cancellation, and disposal', () => {
+  it('runs the report skill named by the request instead of deployment config', async () => {
+    const root = await tempRoot()
+    const workspace = await reportWorkspace(root)
+    const test = harness(root)
+
+    await test.runtime.generateReport({
+      bridgeSessionId: 'report-only',
+      workspaceDirectory: workspace,
+      skillName: 'inventory-weekly-report',
+      shopName: '测试店铺',
+    })
+
+    expect(test.runner.requests[0]!.request.skillName).toBe('inventory-weekly-report')
+  })
+
+  it('includes the requested shop name in the report task', async () => {
+    const root = await tempRoot()
+    const workspace = await reportWorkspace(root)
+    const test = harness(root)
+
+    await test.runtime.generateReport({
+      bridgeSessionId: 'report-only',
+      workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '南窗物香氛旗舰店',
+    })
+
+    expect(test.runner.requests[0]!.request.message).toContain(
+      'Shop name: 南窗物香氛旗舰店',
+    )
+  })
+
   it('generates a report without a browser and returns validated artifacts', async () => {
     const root = await tempRoot()
     const workspace = await reportWorkspace(root)
@@ -496,6 +531,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(test.runtime.generateReport({
       bridgeSessionId: 'report-only',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).resolves.toMatchObject({
       artifacts: [{ type: 'HTML' }, { type: 'MARKDOWN' }, { type: 'JSON' }],
     })
@@ -519,6 +556,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await test.runtime.generateReport({
       bridgeSessionId: 'report-only',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })
 
     const message = test.runner.requests[0]!.request.message
@@ -536,6 +575,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(test.runtime.generateReport({
       bridgeSessionId: 'report-only',
       workspaceDirectory: other,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'INVALID_WORKSPACE' })
   })
 
@@ -596,6 +637,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     const pending = test.runtime.generateReport({
       bridgeSessionId: 'report-only',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })
     await test.runner.started.promise
 
@@ -653,7 +696,12 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
       type: 'request',
       requestId: REQUEST_ID,
       method: 'bridge.generateReport',
-      params: { bridgeSessionId: 'session-1', workspaceDirectory: workspace },
+      params: {
+        bridgeSessionId: 'session-1',
+        workspaceDirectory: workspace,
+        skillName: 'report-generation',
+        shopName: '测试店铺',
+      },
     })).rejects.toMatchObject({ code: 'BROWSER_STILL_OPEN' })
     await expect(test.runtime.invoke({
       type: 'request',
@@ -665,7 +713,12 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
       type: 'request',
       requestId: REQUEST_ID,
       method: 'bridge.generateReport',
-      params: { bridgeSessionId: 'session-1', workspaceDirectory: workspace },
+      params: {
+        bridgeSessionId: 'session-1',
+        workspaceDirectory: workspace,
+        skillName: 'report-generation',
+        shopName: '测试店铺',
+      },
     })).resolves.toMatchObject({
       artifacts: [
         { type: 'HTML', path: 'output/report.html' },
@@ -799,6 +852,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(missing.runtime.generateReport({
       bridgeSessionId: 'invalid-input',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'INVALID_WORKSPACE' })
 
     await writeFile(join(workspace, 'parameters.json'), '{}')
@@ -808,6 +863,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(rawFailure.runtime.generateReport({
       bridgeSessionId: 'runner-failure',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'REPORT_GENERATION_FAILED' })
 
     const noArtifacts = harness(root)
@@ -815,6 +872,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(noArtifacts.runtime.generateReport({
       bridgeSessionId: 'missing-artifacts',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'REPORT_GENERATION_FAILED' })
 
     const outside = await tempRoot()
@@ -824,6 +883,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(prepared.runtime.generateReport({
       bridgeSessionId: 'bad-output',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'INVALID_WORKSPACE' })
   })
 
@@ -950,6 +1011,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     await expect(raw.runtime.generateReport({
       bridgeSessionId: 'raw-report',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })).rejects.toMatchObject({ code: 'REPORT_GENERATION_FAILED' })
 
     const aborted = harness(root)
@@ -958,6 +1021,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     const pending = aborted.runtime.generateReport({
       bridgeSessionId: 'aborted-report',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })
     await aborted.runner.started.promise
     await expect(aborted.runtime.cancelOperation({
@@ -978,6 +1043,8 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     const validationPending = duringValidation.runtime.generateReport({
       bridgeSessionId: 'validation-report',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })
     await validating.promise
     const cancelling = duringValidation.runtime.cancelOperation({
@@ -1100,6 +1167,8 @@ describe('BridgeRuntime session reset', () => {
     const pending = test.runtime.generateReport({
       bridgeSessionId: 'report-1',
       workspaceDirectory: workspace,
+      skillName: 'report-generation',
+      shopName: '测试店铺',
     })
     void pending.catch(() => {})
     await test.runner.started.promise

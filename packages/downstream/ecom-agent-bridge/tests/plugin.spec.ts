@@ -33,7 +33,6 @@ async function config(): Promise<BridgeConfig> {
     workspaceRoot: join(root, 'jobs'),
     extensionId: 'dlioojcceacbffnbinpchecondjfkaje',
     loginSkillName: 'platform-login',
-    reportSkillName: 'report-generation',
   }
 }
 

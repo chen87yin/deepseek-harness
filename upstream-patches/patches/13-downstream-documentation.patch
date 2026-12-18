@@ -4096,6 +4096,98 @@ index 0000000000000000000000000000000000000000..e3fdb67edd378cefa08bb360f41510b0
 +2. 删除返回 `B0475` 的响应路径；改用其余已定义的认证与网关失败。
 +3. 重启 Java 服务，并使用带 `model_gateway` scope 的 access token 调用 bootstrap。确认 `data.modelGateway` 只包含 `baseUrl`、`apiKey`、`expiresAt` 和 `configVersion`，不再包含 `renewable`。
 +4. 重启 Desktop，确认账号区域不再仅因 bootstrap 字段显示租户到期续期提示。
+diff --git a/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.i18n.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..85762289c4ed3d2b297e777b4bd5bb17f50896aa
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.i18n.yaml
+@@ -0,0 +1,16 @@
++# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.md
++/:
++  en: f9a49da1cb7dc0be
++  zh: b0e89cda54e36350
++/ecom-agent-bridge-report-requests-select-their-skill-and-shop:
++  en: 71eb305ebd81c822
++  zh: 8a8b881e820520c5
++/ecom-agent-bridge-report-requests-select-their-skill-and-shop/change:
++  en: b3f0cfe47dc6d521
++  zh: 5f4b32c533115b5b
++/ecom-agent-bridge-report-requests-select-their-skill-and-shop/migration:
++  en: 191728f3acd54b02
++  zh: 04585cb45c9f6a74
+diff --git a/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.md b/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..045ebb519d3fc6242427fc5b488e40e532f83609
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.md
+@@ -0,0 +1,29 @@
++---
++kind: upgrade-guide
++description: "Ecom Agent Bridge report requests now select their Skill per call and require the target shop name."
++---
++
++# Ecom Agent Bridge report requests select their Skill and shop
++
++English | [中文](guide.zh.md)
++
++## Change
++
++`@deepseek-ai/dsh-ecom-agent-bridge` no longer accepts the `reportSkillName` configuration field. `bridge.generateReport` now requires `skillName` and `shopName`, so callers using the profile, a patch, or the local Named Pipe protocol must provide the report Skill and target shop for each request.
++
++## Migration
++
++1. Remove `reportSkillName` from the bridge configuration in `cordis.yml`, a profile, a patch, or an overlay file. Keep `loginSkillName`.
++2. Add the kebab-case Skill name and nonblank shop name to every `bridge.generateReport` request:
++
++   ```json
++   {
++     "bridgeSessionId": "report:123:attempt:1",
++     "workspaceDirectory": "C:\\jobs\\123\\attempt-1",
++     "skillName": "ecommerce-weekly-report",
++     "shopName": "南窗物香氛旗舰店"
++   }
++   ```
++
++3. Change caller code to read the Skill name and one shop name from its report claim or another request source instead of deployment constants.
++4. Restart the DSH profile and confirm its configuration loads. Send one report request and confirm the temporary report Agent renders the requested Skill and exposes the requested shop name.
+diff --git a/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.zh.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..3958aab5267638bb5744cb7dee1b5252d9a24c9f
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.2/ecom-bridge-report-skill-name/guide.zh.md
+@@ -0,0 +1,29 @@
++---
++kind: upgrade-guide
++description: "Ecom Agent Bridge 报表请求改为每次调用选择 Skill，并要求提供目标店铺名称。"
++---
++
++# Ecom Agent Bridge 报表请求选择各自的 Skill 和店铺
++
++[English](guide.md) | 中文
++
++## 变更
++
++`@deepseek-ai/dsh-ecom-agent-bridge` 不再接受 `reportSkillName` 配置字段。`bridge.generateReport` 现在要求提供 `skillName` 和 `shopName`，因此使用 profile、补丁或本地 Named Pipe 协议的调用方都必须为每次请求指定报表 Skill 和目标店铺。
++
++## 迁移
++
++1. 从 `cordis.yml`、profile、补丁或叠加文件中的 Bridge 配置删除 `reportSkillName`，保留 `loginSkillName`。
++2. 在每个 `bridge.generateReport` 请求中加入 kebab-case 格式的 Skill 名称和非空店铺名称：
++
++   ```json
++   {
++     "bridgeSessionId": "report:123:attempt:1",
++     "workspaceDirectory": "C:\\jobs\\123\\attempt-1",
++     "skillName": "ecommerce-weekly-report",
++     "shopName": "南窗物香氛旗舰店"
++   }
++   ```
++
++3. 修改调用方代码，从报表 claim 或其他请求来源读取 Skill 名称和一个店铺名称，不再使用部署常量。
++4. 重启 DSH profile 并确认配置能够加载。发送一次报表请求，确认临时报表 Agent 渲染了请求指定的 Skill 并收到请求指定的店铺名称。
 diff --git a/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.2/web-enterprise-authentication/guide.i18n.yaml
 new file mode 100644
 index 0000000000000000000000000000000000000000..4fc4581c1a03f6e9ee80b384307941d6da227c72

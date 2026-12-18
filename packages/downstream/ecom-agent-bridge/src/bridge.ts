@@ -275,7 +275,7 @@ export class BridgeRuntime {
   }
 
   /**
-   * Run the configured report skill in one confined Agent and return validated artifact metadata.
+   * Run the requested report skill in one confined Agent and return validated artifact metadata.
    * @param params - interaction id and caller workspace.
    * @returns the three fixed artifacts.
    */
@@ -313,16 +313,17 @@ export class BridgeRuntime {
         kind: 'report',
         bridgeSessionId: params.bridgeSessionId,
         cwd: workspace,
-        skillName: this.dependencies.config.reportSkillName,
+        skillName: params.skillName,
         message: [
-          'Analyze this report workspace with the configured report skill and generate output/report.html, output/data.md, and output/data.json.',
+          'Analyze this report workspace with the requested report skill and generate output/report.html, output/data.md, and output/data.json.',
+          `Shop name: ${params.shopName}`,
           'Generate all three artifacts from one model in one build pass before verification.',
           'input.json is report configuration, not business data.',
           'parameters.json contains the requested parameter values such as date_period.',
           'Modules are listed in input.json.modules; each module output is modules/<id>.json with structure { ok, matched, data: rows }.',
           'Read parameters.json and every listed module file. Skip modules whose data array is empty and analyze the remaining modules.',
           'If every module data array is empty, still generate an empty report successfully.',
-          'After all three artifacts exist, run the configured report skill\'s bundled verification script: static checks first, then its built-in browser checks.',
+          'After all three artifacts exist, run the requested report skill\'s bundled verification script: static checks first, then its built-in browser checks.',
           'Do not use CUA or manually launch or inspect a browser, take screenshots, or use browser DevTools for report verification; the bundled script owns browser checks.',
           'Fix only failures reported by that script and rerun it. A passing verification run is the stop condition.',
         ].join('\n'),

@@ -299,13 +299,15 @@ Bridge 执行顺序：
 ```json
 {
   "bridgeSessionId": "调用方生成的会话标识",
-  "workspaceDirectory": "C:\\Users\\<user>\\AppData\\Local\\ecom-chrom-bridge\\jobs\\1234567890\\attempt-1"
+  "workspaceDirectory": "C:\\Users\\<user>\\AppData\\Local\\ecom-chrom-bridge\\jobs\\1234567890\\attempt-1",
+  "skillName": "调用方为本次报表选择的 Skill 名称",
+  "shopName": "本次报表对应的店铺名称"
 }
 ```
 
 `bridge.generateReport` 不要求此前执行过 `bridge.loginPlatform`，但同一个`bridgeSessionId` 不能仍有打开的浏览器；存在打开的浏览器时返回`BROWSER_STILL_OPEN`。使用同一个 `bridgeSessionId` 时，调用方必须先完成`bridge.closeBrowser`。
 
-`workspaceDirectory` 必须位于 Bridge 配置允许的工作区根目录下。工作区输入：
+`workspaceDirectory` 必须位于 Bridge 配置允许的工作区根目录下。`skillName` 必须是当前 profile 中可用的 kebab-case Skill 名称；`shopName` 必须是非空店铺名称。Bridge 按请求选择 Skill，并把店铺名称提供给本次报表 Agent，不在部署配置中固定报表 Skill 或店铺。工作区输入：
 
 ```text
 input.json
@@ -463,7 +465,6 @@ Bridge 只返回工作区内的相对路径、大小和摘要，不处理这些�
 Bridge 配置包含：
 
 - `loginSkillName`：已存在的平台登录 Skill 名称。
-- `reportSkillName`：已存在的报表生成 Skill 名称。
 
 登录和报表生成分别通过 DSH 的既有 Agent 接口执行：
 
@@ -472,7 +473,7 @@ Bridge 配置包含：
 3. `setup` 为当前 Agent 限制可用工具：
    - 登录 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，挂载当前登录 Skill 读取指针位置所需的 `pwsh`，并注册登录结果工具。
    - 报表生成 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，并注册工作区受限的 `read`、`write`、`edit` 工具。任务消息说明工作区输入结构和空模块处理规则，要求同一模型先生成三份产物，通过报表 Skill 自带的验证脚本执行浏览器检查，不以 CUA 或手工浏览器检查代替该脚本，并在验证通过后停止。
-4. Bridge 通过 `ctx.skills.get(skillName, { cwd })` 取得配置的 Skill定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给模型自行猜测。
+4. Bridge 对登录操作使用 `loginSkillName`，对报表生成操作使用请求中的 `skillName`；通过 `ctx.skills.get(skillName, { cwd })` 取得 Skill 定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给模型自行猜测。
 5. Bridge 通过 `agent.followup(userMessage)` 提交执行任务，等待`agent.whenIdle()` 收敛。
 6. 用户取消时调用 `agent.cancel({ kind: "user" })` 并等待收敛。
 7. 无论成功、失败还是取消，Bridge 都在 `finally` 中调用`handle.dispose()`，移除本次 Agent 和内部 Session。
@@ -556,7 +557,7 @@ Chrome 可执行路径、模板根目录、会话 profile 根目录和工作区�
 - `bridge.closeBrowser` 关闭 Chrome、删除会话 profile 后才返回成功。
 - 当前 ID 没有浏览器时，`bridge.closeBrowser` 返回 `NO_ACTIVE_BROWSER`；只有其他会话占用时才返回 `BRIDGE_SESSION_BUSY`。
 - Bridge 启动时、以及每次 `bridge.loginPlatform` 创建新 profile 前，都能清除自己任务根目录下遗留的 Chrome 进程和会话 profile。
-- `bridge.generateReport` 使用指定工作区并生成约定的三个输出文件；Bridge 不向报表 Agent 注入调用方认证信息，并重新校验产物。
+- `bridge.generateReport` 使用请求指定的 `skillName`、`shopName` 和工作区生成约定的三个输出文件；Bridge 不向报表 Agent 注入调用方认证信息，并重新校验产物。
 - `bridge.generateReport` 的任务消息明确区分 `input.json` 配置、`parameters.json` 参数和 `modules/<id>.json` 模块数据；空模块跳过分析，所有模块都为空时仍成功生成空报表。任务消息还要求同一模型先生成三份产物，由报表 Skill 自带的验证脚本执行浏览器检查，并在验证通过后停止。
 - `bridge.cancelOperation` 对匹配的活动操作返回 `cancelled:true`；对已经结束或不匹配的操作返回 `cancelled:false`，不改写原结果。
 - `bridge.resetSession` 在无活动会话时返回 `reset:false`；有活动会话时等待取消和清理完成并返回 `reset:true`；清理失败保留状态并返回稳定错误。

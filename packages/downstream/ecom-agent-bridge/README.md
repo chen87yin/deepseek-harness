@@ -29,7 +29,7 @@ Mount the package explicitly on the controlled host that also provides DSH Agent
 
 ### When to choose it
 
-Choose this package when a local Windows caller must hand Chrome login and report generation to DSH while retaining ownership of its jobs, uploads, and business data. It is not a general remote automation service: the caller uses the same-user Named Pipe, prepares Chrome templates, and supplies the configured login and report Skills.
+Choose this package when a local Windows caller must hand Chrome login and report generation to DSH while retaining ownership of its jobs, uploads, and business data. It is not a general remote automation service: the caller uses the same-user Named Pipe, prepares Chrome templates, configures the login Skill, and selects a report Skill and shop for each report request.
 
 ### Minimal configuration
 
@@ -47,7 +47,6 @@ Every field is required and path validation occurs before the corresponding oper
     workspaceRoot: 'C:\Users\user\AppData\Local\ecom-chrom-bridge\jobs'
     extensionId: 'dlioojcceacbffnbinpchecondjfkaje'
     loginSkillName: 'platform-login'
-    reportSkillName: 'report-generation'
 ```
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-ecom-agent-bridge) is the authority for every accepted field.
@@ -61,7 +60,7 @@ The active profile must provide CUA and the shell services used by `@deepseek-ai
 - `bridge.syncChromeTemplate` validates a caller-prepared template marker and retains only a matching `ready` template.
 - `bridge.loginPlatform` closes every local `chrome.exe`, removes Bridge-owned residual profiles, copies the template, launches one visible Chrome, and runs the configured login Skill in a temporary Agent.
 - `bridge.closeBrowser` closes the browser owned by that `bridgeSessionId`, waits for exit, and deletes its copied profile. `completed` retains the id for one report, while `failed` and `cancelled` release it for recovery. A missing browser returns `NO_ACTIVE_BROWSER`; another active interaction or non-concurrent operation returns `BRIDGE_SESSION_BUSY`.
-- `bridge.generateReport` runs the configured report Skill in a workspace-confined temporary Agent and returns metadata for `output/report.html`, `output/data.md`, and `output/data.json`.
+- `bridge.generateReport` runs the requested `skillName` and gives the temporary report Agent the requested `shopName`; it returns metadata for `output/report.html`, `output/data.md`, and `output/data.json`.
 - `bridge.cancelOperation` cancels the matching login or report Agent through a separate short connection. It returns `cancelled: true` only for a matching active operation; an already settled or unmatched operation returns `cancelled: false` without changing its result.
 - `bridge.resetSession` cancels an active login or report and waits for it to settle, closes the Bridge-owned Chrome, removes its copied profile, and restores idle state. It returns `reset: false` when no Bridge interaction is active. Cleanup failure keeps the session retryable and returns a stable error.
 
@@ -109,7 +108,7 @@ Login and report Agents select separate native tool roots and retain the profile
 
 #### What the model sees
 
-The configured login or report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, accounts, and passwords because the CUA login Skill types them as system input. The report message names `input.json`, `parameters.json`, `modules/<id>.json`, the empty-module behavior, and the three required output files. It requires one-model generation before verification, directs browser checks through the report Skill's bundled script, excludes CUA and manual browser inspection for report verification, and stops after that script passes.
+The configured login Skill or request-selected report Skill rendered as one `<skill_content>` block, followed by a package-owned task message. The login message lists platform keys, login URLs, accounts, and passwords because the CUA login Skill types them as system input. The report message names the selected shop, `input.json`, `parameters.json`, `modules/<id>.json`, the empty-module behavior, and the three required output files. It requires one-model generation before verification, directs browser checks through the report Skill's bundled script, excludes CUA and manual browser inspection for report verification, and stops after that script passes.
 
 #### Token effect
 

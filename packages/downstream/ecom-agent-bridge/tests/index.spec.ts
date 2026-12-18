@@ -18,7 +18,6 @@ const CONFIG = {
   workspaceRoot: 'C:\\bridge\\workspaces',
   extensionId: 'dlioojcceacbffnbinpchecondjfkaje',
   loginSkillName: 'platform-login',
-  reportSkillName: 'report-generation',
 }
 
 describe('bridge plugin entry', () => {

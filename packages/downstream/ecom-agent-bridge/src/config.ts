@@ -22,8 +22,6 @@ export interface BridgeConfig {
   extensionId: string
   /** Existing DSH skill that logs in to the requested platforms. */
   loginSkillName: string
-  /** Existing DSH skill that writes report artifacts. */
-  reportSkillName: string
 }
 
 const windowsAbsolutePath = /^(?:[A-Za-z]:[\\/]|\\\\)/u
@@ -42,7 +40,6 @@ export const Config: Schema<BridgeConfig> = Schema.object({
   workspaceRoot: Schema.string().pattern(windowsAbsolutePath).required(),
   extensionId: Schema.string().pattern(extensionId).required(),
   loginSkillName: Schema.string().pattern(nonBlank).required(),
-  reportSkillName: Schema.string().pattern(nonBlank).required(),
 })
 
 /**
