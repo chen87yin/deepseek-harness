@@ -1,8 +1,0 @@
-version: 1
-scenario: minimal-generated-video
-profile: web
-composition: web-minimal-video
-recording: authored
-header:
-  class: web-minimal-video
-  pin: true
