@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for 2026-12-20-report-center-redesign.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/superpowers/plans/2026-12-20-report-center-redesign.md
+/report-center-redesign-implementation-plan:
+  en: d13b9b9abbeb94ae
+  zh: 7f01452b8b90cf9a
+/report-center-redesign-implementation-plan/global-constraints:
+  en: 8c04ee8075f7dcb1
+  zh: 439f6005cc590f1f
+/report-center-redesign-implementation-plan/review-focus:
+  en: 45e127486c93dec4
+  zh: c550f039f7a2fe94
+/report-center-redesign-implementation-plan/review-focus/task-1-single-select-shop-submission:
+  en: 20e1112045fcac78
+  zh: d23cae8edbe8092b
+/report-center-redesign-implementation-plan/review-focus/task-2-stable-catalog-list-and-detail:
+  en: b1d5e6882103d658
+  zh: 91c1ad9d4ed42b0b
+/report-center-redesign-implementation-plan/review-focus/task-3-schema-only-generation-sheet:
+  en: e053bcb2258c5295
+  zh: dab176e715c589b0
+/report-center-redesign-implementation-plan/review-focus/task-4-run-history-table-and-detail:
+  en: 3ad18a98984826b8
+  zh: 7fa338bce813d0a1
+/report-center-redesign-implementation-plan/review-focus/task-5-create-report-entry-points:
+  en: 9ef9c75c0dcf7337
+  zh: 3596306d26f3d775
+/report-center-redesign-implementation-plan/review-focus/task-6-materialize-an-artifact-and-add-it-to-a-conversation:
+  en: d0d0d735267adecf
+  zh: a6faf45e877c9bbd
+/report-center-redesign-implementation-plan/review-focus/task-7-verification:
+  en: 8ac0e5fdeb789918
+  zh: 99696648babca527

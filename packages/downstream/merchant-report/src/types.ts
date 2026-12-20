@@ -1,6 +1,9 @@
 /** Host and browser types for merchant report generation. */
 
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { Branded } from '@deepseek-ai/dsh-brand'
+
+/** Session identity carried by report artifact materialization requests. */
+export type MerchantReportSessionId = Branded<'SessionId'>
 
 /** A Remote-safe JSON value accepted by report parameter schemas or frozen values. */
 export type MerchantReportJsonValue =
@@ -97,7 +100,7 @@ export interface MerchantReportArtifact {
 /** Request to save one downloaded artifact into a Session's local report directory. */
 export interface MerchantReportArtifactMaterializeRequest {
   /** Session whose conversation will receive the file reference. */
-  readonly sessionId: SessionId
+  readonly sessionId: MerchantReportSessionId
   /** Direct HTTP(S) artifact URL returned by the report service. */
   readonly downloadUrl: string
   /** Suggested artifact file name. */

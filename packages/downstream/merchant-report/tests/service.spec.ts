@@ -1,6 +1,5 @@
 import { Context } from '@deepseek-ai/cordis'
 import { FsTargetKey, FsVersion, type FsTarget } from '@deepseek-ai/dsh-fs'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { describe, expect, it, vi } from 'vitest'
 import {
   MerchantReportApi,
@@ -8,6 +7,7 @@ import {
   type MerchantReportFetch,
 } from '../src/client.ts'
 import { MerchantReportService } from '../src/index.ts'
+import type { MerchantReportSessionId } from '../src/types.ts'
 
 const baseUrl = 'https://merchant.example/api/v1'
 const origin = 'https://merchant.example'
@@ -333,7 +333,7 @@ describe('merchant report Host artifact materialization', () => {
     const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
 
     await expect(service.materializeArtifact({
-      sessionId: 'session-1' as SessionId,
+      sessionId: 'session-1' as MerchantReportSessionId,
       downloadUrl: 'https://files.example/report.md',
       fileName: '../../report.md',
     })).resolves.toEqual({
@@ -356,7 +356,7 @@ describe('merchant report Host artifact materialization', () => {
     const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
 
     const result = await service.materializeArtifact({
-      sessionId: 'session-1' as SessionId,
+      sessionId: 'session-1' as MerchantReportSessionId,
       downloadUrl: 'javascript:alert(1)',
       fileName: 'report.md',
     })

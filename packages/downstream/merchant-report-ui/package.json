@@ -35,7 +35,6 @@
         "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-workspace",
-        "@deepseek-ai/dsh-file-reference",
         "@deepseek-ai/dsh-merchant-report"
       ],
       "platform": "web"
@@ -71,7 +70,6 @@
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@deepseek-ai/dsh-client-ui-workspace": "workspace:*",
-    "@deepseek-ai/dsh-file-reference": "workspace:*",
     "@deepseek-ai/dsh-merchant-report": "workspace:*",
     "@deepseek-ai/dsh-util-crypto": "workspace:*",
     "@testing-library/react": "^16.3.3",

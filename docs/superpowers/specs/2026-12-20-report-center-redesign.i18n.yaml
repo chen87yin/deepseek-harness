@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for 2026-12-20-report-center-redesign.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/superpowers/specs/2026-12-20-report-center-redesign.md
+/report-center-redesign-design:
+  en: 2a73a0a98735df92
+  zh: e230758a10a79ff3
+/report-center-redesign-design/intent:
+  en: 91875e2b0575e381
+  zh: e0545c62e85f8a9d
+/report-center-redesign-design/api-facts:
+  en: 1b47915ca0298d0b
+  zh: b90956f311b59b02
+/report-center-redesign-design/decisions:
+  en: 7dd71eee0830e002
+  zh: 20b7274e4bae7c7d
+/report-center-redesign-design/user-flows:
+  en: 87ac7e887ec8fc4d
+  zh: 8c8786df7ccd3c4a
+/report-center-redesign-design/user-flows/report-library:
+  en: 45b019caae089d3c
+  zh: c43c95f6c7a3fec1
+/report-center-redesign-design/user-flows/generate-report:
+  en: b2d4396d97f35a27
+  zh: da0876b4c9b6309a
+/report-center-redesign-design/user-flows/run-history:
+  en: bed5ea2879b522de
+  zh: cf87e6c0a37ec825
+/report-center-redesign-design/user-flows/create-report-entries:
+  en: 267ae82da679dd53
+  zh: 85f314402157915c
+/report-center-redesign-design/user-flows/add-generated-content-to-a-conversation:
+  en: c17144a0d8ce2a29
+  zh: 740babd00781ff15
+/report-center-redesign-design/non-goals:
+  en: 2daed982f63b04fd
+  zh: 88ad4d267cae4db9
+/report-center-redesign-design/ownership-boundary:
+  en: 9b0ce91640ca5d63
+  zh: b96ee1c309c3be73
+/report-center-redesign-design/implementation-decisions:
+  en: 749ed47d53a385ca
+  zh: 234ef449cafae2a8

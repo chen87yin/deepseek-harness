@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to load merchant report samples, change the tenant's shared report selection, submit immediate report jobs, and read generated artifacts. It keeps the enterprise access token in the Host and returns typed, validated results to the browser. The package does not schedule reports or execute RPA work itself.
+Use this package to load merchant report samples, change the tenant's shared report selection, submit immediate report jobs, read generated artifacts, and materialize one artifact into the current Session's workspace for a conversation reference. It keeps the enterprise access token in the Host and returns typed, validated results to the browser. The package does not schedule reports or execute RPA work itself.
 
 ## Table of Contents
 
@@ -40,7 +40,7 @@ The API origin must match the enterprise account issuer origin so the Host can r
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The Host service resolves a token for the configured origin, sends one authenticated request, and retries one HTTP 401 with a renewed token. It rejects response bodies above 2 MiB and validates every accepted payload with Zod. Report samples are returned in ascending `sort_order`; external snake-case fields become Remote-safe JSON data. Expected API failures remain typed results rather than escaping as transport failures.
+The Host service resolves a token for the configured origin, sends one authenticated request, and retries one HTTP 401 with a renewed token. It rejects response bodies above 2 MiB and validates every accepted payload with Zod. Report samples are returned in ascending `sort_order`; external snake-case fields become Remote-safe JSON data. Artifact materialization downloads the direct HTTP(S) URL and writes it under `.dsh/reports` in the Session working directory. Expected API failures remain typed results rather than escaping as transport failures.
 
 </details>
 
@@ -64,7 +64,7 @@ None. Report data remains in Host and Client UI state and creates no model reque
 
 - Immediate report jobs only; recurring schedules are not part of this package.
 - Task status changes only after the user refreshes the run list.
-- Direct artifact links are returned for browser download; the Host does not proxy their content.
+- Artifact materialization writes downloaded bytes into the Session workspace; it does not execute HTML or other artifact content.
 - Report API responses larger than 2 MiB are rejected as unsafe protocol input.
 
 <a id="dev-note"></a>

@@ -4,10 +4,7 @@ import { basename } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-enterprise-account'
-import type {} from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-working-directory'
 import { MerchantReportApi } from './client.ts'
 import type {
   MerchantReport,
@@ -34,6 +31,29 @@ const Config = Schema.object({
   apiBaseUrl: Schema.string().required(),
   requestTimeoutMs: Schema.number().min(1).max(120_000).default(30_000),
 })
+
+interface ReportAgent {
+  readonly session: object
+}
+
+interface ReportAgents {
+  get(id: MerchantReportArtifactMaterializeRequest['sessionId']): ReportAgent | undefined
+}
+
+interface ReportWorkingDirectory {
+  ensure(agent: ReportAgent): Promise<string>
+}
+
+interface ReportFsTarget {
+  readonly displayPath: string
+}
+
+interface ReportFileSystem {
+  resolve(path: string, options?: { readonly cwd?: string }): Promise<ReportFsTarget>
+  contains(parent: ReportFsTarget, child: ReportFsTarget): boolean
+  writeBytes(target: ReportFsTarget, data: Uint8Array): Promise<unknown>
+  processPath(target: ReportFsTarget): string
+}
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -129,27 +149,33 @@ export class MerchantReportService extends TypertRemoteService {
    * @param request - target Session, direct artifact URL, and suggested file name.
    * @returns the local path that a conversation file reference can cite.
    */
-  @Remote({ resources: { session: request => request.sessionId } })
+  @Remote({ resources: { session: (request: MerchantReportArtifactMaterializeRequest) => request.sessionId } })
   async materializeArtifact(
     request: MerchantReportArtifactMaterializeRequest,
   ): Promise<MerchantReportResult<MerchantReportArtifactMaterialization>> {
-    const agent = this.ctx.agents.get(request.sessionId)
+    const agents = this.ctx.get('agents') as ReportAgents | undefined
+    const workingDirectory = this.ctx.get('workingDirectory') as ReportWorkingDirectory | undefined
+    const fs = this.ctx.get('fs') as ReportFileSystem | undefined
+    if (agents === undefined || workingDirectory === undefined || fs === undefined) {
+      return artifactMaterializeFailure('报表产物落地服务不可用')
+    }
+    const agent = agents.get(request.sessionId)
     if (agent === undefined) return artifactMaterializeFailure('当前对话不可用')
     let directory: string
     try {
-      directory = await this.ctx.workingDirectory.ensure(agent)
+      directory = await workingDirectory.ensure(agent)
     } catch {
       return artifactMaterializeFailure('无法定位当前对话的工作目录')
     }
     try {
-      const workspace = await this.ctx.fs.resolve(directory)
+      const workspace = await fs.resolve(directory)
       const name = artifactFileName(request.fileName)
-      const target = await this.ctx.fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
-      if (!this.ctx.fs.contains(workspace, target)) return artifactMaterializeFailure('报表产物路径无效')
+      const target = await fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
+      if (!fs.contains(workspace, target)) return artifactMaterializeFailure('报表产物路径无效')
       const downloaded = await this.api.downloadArtifact(request.downloadUrl)
       if (!downloaded.ok) return downloaded
-      await this.ctx.fs.writeBytes(target, downloaded.value)
-      return { ok: true, value: { path: this.ctx.fs.processPath(target) } }
+      await fs.writeBytes(target, downloaded.value)
+      return { ok: true, value: { path: fs.processPath(target) } }
     } catch {
       return artifactMaterializeFailure('无法将报表添加到对话')
     }

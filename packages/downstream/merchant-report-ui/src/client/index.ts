@@ -2,15 +2,12 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'
+import type { MerchantReportSessionId } from '@deepseek-ai/dsh-merchant-report/types'
 import type {} from '@deepseek-ai/dsh-merchant-report/remote'
 import { en, NS, zh } from './locales.ts'
 import { ReportCenterIcon } from './ReportCenterIcon.tsx'
@@ -24,6 +21,46 @@ const PANEL_ID = 'report-center'
 export const inject = [
   'slots', 'locale', 'remote', 'remote.merchantReport', 'sessions', 'conversation', 'uiWorkspace', 'layout',
 ]
+
+interface ReportSessionSummary {
+  readonly id: MerchantReportSessionId
+  readonly retainedBy: { readonly mainView?: number }
+}
+
+interface ReportSessions {
+  readonly list: {
+    getSnapshot(): { readonly byId: Readonly<Record<string, ReportSessionSummary>> }
+  }
+  binding(id: MerchantReportSessionId): { readonly ctx: object } | undefined
+}
+
+interface ReportReferenceInsert {
+  readonly source: 'reference'
+  readonly ref: string
+  readonly label: string
+  readonly appearance: 'file'
+  readonly clipboardText: string
+}
+
+interface ReportInput {
+  canInsertReferences(): boolean
+  addReferences(references: readonly ReportReferenceInsert[]): boolean
+  notify(level: 'info' | 'error', text: string): void
+  focus(): void
+}
+
+interface ReportConversation {
+  readonly input: {
+    for(actx: object): ReportInput
+  }
+}
+
+interface ReportUiWorkspace {
+  startSession(
+    workspaceId: undefined,
+    options: { readonly prompt: string; readonly whenDraftExists: 'append' },
+  ): void
+}
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -64,12 +101,15 @@ export function apply(ctx: Context): void {
     onRetryJob: () => undefined,
     onDownload: (url) => { globalThis.open(url, '_blank', 'noopener,noreferrer') },
     onAddToConversation: async (artifact) => {
-      const summary = Object.values(ctx.sessions.list.getSnapshot().byId)
+      const sessions = ctx.get('sessions') as ReportSessions | undefined
+      const conversation = ctx.get('conversation') as ReportConversation | undefined
+      if (sessions === undefined || conversation === undefined) return false
+      const summary = Object.values(sessions.list.getSnapshot().byId)
         .find(row => (row.retainedBy.mainView ?? 0) > 0)
       if (summary === undefined) return false
-      const binding = ctx.sessions.binding(summary.id)
+      const binding = sessions.binding(summary.id)
       if (binding === undefined) return false
-      const input = ctx.conversation.input.for(binding.ctx)
+      const input = conversation.input.for(binding.ctx)
       if (!input.canInsertReferences()) return false
       const materialized = await ctx.remote.merchantReport.materializeArtifact({
         sessionId: summary.id,
@@ -84,7 +124,7 @@ export function apply(ctx: Context): void {
         input.notify('error', materialized.value.message)
         return false
       }
-      const mention = formatFileMention({ path: materialized.value.value.path, kind: 'file' }, false)
+      const mention = artifactMention(materialized.value.value.path)
       if (mention === undefined) {
         input.notify('error', t('artifact.addFailed'))
         return false
@@ -104,7 +144,8 @@ export function apply(ctx: Context): void {
       return true
     },
     onCreateByChat: () => {
-      ctx.uiWorkspace.startSession(undefined, {
+      const uiWorkspace = ctx.get('uiWorkspace') as ReportUiWorkspace | undefined
+      uiWorkspace?.startSession(undefined, {
         prompt: t('create.chatPrompt'),
         whenDraftExists: 'append',
       })
@@ -128,4 +169,9 @@ export function apply(ctx: Context): void {
     locale: NS,
     label: () => t('panel'),
   }, ReportCenterIcon))
+}
+
+function artifactMention(path: string): string | undefined {
+  if (/[\u0000-\u001f\u007f-\u009f"]/u.test(path)) return undefined
+  return /\s/u.test(path) ? `@"${path}"` : `@${path}`
 }

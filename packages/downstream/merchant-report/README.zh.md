@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用本包加载商户报表样例、修改租户共享的报表选择、提交立即生成任务并读取报表产物。Access Token 始终保留在 Host，浏览器只接收经过校验的类型化结果。本包不负责定时调度，也不执行 RPA 任务。
+使用本包加载商户报表样例、修改租户共享的报表选择、提交立即生成任务、读取报表产物，并将一个产物保存到当前 Session 工作区以供对话引用。Access Token 始终保留在 Host，浏览器只接收经过校验的类型化结果。本包不负责定时调度，也不执行 RPA 任务。
 
 ## 目录
 
@@ -40,7 +40,7 @@ API origin 必须与企业账号 issuer origin 一致，Host 才能解析并刷�
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTTP 401 时使用刷新后的 Token 重试一次。它拒绝超过 2 MiB 的响应正文，并用 Zod 校验每个接受的载荷。报表样例按 `sort_order` 升序返回；外部 snake_case 字段会映射为 Remote 可序列化的 JSON 数据。预期 API 失败以类型化结果返回，不会逃逸为传输异常。
+Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTTP 401 时使用刷新后的 Token 重试一次。它拒绝超过 2 MiB 的响应正文，并用 Zod 校验每个接受的载荷。报表样例按 `sort_order` 升序返回；外部 snake_case 字段会映射为 Remote 可序列化的 JSON 数据。产物落地会下载直接 HTTP(S) 链接，并写入 Session 工作目录下的 `.dsh/reports`。预期 API 失败以类型化结果返回，不会逃逸为传输异常。
 
 </details>
 
@@ -65,7 +65,7 @@ Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTT
 
 - 仅支持立即生成任务；循环调度不属于本包。
 - 用户刷新任务列表后才能看到新状态。
-- 产物使用浏览器直接下载链接，Host 不代理文件正文。
+- 产物落地会把下载字节写入 Session 工作区，但不会执行 HTML 或其他产物内容。
 - 超过 2 MiB 的报表 API 响应会作为不安全的协议输入拒绝。
 
 <a id="dev-note"></a>
