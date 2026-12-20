@@ -138,6 +138,38 @@ export class MerchantReportApi {
     return await this.request(`report-jobs/${encodeURIComponent(id)}`, { method: 'GET' }, jobDetailSchema)
   }
 
+  /**
+   * Download one artifact's bytes from its direct HTTP(S) URL.
+   * @param value - direct artifact URL returned by the report service.
+   * @returns exact file bytes or a typed failure.
+   */
+  async downloadArtifact(value: string): Promise<MerchantReportResult<Uint8Array>> {
+    let url: URL
+    try {
+      url = new URL(value)
+    } catch {
+      return artifactDownloadFailure('报表产物地址无效')
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return artifactDownloadFailure('报表产物地址无效')
+    }
+    let response: Response
+    try {
+      response = await this.fetcher(url.href, {
+        method: 'GET',
+        signal: AbortSignal.timeout(this.options.requestTimeoutMs),
+      })
+    } catch {
+      return artifactDownloadFailure('无法下载报表产物，请稍后重试')
+    }
+    if (!response.ok) return artifactDownloadFailure('无法下载报表产物，请稍后重试', response.status)
+    try {
+      return { ok: true, value: new Uint8Array(await response.arrayBuffer()) }
+    } catch {
+      return artifactDownloadFailure('无法读取报表产物', response.status)
+    }
+  }
+
   private async request<T>(
     path: string,
     init: RequestInit,
@@ -266,5 +298,14 @@ function networkFailure(): MerchantReportResult<never> {
     ok: false,
     code: 'merchant-report/network',
     message: '无法连接报表服务，请稍后重试',
+  }
+}
+
+function artifactDownloadFailure(message: string, status?: number): MerchantReportResult<never> {
+  return {
+    ok: false,
+    code: 'merchant-report/artifact-download',
+    message,
+    ...(status === undefined ? {} : { status }),
   }
 }

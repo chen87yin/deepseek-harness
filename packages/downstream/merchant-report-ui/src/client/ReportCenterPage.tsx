@@ -26,7 +26,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { MerchantReportSubmit } from '@deepseek-ai/dsh-merchant-report/types'
+import type { MerchantReportArtifact, MerchantReportSubmit } from '@deepseek-ai/dsh-merchant-report/types'
 import type { MerchantReportJobDetail, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
 import type { ReportCenterCopyKey } from './locales.ts'
 import type {
@@ -65,6 +65,7 @@ export interface ReportCenterInjected {
   readonly onLoadJob: (id: string) => Promise<ReportJobLoadResult>
   readonly onRetryJob: (job: MerchantReportJobDetail) => void
   readonly onDownload: (url: string) => void
+  readonly onAddToConversation: (artifact: MerchantReportArtifact) => Promise<boolean>
   readonly onCreateByChat: () => void
   readonly onCreateBySchedule: () => void
 }
@@ -91,6 +92,7 @@ export interface ReportCenterViewProps {
   readonly onRetryJobDetail: (id: string) => void
   readonly onRetryJob: ReportCenterInjected['onRetryJob']
   readonly onDownload: ReportCenterInjected['onDownload']
+  readonly onAddToConversation: ReportCenterInjected['onAddToConversation']
   readonly onCreateByChat: () => void
   readonly onCreateBySchedule: () => void
   readonly jobDetail?: MerchantReportJobDetail | undefined
@@ -155,6 +157,7 @@ export function ReportCenterView({
   onRetryJobDetail,
   onRetryJob,
   onDownload,
+  onAddToConversation,
   onCreateByChat,
   onCreateBySchedule,
   jobDetail,
@@ -333,6 +336,7 @@ export function ReportCenterView({
       onRetryLoad={retrySelectedJobDetail}
       onRetry={retryJob}
       onDownload={onDownload}
+      onAddToConversation={onAddToConversation}
     />
   } else if (view === 'reports' && selectedReport !== undefined && generatingReportId === selectedReport.id) {
     detail = <GenerateReport
@@ -537,6 +541,7 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     onRetryJobDetail={retryJobDetail}
     onRetryJob={actions.onRetryJob}
     onDownload={actions.onDownload}
+    onAddToConversation={actions.onAddToConversation}
     onCreateByChat={actions.onCreateByChat}
     onCreateBySchedule={actions.onCreateBySchedule}
     jobDetail={jobDetail}

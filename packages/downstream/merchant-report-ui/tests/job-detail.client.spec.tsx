@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { JobDetail } from '../src/client/JobDetail.tsx'
 import { en } from '../src/client/locales.ts'
 
@@ -31,6 +31,13 @@ const succeeded = {
 } as const
 
 afterEach(cleanup)
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(any-hover: hover)',
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+})
 
 function detail(overrides: Partial<ComponentProps<typeof JobDetail>> = {}) {
   const props: ComponentProps<typeof JobDetail> = {
@@ -41,6 +48,7 @@ function detail(overrides: Partial<ComponentProps<typeof JobDetail>> = {}) {
     onClose: vi.fn(),
     onRetry: vi.fn(),
     onDownload: vi.fn(),
+    onAddToConversation: vi.fn(async () => true),
     ...overrides,
   }
   return { props, ...render(<JobDetail {...props} />) }
@@ -55,6 +63,25 @@ describe('report job detail', () => {
     expect(screen.getAllByRole('button', { name: en['artifact.download'] })).toHaveLength(3)
     expect(screen.getByText(en['status.succeeded'])).not.toBeNull()
     expect(screen.queryByText('SUCCEEDED')).toBeNull()
+  })
+
+  it('adds an artifact to the current conversation', async () => {
+    const user = userEvent.setup()
+    const onAddToConversation = vi.fn(async () => true)
+    detail({ onAddToConversation })
+
+    const add = screen.getAllByRole('button', { name: en['artifact.addToChat'] })
+    expect(add).toHaveLength(3)
+    await user.click(add[0]!)
+    expect(onAddToConversation).toHaveBeenCalledWith(succeeded.artifacts[0])
+  })
+
+  it('reports a failed add-to-conversation action', async () => {
+    const user = userEvent.setup()
+    detail({ onAddToConversation: vi.fn(async () => false) })
+
+    await user.click(screen.getAllByRole('button', { name: en['artifact.addToChat'] })[0]!)
+    expect(screen.getByRole('alert').textContent).toContain(en['artifact.addFailed'])
   })
 
   it('shows a failed run and offers retry', async () => {

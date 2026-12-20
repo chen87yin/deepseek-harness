@@ -61,6 +61,7 @@ function view(overrides: Partial<ReportCenterViewProps> = {}) {
     onRetryJobDetail: vi.fn(),
     onRetryJob: vi.fn(),
     onDownload: vi.fn(),
+    onAddToConversation: vi.fn(async () => true),
     onCreateByChat: vi.fn(),
     onCreateBySchedule: vi.fn(),
     jobDetailError: undefined,
@@ -122,6 +123,7 @@ function page() {
     })),
     onRetryJob: vi.fn(),
     onDownload: vi.fn(),
+    onAddToConversation: vi.fn(async () => true),
     onCreateByChat: vi.fn(),
     onCreateBySchedule: vi.fn(),
   } as ReportCenterPageProps

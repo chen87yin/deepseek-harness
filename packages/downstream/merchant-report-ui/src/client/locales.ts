@@ -85,6 +85,8 @@ export const en = {
   'jobs.error': 'Failure',
   'jobs.artifacts': 'Report artifacts',
   'artifact.download': 'Download',
+  'artifact.addToChat': 'Add to chat',
+  'artifact.addFailed': 'Could not add this file to the conversation.',
 } as const
 
 /** Simplified Chinese report center copy. */
@@ -172,6 +174,8 @@ export const zh: Record<keyof typeof en, string> = {
   'jobs.error': '失败原因',
   'jobs.artifacts': '报表产物',
   'artifact.download': '下载',
+  'artifact.addToChat': '添加到对话',
+  'artifact.addFailed': '无法将此文件添加到对话',
 }
 
 /** The report center's locale namespace. */

@@ -1,9 +1,13 @@
+import { Context } from '@deepseek-ai/cordis'
+import { FsTargetKey, FsVersion, type FsTarget } from '@deepseek-ai/dsh-fs'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { describe, expect, it, vi } from 'vitest'
 import {
   MerchantReportApi,
   type MerchantReportAccess,
   type MerchantReportFetch,
 } from '../src/client.ts'
+import { MerchantReportService } from '../src/index.ts'
 
 const baseUrl = 'https://merchant.example/api/v1'
 const origin = 'https://merchant.example'
@@ -27,6 +31,17 @@ function access(token = 'access-1'): MerchantReportAccess & {
 }
 
 describe('merchant report API client', () => {
+  it('downloads artifact bytes from an HTTP artifact URL', async () => {
+    const fetcher: MerchantReportFetch = vi.fn(async () =>
+      new Response('report body', { status: 200, headers: { 'content-type': 'text/markdown' } }))
+    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+
+    await expect(api.downloadArtifact('https://files.example/report.md')).resolves.toEqual({
+      ok: true,
+      value: new TextEncoder().encode('report body'),
+    })
+  })
+
   it('loads the report catalog with the current enterprise access token', async () => {
     const requests: RequestInit[] = []
     const fetcher: MerchantReportFetch = vi.fn(async (_input: string, init?: RequestInit) => {
@@ -286,5 +301,67 @@ describe('merchant report API client', () => {
       message: '报表服务返回了无法识别的数据',
       status: 200,
     })
+  })
+})
+
+describe('merchant report Host artifact materialization', () => {
+  it('downloads into the Session report directory and returns its local path', async () => {
+    const root = '/workspace'
+    const rootTarget: FsTarget = { targetKey: FsTargetKey('root'), displayPath: root }
+    const artifactTarget: FsTarget = {
+      targetKey: FsTargetKey('artifact'),
+      displayPath: '.dsh/reports/report.md',
+    }
+    const resolve = vi.fn(async (path: string): Promise<FsTarget> =>
+      path === root ? rootTarget : artifactTarget)
+    const writeBytes = vi.fn(async () => ({ operation: 'create' as const, version: FsVersion('v1') }))
+    const fs = {
+      resolve,
+      contains: vi.fn(() => true),
+      stat: vi.fn(async () => undefined),
+      writeBytes,
+      processPath: vi.fn(target => `${root}/${target.displayPath}`),
+    }
+    const agent = { session: { id: 'session-1' } }
+    const ctx = new Context()
+    ctx.provide('enterpriseAccount', {} as never)
+    ctx.provide('agents', { get: vi.fn(() => agent) } as never)
+    ctx.provide('workingDirectory', { ensure: vi.fn(async () => root) } as never)
+    ctx.provide('fs', fs as never)
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response('report body', { status: 200, headers: { 'content-type': 'text/markdown' } })))
+    const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
+
+    await expect(service.materializeArtifact({
+      sessionId: 'session-1' as SessionId,
+      downloadUrl: 'https://files.example/report.md',
+      fileName: '../../report.md',
+    })).resolves.toEqual({
+      ok: true,
+      value: { path: '/workspace/.dsh/reports/report.md' },
+    })
+    expect(writeBytes).toHaveBeenCalledWith(
+      artifactTarget,
+      new TextEncoder().encode('report body'),
+    )
+  })
+
+  it('rejects a non-HTTP artifact URL without writing a file', async () => {
+    const writeBytes = vi.fn()
+    const ctx = new Context()
+    ctx.provide('enterpriseAccount', {} as never)
+    ctx.provide('agents', { get: vi.fn() } as never)
+    ctx.provide('workingDirectory', { ensure: vi.fn() } as never)
+    ctx.provide('fs', { writeBytes } as never)
+    const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
+
+    const result = await service.materializeArtifact({
+      sessionId: 'session-1' as SessionId,
+      downloadUrl: 'javascript:alert(1)',
+      fileName: 'report.md',
+    })
+
+    expect(result.ok).toBe(false)
+    expect(writeBytes).not.toHaveBeenCalled()
   })
 })

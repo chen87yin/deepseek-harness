@@ -2,12 +2,15 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
+import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'
 import type {} from '@deepseek-ai/dsh-merchant-report/remote'
 import { en, NS, zh } from './locales.ts'
 import { ReportCenterIcon } from './ReportCenterIcon.tsx'
@@ -18,7 +21,9 @@ import { ReportCenterModel } from './report-center-model.ts'
 const PANEL_ID = 'report-center'
 
 /** Services required before the report page registers. */
-export const inject = ['slots', 'locale', 'remote', 'remote.merchantReport', 'uiWorkspace', 'layout']
+export const inject = [
+  'slots', 'locale', 'remote', 'remote.merchantReport', 'sessions', 'conversation', 'uiWorkspace', 'layout',
+]
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -58,6 +63,46 @@ export function apply(ctx: Context): void {
     onLoadJob: id => model.loadJob(id),
     onRetryJob: () => undefined,
     onDownload: (url) => { globalThis.open(url, '_blank', 'noopener,noreferrer') },
+    onAddToConversation: async (artifact) => {
+      const summary = Object.values(ctx.sessions.list.getSnapshot().byId)
+        .find(row => (row.retainedBy.mainView ?? 0) > 0)
+      if (summary === undefined) return false
+      const binding = ctx.sessions.binding(summary.id)
+      if (binding === undefined) return false
+      const input = ctx.conversation.input.for(binding.ctx)
+      if (!input.canInsertReferences()) return false
+      const materialized = await ctx.remote.merchantReport.materializeArtifact({
+        sessionId: summary.id,
+        downloadUrl: artifact.downloadUrl,
+        fileName: artifact.fileName,
+      })
+      if (!materialized.ok) {
+        input.notify('error', materialized.error.message)
+        return false
+      }
+      if (!materialized.value.ok) {
+        input.notify('error', materialized.value.message)
+        return false
+      }
+      const mention = formatFileMention({ path: materialized.value.value.path, kind: 'file' }, false)
+      if (mention === undefined) {
+        input.notify('error', t('artifact.addFailed'))
+        return false
+      }
+      const inserted = input.addReferences([{
+        source: 'reference',
+        ref: mention,
+        label: artifact.fileName,
+        appearance: 'file',
+        clipboardText: mention,
+      }])
+      if (!inserted) {
+        input.notify('error', t('artifact.addFailed'))
+        return false
+      }
+      input.focus()
+      return true
+    },
     onCreateByChat: () => {
       ctx.uiWorkspace.startSession(undefined, {
         prompt: t('create.chatPrompt'),

@@ -34,6 +34,11 @@ describe('report center plugin', () => {
     } as never)
     ctx.provide('layout', { selectPanel: vi.fn() } as never)
     ctx.provide('uiWorkspace', { startSession: vi.fn() } as never)
+    ctx.provide('sessions', {
+      list: { getSnapshot: () => ({ byId: {} }) },
+      binding: () => undefined,
+    } as never)
+    ctx.provide('conversation', { input: { for: vi.fn() } } as never)
     await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
     const owner = ctx.slots.register({
       name: 'root',

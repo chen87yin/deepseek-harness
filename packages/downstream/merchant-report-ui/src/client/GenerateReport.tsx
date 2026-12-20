@@ -4,6 +4,7 @@ import { useCallback, useId, useMemo, useState, type ChangeEvent, type ReactNode
 import clsx from 'clsx'
 import {
   Button,
+  Checkbox,
   Input,
   Menu,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'

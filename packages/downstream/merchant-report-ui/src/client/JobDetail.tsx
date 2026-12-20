@@ -1,10 +1,11 @@
 /** One report run's frozen inputs, failure, and downloadable artifacts. */
 
-import { useCallback, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import {
   Button,
   IconCloseOutlineRegular,
   IconDownloadOutlineRegular,
+  IconPlusOutlineRegular,
   Tag,
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -28,6 +29,7 @@ export interface JobDetailProps {
   readonly onRetryLoad?: (() => void) | undefined
   readonly onRetry: () => void
   readonly onDownload: (url: string) => void
+  readonly onAddToConversation: (artifact: MerchantReportArtifact) => Promise<boolean>
 }
 
 /** Render one report run detail. */
@@ -41,8 +43,16 @@ export function JobDetail({
   onRetryLoad,
   onRetry,
   onDownload,
+  onAddToConversation,
 }: JobDetailProps): ReactNode {
   const artifacts = job === undefined ? [] : safeArtifacts(job.artifacts)
+  const [addFailed, setAddFailed] = useState(false)
+  const addToConversation = useCallback((artifact: MerchantReportArtifact): void => {
+    setAddFailed(false)
+    void onAddToConversation(artifact).then((added) => {
+      if (!added) setAddFailed(true)
+    })
+  }, [onAddToConversation])
   return <aside className={css.detail} aria-label={t('jobs.detailTitle')}>
     <div className={css.detailHeader}>
       <div className={css.detailTitleGroup}>
@@ -94,9 +104,12 @@ export function JobDetail({
             key={`${artifact.type}:${artifact.fileName}`}
             artifact={artifact}
             label={t('artifact.download')}
+            addLabel={t('artifact.addToChat')}
             onDownload={onDownload}
+            onAddToConversation={addToConversation}
           />)}
         </div>
+        {addFailed && <div className={css.error} role="alert">{t('artifact.addFailed')}</div>}
       </>}
 
       {loading && <div className={css.loading} role="status" aria-label={t('list.jobsLoading')}>
@@ -106,24 +119,37 @@ export function JobDetail({
   </aside>
 }
 
-function ArtifactRow({ artifact, label, onDownload }: {
+function ArtifactRow({ artifact, label, addLabel, onDownload, onAddToConversation }: {
   readonly artifact: MerchantReportArtifact
   readonly label: string
+  readonly addLabel: string
   readonly onDownload: (url: string) => void
+  readonly onAddToConversation: (artifact: MerchantReportArtifact) => void
 }): ReactNode {
   const download = useCallback((): void => { onDownload(artifact.downloadUrl) }, [artifact.downloadUrl, onDownload])
+  const add = useCallback((): void => { onAddToConversation(artifact) }, [artifact, onAddToConversation])
   return <div className={css.artifact}>
     <div>
       <strong>{artifact.fileName}</strong>
       <span>{artifact.type} · {formatBytes(artifact.sizeBytes)}</span>
     </div>
-    <Button
-      variant="outline"
-      size="sm"
-      aria-label={label}
-      icon={<IconDownloadOutlineRegular size={14} />}
-      onClick={download}
-    />
+    <span className={css.artifactActions}>
+      <Button
+        variant="outline"
+        size="sm"
+        icon={<IconPlusOutlineRegular size={13} />}
+        onClick={add}
+      >
+        {addLabel}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label={label}
+        icon={<IconDownloadOutlineRegular size={14} />}
+        onClick={download}
+      />
+    </span>
   </div>
 }
 

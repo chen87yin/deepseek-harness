@@ -576,6 +576,13 @@
   font-size: 12px;
 }
 
+.artifactActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
 @media (width < 768px) {
   .content {
     padding: 24px 20px 44px;

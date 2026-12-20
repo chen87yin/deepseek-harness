@@ -1,12 +1,18 @@
 /** Host merchant report service over the enterprise-authenticated HTTP API. */
 
+import { basename } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-enterprise-account'
+import type {} from '@deepseek-ai/dsh-fs'
+import type {} from '@deepseek-ai/dsh-working-directory'
 import { MerchantReportApi } from './client.ts'
 import type {
   MerchantReport,
+  MerchantReportArtifactMaterialization,
+  MerchantReportArtifactMaterializeRequest,
   MerchantReportJobAccepted,
   MerchantReportJobDetail,
   MerchantReportJobListRequest,
@@ -38,7 +44,7 @@ declare module '@deepseek-ai/cordis' {
 
 /** Host merchant report capability exposed to the Client through generated Remote methods. */
 export class MerchantReportService extends TypertRemoteService {
-  static inject = ['enterpriseAccount']
+  static inject = ['enterpriseAccount', 'agents', 'workingDirectory', 'fs']
   static Config = Config
   private readonly api: MerchantReportApi
 
@@ -118,6 +124,37 @@ export class MerchantReportService extends TypertRemoteService {
     return await this.api.getJob(id)
   }
 
+  /**
+   * Save one downloaded artifact under the Session's local report directory.
+   * @param request - target Session, direct artifact URL, and suggested file name.
+   * @returns the local path that a conversation file reference can cite.
+   */
+  @Remote({ resources: { session: request => request.sessionId } })
+  async materializeArtifact(
+    request: MerchantReportArtifactMaterializeRequest,
+  ): Promise<MerchantReportResult<MerchantReportArtifactMaterialization>> {
+    const agent = this.ctx.agents.get(request.sessionId)
+    if (agent === undefined) return artifactMaterializeFailure('当前对话不可用')
+    let directory: string
+    try {
+      directory = await this.ctx.workingDirectory.ensure(agent)
+    } catch {
+      return artifactMaterializeFailure('无法定位当前对话的工作目录')
+    }
+    try {
+      const workspace = await this.ctx.fs.resolve(directory)
+      const name = artifactFileName(request.fileName)
+      const target = await this.ctx.fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
+      if (!this.ctx.fs.contains(workspace, target)) return artifactMaterializeFailure('报表产物路径无效')
+      const downloaded = await this.api.downloadArtifact(request.downloadUrl)
+      if (!downloaded.ok) return downloaded
+      await this.ctx.fs.writeBytes(target, downloaded.value)
+      return { ok: true, value: { path: this.ctx.fs.processPath(target) } }
+    } catch {
+      return artifactMaterializeFailure('无法将报表添加到对话')
+    }
+  }
+
   private async resolveToken(origin: string, renew: boolean): Promise<{ accessToken: string } | undefined> {
     const account = this.ctx.enterpriseAccount
     const grant = renew
@@ -125,6 +162,15 @@ export class MerchantReportService extends TypertRemoteService {
       : await account.resolveAccessTokenForOrigin(origin)
     return grant === undefined ? undefined : { accessToken: grant.accessToken }
   }
+}
+
+function artifactFileName(value: string): string {
+  const name = basename(value)
+  return name === '' || name === '.' || name === '..' ? 'report-artifact' : name
+}
+
+function artifactMaterializeFailure(message: string): MerchantReportResult<never> {
+  return { ok: false, code: 'merchant-report/artifact-materialize', message }
 }
 
 export default MerchantReportService
