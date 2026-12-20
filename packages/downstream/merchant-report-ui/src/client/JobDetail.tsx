@@ -47,12 +47,16 @@ export function JobDetail({
 }: JobDetailProps): ReactNode {
   const artifacts = job === undefined ? [] : safeArtifacts(job.artifacts)
   const [addFailed, setAddFailed] = useState(false)
+  const [adding, setAdding] = useState(false)
   const addToConversation = useCallback((jobId: string, artifact: MerchantReportArtifact): void => {
+    if (adding) return
     setAddFailed(false)
-    void onAddToConversation(jobId, artifact).then((added) => {
-      if (!added) setAddFailed(true)
-    })
-  }, [onAddToConversation])
+    setAdding(true)
+    void onAddToConversation(jobId, artifact)
+      .then((added) => { if (!added) setAddFailed(true) })
+      .catch(() => { setAddFailed(true) })
+      .finally(() => { setAdding(false) })
+  }, [adding, onAddToConversation])
   return <aside className={css.detail} aria-label={t('jobs.detailTitle')}>
     <div className={css.detailHeader}>
       <div className={css.detailTitleGroup}>
@@ -106,6 +110,7 @@ export function JobDetail({
             artifact={artifact}
             label={t('artifact.download')}
             addLabel={t('artifact.addToChat')}
+            addDisabled={adding}
             onDownload={onDownload}
             onAddToConversation={addToConversation}
           />)}
@@ -120,11 +125,12 @@ export function JobDetail({
   </aside>
 }
 
-function ArtifactRow({ jobId, artifact, label, addLabel, onDownload, onAddToConversation }: {
+function ArtifactRow({ jobId, artifact, label, addLabel, addDisabled, onDownload, onAddToConversation }: {
   readonly jobId: string
   readonly artifact: MerchantReportArtifact
   readonly label: string
   readonly addLabel: string
+  readonly addDisabled: boolean
   readonly onDownload: (url: string) => void
   readonly onAddToConversation: (jobId: string, artifact: MerchantReportArtifact) => void
 }): ReactNode {
@@ -139,6 +145,7 @@ function ArtifactRow({ jobId, artifact, label, addLabel, onDownload, onAddToConv
       <Button
         variant="outline"
         size="sm"
+        disabled={addDisabled}
         icon={<IconPlusOutlineRegular size={13} />}
         onClick={add}
       >

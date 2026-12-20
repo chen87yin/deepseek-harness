@@ -45,6 +45,10 @@ export interface MerchantReportApiOptions {
   readonly requestTimeoutMs: number
   /** Enterprise account token operations. */
   readonly access: MerchantReportAccess
+  /** Extra origins allowed for artifact downloads; the report API origin is always allowed. */
+  readonly artifactOrigins?: readonly string[]
+  /** Maximum artifact body size accepted from a download response. */
+  readonly maxArtifactBytes?: number
   /** Fetch override for tests or alternate runtimes. */
   readonly fetch?: MerchantReportFetch
 }
@@ -55,11 +59,16 @@ interface RequestOutcome {
 }
 
 const MAXIMUM_RESPONSE_BYTES = 2 * 1024 * 1024
+const DEFAULT_MAX_ARTIFACT_BYTES = 52_428_800
+const MAX_ARTIFACT_REDIRECTS = 5
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 /** Stateless merchant report HTTP operations with one-request token refresh. */
 export class MerchantReportApi {
   private readonly baseUrl: string
   private readonly origin: string
+  private readonly artifactOrigins: ReadonlySet<string>
+  private readonly maxArtifactBytes: number
   private readonly access: MerchantReportAccess
   private readonly fetcher: MerchantReportFetch
 
@@ -71,6 +80,11 @@ export class MerchantReportApi {
     }
     this.baseUrl = base.href.endsWith('/') ? base.href : `${base.href}/`
     this.origin = base.origin
+    this.artifactOrigins = new Set([
+      base.origin,
+      ...(options.artifactOrigins ?? []).map(configuredOrigin),
+    ])
+    this.maxArtifactBytes = options.maxArtifactBytes ?? DEFAULT_MAX_ARTIFACT_BYTES
     this.access = options.access
     this.fetcher = options.fetch ?? (async (input, init) => await fetch(input, init))
   }
@@ -150,21 +164,45 @@ export class MerchantReportApi {
     } catch {
       return artifactDownloadFailure('报表产物地址无效')
     }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    if (!httpUrl(url) || !this.artifactOrigins.has(url.origin)) {
       return artifactDownloadFailure('报表产物地址无效')
     }
-    let response: Response
-    try {
-      response = await this.fetcher(url.href, {
-        method: 'GET',
-        signal: AbortSignal.timeout(this.options.requestTimeoutMs),
-      })
-    } catch {
-      return artifactDownloadFailure('无法下载报表产物，请稍后重试')
+    let current = url
+    let response: Response | undefined
+    for (let redirect = 0; response === undefined; redirect++) {
+      try {
+        response = await this.fetcher(current.href, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: AbortSignal.timeout(this.options.requestTimeoutMs),
+        })
+      } catch {
+        return artifactDownloadFailure('无法下载报表产物，请稍后重试')
+      }
+      if (!REDIRECT_STATUSES.has(response.status)) break
+      await cancelBody(response)
+      const location = response.headers.get('location')
+      if (location === null || redirect >= MAX_ARTIFACT_REDIRECTS) {
+        return artifactDownloadFailure('报表产物重定向次数过多')
+      }
+      let next: URL
+      try {
+        next = new URL(location, current)
+      } catch {
+        return artifactDownloadFailure('报表产物地址无效')
+      }
+      if (!httpUrl(next) || !this.artifactOrigins.has(next.origin)) {
+        return artifactDownloadFailure('报表产物地址不在允许的来源中')
+      }
+      current = next
+      response = undefined
     }
+    if (response === undefined) return artifactDownloadFailure('无法下载报表产物，请稍后重试')
     if (!response.ok) return artifactDownloadFailure('无法下载报表产物，请稍后重试', response.status)
     try {
-      return { ok: true, value: new Uint8Array(await response.arrayBuffer()) }
+      const bytes = await boundedBytes(response, this.maxArtifactBytes)
+      if (bytes === undefined) return artifactDownloadFailure('报表产物超过允许的大小')
+      return { ok: true, value: bytes }
     } catch {
       return artifactDownloadFailure('无法读取报表产物', response.status)
     }
@@ -221,13 +259,23 @@ export class MerchantReportApi {
 }
 
 async function boundedJson(response: Response): Promise<unknown> {
+  const bytes = await boundedBytes(response, MAXIMUM_RESPONSE_BYTES)
+  if (bytes === undefined || bytes.byteLength === 0) return undefined
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes).replace(/^\uFEFF/u, ''))
+  } catch (_error: unknown) {
+    return undefined
+  }
+}
+
+async function boundedBytes(response: Response, maxBytes: number): Promise<Uint8Array | undefined> {
   const declaredLength = response.headers.get('content-length')
-  if (declaredLength !== null && Number(declaredLength) > MAXIMUM_RESPONSE_BYTES) {
+  if (declaredLength !== null && Number(declaredLength) > maxBytes) {
     await cancelBody(response)
     return undefined
   }
   const body = response.body
-  if (body === null) return undefined
+  if (body === null) return new Uint8Array()
   const reader = body.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
@@ -236,7 +284,7 @@ async function boundedJson(response: Response): Promise<unknown> {
       const { done, value } = await reader.read()
       if (done) break
       size += value.byteLength
-      if (size > MAXIMUM_RESPONSE_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel().catch((_cancelError: unknown) => {
           // Rejecting the bounded payload does not depend on stream cancellation succeeding.
         })
@@ -247,18 +295,13 @@ async function boundedJson(response: Response): Promise<unknown> {
   } finally {
     reader.releaseLock()
   }
-  if (size === 0) return undefined
   const bytes = new Uint8Array(size)
   let offset = 0
   for (const chunk of chunks) {
     bytes.set(chunk, offset)
     offset += chunk.byteLength
   }
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes).replace(/^\uFEFF/u, ''))
-  } catch (_error: unknown) {
-    return undefined
-  }
+  return bytes
 }
 
 async function cancelBody(response: Response): Promise<void> {
@@ -275,6 +318,23 @@ function pageNumber(value: number | undefined): number {
 function pageSize(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value)) return 20
   return Math.min(100, Math.max(1, Math.trunc(value)))
+}
+
+function configuredOrigin(value: string): string {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw /* plain-error: Invalid deployment configuration fails package construction. */ new TypeError('merchant-report: artifactOrigins entries must be absolute URLs')
+  }
+  if (!httpUrl(url)) {
+    throw /* plain-error: Invalid deployment configuration fails package construction. */ new TypeError('merchant-report: artifactOrigins entries must use HTTP or HTTPS')
+  }
+  return url.origin
+}
+
+function httpUrl(url: URL): boolean {
+  return url.protocol === 'http:' || url.protocol === 'https:'
 }
 
 function authUnavailable(): MerchantReportResult<never> {

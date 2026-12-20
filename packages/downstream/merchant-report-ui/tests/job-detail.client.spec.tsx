@@ -84,6 +84,32 @@ describe('report job detail', () => {
     expect(screen.getByRole('alert').textContent).toContain(en['artifact.addFailed'])
   })
 
+  it('reports a rejected add-to-conversation action', async () => {
+    const user = userEvent.setup()
+    detail({ onAddToConversation: vi.fn(async () => { throw new Error('unavailable') }) })
+
+    await user.click(screen.getAllByRole('button', { name: en['artifact.addToChat'] })[0]!)
+    expect(await screen.findByRole('alert')).toBeDefined()
+    expect(screen.getByRole('alert').textContent).toContain(en['artifact.addFailed'])
+  })
+
+  it('disables add-to-conversation while the request is pending', async () => {
+    const user = userEvent.setup()
+    let settle: ((added: boolean) => void) | undefined
+    const onAddToConversation = vi.fn(() => new Promise<boolean>((resolve) => { settle = resolve }))
+    detail({ onAddToConversation })
+
+    const buttons = screen.getAllByRole('button', { name: en['artifact.addToChat'] })
+    await user.click(buttons[0]!)
+    expect(screen.getAllByRole('button', { name: en['artifact.addToChat'] })
+      .every(button => button.hasAttribute('disabled'))).toBe(true)
+    settle?.(true)
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole('button', { name: en['artifact.addToChat'] })
+        .every(button => button.hasAttribute('disabled'))).toBe(false)
+    })
+  })
+
   it('shows a failed run and offers retry', async () => {
     const user = userEvent.setup()
     const onRetry = vi.fn()

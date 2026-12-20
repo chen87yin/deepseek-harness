@@ -55,6 +55,37 @@ describe('report detail', () => {
     expect(screen.getByRole('switch', { name: en['detail.useReport'] }).hasAttribute('disabled')).toBe(true)
   })
 
+  it('shows the shop requirement and schema-derived parameter requirements', () => {
+    detail({
+      report: {
+        ...report,
+        parameterSchema: {
+          type: 'object',
+          required: ['date_period'],
+          properties: {
+            date_period: {
+              type: 'object',
+              title: 'Date range',
+              description: 'Week to summarize',
+            },
+            note: {
+              type: 'string',
+              title: 'Note',
+            },
+          },
+        },
+      },
+    })
+
+    expect(screen.getByText(en['detail.requirements'])).not.toBeNull()
+    expect(screen.getByText(en['form.shops'])).not.toBeNull()
+    expect(screen.getByText('Date range')).not.toBeNull()
+    expect(screen.getByText('Week to summarize')).not.toBeNull()
+    expect(screen.getByText('Required')).not.toBeNull()
+    expect(screen.getByText('Note')).not.toBeNull()
+    expect(screen.getByText('Optional')).not.toBeNull()
+  })
+
   it('does not claim a latest run without an authoritative report-scoped query', () => {
     detail()
     expect(screen.queryByText(en['detail.latestRun'])).toBeNull()

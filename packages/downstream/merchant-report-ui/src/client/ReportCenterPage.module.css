@@ -302,6 +302,43 @@
   font-size: 12px;
 }
 
+.requirementList {
+  display: grid;
+  overflow: hidden;
+  margin: 0;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+}
+
+.requirementRow {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.requirementRow + .requirementRow {
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+.requirementRow dt {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.requirementRow dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.requirementRow dd span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
 .latestRun {
   width: 100%;
   justify-content: flex-start;

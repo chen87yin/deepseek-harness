@@ -99,5 +99,5 @@
 
 ## 实现决策
 
-- `materializeArtifact` 接收 Session ID、任务 ID、产物类型和文件名，重新读取任务详情以取得权威产物地址，写入该 Session 工作目录下的 `.dsh/reports`，并通过现有对话引用 API 返回插入所需的本地路径。
+- `materializeArtifact` 接收 Session ID、任务 ID、产物类型和文件名，重新读取权威产物地址，只从 API origin 与配置的产物 origin 下载并限制重定向和字节数，以不覆盖方式写入 `.dsh/reports`，再通过现有对话引用 API 返回插入所需的本地路径。
 - 对话创建使用现有新 Session Shell 操作，定时生成使用现有主面板导航进入自动化任务页面。

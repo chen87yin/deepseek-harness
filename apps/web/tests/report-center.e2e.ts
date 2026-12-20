@@ -1,6 +1,6 @@
 // Real-composition coverage for the merchant report Host and Client plugins.
 import { createServer, type Server } from 'node:http'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 
 const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report/package.json', import.meta.url))
 const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report-ui/package.json', import.meta.url))
@@ -145,6 +145,11 @@ describe('web e2e: merchant report center', () => {
         })
         return
       }
+      if (request.method === 'GET' && url.pathname.startsWith('/files/')) {
+        response.writeHead(200, { 'content-type': 'text/plain' })
+        response.end(`artifact ${url.pathname}`)
+        return
+      }
       response.writeHead(404)
       response.end()
     })
@@ -176,6 +181,7 @@ describe('web e2e: merchant report center', () => {
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
   }, 120_000)
 
   afterAll(async () => {
@@ -220,6 +226,13 @@ describe('web e2e: merchant report center', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
     await captureReportCenter(page, 'generate-narrow-light')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.getByRole('tab', { name: /^Run history / }).click()
+    await page.getByRole('button', { name: '周报', exact: true }).click()
+    await page.getByRole('button', { name: 'Add to chat', exact: true }).first().click()
+    await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(1)
+    await expect.poll(() => page.locator('[title="report.html"]').count()).toBe(1)
+    await expect.poll(() => existsSync(join(scaffold.workspaceCwd, 'workspace', '.dsh', 'reports', 'report.html'))).toBe(true)
     expect(tripwire.pageErrors).toEqual([])
   })
 })

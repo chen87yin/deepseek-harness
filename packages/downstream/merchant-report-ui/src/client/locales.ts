@@ -41,6 +41,10 @@ export const en = {
   'detail.usedHint': 'This report is enabled and can be generated.',
   'detail.unusedHint': 'Enable this report to generate it.',
   'detail.useFirst': 'Enable this report before generating it.',
+  'detail.requirements': 'Before you generate',
+  'detail.shopRequirement': 'Select one enabled shop',
+  'detail.required': 'Required',
+  'detail.optional': 'Optional',
   'detail.generate': 'Generate report',
   'detail.latestRun': 'Open latest run',
   'detail.latestRunEmpty': 'No runs yet',
@@ -86,7 +90,7 @@ export const en = {
   'jobs.artifacts': 'Report artifacts',
   'artifact.download': 'Download',
   'artifact.addToChat': 'Add to chat',
-  'artifact.addFailed': 'Could not add this file to the conversation.',
+  'artifact.addFailed': 'Could not add this file. Open an editable conversation and try again.',
 } as const
 
 /** Simplified Chinese report center copy. */
@@ -130,6 +134,10 @@ export const zh: Record<keyof typeof en, string> = {
   'detail.usedHint': '此报表已启用，可以生成。',
   'detail.unusedHint': '启用此报表后可以生成。',
   'detail.useFirst': '请先启用此报表再生成。',
+  'detail.requirements': '生成前需要',
+  'detail.shopRequirement': '选择一家启用中的店铺',
+  'detail.required': '必填',
+  'detail.optional': '可选',
   'detail.generate': '生成报表',
   'detail.latestRun': '打开最近运行',
   'detail.latestRunEmpty': '还没有运行记录',
@@ -175,7 +183,7 @@ export const zh: Record<keyof typeof en, string> = {
   'jobs.artifacts': '报表产物',
   'artifact.download': '下载',
   'artifact.addToChat': '添加到对话',
-  'artifact.addFailed': '无法将此文件添加到对话',
+  'artifact.addFailed': '无法添加此文件，请打开可编辑的对话后重试',
 }
 
 /** The report center's locale namespace. */

@@ -108,8 +108,6 @@ export function apply(ctx: Context): void {
       if (summary === undefined) return false
       const binding = sessions.binding(summary.id)
       if (binding === undefined) return false
-      const input = conversation.input.for(binding.ctx)
-      if (!input.canInsertReferences()) return false
       const materialized = await ctx.remote.merchantReport.materializeArtifact({
         sessionId: summary.id,
         jobId,
@@ -117,15 +115,21 @@ export function apply(ctx: Context): void {
         fileName: artifact.fileName,
       })
       if (!materialized.ok) {
-        input.notify('error', materialized.error.message)
+        conversation.input.for(binding.ctx).notify('error', materialized.error.message)
         return false
       }
       if (!materialized.value.ok) {
-        input.notify('error', materialized.value.message)
+        conversation.input.for(binding.ctx).notify('error', materialized.value.message)
         return false
       }
       const mention = artifactMention(materialized.value.value.path)
       if (mention === undefined) {
+        conversation.input.for(binding.ctx).notify('error', t('artifact.addFailed'))
+        return false
+      }
+      ctx.layout.selectPanel(null)
+      const input = conversation.input.for(binding.ctx)
+      if (!input.canInsertReferences()) {
         input.notify('error', t('artifact.addFailed'))
         return false
       }
@@ -140,7 +144,6 @@ export function apply(ctx: Context): void {
         input.notify('error', t('artifact.addFailed'))
         return false
       }
-      ctx.layout.selectPanel(null)
       input.focus()
       return true
     },

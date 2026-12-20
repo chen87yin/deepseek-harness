@@ -25,23 +25,25 @@ export interface Config {
   readonly apiBaseUrl: string
   /** Per-request timeout in milliseconds. */
   readonly requestTimeoutMs?: number
+  /** Extra origins allowed for artifact downloads; the report API origin is always allowed. */
+  readonly artifactOrigins?: string[]
+  /** Maximum artifact body size accepted from a download response. */
+  readonly maxArtifactBytes?: number
 }
 
 const Config = Schema.object({
   apiBaseUrl: Schema.string().required(),
   requestTimeoutMs: Schema.number().min(1).max(120_000).default(30_000),
+  artifactOrigins: Schema.array(Schema.string()).default([]),
+  maxArtifactBytes: Schema.number().min(1).max(500_000_000).default(52_428_800),
 })
 
-interface ReportAgent {
-  readonly session: object
-}
-
-interface ReportAgents {
-  get(id: MerchantReportArtifactMaterializeRequest['sessionId']): ReportAgent | undefined
+interface ReportSessions {
+  get(id: MerchantReportArtifactMaterializeRequest['sessionId']): object | undefined
 }
 
 interface ReportWorkingDirectory {
-  ensure(agent: ReportAgent): Promise<string>
+  get(session: object): string
 }
 
 interface ReportFsTarget {
@@ -51,6 +53,7 @@ interface ReportFsTarget {
 interface ReportFileSystem {
   resolve(path: string, options?: { readonly cwd?: string }): Promise<ReportFsTarget>
   contains(parent: ReportFsTarget, child: ReportFsTarget): boolean
+  stat(target: ReportFsTarget): Promise<unknown | undefined>
   writeBytes(target: ReportFsTarget, data: Uint8Array): Promise<unknown>
   processPath(target: ReportFsTarget): string
 }
@@ -64,7 +67,7 @@ declare module '@deepseek-ai/cordis' {
 
 /** Host merchant report capability exposed to the Client through generated Remote methods. */
 export class MerchantReportService extends TypertRemoteService {
-  static inject = ['enterpriseAccount', 'agents', 'workingDirectory', 'fs']
+  static inject = ['enterpriseAccount']
   static Config = Config
   private readonly api: MerchantReportApi
 
@@ -78,6 +81,8 @@ export class MerchantReportService extends TypertRemoteService {
     this.api = new MerchantReportApi({
       baseUrl: resolved.apiBaseUrl,
       requestTimeoutMs: resolved.requestTimeoutMs,
+      artifactOrigins: resolved.artifactOrigins,
+      maxArtifactBytes: resolved.maxArtifactBytes,
       access: {
         resolve: async origin => await this.resolveToken(origin, false),
         renew: async origin => await this.resolveToken(origin, true),
@@ -153,14 +158,14 @@ export class MerchantReportService extends TypertRemoteService {
   async materializeArtifact(
     request: MerchantReportArtifactMaterializeRequest,
   ): Promise<MerchantReportResult<MerchantReportArtifactMaterialization>> {
-    const agents = this.ctx.get('agents') as ReportAgents | undefined
+    const sessions = this.ctx.get('sessions') as ReportSessions | undefined
     const workingDirectory = this.ctx.get('workingDirectory') as ReportWorkingDirectory | undefined
     const fs = this.ctx.get('fs') as ReportFileSystem | undefined
-    if (agents === undefined || workingDirectory === undefined || fs === undefined) {
+    if (sessions === undefined || workingDirectory === undefined || fs === undefined) {
       return artifactMaterializeFailure('报表产物落地服务不可用')
     }
-    const agent = agents.get(request.sessionId)
-    if (agent === undefined) return artifactMaterializeFailure('当前对话不可用')
+    const session = sessions.get(request.sessionId)
+    if (session === undefined) return artifactMaterializeFailure('当前对话不可用')
     const job = await this.api.getJob(request.jobId)
     if (!job.ok) return job
     const artifact = job.value.artifacts.find(item =>
@@ -168,14 +173,13 @@ export class MerchantReportService extends TypertRemoteService {
     if (artifact === undefined) return artifactMaterializeFailure('找不到需要加入对话的报表产物')
     let directory: string
     try {
-      directory = await workingDirectory.ensure(agent)
+      directory = workingDirectory.get(session)
     } catch {
       return artifactMaterializeFailure('无法定位当前对话的工作目录')
     }
     try {
       const workspace = await fs.resolve(directory)
-      const name = artifactFileName(request.fileName)
-      const target = await fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
+      const target = await availableArtifactTarget(fs, directory, artifactFileName(request.fileName))
       if (!fs.contains(workspace, target)) return artifactMaterializeFailure('报表产物路径无效')
       const downloaded = await this.api.downloadArtifact(artifact.downloadUrl)
       if (!downloaded.ok) return downloaded
@@ -198,6 +202,22 @@ export class MerchantReportService extends TypertRemoteService {
 function artifactFileName(value: string): string {
   const name = basename(value)
   return name === '' || name === '.' || name === '..' ? 'report-artifact' : name
+}
+
+async function availableArtifactTarget(
+  fs: ReportFileSystem,
+  directory: string,
+  fileName: string,
+): Promise<ReportFsTarget> {
+  const dot = fileName.lastIndexOf('.')
+  const stem = dot > 0 ? fileName.slice(0, dot) : fileName
+  const extension = dot > 0 ? fileName.slice(dot) : ''
+  for (let index = 0; index < 1_000; index++) {
+    const name = index === 0 ? fileName : `${stem}-${String(index)}${extension}`
+    const target = await fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
+    if (await fs.stat(target) === undefined) return target
+  }
+  throw new Error('merchant-report: could not allocate a report artifact file name')
 }
 
 function artifactMaterializeFailure(message: string): MerchantReportResult<never> {

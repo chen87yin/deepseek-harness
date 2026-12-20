@@ -31,8 +31,12 @@ kind: "package-reference"
 |---|---|---|
 | `apiBaseUrl` | required | 商户报表 API 绝对基址，通常以 `/api/v1` 结尾 |
 | `requestTimeoutMs` | `30000` | 单次请求超时，单位毫秒 |
+| `artifactOrigins` | 报表 API origin | 允许下载产物的额外 HTTP(S) origin；每一次重定向都必须保持一致地留在此集合内 |
+| `maxArtifactBytes` | `52428800` | Host 接受的产物响应正文最大字节数 |
 
 API origin 必须与企业账号 issuer origin 一致，Host 才能解析并刷新 Bearer Token。
+
+目录和生成功能需要 `enterpriseAccount`。将产物加入对话还额外需要 `sessions`、`workingDirectory` 和 `fs`；缺少它们时，产物落地会报告不可用，但目录和生成功能仍可使用。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现

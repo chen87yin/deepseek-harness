@@ -326,6 +326,7 @@ export function ReportCenterView({
   let detail: ReactNode = null
   if (view === 'jobs' && selectedJobId !== undefined) {
     detail = <JobDetail
+      key={selectedJobId}
       job={jobDetail}
       shops={shops.records}
       t={t}

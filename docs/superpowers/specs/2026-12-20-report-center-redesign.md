@@ -99,5 +99,5 @@ Runtime code changes stay under `packages/downstream`.
 
 ## Implementation Decisions
 
-- `materializeArtifact` takes the Session ID, job ID, artifact type, and file name, reloads the job detail to obtain the authoritative artifact URL, writes under `.dsh/reports` in that Session's working directory, and returns the local path inserted through the existing conversation reference API.
+- `materializeArtifact` takes the Session ID, job ID, artifact type, and file name, reloads the authoritative artifact URL, downloads only from the API origin plus configured artifact origins with bounded redirects and bytes, writes a non-overwriting `.dsh/reports` file, and returns the local path inserted through the existing conversation reference API.
 - Dialogue creation uses the existing new-Session shell action, and timed generation uses the existing main-panel navigation to the automation task page.

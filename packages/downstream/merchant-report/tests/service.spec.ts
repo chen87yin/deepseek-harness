@@ -34,11 +34,51 @@ describe('merchant report API client', () => {
   it('downloads artifact bytes from an HTTP artifact URL', async () => {
     const fetcher: MerchantReportFetch = vi.fn(async () =>
       new Response('report body', { status: 200, headers: { 'content-type': 'text/markdown' } }))
-    const api = new MerchantReportApi({ baseUrl, requestTimeoutMs: 1000, access: access(), fetch: fetcher })
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      artifactOrigins: ['https://files.example'],
+      access: access(),
+      fetch: fetcher,
+    })
 
     await expect(api.downloadArtifact('https://files.example/report.md')).resolves.toEqual({
       ok: true,
       value: new TextEncoder().encode('report body'),
+    })
+  })
+
+  it('rejects an artifact redirect outside the configured origins', async () => {
+    const fetcher = vi.fn(async (_input: string, _init?: RequestInit) =>
+      new Response(null, { status: 302, headers: { location: 'https://internal.example/secret' } }))
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      artifactOrigins: ['https://files.example'],
+      access: access(),
+      fetch: fetcher,
+    })
+
+    await expect(api.downloadArtifact('https://files.example/report.md')).resolves.toMatchObject({
+      ok: false,
+      code: 'merchant-report/artifact-download',
+    })
+    expect(fetcher).toHaveBeenCalledOnce()
+    expect(fetcher.mock.calls[0]?.[1]?.redirect).toBe('manual')
+  })
+
+  it('rejects an artifact larger than the configured byte limit', async () => {
+    const api = new MerchantReportApi({
+      baseUrl,
+      requestTimeoutMs: 1000,
+      maxArtifactBytes: 5,
+      access: access(),
+      fetch: async () => new Response('123456', { status: 200 }),
+    })
+
+    await expect(api.downloadArtifact(`${origin}/report.md`)).resolves.toMatchObject({
+      ok: false,
+      code: 'merchant-report/artifact-download',
     })
   })
 
@@ -308,21 +348,27 @@ describe('merchant report Host artifact materialization', () => {
   it('downloads into the Session report directory and returns its local path', async () => {
     const root = '/workspace'
     const rootTarget: FsTarget = { targetKey: FsTargetKey('root'), displayPath: root }
-    const artifactTarget: FsTarget = {
-      targetKey: FsTargetKey('artifact'),
+    const occupiedTarget: FsTarget = {
+      targetKey: FsTargetKey('occupied'),
       displayPath: '.dsh/reports/report.md',
     }
-    const resolve = vi.fn(async (path: string): Promise<FsTarget> =>
-      path === root ? rootTarget : artifactTarget)
+    const artifactTarget: FsTarget = {
+      targetKey: FsTargetKey('artifact'),
+      displayPath: '.dsh/reports/report-1.md',
+    }
+    const resolve = vi.fn(async (path: string): Promise<FsTarget> => {
+      if (path === root) return rootTarget
+      return path.endsWith('report-1.md') ? artifactTarget : occupiedTarget
+    })
     const writeBytes = vi.fn(async () => ({ operation: 'create' as const, version: FsVersion('v1') }))
     const fs = {
       resolve,
       contains: vi.fn(() => true),
-      stat: vi.fn(async () => undefined),
+      stat: vi.fn(async (target: FsTarget) => target === occupiedTarget ? { type: 'file' } : undefined),
       writeBytes,
       processPath: vi.fn(target => `${root}/${target.displayPath}`),
     }
-    const agent = { session: { id: 'session-1' } }
+    const session = { id: 'session-1' }
     const fetch = vi.fn(async (input: string | URL | Request) => {
       const url = String(input)
       if (url === `${baseUrl}/report-jobs/job-1`) {
@@ -357,11 +403,15 @@ describe('merchant report Host artifact materialization', () => {
       resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
       renewAccessTokenForOrigin: vi.fn(async () => undefined),
     } as never)
-    ctx.provide('agents', { get: vi.fn(() => agent) } as never)
-    ctx.provide('workingDirectory', { ensure: vi.fn(async () => root) } as never)
+    ctx.provide('sessions', { get: vi.fn(() => session) } as never)
+    ctx.provide('workingDirectory', { get: vi.fn(() => root) } as never)
     ctx.provide('fs', fs as never)
     vi.stubGlobal('fetch', fetch)
-    const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
+    const service = new MerchantReportService(ctx, {
+      apiBaseUrl: baseUrl,
+      requestTimeoutMs: 1000,
+      artifactOrigins: ['https://files.example'],
+    })
 
     await expect(service.materializeArtifact({
       sessionId: 'session-1' as MerchantReportSessionId,
@@ -370,7 +420,7 @@ describe('merchant report Host artifact materialization', () => {
       fileName: 'report.md',
     })).resolves.toEqual({
       ok: true,
-      value: { path: '/workspace/.dsh/reports/report.md' },
+      value: { path: '/workspace/.dsh/reports/report-1.md' },
     })
     expect(writeBytes).toHaveBeenCalledWith(
       artifactTarget,
@@ -387,9 +437,9 @@ describe('merchant report Host artifact materialization', () => {
       resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
       renewAccessTokenForOrigin: vi.fn(async () => undefined),
     } as never)
-    const agent = { session: {} }
-    ctx.provide('agents', { get: vi.fn(() => agent) } as never)
-    ctx.provide('workingDirectory', { ensure: vi.fn(async () => '/workspace') } as never)
+    const session = {}
+    ctx.provide('sessions', { get: vi.fn(() => session) } as never)
+    ctx.provide('workingDirectory', { get: vi.fn(() => '/workspace') } as never)
     ctx.provide('fs', {
       resolve: vi.fn(async () => ({ targetKey: 'artifact', displayPath: '.dsh/reports/report.md' })),
       contains: vi.fn(() => true),

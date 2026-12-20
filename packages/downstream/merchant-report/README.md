@@ -31,8 +31,12 @@ Mount the package beside the enterprise account service. The Host half registers
 |---|---|---|
 | `apiBaseUrl` | required | Absolute merchant report API base, normally ending in `/api/v1` |
 | `requestTimeoutMs` | `30000` | Per-request timeout in milliseconds |
+| `artifactOrigins` | report API origin | Additional HTTP(S) origins allowed for artifact downloads; every redirect must remain in this set |
+| `maxArtifactBytes` | `52428800` | Maximum artifact response body accepted by the Host |
 
 The API origin must match the enterprise account issuer origin so the Host can resolve and renew its bearer token.
+
+Catalog and generation require `enterpriseAccount`. Adding artifacts to a conversation additionally requires `sessions`, `workingDirectory`, and `fs`; without them, materialization reports unavailable while catalog and generation remain available.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

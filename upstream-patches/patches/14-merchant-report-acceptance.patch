@@ -54,13 +54,13 @@ index 0000000000000000000000000000000000000000..92d6ceaaeee1caa9eb0b8a1f2c88cec6
 +}
 diff --git a/apps/web/tests/report-center.e2e.ts b/apps/web/tests/report-center.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..de5a274d0c355be84f8b25b9c3daec6359332eb9
+index 0000000000000000000000000000000000000000..bf5962ae89612c9176c1066d8bb81a6bbd25f931
 --- /dev/null
 +++ b/apps/web/tests/report-center.e2e.ts
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,248 @@
 +// Real-composition coverage for the merchant report Host and Client plugins.
 +import { createServer, type Server } from 'node:http'
-+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
++import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 +import { tmpdir } from 'node:os'
 +import { join } from 'node:path'
 +import { fileURLToPath } from 'node:url'
@@ -68,7 +68,7 @@ index 0000000000000000000000000000000000000000..de5a274d0c355be84f8b25b9c3daec63
 +import { chromium, type Browser, type Page } from 'playwright'
 +import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 +import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-+import { newEnglishPage, saveFailureShot } from './support.ts'
++import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 +
 +const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report/package.json', import.meta.url))
 +const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/merchant-report-ui/package.json', import.meta.url))
@@ -205,6 +205,11 @@ index 0000000000000000000000000000000000000000..de5a274d0c355be84f8b25b9c3daec63
 +        })
 +        return
 +      }
++      if (request.method === 'GET' && url.pathname.startsWith('/files/')) {
++        response.writeHead(200, { 'content-type': 'text/plain' })
++        response.end(`artifact ${url.pathname}`)
++        return
++      }
 +      response.writeHead(404)
 +      response.end()
 +    })
@@ -236,6 +241,7 @@ index 0000000000000000000000000000000000000000..de5a274d0c355be84f8b25b9c3daec63
 +    tripwire = watchConsole(page)
 +    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
 +    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
++    await connectFreshWorkspace(page, scaffold.workspaceCwd)
 +  }, 120_000)
 +
 +  afterAll(async () => {
@@ -280,6 +286,13 @@ index 0000000000000000000000000000000000000000..de5a274d0c355be84f8b25b9c3daec63
 +    await page.emulateMedia({ colorScheme: 'light' })
 +    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
 +    await captureReportCenter(page, 'generate-narrow-light')
++    await page.setViewportSize({ width: 1280, height: 900 })
++    await page.getByRole('tab', { name: /^Run history / }).click()
++    await page.getByRole('button', { name: '周报', exact: true }).click()
++    await page.getByRole('button', { name: 'Add to chat', exact: true }).first().click()
++    await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(1)
++    await expect.poll(() => page.locator('[title="report.html"]').count()).toBe(1)
++    await expect.poll(() => existsSync(join(scaffold.workspaceCwd, 'workspace', '.dsh', 'reports', 'report.html'))).toBe(true)
 +    expect(tripwire.pageErrors).toEqual([])
 +  })
 +})
