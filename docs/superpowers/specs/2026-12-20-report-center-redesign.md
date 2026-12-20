@@ -75,7 +75,7 @@ The two entries are future integration points. The report center itself does not
 Each artifact row exposes `添加到对话`.
 
 - `添加到当前对话` saves the artifact to a local file and inserts an existing `@path` file reference into the current composer draft.
-- `在新对话中使用` saves the same file and opens a new conversation with the reference in its draft.
+- When no editable current conversation exists, the action reports failure and leaves the artifact unchanged.
 - `仅下载文件` keeps the existing direct download behavior.
 - The client does not copy remote artifact bytes into the message. It materializes the artifact as a local file, then reuses the existing file-reference mechanism.
 
@@ -99,5 +99,5 @@ Runtime code changes stay under `packages/downstream`.
 
 ## Implementation Decisions
 
-- `materializeArtifact` takes the Session ID, direct artifact URL, and file name, writes under `.dsh/reports` in that Session's working directory, and returns the local path inserted through the existing conversation reference API.
+- `materializeArtifact` takes the Session ID, job ID, artifact type, and file name, reloads the job detail to obtain the authoritative artifact URL, writes under `.dsh/reports` in that Session's working directory, and returns the local path inserted through the existing conversation reference API.
 - Dialogue creation uses the existing new-Session shell action, and timed generation uses the existing main-panel navigation to the automation task page.

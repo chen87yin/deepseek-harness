@@ -40,7 +40,7 @@ The API origin must match the enterprise account issuer origin so the Host can r
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The Host service resolves a token for the configured origin, sends one authenticated request, and retries one HTTP 401 with a renewed token. It rejects response bodies above 2 MiB and validates every accepted payload with Zod. Report samples are returned in ascending `sort_order`; external snake-case fields become Remote-safe JSON data. Artifact materialization downloads the direct HTTP(S) URL and writes it under `.dsh/reports` in the Session working directory. Expected API failures remain typed results rather than escaping as transport failures.
+The Host service resolves a token for the configured origin, sends one authenticated request, and retries one HTTP 401 with a renewed token. It rejects response bodies above 2 MiB and validates every accepted payload with Zod. Report samples are returned in ascending `sort_order`; external snake-case fields become Remote-safe JSON data. Artifact materialization reloads the job detail, downloads the authoritative HTTP(S) artifact URL, and writes it under `.dsh/reports` in the Session working directory. Expected API failures remain typed results rather than escaping as transport failures.
 
 </details>
 

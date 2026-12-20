@@ -259,7 +259,7 @@ git commit -m "feat(report-center): add create-report entry points"
 
 **接口：**
 - 消费：`MerchantReportArtifact`、`ctx.fs`、当前 Session 目录和现有文件引用插入路径。
-- 产出：`ctx.remote.merchantReport` 上的 `materializeArtifact(downloadUrl, fileName): Promise<MerchantReportResult<{ path: string }>>`。
+- 产出：`ctx.remote.merchantReport` 上的 `materializeArtifact({ sessionId, jobId, artifactType, fileName }): Promise<MerchantReportResult<{ path: string }>>`。
 
 - [ ] **步骤 1：定位准确的 Session 与文件引用接线**
 
@@ -295,7 +295,7 @@ git commit -m "feat(report-center): add create-report entry points"
 
 预期：FAIL，因为该操作不存在。
 
-- [ ] **步骤 8：在 `JobDetail.tsx` 和 `index.ts` 中实现产物菜单和引用插入**
+- [ ] **步骤 8：在 `JobDetail.tsx` 和 `index.ts` 中实现产物操作和引用插入**
 
 先落地产物，再调用现有引用插入路径。不要把产物字节复制到提示词中。
 

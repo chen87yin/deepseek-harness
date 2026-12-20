@@ -73,7 +73,7 @@ describe('report job detail', () => {
     const add = screen.getAllByRole('button', { name: en['artifact.addToChat'] })
     expect(add).toHaveLength(3)
     await user.click(add[0]!)
-    expect(onAddToConversation).toHaveBeenCalledWith(succeeded.artifacts[0])
+    expect(onAddToConversation).toHaveBeenCalledWith('job-1', succeeded.artifacts[0])
   })
 
   it('reports a failed add-to-conversation action', async () => {

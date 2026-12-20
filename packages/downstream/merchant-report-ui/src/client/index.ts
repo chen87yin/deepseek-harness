@@ -93,14 +93,13 @@ export function apply(ctx: Context): void {
     onSelectJob: () => undefined,
     onToggleUsed: async (id, selected) => { await model.setReportSelected(id, selected) },
     onCloseDetail: () => undefined,
-    onOpenLatestJob: () => undefined,
     onSubmit: request => model.submitJob(request),
     onSubmitted: () => undefined,
     onLoadJobs: request => model.refreshJobs(request),
     onLoadJob: id => model.loadJob(id),
     onRetryJob: () => undefined,
     onDownload: (url) => { globalThis.open(url, '_blank', 'noopener,noreferrer') },
-    onAddToConversation: async (artifact) => {
+    onAddToConversation: async (jobId, artifact) => {
       const sessions = ctx.get('sessions') as ReportSessions | undefined
       const conversation = ctx.get('conversation') as ReportConversation | undefined
       if (sessions === undefined || conversation === undefined) return false
@@ -113,7 +112,8 @@ export function apply(ctx: Context): void {
       if (!input.canInsertReferences()) return false
       const materialized = await ctx.remote.merchantReport.materializeArtifact({
         sessionId: summary.id,
-        downloadUrl: artifact.downloadUrl,
+        jobId,
+        artifactType: artifact.type,
         fileName: artifact.fileName,
       })
       if (!materialized.ok) {
@@ -140,6 +140,7 @@ export function apply(ctx: Context): void {
         input.notify('error', t('artifact.addFailed'))
         return false
       }
+      ctx.layout.selectPanel(null)
       input.focus()
       return true
     },

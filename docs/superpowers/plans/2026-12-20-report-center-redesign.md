@@ -259,7 +259,7 @@ git commit -m "feat(report-center): add create-report entry points"
 
 **Interfaces:**
 - Consumes: `MerchantReportArtifact`, `ctx.fs`, the current Session directory, and the existing file-reference insertion path.
-- Produces: `materializeArtifact(downloadUrl, fileName): Promise<MerchantReportResult<{ path: string }>>` on `ctx.remote.merchantReport`.
+- Produces: `materializeArtifact({ sessionId, jobId, artifactType, fileName }): Promise<MerchantReportResult<{ path: string }>>` on `ctx.remote.merchantReport`.
 
 - [ ] **Step 1: Locate the exact Session and file-reference wiring**
 
@@ -295,7 +295,7 @@ Run: `pnpm exec vitest run packages/downstream/merchant-report-ui/tests/job-deta
 
 Expected: FAIL because the action does not exist.
 
-- [ ] **Step 8: Implement the artifact menu and reference insertion in `JobDetail.tsx` and `index.ts`**
+- [ ] **Step 8: Implement the artifact action and reference insertion in `JobDetail.tsx` and `index.ts`**
 
 Materialize first, then call the existing reference insertion path. Do not copy artifact bytes into the prompt.
 

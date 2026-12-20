@@ -104,7 +104,6 @@ function page() {
     onSelectJob: vi.fn(),
     onToggleUsed: vi.fn(async () => undefined),
     onCloseDetail: vi.fn(),
-    onOpenLatestJob: vi.fn(),
     onSubmit: vi.fn(async () => ({ ok: true as const, taskId: 'job-1' })),
     onSubmitted: vi.fn(),
     onLoadJobs: vi.fn(async () => undefined),

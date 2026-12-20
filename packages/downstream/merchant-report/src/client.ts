@@ -86,7 +86,7 @@ export class MerchantReportApi {
   /**
    * Select or unselect one report for the tenant.
    * @param id - report identity.
-   * @param selected - whether the report joins the tenant's used reports.
+   * @param selected - whether the report is enabled for the tenant.
    * @returns the accepted selection represented by `null`, or a typed failure.
    */
   async setReportSelected(id: string, selected: boolean): Promise<MerchantReportResult<null>> {

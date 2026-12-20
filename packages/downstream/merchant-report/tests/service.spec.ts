@@ -323,19 +323,51 @@ describe('merchant report Host artifact materialization', () => {
       processPath: vi.fn(target => `${root}/${target.displayPath}`),
     }
     const agent = { session: { id: 'session-1' } }
+    const fetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url === `${baseUrl}/report-jobs/job-1`) {
+        return jsonResponse(200, {
+          code: '00000',
+          message: '成功',
+          data: {
+            id: 'job-1',
+            report_id: 'report-1',
+            report_name: '周报',
+            status: 'SUCCEEDED',
+            error_code: null,
+            error_message: null,
+            created_at: '2026-12-09T10:00:00Z',
+            finished_at: '2026-12-09T10:01:00Z',
+            parameter_values: {},
+            shop_ids: ['shop-1'],
+            artifacts: [{
+              type: 'MARKDOWN',
+              file_name: 'report.md',
+              content_type: 'text/markdown',
+              size_bytes: 11,
+              download_url: 'https://files.example/report.md',
+            }],
+          },
+        })
+      }
+      return new Response('report body', { status: 200, headers: { 'content-type': 'text/markdown' } })
+    })
     const ctx = new Context()
-    ctx.provide('enterpriseAccount', {} as never)
+    ctx.provide('enterpriseAccount', {
+      resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
+      renewAccessTokenForOrigin: vi.fn(async () => undefined),
+    } as never)
     ctx.provide('agents', { get: vi.fn(() => agent) } as never)
     ctx.provide('workingDirectory', { ensure: vi.fn(async () => root) } as never)
     ctx.provide('fs', fs as never)
-    vi.stubGlobal('fetch', vi.fn(async () =>
-      new Response('report body', { status: 200, headers: { 'content-type': 'text/markdown' } })))
+    vi.stubGlobal('fetch', fetch)
     const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
 
     await expect(service.materializeArtifact({
       sessionId: 'session-1' as MerchantReportSessionId,
-      downloadUrl: 'https://files.example/report.md',
-      fileName: '../../report.md',
+      jobId: 'job-1',
+      artifactType: 'MARKDOWN',
+      fileName: 'report.md',
     })).resolves.toEqual({
       ok: true,
       value: { path: '/workspace/.dsh/reports/report.md' },
@@ -344,20 +376,56 @@ describe('merchant report Host artifact materialization', () => {
       artifactTarget,
       new TextEncoder().encode('report body'),
     )
+    expect(fetch).toHaveBeenCalledWith(`${baseUrl}/report-jobs/job-1`, expect.any(Object))
+    expect(fetch).toHaveBeenCalledWith('https://files.example/report.md', expect.any(Object))
   })
 
-  it('rejects a non-HTTP artifact URL without writing a file', async () => {
+  it('rejects a non-HTTP artifact URL returned by the report service without writing a file', async () => {
     const writeBytes = vi.fn()
     const ctx = new Context()
-    ctx.provide('enterpriseAccount', {} as never)
-    ctx.provide('agents', { get: vi.fn() } as never)
-    ctx.provide('workingDirectory', { ensure: vi.fn() } as never)
-    ctx.provide('fs', { writeBytes } as never)
+    ctx.provide('enterpriseAccount', {
+      resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
+      renewAccessTokenForOrigin: vi.fn(async () => undefined),
+    } as never)
+    const agent = { session: {} }
+    ctx.provide('agents', { get: vi.fn(() => agent) } as never)
+    ctx.provide('workingDirectory', { ensure: vi.fn(async () => '/workspace') } as never)
+    ctx.provide('fs', {
+      resolve: vi.fn(async () => ({ targetKey: 'artifact', displayPath: '.dsh/reports/report.md' })),
+      contains: vi.fn(() => true),
+      stat: vi.fn(async () => undefined),
+      writeBytes,
+      processPath: vi.fn(() => '/workspace/.dsh/reports/report.md'),
+    } as never)
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, {
+      code: '00000',
+      message: '成功',
+      data: {
+        id: 'job-1',
+        report_id: 'report-1',
+        report_name: '周报',
+        status: 'SUCCEEDED',
+        error_code: null,
+        error_message: null,
+        created_at: '2026-12-09T10:00:00Z',
+        finished_at: '2026-12-09T10:01:00Z',
+        parameter_values: {},
+        shop_ids: ['shop-1'],
+        artifacts: [{
+          type: 'MARKDOWN',
+          file_name: 'report.md',
+          content_type: 'text/markdown',
+          size_bytes: 11,
+          download_url: 'javascript:alert(1)',
+        }],
+      },
+    })))
     const service = new MerchantReportService(ctx, { apiBaseUrl: baseUrl, requestTimeoutMs: 1000 })
 
     const result = await service.materializeArtifact({
       sessionId: 'session-1' as MerchantReportSessionId,
-      downloadUrl: 'javascript:alert(1)',
+      jobId: 'job-1',
+      artifactType: 'MARKDOWN',
       fileName: 'report.md',
     })
 

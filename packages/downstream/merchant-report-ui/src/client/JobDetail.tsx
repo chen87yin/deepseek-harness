@@ -29,7 +29,7 @@ export interface JobDetailProps {
   readonly onRetryLoad?: (() => void) | undefined
   readonly onRetry: () => void
   readonly onDownload: (url: string) => void
-  readonly onAddToConversation: (artifact: MerchantReportArtifact) => Promise<boolean>
+  readonly onAddToConversation: (jobId: string, artifact: MerchantReportArtifact) => Promise<boolean>
 }
 
 /** Render one report run detail. */
@@ -47,9 +47,9 @@ export function JobDetail({
 }: JobDetailProps): ReactNode {
   const artifacts = job === undefined ? [] : safeArtifacts(job.artifacts)
   const [addFailed, setAddFailed] = useState(false)
-  const addToConversation = useCallback((artifact: MerchantReportArtifact): void => {
+  const addToConversation = useCallback((jobId: string, artifact: MerchantReportArtifact): void => {
     setAddFailed(false)
-    void onAddToConversation(artifact).then((added) => {
+    void onAddToConversation(jobId, artifact).then((added) => {
       if (!added) setAddFailed(true)
     })
   }, [onAddToConversation])
@@ -102,6 +102,7 @@ export function JobDetail({
         <div className={css.artifactList}>
           {artifacts.map(artifact => <ArtifactRow
             key={`${artifact.type}:${artifact.fileName}`}
+            jobId={job.id}
             artifact={artifact}
             label={t('artifact.download')}
             addLabel={t('artifact.addToChat')}
@@ -119,15 +120,16 @@ export function JobDetail({
   </aside>
 }
 
-function ArtifactRow({ artifact, label, addLabel, onDownload, onAddToConversation }: {
+function ArtifactRow({ jobId, artifact, label, addLabel, onDownload, onAddToConversation }: {
+  readonly jobId: string
   readonly artifact: MerchantReportArtifact
   readonly label: string
   readonly addLabel: string
   readonly onDownload: (url: string) => void
-  readonly onAddToConversation: (artifact: MerchantReportArtifact) => void
+  readonly onAddToConversation: (jobId: string, artifact: MerchantReportArtifact) => void
 }): ReactNode {
   const download = useCallback((): void => { onDownload(artifact.downloadUrl) }, [artifact.downloadUrl, onDownload])
-  const add = useCallback((): void => { onAddToConversation(artifact) }, [artifact, onAddToConversation])
+  const add = useCallback((): void => { onAddToConversation(jobId, artifact) }, [artifact, jobId, onAddToConversation])
   return <div className={css.artifact}>
     <div>
       <strong>{artifact.fileName}</strong>

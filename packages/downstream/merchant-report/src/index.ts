@@ -97,7 +97,7 @@ export class MerchantReportService extends TypertRemoteService {
   /**
    * Select or unselect one report for the tenant.
    * @param id - report identity.
-   * @param selected - whether the report joins the tenant's used reports.
+   * @param selected - whether the report is enabled for the tenant.
    * @returns the accepted selection represented by `null`, or a typed failure.
    */
   @Remote
@@ -146,7 +146,7 @@ export class MerchantReportService extends TypertRemoteService {
 
   /**
    * Save one downloaded artifact under the Session's local report directory.
-   * @param request - target Session, direct artifact URL, and suggested file name.
+   * @param request - target Session, report job, artifact type, and file name.
    * @returns the local path that a conversation file reference can cite.
    */
   @Remote({ resources: { session: (request: MerchantReportArtifactMaterializeRequest) => request.sessionId } })
@@ -161,6 +161,11 @@ export class MerchantReportService extends TypertRemoteService {
     }
     const agent = agents.get(request.sessionId)
     if (agent === undefined) return artifactMaterializeFailure('当前对话不可用')
+    const job = await this.api.getJob(request.jobId)
+    if (!job.ok) return job
+    const artifact = job.value.artifacts.find(item =>
+      item.type === request.artifactType && item.fileName === request.fileName)
+    if (artifact === undefined) return artifactMaterializeFailure('找不到需要加入对话的报表产物')
     let directory: string
     try {
       directory = await workingDirectory.ensure(agent)
@@ -172,7 +177,7 @@ export class MerchantReportService extends TypertRemoteService {
       const name = artifactFileName(request.fileName)
       const target = await fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
       if (!fs.contains(workspace, target)) return artifactMaterializeFailure('报表产物路径无效')
-      const downloaded = await this.api.downloadArtifact(request.downloadUrl)
+      const downloaded = await this.api.downloadArtifact(artifact.downloadUrl)
       if (!downloaded.ok) return downloaded
       await fs.writeBytes(target, downloaded.value)
       return { ok: true, value: { path: fs.processPath(target) } }

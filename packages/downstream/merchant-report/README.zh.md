@@ -40,7 +40,7 @@ API origin 必须与企业账号 issuer origin 一致，Host 才能解析并刷�
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTTP 401 时使用刷新后的 Token 重试一次。它拒绝超过 2 MiB 的响应正文，并用 Zod 校验每个接受的载荷。报表样例按 `sort_order` 升序返回；外部 snake_case 字段会映射为 Remote 可序列化的 JSON 数据。产物落地会下载直接 HTTP(S) 链接，并写入 Session 工作目录下的 `.dsh/reports`。预期 API 失败以类型化结果返回，不会逃逸为传输异常。
+Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTTP 401 时使用刷新后的 Token 重试一次。它拒绝超过 2 MiB 的响应正文，并用 Zod 校验每个接受的载荷。报表样例按 `sort_order` 升序返回；外部 snake_case 字段会映射为 Remote 可序列化的 JSON 数据。产物落地会重新读取任务详情，下载权威 HTTP(S) 产物地址，并写入 Session 工作目录下的 `.dsh/reports`。预期 API 失败以类型化结果返回，不会逃逸为传输异常。
 
 </details>
 

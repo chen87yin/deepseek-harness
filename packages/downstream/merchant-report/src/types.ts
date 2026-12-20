@@ -29,7 +29,7 @@ export interface MerchantReport {
   readonly parameterSchema: MerchantReportJsonObject
   /** Client display order supplied by the server. */
   readonly sortOrder: number
-  /** Whether the current tenant has selected this report. */
+  /** Whether the current tenant has enabled this report. */
   readonly selected: boolean
 }
 
@@ -101,8 +101,10 @@ export interface MerchantReportArtifact {
 export interface MerchantReportArtifactMaterializeRequest {
   /** Session whose conversation will receive the file reference. */
   readonly sessionId: MerchantReportSessionId
-  /** Direct HTTP(S) artifact URL returned by the report service. */
-  readonly downloadUrl: string
+  /** Completed report job whose authoritative artifact record is materialized. */
+  readonly jobId: string
+  /** Artifact format to select from the job detail. */
+  readonly artifactType: MerchantReportArtifactType
   /** Suggested artifact file name. */
   readonly fileName: string
 }

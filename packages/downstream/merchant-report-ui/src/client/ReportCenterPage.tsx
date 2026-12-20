@@ -54,7 +54,6 @@ export interface ReportCenterInjected {
   readonly onSelectJob: (id: string) => void
   readonly onToggleUsed: (id: string, selected: boolean) => Promise<void>
   readonly onCloseDetail: () => void
-  readonly onOpenLatestJob: (id: string) => void
   readonly onSubmit: (request: MerchantReportSubmit) => Promise<GenerateReportOutcome>
   readonly onSubmitted: (taskId: string) => void
   readonly onLoadJobs: (request: {
@@ -65,7 +64,7 @@ export interface ReportCenterInjected {
   readonly onLoadJob: (id: string) => Promise<ReportJobLoadResult>
   readonly onRetryJob: (job: MerchantReportJobDetail) => void
   readonly onDownload: (url: string) => void
-  readonly onAddToConversation: (artifact: MerchantReportArtifact) => Promise<boolean>
+  readonly onAddToConversation: (jobId: string, artifact: MerchantReportArtifact) => Promise<boolean>
   readonly onCreateByChat: () => void
   readonly onCreateBySchedule: () => void
 }
