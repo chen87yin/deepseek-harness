@@ -4,9 +4,10 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-merchant-report/remote'
 import { en, NS, zh } from './locales.ts'
 import { ReportCenterIcon } from './ReportCenterIcon.tsx'
@@ -17,7 +18,7 @@ import { ReportCenterModel } from './report-center-model.ts'
 const PANEL_ID = 'report-center'
 
 /** Services required before the report page registers. */
-export const inject = ['slots', 'locale', 'remote', 'remote.merchantReport']
+export const inject = ['slots', 'locale', 'remote', 'remote.merchantReport', 'uiWorkspace', 'layout']
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -57,6 +58,16 @@ export function apply(ctx: Context): void {
     onLoadJob: id => model.loadJob(id),
     onRetryJob: () => undefined,
     onDownload: (url) => { globalThis.open(url, '_blank', 'noopener,noreferrer') },
+    onCreateByChat: () => {
+      ctx.uiWorkspace.startSession(undefined, {
+        prompt: t('create.chatPrompt'),
+        whenDraftExists: 'append',
+      })
+    },
+    onCreateBySchedule: () => {
+      if (!ctx.slots.entries('main').some(entry => entry.options.key === 'schedules')) return
+      ctx.layout.selectPanel('schedules' as MainPanelId)
+    },
   })
 
   ctx.slots.inject('main', () => ctx.slots.register({

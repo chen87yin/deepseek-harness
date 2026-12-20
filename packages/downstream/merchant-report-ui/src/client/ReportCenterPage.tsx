@@ -14,8 +14,14 @@ import clsx from 'clsx'
 import {
   Button,
   Checkbox,
+  IconChevronDownOutlineRegular,
+  IconClockOutlineRegular,
+  IconPlusOutlineRegular,
   IconRefreshOutlineRegular,
   Input,
+  Menu,
+  MenuItemButton,
+  ReferenceIconRegular,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -59,6 +65,8 @@ export interface ReportCenterInjected {
   readonly onLoadJob: (id: string) => Promise<ReportJobLoadResult>
   readonly onRetryJob: (job: MerchantReportJobDetail) => void
   readonly onDownload: (url: string) => void
+  readonly onCreateByChat: () => void
+  readonly onCreateBySchedule: () => void
 }
 
 /** Plain view inputs shared by the slot wrapper and component tests. */
@@ -83,6 +91,8 @@ export interface ReportCenterViewProps {
   readonly onRetryJobDetail: (id: string) => void
   readonly onRetryJob: ReportCenterInjected['onRetryJob']
   readonly onDownload: ReportCenterInjected['onDownload']
+  readonly onCreateByChat: () => void
+  readonly onCreateBySchedule: () => void
   readonly jobDetail?: MerchantReportJobDetail | undefined
   readonly jobDetailLoading?: boolean | undefined
   readonly jobDetailError?: string | undefined
@@ -145,6 +155,8 @@ export function ReportCenterView({
   onRetryJobDetail,
   onRetryJob,
   onDownload,
+  onCreateByChat,
+  onCreateBySchedule,
   jobDetail,
   jobDetailLoading = false,
   jobDetailError,
@@ -155,6 +167,7 @@ export function ReportCenterView({
   const [search, setSearch] = useState('')
   const [usedOnly, setUsedOnly] = useState(false)
   const [jobStatus, setJobStatus] = useState<MerchantReportJobStatus>()
+  const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const entered = useRef(false)
   useEffect(() => {
     if (entered.current) return
@@ -164,6 +177,18 @@ export function ReportCenterView({
   const searchChanged = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     setSearch(event.target.value)
   }, [])
+  const closeCreateMenu = useCallback((): void => { setCreateMenuOpen(false) }, [])
+  const toggleCreateMenu = useCallback((): void => {
+    setCreateMenuOpen(current => !current)
+  }, [])
+  const createFromChat = useCallback((): void => {
+    setCreateMenuOpen(false)
+    onCreateByChat()
+  }, [onCreateByChat])
+  const createFromSchedule = useCallback((): void => {
+    setCreateMenuOpen(false)
+    onCreateBySchedule()
+  }, [onCreateBySchedule])
 
   const visibleReports = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -340,14 +365,57 @@ export function ReportCenterView({
           <div className={css.content}>
             <header className={css.heading}>
               <h1>{t('title')}</h1>
-              <Button
-                variant="outline"
-                size="sm"
-                icon={<IconRefreshOutlineRegular size={14} />}
-                onClick={refresh}
-              >
-                {t('action.refresh')}
-              </Button>
+              <div className={css.headingActions}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={<IconRefreshOutlineRegular size={14} />}
+                  onClick={refresh}
+                >
+                  {t('action.refresh')}
+                </Button>
+                <span className={css.createGroup} role="group" aria-label={t('action.create')}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className={css.createPrimary}
+                    icon={<IconPlusOutlineRegular size={13} />}
+                    onClick={createFromChat}
+                  >
+                    {t('action.create')}
+                  </Button>
+                  <Menu
+                    open={createMenuOpen}
+                    onClose={closeCreateMenu}
+                    align="end"
+                    portal
+                    autoFocus
+                    anchor={<Button
+                      variant="primary"
+                      size="sm"
+                      className={css.createMore}
+                      aria-label={t('create.more')}
+                      aria-haspopup="menu"
+                      aria-expanded={createMenuOpen}
+                      onClick={toggleCreateMenu}
+                      icon={<IconChevronDownOutlineRegular size={12} />}
+                    />}
+                  >
+                    <MenuItemButton
+                      icon={<ReferenceIconRegular kind="session" size={14} />}
+                      onSelect={createFromChat}
+                    >
+                      {t('create.chat')}
+                    </MenuItemButton>
+                    <MenuItemButton
+                      icon={<IconClockOutlineRegular size={14} />}
+                      onSelect={createFromSchedule}
+                    >
+                      {t('create.schedule')}
+                    </MenuItemButton>
+                  </Menu>
+                </span>
+              </div>
             </header>
 
             <div className={css.tabs} role="tablist" aria-label={t('tabs.label')}>
@@ -469,6 +537,8 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     onRetryJobDetail={retryJobDetail}
     onRetryJob={actions.onRetryJob}
     onDownload={actions.onDownload}
+    onCreateByChat={actions.onCreateByChat}
+    onCreateBySchedule={actions.onCreateBySchedule}
     jobDetail={jobDetail}
     jobDetailLoading={jobDetailLoading}
     jobDetailError={jobDetailError}

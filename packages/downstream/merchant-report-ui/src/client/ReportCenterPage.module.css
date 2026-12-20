@@ -51,6 +51,30 @@
   letter-spacing: -.02em;
 }
 
+.headingActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.createGroup {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.createPrimary {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.createMore {
+  width: 28px;
+  padding: 0;
+  border-left: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 30%, transparent);
+  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;

@@ -32,6 +32,8 @@ describe('report center plugin', () => {
         records: [], total: 0, pageNumber: 1, pageSize: 20,
       } } })),
     } as never)
+    ctx.provide('layout', { selectPanel: vi.fn() } as never)
+    ctx.provide('uiWorkspace', { startSession: vi.fn() } as never)
     await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
     const owner = ctx.slots.register({
       name: 'root',

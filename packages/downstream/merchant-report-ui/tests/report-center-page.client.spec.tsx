@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import {
@@ -33,6 +33,13 @@ const reports = [
 ] as const
 
 afterEach(cleanup)
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(any-hover: hover)',
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+})
 
 function view(overrides: Partial<ReportCenterViewProps> = {}) {
   const props: ReportCenterViewProps = {
@@ -54,6 +61,8 @@ function view(overrides: Partial<ReportCenterViewProps> = {}) {
     onRetryJobDetail: vi.fn(),
     onRetryJob: vi.fn(),
     onDownload: vi.fn(),
+    onCreateByChat: vi.fn(),
+    onCreateBySchedule: vi.fn(),
     jobDetailError: undefined,
     selectedReportId: undefined,
     selectedJobId: undefined,
@@ -113,11 +122,27 @@ function page() {
     })),
     onRetryJob: vi.fn(),
     onDownload: vi.fn(),
+    onCreateByChat: vi.fn(),
+    onCreateBySchedule: vi.fn(),
   } as ReportCenterPageProps
   return render(<ReportCenterPage {...props} />)
 }
 
 describe('report center view', () => {
+  it('offers dialogue and scheduled creation actions', async () => {
+    const user = userEvent.setup()
+    const onCreateByChat = vi.fn()
+    const onCreateBySchedule = vi.fn()
+    view({ onCreateByChat, onCreateBySchedule })
+
+    await user.click(screen.getByRole('button', { name: en['action.create'] }))
+    expect(onCreateByChat).toHaveBeenCalledOnce()
+
+    await user.click(screen.getByRole('button', { name: en['create.more'] }))
+    await user.click(screen.getByRole('menuitem', { name: en['create.schedule'] }))
+    expect(onCreateBySchedule).toHaveBeenCalledOnce()
+  })
+
   it('shows whether each report is enabled', () => {
     view()
     expect(screen.getByText(en['status.used'])).not.toBeNull()
