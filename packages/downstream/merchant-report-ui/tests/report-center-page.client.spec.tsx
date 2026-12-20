@@ -46,7 +46,6 @@ function view(overrides: Partial<ReportCenterViewProps> = {}) {
     onSelectJob: vi.fn(),
     onToggleUsed: vi.fn(),
     onCloseDetail: vi.fn(),
-    onOpenLatestJob: vi.fn(),
     onStartGenerate: vi.fn(),
     onCancelGenerate: vi.fn(),
     onSubmit: vi.fn(async () => ({ ok: true as const, taskId: 'job-1' })),
@@ -119,6 +118,12 @@ function page() {
 }
 
 describe('report center view', () => {
+  it('shows whether each report is enabled', () => {
+    view()
+    expect(screen.getByText(en['status.used'])).not.toBeNull()
+    expect(screen.getByText(en['status.unused'])).not.toBeNull()
+  })
+
   it('filters reports by localized name and description', async () => {
     const user = userEvent.setup()
     view()
@@ -228,7 +233,7 @@ describe('report center view', () => {
       },
       onSubmit,
     })
-    await user.click(screen.getByRole('checkbox', { name: '测试店铺' }))
+    await user.click(screen.getByRole('radio', { name: '测试店铺' }))
     await user.click(screen.getByRole('button', { name: en['form.submit'] }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       reportId: 'report-1',

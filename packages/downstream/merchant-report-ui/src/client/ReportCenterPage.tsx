@@ -14,7 +14,6 @@ import clsx from 'clsx'
 import {
   Button,
   Checkbox,
-  IconDataOutlineRegular,
   IconRefreshOutlineRegular,
   Input,
   Tag,
@@ -75,7 +74,6 @@ export interface ReportCenterViewProps {
   readonly onSelectJob: (id: string) => void
   readonly onToggleUsed: (id: string, selected: boolean) => void
   readonly onCloseDetail: () => void
-  readonly onOpenLatestJob: (id: string) => void
   readonly shops: ReportShopsSnapshot
   readonly onStartGenerate: (id: string) => void
   readonly onCancelGenerate: () => void
@@ -114,7 +112,6 @@ function ReportRow({ report, selected, t, onSelect }: {
       aria-expanded={selected}
       onClick={select}
     >
-      <IconDataOutlineRegular className={css.rowIcon} size={18} />
       <span className={css.rowText}>
         <span className={css.rowTitle}>{report.name}</span>
         {report.description !== undefined && <span className={css.rowDescription}>{report.description}</span>}
@@ -139,7 +136,6 @@ export function ReportCenterView({
   onSelectJob,
   onToggleUsed,
   onCloseDetail,
-  onOpenLatestJob,
   shops,
   onStartGenerate,
   onCancelGenerate,
@@ -179,10 +175,6 @@ export function ReportCenterView({
     })
   }, [search, snapshot.reports, usedOnly])
   const selectedReport = snapshot.reports.find(report => report.id === selectedReportId)
-  const latestJob = selectedReport === undefined
-    ? undefined
-    : jobs.records.find(job => job.reportId === selectedReport.id)
-
   const refresh = useCallback((): void => {
     if (view === 'reports') {
       void onRefresh()
@@ -201,11 +193,6 @@ export function ReportCenterView({
     onSubmitted(taskId)
     setView('jobs')
   }, [onSubmitted])
-  const openLatest = useCallback((id: string): void => {
-    onOpenLatestJob(id)
-    onSelectJob(id)
-    setView('jobs')
-  }, [onOpenLatestJob, onSelectJob])
   const toggleSelectedUsed = useCallback((selected: boolean): void => {
     if (selectedReport !== undefined) onToggleUsed(selectedReport.id, selected)
   }, [onToggleUsed, selectedReport])
@@ -336,11 +323,9 @@ export function ReportCenterView({
       report={selectedReport}
       t={t}
       pending={pendingReportId === selectedReport.id}
-      latestJob={latestJob}
       onToggleUsed={toggleSelectedUsed}
       onGenerate={generateSelected}
       onClose={onCloseDetail}
-      onOpenLatestJob={openLatest}
     />
   }
 
@@ -484,7 +469,6 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     jobDetailLoading={jobDetailLoading}
     jobDetailError={jobDetailError}
     onCloseDetail={closeDetail}
-    onOpenLatestJob={actions.onOpenLatestJob}
     pendingReportId={pendingReportId}
     generatingReportId={generatingReportId}
   />

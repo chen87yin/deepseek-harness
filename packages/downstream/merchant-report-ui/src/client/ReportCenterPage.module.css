@@ -16,16 +16,12 @@
 }
 
 .layout {
+  height: 100%;
   min-height: 0;
 }
 
-.layout.hasDetail {
-  height: 100%;
-  min-height: 100%;
-}
-
 @media (width >= 768px) {
-  .layout.hasDetail {
+  .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
   }
@@ -136,11 +132,6 @@
 
 .selected {
   background: var(--dsw-alias-bg-module-platform);
-}
-
-.rowIcon {
-  flex: none;
-  color: var(--dsw-alias-label-tertiary);
 }
 
 .rowText {
