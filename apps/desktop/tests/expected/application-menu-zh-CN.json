@@ -1,7 +1,15 @@
 [
   {
-    "label": "关于 十禾经智 harness",
+    "label": "关于 DeepSeek Harness",
     "role": "about"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "id": "dsh-settings-open",
+    "label": "设置…",
+    "enabled": false
   },
   {
     "type": "separator"
@@ -24,7 +32,7 @@
   },
   {
     "role": "hide",
-    "label": "隐藏 十禾经智 harness"
+    "label": "隐藏 DeepSeek Harness"
   },
   {
     "role": "hideOthers",
@@ -39,6 +47,6 @@
   },
   {
     "role": "quit",
-    "label": "退出 十禾经智 harness"
+    "label": "退出 DeepSeek Harness"
   }
 ]

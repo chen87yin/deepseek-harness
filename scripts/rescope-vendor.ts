@@ -104,9 +104,6 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   // Directory name under `node_modules/@deepseek-ai`, not an unscoped package reference.
   { file: 'apps/web/tests/client-config-sync.e2e.ts', upstream: ['schemastery'] },
   { file: 'apps/web/tests/input-plugin-extensions.e2e.ts', upstream: ['schemastery'] },
-  // Preset ids and the Loader configuration filename retain the product spelling.
-  { file: 'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.md', upstream: ['cordis'] },
-  { file: 'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.zh.md', upstream: ['cordis'] },
   // The codemod's positive and negative fixtures contain both package spellings.
   { file: 'scripts/rescope-vendor.spec.ts', upstream: RENAMES.map(rename => rename.upstream), fixture: true },
   // Asserts the vendored-manifest table, which gains an upstream-name column.

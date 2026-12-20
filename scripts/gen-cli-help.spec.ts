@@ -2,9 +2,7 @@
 
 import { execFile } from 'node:child_process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  cliHelpConcurrency, cliHelpProfiles, collectCliHelp, main, parseCliHelp, prefetchHelp, topLevelHelpArgs,
-} from './gen-cli-help.ts'
+import { cliHelpConcurrency, collectCliHelp, main, parseCliHelp, prefetchHelp, topLevelHelpArgs } from './gen-cli-help.ts'
 
 vi.mock('node:child_process', () => ({ execFile: vi.fn() }))
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks() })
@@ -50,10 +48,6 @@ describe('CLI help child budget', () => {
 })
 
 describe('CLI help discovery', () => {
-  it('omits the Electron-owned Desktop profile from executable help discovery', () => {
-    expect(cliHelpProfiles(['web', 'desktop', 'headless'])).toEqual(['web', 'headless'])
-  })
-
   it('reads command rows while retaining wrapped descriptions and examples', () => {
     const help = 'Usage: dsh\r\n\r\nCommands:\r\n  web [options]  Serve the browser\r\n                 with a wrapped description\r\n  plugin         Manage plugins\r\n\r\nExamples:\r\n  dsh web\r\n'
     const result = parseCliHelp(help)

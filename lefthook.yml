@@ -25,13 +25,6 @@ pre-commit:
     - name: whitespace (staged)
       run: git diff --cached --check
 
-    - name: downstream package boundary
-      glob: '{packages/*/*/package.json,upstream-patches/manifest.json}'
-      run: node_modules/.bin/tsx scripts/downstream/verify-downstream-boundary.ts
-
-    - name: upstream patch ownership
-      run: node_modules/.bin/tsx scripts/downstream/check-upstream-patches.ts
-
     - name: pi-ai provider metadata
       glob: '{pnpm-lock.yaml,packages/llm/llm-pi-ai/package.json,packages/llm/llm-pi-ai/scripts/gen-provider-data.ts,packages/llm/llm-pi-ai/src/provider-data.generated.ts}'
       run: node_modules/.bin/tsx packages/llm/llm-pi-ai/scripts/gen-provider-data.ts --check --cached
