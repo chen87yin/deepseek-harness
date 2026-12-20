@@ -35,6 +35,11 @@ const shops = [{
   name: '南窗物香氛旗舰店',
   status: 'ENABLED',
   platforms: ['TAOBAO'],
+}, {
+  id: 'shop-2',
+  name: '南窗物抖音店',
+  status: 'ENABLED',
+  platforms: ['DOUYIN'],
 }] as const
 
 afterEach(cleanup)
@@ -69,7 +74,7 @@ describe('generate report form', () => {
     const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))
     form({ onSubmit })
 
-    await user.click(screen.getByRole('checkbox', { name: '南窗物香氛旗舰店' }))
+    await user.click(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
     await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
     await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
     await user.click(screen.getByRole('button', { name: en['form.submit'] }))
@@ -82,6 +87,22 @@ describe('generate report form', () => {
     })
   })
 
+  it('replaces the selected shop when another shop is chosen', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))
+    form({ onSubmit })
+
+    await user.click(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
+    await user.click(screen.getByRole('radio', { name: '南窗物抖音店' }))
+    await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
+    await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      shopIds: ['shop-2'],
+    }))
+  })
+
   it('keeps values and request ID after a failed submission', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn<ComponentProps<typeof GenerateReport>['onSubmit']>()
@@ -89,7 +110,7 @@ describe('generate report form', () => {
       .mockResolvedValueOnce({ ok: true, taskId: 'job-1' })
     form({ onSubmit })
 
-    await user.click(screen.getByRole('checkbox', { name: '南窗物香氛旗舰店' }))
+    await user.click(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
     await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
     await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
     await user.click(screen.getByRole('button', { name: en['form.submit'] }))

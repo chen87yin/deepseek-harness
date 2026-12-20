@@ -1,9 +1,9 @@
 /** Report generation form with schema-driven fields and stable request retries. */
 
-import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode, type SyntheticEvent } from 'react'
+import { useCallback, useId, useMemo, useState, type ChangeEvent, type ReactNode, type SyntheticEvent } from 'react'
+import clsx from 'clsx'
 import {
   Button,
-  Checkbox,
   Input,
   Menu,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -53,7 +53,8 @@ export function GenerateReport({
   createRequestId = randomUUID,
 }: GenerateReportProps): ReactNode {
   const fields = useMemo(() => parameterFields(report.parameterSchema), [report.parameterSchema])
-  const [shopIds, setShopIds] = useState<readonly string[]>([])
+  const shopGroup = useId()
+  const [selectedShopId, setSelectedShopId] = useState<string>()
   const [values, setValues] = useState<ParameterFormState>(() => initialParameterState(fields))
   const [errors, setErrors] = useState<Readonly<Record<string, ParameterErrorKey>>>({})
   const [shopError, setShopError] = useState(false)
@@ -68,8 +69,8 @@ export function GenerateReport({
     setRequestId(undefined)
   }, [])
 
-  const toggleShop = useCallback((id: string, checked: boolean): void => {
-    setShopIds(current => checked ? [...current, id] : current.filter(item => item !== id))
+  const selectShop = useCallback((id: string): void => {
+    setSelectedShopId(id)
     setShopError(false)
     setSubmitError(undefined)
     setRequestId(undefined)
@@ -79,9 +80,9 @@ export function GenerateReport({
     event.preventDefault()
     if (submitting) return
     const built = buildParameterValues(fields, values)
-    if (shopIds.length === 0) setShopError(true)
+    if (selectedShopId === undefined) setShopError(true)
     if (!built.ok) setErrors(built.errors)
-    if (shopIds.length === 0 || !built.ok) return
+    if (selectedShopId === undefined || !built.ok) return
     const nextRequestId = requestId ?? createRequestId()
     setRequestId(nextRequestId)
     setSubmitting(true)
@@ -89,7 +90,7 @@ export function GenerateReport({
     void onSubmit({
       requestId: nextRequestId,
       reportId: report.id,
-      shopIds,
+      shopIds: [selectedShopId],
       parameters: built.value,
     }).then((result) => {
       if (result.ok) {
@@ -98,7 +99,7 @@ export function GenerateReport({
       }
       setSubmitError(result.message)
     }).finally(() => { setSubmitting(false) })
-  }, [createRequestId, fields, onSubmitted, onSubmit, report.id, requestId, shopIds, submitting, values])
+  }, [createRequestId, fields, onSubmitted, onSubmit, report.id, requestId, selectedShopId, submitting, values])
 
   return (
     <aside className={css.detail} aria-label={`${t('form.title')}: ${report.name}`}>
@@ -117,8 +118,10 @@ export function GenerateReport({
             {shops.map(shop => <ShopOption
               key={shop.id}
               shop={shop}
-              checked={shopIds.includes(shop.id)}
-              onToggle={toggleShop}
+              group={shopGroup}
+              checked={selectedShopId === shop.id}
+              onSelect={selectShop}
+              t={t}
             />)}
           </div>
           {shopError && <span className={css.fieldError}>{t('form.selectShop')}</span>}
@@ -263,18 +266,35 @@ function MappedParameterInput({ field, value, error, t, onChange }: {
   return <ParameterInput field={field} value={value} error={error} t={t} onChange={change} />
 }
 
-function ShopOption({ shop, checked, onToggle }: {
+function ShopOption({ shop, group, checked, onSelect, t }: {
   readonly shop: MerchantShop
+  readonly group: string
   readonly checked: boolean
-  readonly onToggle: (id: string, checked: boolean) => void
+  readonly onSelect: (id: string) => void
+  readonly t: (key: ReportCenterCopyKey) => string
 }): ReactNode {
-  const toggle = useCallback((next: boolean): void => { onToggle(shop.id, next) }, [onToggle, shop.id])
-  return <Checkbox
-    label={shop.name}
-    checked={checked}
-    disabled={shop.status !== 'ENABLED'}
-    onChange={toggle}
-  />
+  const select = useCallback((): void => { onSelect(shop.id) }, [onSelect, shop.id])
+  const enabled = shop.status === 'ENABLED'
+  return <label className={clsx(
+    css.shopOption,
+    checked && css.shopOptionSelected,
+    !enabled && css.shopOptionDisabled,
+  )}>
+    <input
+      className={css.shopRadio}
+      type="radio"
+      name={group}
+      value={shop.id}
+      aria-label={shop.name}
+      checked={checked}
+      disabled={!enabled}
+      onChange={select}
+    />
+    <span className={css.shopName}>{shop.name}</span>
+    <span className={css.shopStatus} data-enabled={enabled || undefined}>
+      {t(enabled ? 'form.shopAvailable' : 'form.shopUnavailable')}
+    </span>
+  </label>
 }
 
 function EnumInput({ field, value, onChange, t }: {

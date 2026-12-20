@@ -324,6 +324,50 @@
   gap: 8px;
 }
 
+.shopOption {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  cursor: pointer;
+}
+
+.shopOptionSelected {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.shopOptionDisabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.shopRadio {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.shopName {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopStatus {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.shopStatus[data-enabled] {
+  color: var(--dsw-alias-state-success-primary);
+}
+
 .parameterField {
   display: grid;
   gap: 6px;
