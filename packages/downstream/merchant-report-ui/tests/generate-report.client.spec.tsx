@@ -103,6 +103,21 @@ describe('generate report form', () => {
     }))
   })
 
+  it('summarizes the report, shop, and schema values before submission', async () => {
+    const user = userEvent.setup()
+    form()
+
+    await user.click(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
+    await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
+    await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
+
+    const summary = screen.getByRole('status', { name: en['form.summaryTitle'] })
+    expect(summary.textContent).toContain('周报')
+    expect(summary.textContent).toContain('南窗物香氛旗舰店')
+    expect(summary.textContent).toContain('2026-12-01')
+    expect(summary.textContent).toContain('2026-12-07')
+  })
+
   it('keeps values and request ID after a failed submission', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn<ComponentProps<typeof GenerateReport>['onSubmit']>()

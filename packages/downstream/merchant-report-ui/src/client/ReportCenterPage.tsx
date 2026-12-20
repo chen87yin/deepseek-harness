@@ -331,7 +331,11 @@ export function ReportCenterView({
 
   return (
     <section className={css.page} aria-label={t('title')} data-testid="report-center-page">
-      <div className={clsx(css.layout, hasDetail && css.hasDetail)}>
+      <div className={clsx(
+        css.layout,
+        hasDetail && css.hasDetail,
+        generatingReportId !== undefined && css.generating,
+      )}>
         <div className={css.listPane}>
           <div className={css.content}>
             <header className={css.heading}>

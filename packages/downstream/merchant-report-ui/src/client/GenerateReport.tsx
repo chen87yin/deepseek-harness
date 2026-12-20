@@ -101,6 +101,15 @@ export function GenerateReport({
     }).finally(() => { setSubmitting(false) })
   }, [createRequestId, fields, onSubmitted, onSubmit, report.id, requestId, selectedShopId, submitting, values])
 
+  const selectedShop = shops.find(shop => shop.id === selectedShopId)
+  const summaryParts = [report.name]
+  if (selectedShop !== undefined) summaryParts.push(selectedShop.name)
+  for (const field of fields) {
+    const value = values[field.key]
+    if (field.kind !== 'dateRange' || typeof value !== 'object') continue
+    if (value.from !== '' && value.to !== '') summaryParts.push(`${field.label}: ${value.from} — ${value.to}`)
+  }
+
   return (
     <aside className={css.detail} aria-label={`${t('form.title')}: ${report.name}`}>
       <div className={css.detailHeader}>
@@ -140,6 +149,11 @@ export function GenerateReport({
             />
           ))}
         </fieldset>
+
+        <div className={css.generationSummary} role="status" aria-label={t('form.summaryTitle')}>
+          <strong>{t('form.summaryTitle')}</strong>
+          <span>{summaryParts.join(' · ')}</span>
+        </div>
 
         {submitError !== undefined && <div className={css.error} role="alert">{submitError}</div>}
 

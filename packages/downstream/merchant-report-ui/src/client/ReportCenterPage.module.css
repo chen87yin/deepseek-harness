@@ -25,6 +25,10 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
   }
+
+  .layout.generating {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 560px);
+  }
 }
 
 .listPane {
@@ -397,6 +401,22 @@
 .fieldError {
   color: var(--dsw-alias-state-error-primary);
   font-size: 12px;
+}
+
+.generationSummary {
+  display: grid;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.generationSummary strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .formActions {
