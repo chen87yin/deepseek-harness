@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility; downstream enterprise-media owns the route
 # Verify: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/enterprise-media-streaming.e2e.ts
 diff --git a/apps/web/package.json b/apps/web/package.json
-index 6e6101662bcd59a3f337f0def9dc9d58519ad508..85d0b82760c511b66e2193713abe4e33848e0967 100644
+index 8be8336cf594c1c93e78b15fedf2f270a551c2f8..fb84f69b0759c0e6da464dff5d38dbde9859aa79 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
 @@ -67,6 +67,7 @@

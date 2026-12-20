@@ -8,9 +8,10 @@ import type {
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import type { PendingSubmission } from '@deepseek-ai/dsh-api-session-controller/client'
 import {
-  Button, FenceCodeBlock, IconChevronDownOutlineRegular, MarkdownDelegateProvider, Modal,
+  Button, FenceCodeBlock, IconChevronDownOutlineRegular, ImageLightbox, MarkdownDelegateProvider, Modal,
   type MarkdownDelegateFenceInfo, type MarkdownMenuTarget,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { imageAttachmentForStoredObject } from '../contract/node-media.ts'
 import { isAtOrOutside } from '../contract/group-tree.ts'
 import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
@@ -147,12 +148,30 @@ export function ChatView({
   const historyWasPartial = useSession(s => s.historyWasPartial)
   const [fileOpenError, setFileOpenError] = useState<{ path: string; message: string } | null>(null)
   const [fileOpenBusy, setFileOpenBusy] = useState(false)
+  const [imagePreview, setImagePreview] = useState<{ src: string; alt: string } | null>(null)
   // Close/retry must ignore a settlement that started before the latest
   // gesture; otherwise a cancelled in-flight refusal reopens the dialog.
   const fileOpenRequest = useRef(0)
 
   const requestOpenFile = useCallback((path: string, options?: OpenFileOptions) => {
     const id = ++fileOpenRequest.current
+    const attachment = imageAttachmentForStoredObject(nodeStore.values(), path)
+    if (attachment !== undefined) {
+      setFileOpenError(null)
+      setFileOpenBusy(false)
+      setImagePreview(null)
+      void loadImage(attachment).then((src) => {
+        if (id !== fileOpenRequest.current) return
+        setImagePreview({ src, alt: attachment.name ?? t('image.open') })
+      }, (error: unknown) => {
+        if (id !== fileOpenRequest.current) return
+        setFileOpenError({
+          path,
+          message: openFailureMessage(error, t('fileOpen.unknown')),
+        })
+      })
+      return
+    }
     setFileOpenBusy(true)
     void (options === undefined ? openFile(path) : openFile(path, options)).then(
       () => {
@@ -172,13 +191,18 @@ export function ChatView({
         setFileOpenBusy(false)
       },
     )
-  }, [openFile, t])
+  }, [loadImage, nodeStore, openFile, t])
 
   const closeFileOpenError = useCallback(() => {
     fileOpenRequest.current += 1
     setFileOpenError(null)
     setFileOpenBusy(false)
   }, [])
+  const closeImagePreview = useCallback(() => { setImagePreview(null) }, [])
+  const imagePreviewLabels = useMemo(() => ({
+    dialog: t('image.dialog'),
+    close: t('image.close'),
+  }), [t])
 
   const retryFileOpen = useCallback(() => {
     if (fileOpenError !== null) requestOpenFile(fileOpenError.path)
@@ -333,6 +357,14 @@ export function ChatView({
           onClose={closeFileOpenError}
           onRetry={retryFileOpen}
           t={t}
+        />
+      )}
+      {imagePreview !== null && (
+        <ImageLightbox
+          src={imagePreview.src}
+          alt={imagePreview.alt}
+          labels={imagePreviewLabels}
+          onClose={closeImagePreview}
         />
       )}
     </div>

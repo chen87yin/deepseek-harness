@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility; scripts/downstream and the two subtree AGENTS.md files own the verifier and package rules
 # Verify: pnpm exec vitest run scripts/downstream/verify-downstream-boundary.spec.ts scripts/downstream/upstream-patches.spec.ts scripts/run-gates.spec.ts
 diff --git a/AGENTS.md b/AGENTS.md
-index c8e84d67ef2f7d0f932ac38e3cb507bed54f5f65..833fc205058e2c0dd39136e6615592b236579a9a 100644
+index 599e699dad0408540684dfbf5d0236f8a026fd10..f171e1aeed1c164cc13b9111408ccc2a1e36adc4 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -8,6 +8,8 @@ DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.
@@ -37,7 +37,7 @@ index c71c55c216263b8d250a62f6bd0919de519c49a6..8da417e94a15759c742bede857589291
        glob: '{pnpm-lock.yaml,packages/llm/llm-pi-ai/package.json,packages/llm/llm-pi-ai/scripts/gen-provider-data.ts,packages/llm/llm-pi-ai/src/provider-data.generated.ts}'
        run: node_modules/.bin/tsx packages/llm/llm-pi-ai/scripts/gen-provider-data.ts --check --cached
 diff --git a/package.json b/package.json
-index 46c07fd92417f1ce4899cab651a558c752c9d290..00f62008fd35efacd09f7da933b42ff1e56b9b5e 100644
+index f1ae03beb19eb35ad08f12450fc0af6299f8d83a..4502c78c64f88c63a8988b370fc35d3c513893b7 100644
 --- a/package.json
 +++ b/package.json
 @@ -132,6 +132,8 @@
@@ -82,7 +82,7 @@ index f4fcaa335954847455ee405f0afe2ee3dabe128a..58084b1c459512b3a56d7c385aee0cf4
    "website/AGENTS.md": { "target": 550, "ceiling": 550 }
  }
 diff --git a/scripts/run-gates.spec.ts b/scripts/run-gates.spec.ts
-index 5947b8085930e0507a16d6fc3c19bfbd8c63e6fd..1b1aad96ac5075633b07401cb434a7bff32694b6 100644
+index 1636b16ac4c1b223229873a2352002cda7a01a4b..90d4ae9b49eaebebde67d3f28a68ec768dd1a926 100644
 --- a/scripts/run-gates.spec.ts
 +++ b/scripts/run-gates.spec.ts
 @@ -413,7 +413,7 @@ describe('gate graph validation', () => {
@@ -116,7 +116,7 @@ index 5947b8085930e0507a16d6fc3c19bfbd8c63e6fd..1b1aad96ac5075633b07401cb434a7bf
      'rejects new unknown casts in %s',
      (mode) => {
 diff --git a/scripts/run-gates.ts b/scripts/run-gates.ts
-index 55aa0b2c14519b2e3d314462822104cbcb90acb4..22e8c59b17e219e21413bf5b202c701296693a32 100644
+index 1576921ad15d70f52bb4ea80946bd9ee9b789339..5c18a89c1ccce9b2de42332be3dafae257f56862 100644
 --- a/scripts/run-gates.ts
 +++ b/scripts/run-gates.ts
 @@ -421,6 +421,8 @@ function ciSharedStaticGates(): Gate[] {
@@ -128,7 +128,7 @@ index 55aa0b2c14519b2e3d314462822104cbcb90acb4..22e8c59b17e219e21413bf5b202c7012
      pnpmScript('package-dependencies', 'verify-package-dependencies', { label: 'package dependencies' }),
      pnpmScript('dsh-package-licenses', 'verify-dsh-package-licenses', { label: 'DSH package licenses' }),
      pnpmScript('package-meta', 'verify-package-meta', { label: 'package metadata' }),
-@@ -974,6 +976,8 @@ function hygieneLeafGates(options: { artifactNeeds?: string[] } = {}): Gate[] {
+@@ -972,6 +974,8 @@ function hygieneLeafGates(options: { artifactNeeds?: string[] } = {}): Gate[] {
      pnpmScript('rescope-vendor', 'rescope-vendor:check', { label: 'vendor rescope' }),
      pnpmScript('publint', 'publint', artifactOptions),
      pnpmScript('constraints', 'constraints'),

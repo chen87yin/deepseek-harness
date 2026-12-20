@@ -110,7 +110,7 @@ index 11ff789b8aa632caa1834faa9b23f8a68d0bebc7..581bf411b62fd0acf81a5f72a2c77b83
    'unknown': '未知',
    'none': '无',
 diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-index be1d1dbd341d0d4aa68880ba5ac849af1629c98e..4899da45dfdfb4f9dc3946d0c9dd62ea6b0e05f9 100644
+index 6133fafa13c21ae28a3df8cda4de95b0a1191d92..fac12400f1a8dd544425f16e6d0c1441a257b3ff 100644
 --- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 +++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 @@ -107,7 +107,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
@@ -190,7 +190,7 @@ index 1aa3fd6f99b2df7589c9414e22b3131be7919661..bfe344a43be9d035c70a9ed19d735e01
                  <span
                    class="buildVersion"
 diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
-index 96430de72d0c8519db88ffb2c55c47ee6d33689c..906c4dda01d9389d3199db83489af66753e04ffb 100644
+index feeb45f6f2d7b55e9b99f700d4a1278690f6f316..d3ea5d5a747e94ea4174dddecc9bcb25e5212ff5 100644
 --- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 +++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 @@ -290,7 +290,7 @@ describe('SidebarRoot shell', () => {

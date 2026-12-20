@@ -413,7 +413,7 @@ describe('gate graph validation', () => {
     const ids = withPnpmEntrypoint(() => gatesForMode('hygiene').map(subject => subject.id))
 
     expect(ids).toEqual([
-      'rescope-vendor', 'publint', 'constraints', 'default-product-isolation', 'product-use', 'official-bundle-catalog', 'provider-data', 'package-dependencies', 'application-entrypoints',
+      'rescope-vendor', 'publint', 'constraints', 'downstream-boundary', 'upstream-patches', 'default-product-isolation', 'product-use', 'official-bundle-catalog', 'provider-data', 'package-dependencies', 'application-entrypoints',
       'dsh-package-licenses', 'node-next-types', 'client-package-consumer-types',
       'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
       'typescript-compiler', 'plugin-record-callers', 'exec-host-functions', 'no-unknown-casts',
@@ -471,6 +471,20 @@ describe('gate graph validation', () => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
 
       expect(ids).toContain('dsh-package-licenses')
+    },
+  )
+
+  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+    'blocks misplaced downstream packages and stale upstream patches in %s',
+    (mode) => {
+      const gates = withPnpmEntrypoint(() => gatesForMode(mode))
+      const boundary = gates.find(subject => subject.id === 'downstream-boundary')
+      const patches = gates.find(subject => subject.id === 'upstream-patches')
+
+      expect(boundary?.args).toContain('verify-downstream-boundary')
+      expect(boundary?.allowFailure).not.toBe(true)
+      expect(patches?.args).toContain('verify-upstream-patches')
+      expect(patches?.allowFailure).not.toBe(true)
     },
   )
 

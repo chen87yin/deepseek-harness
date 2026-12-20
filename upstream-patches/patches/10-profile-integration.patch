@@ -6,10 +6,10 @@
 # Replaces: Downstream enterprise-auth-bundle and merchant-report-bundle composition for runtime
 # Verify: pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts packages/boot/app-boot/tests/profile.spec.ts apps/desktop/tests/project-manager.spec.ts
 diff --git a/packages/boot/app-boot/tests/profile.spec.ts b/packages/boot/app-boot/tests/profile.spec.ts
-index 8133c8736207006bd781082f1ec1a066959c9d41..fa74cccbe94abb5f6f870a57ee608211b04e00bb 100644
+index 084c7347b0ef5431cbda91abf702775f5573f8c0..1e12ad3b881ff80f36dd86b71c7476d4f14775b8 100644
 --- a/packages/boot/app-boot/tests/profile.spec.ts
 +++ b/packages/boot/app-boot/tests/profile.spec.ts
-@@ -397,6 +397,40 @@ describe('loadProfile', () => {
+@@ -447,6 +447,40 @@ describe('loadProfile', () => {
      ])
    })
  
@@ -49,7 +49,7 @@ index 8133c8736207006bd781082f1ec1a066959c9d41..fa74cccbe94abb5f6f870a57ee608211
 +
    it.each([
      '@deepseek-ai/dsh-experimental-schedule-bundle', '@deepseek-ai/dsh-experimental-agent-team-profile',
-     '@deepseek-ai/dsh-deepseek-chat-import',
+     '@deepseek-ai/dsh-experimental-ralph-bundle', '@deepseek-ai/dsh-deepseek-chat-import',
 diff --git a/packages/util/official-bundles/README.i18n.yaml b/packages/util/official-bundles/README.i18n.yaml
 index c0ddbfca9b96fbdd89eeddcaf0ff55d116daf236..0be72264020e39c77084f2ebb9f169fa4dad6a52 100644
 --- a/packages/util/official-bundles/README.i18n.yaml
@@ -92,10 +92,10 @@ index cf8e87cdc730fda83d8fbfc714db236960989fdb..05befbba0528ed4b2984f0e308704302
  ### 可选与已退役组合包
  
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index 27a240e94c84526fa9b746d595c04a80b0e91efb..ee51c37be3347950dcbdce57eb3dba18edbde09b 100644
+index ec898c500578de1f6c4910b9efc5baf68dec03a8..c96abc119b32e791a5c5973221aa2436972d3b06 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
-@@ -12,7 +12,20 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
+@@ -12,7 +12,20 @@ export const PROFILE_TEMPLATES = {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'],
    },
    web: {
@@ -117,7 +117,7 @@ index 27a240e94c84526fa9b746d595c04a80b0e91efb..ee51c37be3347950dcbdce57eb3dba18
    },
    headless: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
-@@ -37,6 +50,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
+@@ -37,6 +50,7 @@ export const PROFILE_TEMPLATES = {
   */
  export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
    headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
@@ -126,7 +126,7 @@ index 27a240e94c84526fa9b746d595c04a80b0e91efb..ee51c37be3347950dcbdce57eb3dba18
  
  /** Bundles an earlier release shipped and the installation no longer carries; app-boot removes them from profiles. */
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
-index eba57e054f06c6b8207a1116aa8b4c16b11742aa..966ca8647b7e7a280f9fe2f363270f8d629369d8 100644
+index 525b17025082148cd0608a9dc8e6db364c021cc1..850784c44e02eab0be2d055b38759150d2f0ed08 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
 @@ -25,6 +25,8 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([

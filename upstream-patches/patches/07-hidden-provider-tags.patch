@@ -6,7 +6,7 @@
 # Replaces: safe-ai.harness.settings.client.hiddenProviderTagIds profile configuration
 # Verify: pnpm exec vitest run packages/client/ui-settings-models/tests/provider-form.client.spec.tsx
 diff --git a/packages/client/ui-settings-models/README.i18n.yaml b/packages/client/ui-settings-models/README.i18n.yaml
-index 06fcb057486f58a114a10d94d814c170388adc8a..1b027500194e28e3e7514c96ec42fc565235a605 100644
+index 71ff63fd333da15dc76c7ff8e788158a10cdee93..9750f24b955bc0566f975064eb06d6bfb0dfe225 100644
 --- a/packages/client/ui-settings-models/README.i18n.yaml
 +++ b/packages/client/ui-settings-models/README.i18n.yaml
 @@ -15,8 +15,8 @@
@@ -21,7 +21,7 @@ index 06fcb057486f58a114a10d94d814c170388adc8a..1b027500194e28e3e7514c96ec42fc56
    en: 5a79f06ed1bb265c
    zh: 440b5386379b12b9
 diff --git a/packages/client/ui-settings-models/README.md b/packages/client/ui-settings-models/README.md
-index 3038dddbdbe27f311a89f72237b940c996d48ac9..19fdb136607c26d77b50355ac87c74b3435f637c 100644
+index 06b875c7a1b9f51024a53ebdce5b555b121b4753..322d04a981aeef8b412daffe7df954f37edc3ade 100644
 --- a/packages/client/ui-settings-models/README.md
 +++ b/packages/client/ui-settings-models/README.md
 @@ -39,7 +39,7 @@ A provider with a stored catalog error remains visible with its diagnostic and e
@@ -34,7 +34,7 @@ index 3038dddbdbe27f311a89f72237b940c996d48ac9..19fdb136607c26d77b50355ac87c74b3
  ### API keys
  
 diff --git a/packages/client/ui-settings-models/README.zh.md b/packages/client/ui-settings-models/README.zh.md
-index b4fcf297a13f4e5f0e54285fd55fdd2cd2fa54a1..ab520f9eddd7b973530f9c68bca860af8de8cc9b 100644
+index 4cfe27dcde93856205241da2be1402a46faaaeb6..d863a8e9f0d01a7df2ec9c623d76c3c98cef4947 100644
 --- a/packages/client/ui-settings-models/README.zh.md
 +++ b/packages/client/ui-settings-models/README.zh.md
 @@ -39,7 +39,7 @@ kind: "package-reference"
@@ -47,10 +47,10 @@ index b4fcf297a13f4e5f0e54285fd55fdd2cd2fa54a1..ab520f9eddd7b973530f9c68bca860af
  ### API 密钥
  
 diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.tsx b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
-index 926d9de659737981f2ecb868860d35e52a1eec1a..edad445194c9d53023c31e7e0acf61419ee9a937 100644
+index 7b7aa42e264c81307e6769b4332574d8af9925f7..c899ad528b81a3a6f2cbddb839d68864b90aafa5 100644
 --- a/packages/client/ui-settings-models/src/client/ModelsSection.tsx
 +++ b/packages/client/ui-settings-models/src/client/ModelsSection.tsx
-@@ -54,6 +54,8 @@ export interface ModelsSectionInjected {
+@@ -36,6 +36,8 @@ export interface ModelsSectionInjected {
    schema: SettingsSchemaOperations
    /** Section copy. */
    t: (key: keyof typeof en) => string
@@ -59,7 +59,7 @@ index 926d9de659737981f2ecb868860d35e52a1eec1a..edad445194c9d53023c31e7e0acf6141
  }
  
  /**
-@@ -284,16 +286,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
+@@ -266,16 +268,19 @@ export function providerCopy(template: string, target: ProviderIdentity): string
   * @returns the section, or null while the shell has not injected yet.
   */
  export function ModelsSection(props: ModelsSectionProps): ReactNode {
@@ -82,7 +82,7 @@ index 926d9de659737981f2ecb868860d35e52a1eec1a..edad445194c9d53023c31e7e0acf6141
    const snapshot = injected.useSnapshot(value => value)
    const state = { ...snapshot, rows: snapshot.rows.map(row => row.entry.provider === 'deepseek-account'
      ? { ...row, entry: { ...row.entry, displayName: t('deepSeekAccount') } } : row) }
-@@ -537,7 +542,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
+@@ -519,7 +524,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                    {/* Only the adapter can tell a hand-declared route from a
                        shipped one it also has a stored profile for, so the tag
                        follows its answer and stays off when it gives none. */}

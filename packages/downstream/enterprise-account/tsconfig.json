@@ -11,7 +11,7 @@
     { "path": "../../credentials/authorization" },
     { "path": "../../credentials/credentials" },
     { "path": "../enterprise-auth-session" },
-    { "path": "../../host/webserver" },
+    { "path": "../../host/webserver/tsconfig.host.json" },
     { "path": "../../llm/llm" },
     { "path": "../../typert/protocol" },
     { "path": "../../util/brand" },

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.3/enterprise-bootstrap-key-lifecycle/guide.md
+/:
+  en: 21dbaf9178b5cd74
+  zh: ee6c8f5b61f25928
+/enterprise-bootstrap-key-lifecycle:
+  en: 20a7489c303f8cd4
+  zh: 97b6e751544d3f25
+/enterprise-bootstrap-key-lifecycle/change:
+  en: 13d69e6b1a1260a7
+  zh: 1d4400c5ee7a809a
+/enterprise-bootstrap-key-lifecycle/migration:
+  en: fffc73c934d57f5a
+  zh: f5130ea96a332bb5

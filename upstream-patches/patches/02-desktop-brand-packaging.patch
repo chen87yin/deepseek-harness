@@ -6,7 +6,7 @@
 # Replaces: Downstream enterprise-brand Client plugin for runtime browser surfaces
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
-index 794de1a1561aa77b522f7e21d1d421afc9535d8a..283b01ae70b585748aa79d1c4b1d779732c880bf 100644
+index 017e4e650357aef65f7648a3b8e9eecc1a8ed0b7..4214a8f2002a535ba4015a25a5743b77dbf775ba 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -5,75 +5,75 @@
@@ -28,22 +28,22 @@ index 794de1a1561aa77b522f7e21d1d421afc9535d8a..283b01ae70b585748aa79d1c4b1d7797
    en: 127ea90553cb6af7
    zh: 7b1c5aec8558c684
 -/deepseek-harness-desktop/application-overview:
--  en: 74773b0bb2257cb1
--  zh: c96a0024bf6e17c1
+-  en: d774f6b174cf003e
+-  zh: 36eb3e5916d1a75c
 -/deepseek-harness-desktop/terminal-command:
 +/harness-desktop/application-overview:
-+  en: 88df18ee404b8359
-+  zh: f7dee1162e83d0bf
++  en: 5392a43c43530f64
++  zh: 4ff654bbf6189d4c
 +/harness-desktop/terminal-command:
-   en: 988bf8bb84cf7c9a
-   zh: 28cefc949c7f52ce
+   en: 943c67fe4d2d842f
+   zh: 2617294e74e74b31
 -/deepseek-harness-desktop/closing-the-window-and-quitting:
--  en: bb35a022c37955c9
--  zh: ab2ef22d398d83a0
+-  en: c079a3fdd5328c6b
+-  zh: 2552371863b8e2b4
 -/deepseek-harness-desktop/key-technical-decisions:
 +/harness-desktop/closing-the-window-and-quitting:
-+  en: 57c1f00fc692526b
-+  zh: dc0a1d21b17d7b7c
++  en: 4bd08024161dfbfb
++  zh: 721275f5a6aaf068
 +/harness-desktop/key-technical-decisions:
    en: c4352414bfb711ae
    zh: 7ecdc0cf2a308505
@@ -57,8 +57,8 @@ index 794de1a1561aa77b522f7e21d1d421afc9535d8a..283b01ae70b585748aa79d1c4b1d7797
    zh: 074a635ac17e4362
 -/deepseek-harness-desktop/installation-ownership:
 +/harness-desktop/installation-ownership:
-   en: b9eff63ca25bb96d
-   zh: 50feb6af9cb8c54d
+   en: e31418745462e1e3
+   zh: a9e360b347c06851
 -/deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
 +/harness-desktop/installation-ownership/runtime-and-plugin-activation:
    en: dbf798f33f42d263
@@ -89,12 +89,12 @@ index 794de1a1561aa77b522f7e21d1d421afc9535d8a..283b01ae70b585748aa79d1c4b1d7797
    zh: 45af1d593b7e1b64
 -/deepseek-harness-desktop/updates:
 +/harness-desktop/updates:
-   en: 67f615edb169c8c9
-   zh: a03f706c65005486
+   en: baa06e17e7baaf54
+   zh: 772955486975b1a9
 -/deepseek-harness-desktop/updates/local-desktop-settings:
 +/harness-desktop/updates/local-desktop-settings:
-   en: 4309fec655fed1a7
-   zh: 776a10e90a9ce5da
+   en: 7c68cc0ec1b6a6f5
+   zh: c226955bc131e344
 -/deepseek-harness-desktop/updates/mandatory-update-policy:
 +/harness-desktop/updates/mandatory-update-policy:
    en: 27992faa0c2fc30b
@@ -116,7 +116,7 @@ index 794de1a1561aa77b522f7e21d1d421afc9535d8a..283b01ae70b585748aa79d1c4b1d7797
    en: 8e26b460ba31f21b
    zh: fbcd0307b3867125
 diff --git a/apps/desktop/README.md b/apps/desktop/README.md
-index 640d2491914d3153b882117363956d18d6a0452a..db08f7c0b04d09266ef67950c3a4d9b5e20d4a29 100644
+index 5b02a1684d42045dd378aafe778c73ba23f89e25..64263b9945f6eeab7d9e36f269e14452a1102442 100644
 --- a/apps/desktop/README.md
 +++ b/apps/desktop/README.md
 @@ -2,7 +2,7 @@
@@ -132,25 +132,25 @@ index 640d2491914d3153b882117363956d18d6a0452a..db08f7c0b04d09266ef67950c3a4d9b5
  
  Desktop binds `127.0.0.1`, the address Electron dials for the ready URL and the WebSocket credential filter. WebSocket streams use `ws:` or `wss:` according to the Host listener; credentials require matching authority and scheme.
  
--The first application-menu command, **About DeepSeek Harness**, opens Electron's native About panel with the application icon, product name, and installed release version. The menu follows the Desktop shell locale. On macOS, Hide, Hide Others, Show All, and Quit use localized labels; Hide and Quit include the DeepSeek Harness product name. These commands retain their native actions and shortcuts. macOS reads the icon from its application bundle, so an unpackaged development launch displays Electron's icon; Windows receives the packaged PNG.
-+The first application-menu command, **About 十禾经智 harness**, opens Electron's native About panel with the application icon, product name, and installed release version. The menu follows the Desktop shell locale. On macOS, Hide, Hide Others, Show All, and Quit use localized labels; Hide and Quit include the 十禾经智 harness product name. These commands retain their native actions and shortcuts. macOS reads the icon from its application bundle, so an unpackaged development launch displays Electron's icon; Windows receives the packaged PNG.
+-The first application-menu command, **About DeepSeek Harness**, shows the product name and installed version in an in-window dialog on Linux and Windows. macOS uses the native About panel with the application icon. The menu follows the Desktop shell locale. On macOS, Hide, Hide Others, Show All, and Quit use localized labels; Hide and Quit include the DeepSeek Harness product name. These commands retain their native actions and shortcuts. macOS reads the icon from its application bundle, so an unpackaged development launch displays Electron's icon.
++The first application-menu command, **About 十禾经智 harness**, shows the product name and installed version in an in-window dialog on Linux and Windows. macOS uses the native About panel with the application icon. The menu follows the Desktop shell locale. On macOS, Hide, Hide Others, Show All, and Quit use localized labels; Hide and Quit include the 十禾经智 harness product name. These commands retain their native actions and shortcuts. macOS reads the icon from its application bundle, so an unpackaged development launch displays Electron's icon.
  
  Desktop’s local native directory flow opens an Electron folder dialog attached to the application window, restoring, showing, and focusing that window first. Concurrent requests share one dialog; cancellation returns no path and failures remain retryable. Ordinary Web uses the Host chooser. Browse mode lists Host directories. On Linux without zenity or kdialog, automatic selection uses browse instead of the Electron dialog.
  
-@@ -75,9 +75,9 @@ Command registration is optional after installing Desktop. Windows manual uninst
+@@ -79,9 +79,9 @@ Closing the main window (macOS close button and ⌘W; Windows ×, Alt+F4, and th
  
- Closing the main window (macOS close button and ⌘W; Windows ×, Alt+F4, and the taskbar Close window command) hides it; Windows asks for acknowledgement before the first hide. The page and the Host keep running, tasks continue, and the next show presents the same document with its session, drafts, and scroll position; a fullscreen macOS window leaves fullscreen before hiding. The window returns through the Dock icon, a second launch, or `dsh://open` on macOS, and through the tray on Windows. Minimize is unchanged. Closing the welcome window before the workspace opens quits on Windows and, on macOS, keeps the application in the Dock without a window.
+ On Linux, the welcome window has minimize and close controls. In dark mode, the welcome and workspace windows have a 1 px inset border unless maximized or fullscreen. The workspace adds maximize and restore and shows separate **Application** and **Edit** buttons, as on Windows. When Ctrl+W reaches the workspace window instead of closing a focused page, it acts like ×. The × button hides either window when its tray indicator is available and minimizes it otherwise. Set `linuxTrayEnabled` to `false` in `desktop/settings.json` and restart to always minimize (default `true`). Dock Quit, Alt+F4, Ctrl+Q and Quit in the Application or tray menu request application exit. While an ordinary dialog such as About or Check for Updates is open, Dock Quit and Alt+F4 focus it. Close the dialog before requesting exit again. Canceling the task confirmation leaves the window and tasks running.
  
 -Windows keeps a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open DeepSeek Harness and Quit DeepSeek Harness in the shell locale. Before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from `resources/icon-windows.svg` at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. macOS ships no menu bar icon.
 +Windows keeps a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open 十禾经智 harness and Quit 十禾经智 harness in the shell locale. Before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from `resources/icon-windows.svg` at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. macOS ships no menu bar icon.
  
--Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. Otherwise a native message box without an owner window — hidden windows stay hidden — shows **Quit DeepSeek Harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling a quit that closing the welcome window started shows the welcome window again.
-+Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. Otherwise a native message box without an owner window — hidden windows stay hidden — shows **Quit 十禾经智 harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling a quit that closing the welcome window started shows the welcome window again.
+-Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. On Linux, the confirmation shows the application icon without a separate window title and is modal to the visible welcome or workspace window. Hidden and minimized windows stay in the background. The native confirmation shows **Quit DeepSeek Harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling quit recreates a destroyed welcome window. On Linux, an existing welcome window stays hidden or minimized if it was already in that state.
++Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. On Linux, the confirmation shows the application icon without a separate window title and is modal to the visible welcome or workspace window. Hidden and minimized windows stay in the background. The native confirmation shows **Quit 十禾经智 harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling quit recreates a destroyed welcome window. On Linux, an existing welcome window stays hidden or minimized if it was already in that state.
  
  The mandatory update confirmation includes the installation wait notice on Windows; macOS uses the shorter restart explanation.
  
 diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
-index cd084c84a9ad9cbeeb0ad252e7539eee8c37a200..f5be22c812765ed59894c7bc859d322b0d3d815e 100644
+index d2f94e0056162a6472a2e55c3449ea450b82a100..ff8465fb3c2d6f632bda9afe838b4de025e13633 100644
 --- a/apps/desktop/README.zh.md
 +++ b/apps/desktop/README.zh.md
 @@ -2,7 +2,7 @@
@@ -166,20 +166,20 @@ index cd084c84a9ad9cbeeb0ad252e7539eee8c37a200..f5be22c812765ed59894c7bc859d322b
  
  Desktop 绑定 `127.0.0.1`，即 Electron 为就绪 URL 与 WebSocket 凭据过滤器拨号的地址。WebSocket 流按 Host 监听器使用 `ws:` 或 `wss:`；附加凭据要求 authority 与 scheme 均匹配。
  
--应用菜单第一项“**关于 DeepSeek Harness**”打开 Electron 原生关于面板，展示应用图标、产品名称和当前安装的发布版本。菜单文案跟随桌面壳的语言。macOS 的隐藏、隐藏其他、显示全部和退出条目使用本地化文案，隐藏和退出条目包含 DeepSeek Harness 产品名称。这些条目保留原生动作和快捷键。macOS 从应用包读取图标，因此未打包的开发启动会显示 Electron 图标；Windows 使用随包分发的 PNG。
-+应用菜单第一项“**关于 十禾经智 harness**”打开 Electron 原生关于面板，展示应用图标、产品名称和当前安装的发布版本。菜单文案跟随桌面壳的语言。macOS 的隐藏、隐藏其他、显示全部和退出条目使用本地化文案，隐藏和退出条目包含 十禾经智 harness 产品名称。这些条目保留原生动作和快捷键。macOS 从应用包读取图标，因此未打包的开发启动会显示 Electron 图标；Windows 使用随包分发的 PNG。
+-应用菜单第一项“**关于 DeepSeek Harness**”在 Linux 和 Windows 上使用窗口内弹窗展示产品名称和当前版本。macOS 使用带应用图标的原生关于面板。菜单文案跟随桌面壳的语言。macOS 的隐藏、隐藏其他、显示全部和退出条目使用本地化文案，隐藏和退出条目包含 DeepSeek Harness 产品名称。这些条目保留原生动作和快捷键。macOS 从应用包读取图标，因此未打包的开发启动会显示 Electron 图标。
++应用菜单第一项“**关于 十禾经智 harness**”在 Linux 和 Windows 上使用窗口内弹窗展示产品名称和当前版本。macOS 使用带应用图标的原生关于面板。菜单文案跟随桌面壳的语言。macOS 的隐藏、隐藏其他、显示全部和退出条目使用本地化文案，隐藏和退出条目包含 十禾经智 harness 产品名称。这些条目保留原生动作和快捷键。macOS 从应用包读取图标，因此未打包的开发启动会显示 Electron 图标。
  
  Desktop 的本地原生目录流程打开绑定应用窗口的 Electron 文件夹对话框，并先恢复、显示和聚焦该窗口。并发请求共用一个对话框；取消不返回路径，失败后可以重试。普通 Web 使用 Host 选择器。浏览模式列出 Host 目录。Linux 缺少 zenity 或 kdialog 时，自动选择使用浏览模式，不使用 Electron 对话框。
  
-@@ -75,9 +75,9 @@ macOS 安装会创建 `/usr/local/bin/dsh`；目录权限需要时，系统会
+@@ -79,9 +79,9 @@ macOS 安装会创建 `/usr/local/bin/dsh`；目录权限需要时，系统会
  
- 关闭主窗口（macOS 的关闭按钮和 ⌘W；Windows 的 ×、Alt+F4 和任务栏"关闭窗口"）会隐藏窗口；Windows 首次隐藏前需要确认。页面和 Host 继续运行，任务不受影响，下次显示时仍是原来的文档，会话、草稿和滚动位置都保留；macOS 全屏窗口先退出全屏再隐藏。macOS 通过 Dock 图标、再次启动或 `dsh://open` 找回窗口，Windows 通过托盘找回。最小化行为不变。进入工作区前关闭欢迎窗口，Windows 上走退出流程，macOS 上应用留在 Dock 中且没有窗口。
+ Linux 欢迎页提供最小化和关闭按钮。暗色模式下，欢迎页和工作区窗口均有 1 像素内描边，最大化或全屏时不显示描边。工作区另有最大化与还原按钮，与 Windows 一样分别显示「应用」和「编辑」按钮。Ctrl+W 未关闭聚焦的页面而转交工作区窗口处理时，效果与点击 × 相同。点击 × 时，若托盘已显示本应用的图标，窗口会隐藏，否则最小化。将 `desktop/settings.json` 的 `linuxTrayEnabled` 设为 `false` 并重启即可始终最小化，默认值为 `true`。Dock 退出、Alt+F4、Ctrl+Q 和「应用」菜单或托盘菜单中的「退出」均请求退出整个应用。若「关于」或检查更新等普通弹窗已打开，Dock 退出和 Alt+F4 会先聚焦弹窗，关闭弹窗后可再次请求退出。取消任务确认后，窗口和任务继续保留。
  
 -Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 DeepSeek Harness"和"退出 DeepSeek Harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
 +Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 十禾经智 harness"和"退出 十禾经智 harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
  
--所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。否则弹出一个没有父窗口的原生消息框——隐藏的窗口保持隐藏——标题为**退出 DeepSeek Harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消由关闭欢迎窗口引起的退出时，欢迎窗口会重新显示。
-+所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。否则弹出一个没有父窗口的原生消息框——隐藏的窗口保持隐藏——标题为**退出 十禾经智 harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消由关闭欢迎窗口引起的退出时，欢迎窗口会重新显示。
+-所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。Linux 上，退出确认框显示应用图标，不另设窗口标题。确认框会阻止操作当前可见的欢迎页或工作区，已隐藏或最小化的窗口保持原状态。原生确认框的标题为**退出 DeepSeek Harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消退出时，已销毁的欢迎窗口会重新创建。Linux 上仍存在的欢迎窗口会保留原有的隐藏或最小化状态。
++所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。Linux 上，退出确认框显示应用图标，不另设窗口标题。确认框会阻止操作当前可见的欢迎页或工作区，已隐藏或最小化的窗口保持原状态。原生确认框的标题为**退出 十禾经智 harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消退出时，已销毁的欢迎窗口会重新创建。Linux 上仍存在的欢迎窗口会保留原有的隐藏或最小化状态。
  
  强制更新的安装确认在 Windows 上额外显示等待提示，macOS 只显示简短的重启说明。
  
@@ -4415,17 +4415,17 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
 diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
-index 6fd0d28ba9ef130433eae78c8ee17059b624b387..8abbb420861f39d681960b54cca6b3679ca8766e 100644
+index 5ed29e3e290800cc582a6273d784020c89757909..5aea32a737f0641e02072f65a97756c2dfdeb3fc 100644
 --- a/apps/desktop/packaging/README.i18n.yaml
 +++ b/apps/desktop/packaging/README.i18n.yaml
 @@ -21,8 +21,8 @@
    en: bd8a3a8dbb8dc607
    zh: 8ab206905804ee93
  /desktop-packaging/configuration-and-local-builds:
--  en: d52bade2ac12516b
--  zh: 655a9ea25ab83515
-+  en: 4b64125e200e1097
-+  zh: 1c934f9bb6a72af8
+-  en: b9a31659d66f79e6
+-  zh: 971e29bb99c59ebe
++  en: d09958d7330f980d
++  zh: ccafe6123a61ffa1
  /desktop-packaging/linux-runner-vm-operations:
    en: 7e46eb98e5a1a8a6
    zh: 5db278b0e061a739
@@ -4441,7 +4441,7 @@ index 6fd0d28ba9ef130433eae78c8ee17059b624b387..8abbb420861f39d681960b54cca6b367
    en: 1146bbc11be43960
    zh: 7c13543a0513c059
 diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
-index 66674c52e35ebfe6a9d696f05c61c83b7d8c803b..50244ae38a64ec8fdf79e6e8bd8436501efd574d 100644
+index 56148ab239469000cd55e232991f5ee1e2387bc3..43a4f39b8fe38ab15a4576f83801aeeb6c6d8664 100644
 --- a/apps/desktop/packaging/README.md
 +++ b/apps/desktop/packaging/README.md
 @@ -75,7 +75,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`stable` by default, or `deve
@@ -4463,7 +4463,7 @@ index 66674c52e35ebfe6a9d696f05c61c83b7d8c803b..50244ae38a64ec8fdf79e6e8bd843650
  Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
  
 diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
-index a8121b3c7f42175e4266dfd32be787cbf106ca4d..1b25250d06ff0fa37303d2b63585b340694fd81f 100644
+index c7199da58daf7e093b9bdb5e1a717cdd2e8c1ae6..89c4a6945d70c4b82b928903a7bd1be3eac29485 100644
 --- a/apps/desktop/packaging/README.zh.md
 +++ b/apps/desktop/packaging/README.zh.md
 @@ -75,7 +75,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
@@ -4558,7 +4558,7 @@ index 0000000000000000000000000000000000000000..e5a67d580ebd3f3030c37002d982fa77
 +</svg>
 \ No newline at end of file
 diff --git a/apps/desktop/renderer/welcome.css b/apps/desktop/renderer/welcome.css
-index 3b4da2defb30ff1db2cfaa8e4a1b00313bc40027..7c6a6cf3f739db8bcf88e1c7f23741ed497e1355 100644
+index 0cb93835c4aa851b91bb547c705b5116875e5fe7..ce1d2b429e44e549801d3a16314c11e1c48ce903 100644
 --- a/apps/desktop/renderer/welcome.css
 +++ b/apps/desktop/renderer/welcome.css
 @@ -8,6 +8,7 @@ body {
@@ -25403,7 +25403,7 @@ index ff09b8b783952179ceb1e9bed7e4aee989176005..20d8fbb9c61e55b83fb5af79e7523cd9
      for (const [key, value] of Object.entries(values)) {
        execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 8061e5493ee21ddf7514fc09abd46184bb05dea0..0d485ec26ab72c57c5f1e5c40fe0ff192450c2f2 100644
+index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..43553a280e8ffb4422a82e5a0cc2beb92b9a7d39 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
 @@ -39,6 +39,35 @@ import {
@@ -25564,7 +25564,7 @@ index 01bacdea5ecdfcf8b578aae95ae251a962964eac..be4c49c4c689bfbff5579c16a3d65a51
  }
  
 diff --git a/apps/desktop/scripts/verify-retained-desktop.ts b/apps/desktop/scripts/verify-retained-desktop.ts
-index 3945517cb9c46e5427f82b60dcee40a182cf2bb1..82161b437cef8ca586f94a6398874a250e68d44a 100644
+index 2d8681e55d52403c85506f153bd608cd4f485ff1..70f1e48355bc275586fd1ddb959084f8d51f7a3e 100644
 --- a/apps/desktop/scripts/verify-retained-desktop.ts
 +++ b/apps/desktop/scripts/verify-retained-desktop.ts
 @@ -45,6 +45,6 @@ export async function verifyRetainedDesktopSignatures(
@@ -25602,18 +25602,18 @@ index 0099287f0fe43cec20113b37697e512ff942db67..85d7794000002dfed75c11bb7ef4bae1
    mkdirSync(dirname(electron), { recursive: true })
    if (platform === 'win32') copyFileSync(process.execPath, electron)
 diff --git a/apps/desktop/tests/command-management.spec.ts b/apps/desktop/tests/command-management.spec.ts
-index bef9121d23ab063bcfd928460106f54d883d58d3..5292a554e0f1e79248213bc4dd739361b0f1171b 100644
+index d48ae3feaeec5a54c3648e542419355fea18da6c..9b0a1534798925dd072f8e63cfc6729b9312b606 100644
 --- a/apps/desktop/tests/command-management.spec.ts
 +++ b/apps/desktop/tests/command-management.spec.ts
-@@ -24,7 +24,7 @@ it.each([
-   ['darwin', 'en-US', en], ['darwin', 'zh-CN', zh],
-   ['win32', 'en-US', en], ['win32', 'zh-CN', zh],
- ] as const)('records command status on %s in %s', async (platform, language, messages) => {
--  const destination = platform === 'darwin' ? '/usr/local/bin/dsh' : 'C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd'
-+  const destination = platform === 'darwin' ? '/usr/local/bin/dsh' : 'C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd'
-   const other = platform === 'darwin' ? '/opt/homebrew/bin/dsh' : 'C:\\Program Files\\nodejs\\dsh.cmd'
-   const states = [
-     { managed: false, available: false, destination },
+@@ -28,7 +28,7 @@ it.each([
+   const destination = {
+     darwin: '/usr/local/bin/dsh',
+     linux: '/home/user/.local/bin/dsh',
+-    win32: 'C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd',
++    win32: 'C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd',
+   }[platform]
+   const other = platform === 'win32' ? 'C:\\Program Files\\nodejs\\dsh.cmd' : '/opt/homebrew/bin/dsh'
+   const image = platform === 'linux' ? { appImage: '/home/测试/Downloads/$& beta.AppImage' } : {}
 diff --git a/apps/desktop/tests/crash-report.spec.ts b/apps/desktop/tests/crash-report.spec.ts
 index ec2f6e755aebc15ed557fd2b3baf87d5e78ba643..f1ed59febf7dd49fcca8b73ec5ef42f3dafc8c39 100644
 --- a/apps/desktop/tests/crash-report.spec.ts
@@ -25664,7 +25664,7 @@ index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..fbf323b9ca85259ead58f34fcb8d090a
          DSH_DESKTOP_WINDOWS_CER_FILE: join(directory, 'keys', 'public certificate.cer'),
        })
 diff --git a/apps/desktop/tests/expected/about-panel.json b/apps/desktop/tests/expected/about-panel.json
-index 8dc6ee90632bbab44957e49729a661964225e6df..2b79d9d89c99749fbaca0776e8f8f4cdf4381929 100644
+index b64639e6c1452536285909cff580126aa2b0d680..dc61a55a5de9dbb853c5691fdd2744b8b64dbe20 100644
 --- a/apps/desktop/tests/expected/about-panel.json
 +++ b/apps/desktop/tests/expected/about-panel.json
 @@ -1,11 +1,11 @@
@@ -25712,6 +25712,34 @@ index 8dc6ee90632bbab44957e49729a661964225e6df..2b79d9d89c99749fbaca0776e8f8f4cd
 @@ -40,11 +40,11 @@
    },
    "win32:en-US": {
+     "menu": [
+-      { "label": "About DeepSeek Harness" },
++      { "label": "About 十禾经智 harness" },
+       { "type": "separator" }
+     ],
+     "options": {
+-      "applicationName": "DeepSeek Harness",
++      "applicationName": "十禾经智 harness",
+       "applicationVersion": "1.0.0",
+       "version": "",
+       "copyright": "",
+@@ -53,11 +53,11 @@
+   },
+   "linux:zh-CN": {
+     "menu": [
+-      { "label": "关于 DeepSeek Harness" },
++      { "label": "关于 十禾经智 harness" },
+       { "type": "separator" }
+     ],
+     "options": {
+-      "applicationName": "DeepSeek Harness",
++      "applicationName": "十禾经智 harness",
+       "applicationVersion": "1.0.0",
+       "version": "",
+       "copyright": "",
+@@ -66,11 +66,11 @@
+   },
+   "linux:en-US": {
      "menu": [
 -      { "label": "About DeepSeek Harness" },
 +      { "label": "About 十禾经智 harness" },
@@ -25808,100 +25836,100 @@ index 978bf0d7eed9cd70ac7ea489eda4036db0891b77..be5612c95c82a4e22c507f9a19f60f76
    }
  ]
 diff --git a/apps/desktop/tests/expected/command-management-win32-en-US.json b/apps/desktop/tests/expected/command-management-win32-en-US.json
-index 34ee59a94c9da653e5e3ba2d43079e67e79a2618..484e6164f0e300f133df45a652b518ebd28b8412 100644
+index d3e452c75106ac881a5a2d7a3838e9528a152b88..005fdf3f415101553c7890068f18ce173ad1ff28 100644
 --- a/apps/desktop/tests/expected/command-management-win32-en-US.json
 +++ b/apps/desktop/tests/expected/command-management-win32-en-US.json
 @@ -4,7 +4,7 @@
        "type": "info",
        "title": "Manage dsh Command",
-       "message": "Add the Desktop command to your terminal.",
--      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
-+      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+       "message": "Add the dsh command to your terminal.",
+-      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
++      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
        "buttons": [
          "Install",
          "Cancel"
 @@ -16,7 +16,7 @@
        "type": "info",
        "title": "Manage dsh Command",
-       "message": "The Desktop command is installed.",
--      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
-+      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+       "message": "The dsh command is installed.",
+-      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
++      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
        "buttons": [
          "Close",
          "Repair",
 @@ -29,7 +29,7 @@
        "type": "info",
        "title": "Manage dsh Command",
-       "message": "The Desktop command needs repair.",
--      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
-+      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+       "message": "The dsh command needs repair.",
+-      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
++      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
        "buttons": [
          "Close",
          "Repair",
 @@ -42,7 +42,7 @@
        "type": "warning",
        "title": "Manage dsh Command",
-       "message": "The Desktop command is installed.",
--      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Program Files\\nodejs\\dsh.cmd\n\nAnother dsh takes precedence. Remove or reorder that installation to use the Desktop command by default. You can also run the Desktop command by its full path.",
-+      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Program Files\\nodejs\\dsh.cmd\n\nAnother dsh takes precedence. Remove or reorder that installation to use the Desktop command by default. You can also run the Desktop command by its full path.",
+       "message": "The dsh command is installed.",
+-      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Program Files\\nodejs\\dsh.cmd\n\nAnother dsh takes precedence. Adjust your PATH or use the full installation path shown above.",
++      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nCurrent dsh command: C:\\Program Files\\nodejs\\dsh.cmd\n\nAnother dsh takes precedence. Adjust your PATH or use the full installation path shown above.",
        "buttons": [
          "Close",
          "Repair",
 @@ -55,7 +55,7 @@
        "type": "info",
        "title": "Manage dsh Command",
-       "message": "Add the Desktop command to your terminal.",
--      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nYour shell command could not be verified. An alias or another dsh installation may take precedence.",
-+      "detail": "Desktop command: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nYour shell command could not be verified. An alias or another dsh installation may take precedence.",
+       "message": "Add the dsh command to your terminal.",
+-      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nYour shell command could not be verified. An alias or another dsh installation may take precedence.",
++      "detail": "Install location: C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nYour shell command could not be verified. An alias or another dsh installation may take precedence.",
        "buttons": [
          "Install",
          "Cancel"
 diff --git a/apps/desktop/tests/expected/command-management-win32-zh-CN.json b/apps/desktop/tests/expected/command-management-win32-zh-CN.json
-index c124453ad695007e4abd203f3ca4cc0cf65762eb..ac5de7c78964fd3d683e8f1d67c48f2e7850542f 100644
+index 1562a959895eb97a7a9e74f52b63d0a4ed921168..39d8ed2295848e111978cede7d942fd3eb200e98 100644
 --- a/apps/desktop/tests/expected/command-management-win32-zh-CN.json
 +++ b/apps/desktop/tests/expected/command-management-win32-zh-CN.json
 @@ -4,7 +4,7 @@
        "type": "info",
        "title": "管理 dsh 命令",
-       "message": "将 Desktop 命令添加到终端。",
--      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
-+      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+       "message": "将 dsh 命令添加到终端。",
+-      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
++      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
        "buttons": [
          "安装",
          "取消"
 @@ -16,7 +16,7 @@
        "type": "info",
        "title": "管理 dsh 命令",
-       "message": "Desktop 命令已安装。",
--      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
-+      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+       "message": "dsh 命令已安装。",
+-      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
++      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
        "buttons": [
          "关闭",
          "修复",
 @@ -29,7 +29,7 @@
        "type": "info",
        "title": "管理 dsh 命令",
-       "message": "Desktop 命令需要修复。",
--      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
-+      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+       "message": "dsh 命令需要修复。",
+-      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
++      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
        "buttons": [
          "关闭",
          "修复",
 @@ -42,7 +42,7 @@
        "type": "warning",
        "title": "管理 dsh 命令",
-       "message": "Desktop 命令已安装。",
--      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Program Files\\nodejs\\dsh.cmd\n\n另一个 dsh 的优先级更高。请移除或调整该安装的顺序，以默认使用 Desktop 命令；也可以通过完整路径运行 Desktop 命令。",
-+      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Program Files\\nodejs\\dsh.cmd\n\n另一个 dsh 的优先级更高。请移除或调整该安装的顺序，以默认使用 Desktop 命令；也可以通过完整路径运行 Desktop 命令。",
+       "message": "dsh 命令已安装。",
+-      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Program Files\\nodejs\\dsh.cmd\n\n另一个 dsh 的优先级更高。请调整 PATH 顺序，或使用上方安装位置的完整路径运行。",
++      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n当前 dsh 命令：C:\\Program Files\\nodejs\\dsh.cmd\n\n另一个 dsh 的优先级更高。请调整 PATH 顺序，或使用上方安装位置的完整路径运行。",
        "buttons": [
          "关闭",
          "修复",
 @@ -55,7 +55,7 @@
        "type": "info",
        "title": "管理 dsh 命令",
-       "message": "将 Desktop 命令添加到终端。",
--      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n无法确认 shell 中的命令。别名或另一个 dsh 安装可能具有更高优先级。",
-+      "detail": "Desktop 命令：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n无法确认 shell 中的命令。别名或另一个 dsh 安装可能具有更高优先级。",
+       "message": "将 dsh 命令添加到终端。",
+-      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n无法确认 shell 中的命令。别名或另一个 dsh 安装可能具有更高优先级。",
++      "detail": "安装位置：C:\\Users\\user\\AppData\\Local\\Programs\\十禾经智 harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\n无法确认 shell 中的命令。别名或另一个 dsh 安装可能具有更高优先级。",
        "buttons": [
          "安装",
          "取消"
@@ -25989,7 +26017,7 @@ index 80f75c2cef59f45c3085aa9e764c834d7781d74a..2803d23c2a0fa56dd4a39291fa40e8da
  afterEach(() => { vi.restoreAllMocks() })
  
 diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
-index a0288fcef654a64d61f231a11a625f7d86b705ad..1dffe61b5d5c02e0fb8c48013b036e6c3f68631f 100644
+index c7f9177ef547f45ff85c6c20ffe3a5131227a21d..e85e49382eee7876f53b6feafad2b18579373a85 100644
 --- a/apps/desktop/tests/installer-packaging.spec.ts
 +++ b/apps/desktop/tests/installer-packaging.spec.ts
 @@ -92,9 +92,9 @@ describe('installer preparation preserves application dependencies', () => {
@@ -26088,7 +26116,7 @@ index 03ff00f11e0544287e3ea226412f0b6aa52e9ff7..98b939ba63b38421a6eada4f96a32836
        expect(desktopElectronBuilderArguments(target, false, { format, appPath, output })).toEqual([
          'exec', 'electron-builder', '--config', 'electron-builder.config.mjs',
 diff --git a/apps/desktop/tests/prepare-runtime-patches.spec.ts b/apps/desktop/tests/prepare-runtime-patches.spec.ts
-index bef18c251724aab9c0c7bb07419733e476aa59fc..fd87f14ef501497f74064df26fc7b094bac5ac37 100644
+index f26f64027b4817f70b7a4f1cebbbe38fa9cbfc57..8d953f2aa6567c72b288f073311cce93155bed21 100644
 --- a/apps/desktop/tests/prepare-runtime-patches.spec.ts
 +++ b/apps/desktop/tests/prepare-runtime-patches.spec.ts
 @@ -69,7 +69,7 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
@@ -26147,10 +26175,10 @@ index 11c3a48865919d6a53b6cb8a1f70c123ef2f0a63..db46808ed0ae5ecbe2a3cfb35f4cc541
    f.tray.dispose()
    expect(f.native.destroy).toHaveBeenCalledOnce()
 diff --git a/apps/desktop/tests/welcome-startup.spec.ts b/apps/desktop/tests/welcome-startup.spec.ts
-index 9e365f932b7af59fb3942592197dec2131145cdf..decd6cf9735d642c8f9c886539b68e0d94ad9355 100644
+index 7ed8e7b8e0cfd622710559e4d15fa5e832191303..c8d01d1478b78405f13a995a4c593b0a1b5c1aaf 100644
 --- a/apps/desktop/tests/welcome-startup.spec.ts
 +++ b/apps/desktop/tests/welcome-startup.spec.ts
-@@ -143,6 +143,7 @@ vi.mock('../src/welcome-backend.ts', () => ({
+@@ -151,6 +151,7 @@ vi.mock('../src/welcome-backend.ts', () => ({
          state.expiryListener = expired
          return () => {}
        },

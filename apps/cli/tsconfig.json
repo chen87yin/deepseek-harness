@@ -78,6 +78,9 @@
       "path": "../../packages/boot/plugin-manager"
     },
     {
+      "path": "../../packages/downstream/enterprise-auth-bundle"
+    },
+    {
       "path": "../../packages/util/atomic-write"
     }
   ]

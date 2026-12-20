@@ -6,10 +6,10 @@
 # Replaces: Downstream enterprise-model-startup provider synchronization
 # Verify: pnpm exec vitest run packages/client/ui-model-selection/tests/browser-plugin.client.spec.ts
 diff --git a/packages/client/ui-model-selection/README.i18n.yaml b/packages/client/ui-model-selection/README.i18n.yaml
-index e3fbe41070c1110c75add5bf4d6983d2106559db..0288db6ca22365a19c53d61997f75bf1456ec832 100644
+index bb78751383f8115ca57df978fe40e93c34b47d8f..245d857ca7aeb6ceec430b0e32e4972eee6b7bf2 100644
 --- a/packages/client/ui-model-selection/README.i18n.yaml
 +++ b/packages/client/ui-model-selection/README.i18n.yaml
-@@ -30,8 +30,8 @@
+@@ -33,8 +33,8 @@
    en: f4537e50ab2086e2
    zh: abff90e56f102612
  /deepseek-ai-dsh-client-ui-model-selection/understand-the-implementation:
@@ -21,10 +21,10 @@ index e3fbe41070c1110c75add5bf4d6983d2106559db..0288db6ca22365a19c53d61997f75bf1
    en: 14acd4692e923480
    zh: ff89aed852aa0da8
 diff --git a/packages/client/ui-model-selection/README.md b/packages/client/ui-model-selection/README.md
-index f209f94f8299a7cc889d562a749cec48910348d5..d80bd405f78e200a67ffa8b0af6425277df56416 100644
+index 34acc61f112196d09e5d9edacf61405842309b12..37eb64d379ffc1c7eafd43c8e85eab40d6b78a39 100644
 --- a/packages/client/ui-model-selection/README.md
 +++ b/packages/client/ui-model-selection/README.md
-@@ -73,7 +73,7 @@ Menus use the shared `MenuSurface` material, including the macOS backing for bac
+@@ -79,7 +79,7 @@ Menus use the shared `MenuSurface` material, including the macOS backing for bac
  <details>
  <summary>Implementation internals — click to expand</summary>
  
@@ -34,10 +34,10 @@ index f209f94f8299a7cc889d562a749cec48910348d5..d80bd405f78e200a67ffa8b0af642527
  Two entries over ONE per-session directory owned by `ModelDirectoryResolver` (`ctx.modelDirectories`): the `/model` popupSelect contribution (registered through `ctx.commandUi`) and the composer's named `conversation.input.model` seat both load the session's available directory through `models.catalog` and submit through the same `ModelDirectory` instance, so a switch made in either entry is what the other shows next. Directory loads and selections share a generation counter so an older response never overwrites a newer one. The directory publishes the latest submitted selection as `pending` until it settles or a connection reset invalidates it; a connection reset drops every resident projection and repulls the Host-restored selection before display. Directories are per-session, resolved lazily, and disposed with the session scope; ordinary Sessions call `session.selectModel`, while local continuable subagents call `subagents.selectModelByUser` with the child Session id and read the child’s own `modelSelection` projection. Every resident directory refetches directly on forwarded `llm/adapters-updated`, `llm/models-updated`, `settings/document-updated`, and credential update events.
  
 diff --git a/packages/client/ui-model-selection/README.zh.md b/packages/client/ui-model-selection/README.zh.md
-index a97dd5d95d42e5a7974733ca518c422dd1c8eb34..0354d5f75e2519d10f4c5fdb95059605c67f533a 100644
+index 2101a54c59df8f891c3e0f12430cc0fe26575352..1fb16797aaf8920b23f131f8203e687981b7c9e2 100644
 --- a/packages/client/ui-model-selection/README.zh.md
 +++ b/packages/client/ui-model-selection/README.zh.md
-@@ -73,7 +73,7 @@ composer 菜单中的模型名称和推理等级均使用 400（regular）字重
+@@ -79,7 +79,7 @@ composer 菜单中的模型名称和推理等级均使用 400（regular）字重
  <details>
  <summary>实现细节——点击展开</summary>
  

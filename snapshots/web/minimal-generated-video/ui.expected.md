@@ -1,0 +1,1 @@
+- figure "Generate video": wan3.0-video · 832*480 · {{duration}}

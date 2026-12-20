@@ -80,6 +80,15 @@ export function browserSourceAliases(root: string): { find: RegExp; replacement:
   })
 }
 
+function absoluteClientEntry(
+  entry: string | readonly string[] | Readonly<Record<string, string>>,
+  directory: string,
+): string | string[] | Record<string, string> {
+  if (typeof entry === 'string') return resolve(directory, entry)
+  if (Array.isArray(entry)) return entry.map(item => resolve(directory, item))
+  return Object.fromEntries(Object.entries(entry).map(([name, value]) => [name, resolve(directory, value)]))
+}
+
 async function collectClientBundles(
   root: string,
   manifests: ReadonlyMap<string, Manifest>,
@@ -97,17 +106,29 @@ async function collectClientBundles(
     if (client === undefined) throw new Error(`browser notices: ${manifest.name} has no browser build config`)
     if (typeof client.inputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved input options`)
     if (typeof client.outputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved output options`)
-    const bundle = await Rolldown.rolldown({
-      ...client.inputOptions,
-      cwd: dir,
-      input: client.entry as Rolldown.InputOption,
-      platform: 'browser',
-      transform: client.define === undefined ? {} : { define: client.define },
-      plugins: [recorder(seen, workspaceNames), client.plugins ?? []] as NonNullable<Rolldown.InputOptions['plugins']>,
-      tsconfig: resolve(root, 'tsconfig.base.client.json'),
-    })
+    let bundle
     try {
-      await bundle.generate({ format: 'cjs', ...client.outputOptions, sourcemap: false })
+      bundle = await Rolldown.rolldown({
+        ...client.inputOptions,
+        cwd: dir,
+        input: absoluteClientEntry(
+          client.entry as string | readonly string[] | Readonly<Record<string, string>>,
+          dir,
+        ) as Rolldown.InputOption,
+        platform: 'browser',
+        transform: client.define === undefined ? {} : { define: client.define },
+        plugins: [recorder(seen, workspaceNames), client.plugins ?? []] as NonNullable<Rolldown.InputOptions['plugins']>,
+        tsconfig: resolve(root, 'tsconfig.base.client.json'),
+      })
+    } catch (error) {
+      throw new Error(`browser notices: failed to build Client bundle for ${String(manifest.name)}`, { cause: error })
+    }
+    try {
+      try {
+        await bundle.generate({ format: 'cjs', ...client.outputOptions, sourcemap: false })
+      } catch (error) {
+        throw new Error(`browser notices: failed to generate Client bundle for ${String(manifest.name)}`, { cause: error })
+      }
     } finally {
       await bundle.close()
     }

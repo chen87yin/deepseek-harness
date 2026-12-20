@@ -218,10 +218,19 @@ const UI_PLUGIN_DIRS = [
 ]
 const ROUND_DONE_MARKER = 'WEB_ROUND_DONE'
 const notReady = UI_PLUGIN_DIRS.filter((dir) => {
-  const bundle = join(REPO_ROOT, 'packages/client', dir, 'lib/client.js')
-  return !existsSync(bundle) || !readFileSync(bundle, 'utf8').includes('exports.apply')
+  const directory = join(REPO_ROOT, 'packages/client', dir)
+  const bundle = ['lib/client.browser.js', 'lib/client.js']
+    .map(path => join(directory, path))
+    .find(path => existsSync(path))
+  return bundle === undefined || !readFileSync(bundle, 'utf8').includes('exports.apply')
 })
 if (notReady.length > 0) console.warn(`[smoke-real] skipped — client bundles not ready: ${notReady.join(', ')}`)
+
+function stockModelPatch(directory: string): string[] {
+  const path = join(directory, 'stock-web-model.patch.yml')
+  writeFileSync(path, '- id: llm-deepseek\n  disabled: false\n')
+  return ['--patch', path]
+}
 
 describe('dsh web keyless CLI smoke', () => {
   it('serves a usable app from three immutable plugin batches', async () => {
@@ -230,7 +239,7 @@ describe('dsh web keyless CLI smoke', () => {
     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
     const child = spawn(
       process.execPath,
-      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
+      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', ...stockModelPatch(sessionsDir), '--no-open', '--port', '0'],
       {
         cwd: sessionsDir,
         env: {
@@ -352,7 +361,7 @@ describe('dsh web keyless CLI smoke', () => {
     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
     const child = spawn(
       process.execPath,
-      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
+      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', ...stockModelPatch(workspace), '--no-open', '--port', '0'],
       {
         cwd: workspace,
         env: {
@@ -465,7 +474,7 @@ describe('dsh web keyless CLI smoke', () => {
     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
     const child = spawn(
       process.execPath,
-      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
+      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', ...stockModelPatch(workspace), '--no-open', '--port', '0'],
       {
         cwd: workspace,
         env: {
@@ -551,6 +560,7 @@ describe('dsh web keyless CLI smoke', () => {
     const child = spawn(
       process.execPath,
       ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web',
+        ...stockModelPatch(workspace),
         ...mode === 'ptc' ? ['--patch', join(REPO_ROOT, 'apps/cli/config/examples/ptc.yml')] : [],
         '--no-open', '--port', '0',
       ],

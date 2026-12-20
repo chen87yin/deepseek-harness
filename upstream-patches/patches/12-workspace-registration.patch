@@ -6,10 +6,10 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..dd73a447f88e56c7f3a661ed80fdb484b3156383 100644
+index 354afe6289f42c511e78f0ef830c104536087b54..8bfca8d3141c1843c5fea2209efccf2d997295df 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
-@@ -111,6 +111,20 @@
+@@ -110,6 +110,20 @@
        "@deepseek-ai/dsh-deepseek-account": ["./packages/account/deepseek-account/src/index.ts"],
        "@deepseek-ai/dsh-deepseek-account/types": ["./packages/account/deepseek-account/src/types.ts"],
        "@deepseek-ai/dsh-deepseek-account/client-metadata": ["./packages/account/deepseek-account/src/client-metadata.ts"],
@@ -30,16 +30,16 @@ index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..dd73a447f88e56c7f3a661ed80fdb484
        "@deepseek-ai/dsh-experimental-speech-to-text": ["./packages/experimental/speech-to-text/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator": ["./packages/experimental/translator/src/index.ts"],
        "@deepseek-ai/dsh-experimental-translator/types": ["./packages/experimental/translator/src/types.ts"],
-@@ -547,6 +561,8 @@
-       "@deepseek-ai/dsh-message-feedback/types": ["./packages/feedback/message-feedback/src/types.ts"],
+@@ -546,6 +560,8 @@
        "@deepseek-ai/dsh-webhook/types": ["./packages/experimental/webhook/src/types.ts"],
+       "@deepseek-ai/dsh-cua-animations/client": ["./packages/computer-use/cua-animations/src/client/index.ts"],
        "@deepseek-ai/dsh-app-cast/client": ["./packages/computer-use/app-cast/src/client/index.ts"],
 +      "@deepseek-ai/dsh-merchant-report/client": ["./packages/downstream/merchant-report/src/client/index.ts"],
 +      "@deepseek-ai/dsh-merchant-report-ui/client": ["./packages/downstream/merchant-report-ui/src/client/index.ts"],
        // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
        "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
        "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],
-@@ -592,6 +608,8 @@
+@@ -591,6 +607,8 @@
        "@deepseek-ai/dsh-deliverable-file-references": ["./packages/deliverables/deliverable-file-references/src"],
        "@deepseek-ai/dsh-deque": ["./packages/util/deque/src"],
        "@deepseek-ai/dsh-dingtalk": ["./packages/connector/dingtalk/src"],
@@ -59,10 +59,10 @@ index 33be1ab3bc538a3d99bcb109d8ce24294329bb38..dd73a447f88e56c7f3a661ed80fdb484
        "@deepseek-ai/dsh-message-quotes": ["./packages/session/message-quotes/src"],
        "@deepseek-ai/dsh-native-command": ["./packages/util/native-command/src"],
 diff --git a/tsconfig.client.json b/tsconfig.client.json
-index af25b5ac6e7cee2403429901ad56e1d1b414a1d4..77d2a0541e98f1ede8b85f6fa40a2559d0c20c10 100644
+index baa8976012507de1c84352ec757130d1f0d0db5f..8166b9eefb4ecf7785340ba1ce8a8620df1ea141 100644
 --- a/tsconfig.client.json
 +++ b/tsconfig.client.json
-@@ -169,6 +169,11 @@
+@@ -164,6 +164,11 @@
      { "path": "./packages/client/ui-permission-presets" },
      { "path": "./packages/client/ui-plan" },
      { "path": "./packages/client/ui-settings-shell" },
@@ -75,10 +75,10 @@ index af25b5ac6e7cee2403429901ad56e1d1b414a1d4..77d2a0541e98f1ede8b85f6fa40a2559
      { "path": "./packages/computer-use/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index f57b8e54c2ded8dccbf94dc82f9d3057141233cc..fa38580452b1108b9ddf2b88d907f6f660e04e95 100644
+index ef7554925c4953003d67a06a7373f5caf8cf9c27..c5744875053175538fa7946fc70167bd8e9af37d 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -153,6 +153,18 @@
+@@ -155,6 +155,18 @@
  
      { "path": "./packages/account/deepseek-account" },
      { "path": "./packages/account/deepseek-auth" },

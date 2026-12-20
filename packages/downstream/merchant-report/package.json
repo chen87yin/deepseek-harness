@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-merchant-report",
   "description": "Merchant report generation service and typed Client Remote contribution",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

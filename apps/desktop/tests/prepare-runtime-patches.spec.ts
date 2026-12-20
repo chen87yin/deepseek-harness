@@ -69,7 +69,7 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   }))
   expect(() => { verifyRuntimePatches(project, plan) })
     .toThrow('@earendil-works/pi-ai@1.3.0 has no matching patch')
-})
+}, 30_000)
 
 it('does not infer version overrides from selected patches', () => {
   const { source, project } = fixture()

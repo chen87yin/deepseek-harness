@@ -6448,40 +6448,6 @@ index 8679d6302f791d75aad64822ca031bfeaa331042..e31bb354eea448f9209fa2fa9ba65e48
        'commands/list': structuredClone(fixture.commands),
        'settings/openSettingsDocument': ok({ opened: true }),
        'terminal/list': ok([]),
-diff --git a/apps/web/tests/bonus-notice.e2e.ts b/apps/web/tests/bonus-notice.e2e.ts
-index a63c46d54d2155a6f4654a067e403e060c340a55..0fdfb03024568ce480a3bd9bbe740ec1c1fa00e5 100644
---- a/apps/web/tests/bonus-notice.e2e.ts
-+++ b/apps/web/tests/bonus-notice.e2e.ts
-@@ -497,7 +497,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
-     observations.push(`topup.open gets=${String(platform.gets.length - topUpGetsBefore)} summaries=${String(platform.summaries.length - topUpSummariesBefore)}`)
-     const callsBefore = (await platformCalls(page)).length
-     await topUpSettings.getByRole('link', { name: '充值', exact: true }).click()
--    const topUpOverlay = page.getByRole('dialog', { name: '返回 DeepSeek Harness', exact: true })
-+    const topUpOverlay = page.getByRole('dialog', { name: '返回 十禾经智 harness', exact: true })
-     await topUpOverlay.waitFor()
-     // Opening the native view reads nothing by itself.
-     expect(platform.gets.length).toBe(topUpGetsBefore + 1)
-@@ -509,7 +509,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
-     platform.grant(ORDER_TOPUP, '11.00')
-     // Holding the notice read proves the return does not wait for the refresh it starts.
-     platform.holdNextGet()
--    await topUpOverlay.getByRole('button', { name: '返回 DeepSeek Harness', exact: true }).click()
-+    await topUpOverlay.getByRole('button', { name: '返回 十禾经智 harness', exact: true }).click()
-     await topUpOverlay.waitFor({ state: 'detached', timeout: 30_000 })
-     const topUpCalls = (await platformCalls(page)).slice(callsBefore).join(',')
-     observations.push(`topup.returned bridge=${topUpCalls} cards=${String(await noticeCards(page).count())}`)
-@@ -608,9 +608,9 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
-     // Returning from usage refreshes nothing, because only a payment changes the account.
-     for (const index of [0, 1]) {
-       await failedLinks.nth(index).click()
--      const usageOverlay = page.getByRole('dialog', { name: '返回 DeepSeek Harness', exact: true })
-+      const usageOverlay = page.getByRole('dialog', { name: '返回 十禾经智 harness', exact: true })
-       await usageOverlay.waitFor()
--      await usageOverlay.getByRole('button', { name: '返回 DeepSeek Harness', exact: true }).click()
-+      await usageOverlay.getByRole('button', { name: '返回 十禾经智 harness', exact: true }).click()
-       await usageOverlay.waitFor({ state: 'detached', timeout: 30_000 })
-     }
-     const failedUsages = (await platformCalls(page)).filter(call => call === 'open:usage').length - failedUsagesBefore
 diff --git a/apps/web/tests/brand-home.e2e.ts b/apps/web/tests/brand-home.e2e.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..bf22a7e2cb048b15c136fe2c38316f59c729ed26
@@ -6601,275 +6567,6 @@ index 37618aff9ac4373818279f9d43ac937539455334..2bd19f8bda867aa691fbe007bd346ec8
      screen.getByText(buildVersion)
    }
    // The compact layout dropped group session counts; the fixture workspace
-diff --git a/apps/web/tests/creator-persona.e2e.ts b/apps/web/tests/creator-persona.e2e.ts
-index 10c5af7117b924b83465f90d5c2789718d4bf416..270c71ca47852ae48f877be7b6abf76cfb4d2cd9 100644
---- a/apps/web/tests/creator-persona.e2e.ts
-+++ b/apps/web/tests/creator-persona.e2e.ts
-@@ -8,7 +8,7 @@ import { fixtureUserPrompts, launchWebScaffold } from './scaffold.ts'
- import { connectFreshWorkspace, newEnglishPage } from './support.ts'
- 
- const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/creator-persona/session.v4.jsonl', import.meta.url))
--const CUSTOMIZATION_INTENT = 'You help the user customize DeepSeek Harness itself.'
-+const CUSTOMIZATION_INTENT = 'You help the user customize 十禾经智 harness itself.'
- 
- it('sends the Creator customization intent without taking actions for an ordinary request', async () => {
-   const scaffold = await launchWebScaffold({
-@@ -36,7 +36,7 @@ it('sends the Creator customization intent without taking actions for an ordinar
-       if (system === undefined) throw new Error('Creator request has no system prompt')
-       // Each section is its own text block; adapters join them with blank lines.
-       const prompt = system.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n\n')
--      expect(prompt).toMatch(/^You are a coding agent powered by the .+ model\. You help the user customize DeepSeek Harness itself\.$/mu)
-+      expect(prompt).toMatch(/^You are a coding agent powered by the .+ model\. You help the user customize 十禾经智 harness itself\.$/mu)
-       expect(prompt.split(CUSTOMIZATION_INTENT)).toHaveLength(2)
-       const sharedPrompt = prompt.replace(` ${CUSTOMIZATION_INTENT}`, '')
-       console.info('Creator persona context increment', {
-diff --git a/apps/web/tests/desktop-onboarding.e2e.ts b/apps/web/tests/desktop-onboarding.e2e.ts
-index 92e901b4aa2aa2e94cc0b72a839b32201db6a780..c75980aa5dc4a2d522ca0b446d1851237d1294ca 100644
---- a/apps/web/tests/desktop-onboarding.e2e.ts
-+++ b/apps/web/tests/desktop-onboarding.e2e.ts
-@@ -295,11 +295,11 @@ describe.skipIf(MODE === 'record')('web e2e: App-only desktop onboarding', () =>
-     expect(await page.locator('[data-desktop-onboarding]').evaluate(element => getComputedStyle(element).filter)).toBe('none')
-     expect(await page.getByRole('dialog').evaluate(element => getComputedStyle(element.previousElementSibling!).backdropFilter)).toBe('none')
-     await page.getByRole('button', { name: '前往充值', exact: true }).click()
--    await page.getByRole('button', { name: '返回 DeepSeek Harness', exact: true }).waitFor()
-+    await page.getByRole('button', { name: '返回 十禾经智 harness', exact: true }).waitFor()
-     expect((scaffold.ctx.settings.describe().find(row => row.ns === NS)?.value as { step: string }).step).toBe('credit')
-     balanceFailure = true
-     const readsBefore = balanceReads
--    await page.getByRole('button', { name: '返回 DeepSeek Harness', exact: true }).click()
-+    await page.getByRole('button', { name: '返回 十禾经智 harness', exact: true }).click()
-     await page.getByRole('heading', { name: '准备可用额度', exact: true }).waitFor()
-     await expect.poll(() => balanceReads).toBeGreaterThan(readsBefore)
-     await expect.poll(() => page.getByRole('button', { name: '下一步', exact: true }).isEnabled()).toBe(true)
-diff --git a/apps/web/tests/document-preview.e2e.ts b/apps/web/tests/document-preview.e2e.ts
-index e06be0b2a770036dda5d83f20a59a56f45747c24..b5eff09debb2ba526e74381aa6e3feefc1541b7a 100644
---- a/apps/web/tests/document-preview.e2e.ts
-+++ b/apps/web/tests/document-preview.e2e.ts
-@@ -1311,7 +1311,7 @@ else process.exit(1);
-     ].join('\n'))
- 
-     const officeMenus: number[] = []
--    const configurationGuide = 'Read failed: Office previews are unavailable. Enable the document preview service on the computer running DeepSeek Harness.'
-+    const configurationGuide = 'Read failed: Office previews are unavailable. Enable the document preview service on the computer running 十禾经智 harness.'
-     for (const extension of ['doc', 'docx', 'ppt', 'pptx']) {
-       await openFile(`unavailable.${extension}`)
-       expect(await preview.locator('[data-document-viewer-menu]').count()).toBe(0)
-diff --git a/apps/web/tests/expected/cua-permissions/application-risks.expected.md b/apps/web/tests/expected/cua-permissions/application-risks.expected.md
-index f098f1908045e0e8653aa1d18ca65312c8322d9d..694ada8d1108136d260a88c26f524989ebffa7a0 100644
---- a/apps/web/tests/expected/cua-permissions/application-risks.expected.md
-+++ b/apps/web/tests/expected/cua-permissions/application-risks.expected.md
-@@ -2,4 +2,4 @@
-   - heading "Computer use risks" [level=3]
-   - paragraph: The agent can access only apps you approve, and can read and control them in the background.
-   - paragraph: Online games, messaging apps, and other apps may restrict automation. Violating their rules could result in your account with that app being suspended or banned.
--  - paragraph: Proceed at your own risk. To stop automated control at any time, press Stop in DeepSeek Harness.
-+  - paragraph: Proceed at your own risk. To stop automated control at any time, press Stop in 十禾经智 harness.
-diff --git a/apps/web/tests/expected/desktop-onboarding/credit-en-dark.expected.md b/apps/web/tests/expected/desktop-onboarding/credit-en-dark.expected.md
-index 82f3bcf136e4d041dd7ae280c8e575b161630398..aa882b18202316d59d3937cf50767d7d62ca506a 100644
---- a/apps/web/tests/expected/desktop-onboarding/credit-en-dark.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/credit-en-dark.expected.md
-@@ -1,6 +1,6 @@
- - region "Add credits":
-   - heading "Add credits" [level=1]
--  - paragraph: DeepSeek Harness charges credits based on the tokens used by models and tools. Add credits in advance to keep your tasks running without interruption. Your balance is only used while the agent is working on a task.
-+  - paragraph: 十禾经智 harness charges credits based on the tokens used by models and tools. Add credits in advance to keep your tasks running without interruption. Your balance is only used while the agent is working on a task.
-   - button "Add credits"
-   - button "Next"
-   - button "Back"
-diff --git a/apps/web/tests/expected/desktop-onboarding/credit-funded-en-dark.expected.md b/apps/web/tests/expected/desktop-onboarding/credit-funded-en-dark.expected.md
-index 0beb2890c93ffac02cb5fa4b18020491a2abfd1d..8a1f61bb8e1157c0251e5fee0242e4e75406e457 100644
---- a/apps/web/tests/expected/desktop-onboarding/credit-funded-en-dark.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/credit-funded-en-dark.expected.md
-@@ -1,6 +1,6 @@
- - region "Add credits":
-   - heading "Add credits" [level=1]
--  - paragraph: DeepSeek Harness charges credits based on the tokens used by models and tools. Add credits in advance to keep your tasks running without interruption. Your balance is only used while the agent is working on a task.
-+  - paragraph: 十禾经智 harness charges credits based on the tokens used by models and tools. Add credits in advance to keep your tasks running without interruption. Your balance is only used while the agent is working on a task.
-   - button "Continue"
-   - button "Add credits"
-   - button "Back"
-diff --git a/apps/web/tests/expected/desktop-onboarding/credit.expected.md b/apps/web/tests/expected/desktop-onboarding/credit.expected.md
-index 0775ae3ff32d972dc72ef8895342778bc100002a..30fa33d178a7457378421015bea6b210824ec2b3 100644
---- a/apps/web/tests/expected/desktop-onboarding/credit.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/credit.expected.md
-@@ -1,6 +1,6 @@
- - region "准备可用额度":
-   - heading "准备可用额度" [level=1]
--  - paragraph: DeepSeek Harness 执行任务时，会根据模型与工具使用的 token 量扣除额度。请提前添加额度，避免任务在执行过程中被迫中断。你的余额只会在 Agent 实际执行任务时消耗。
-+  - paragraph: 十禾经智 harness 执行任务时，会根据模型与工具使用的 token 量扣除额度。请提前添加额度，避免任务在执行过程中被迫中断。你的余额只会在 Agent 实际执行任务时消耗。
-   - button "去充值"
-   - button "下一步"
-   - button "上一步"
-diff --git a/apps/web/tests/expected/desktop-onboarding/process-en-dark.expected.md b/apps/web/tests/expected/desktop-onboarding/process-en-dark.expected.md
-index c8c5a79aa61096af2808f834ca605d67b1dd3862..267270120b312ff3f0b7a1f35b5bc930798dc011 100644
---- a/apps/web/tests/expected/desktop-onboarding/process-en-dark.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/process-en-dark.expected.md
-@@ -1,6 +1,6 @@
- - region "How much detail would you like to see?":
-   - heading "How much detail would you like to see?" [level=1]
--  - paragraph: This only changes how progress is shown, not what DeepSeek Harness can do.
-+  - paragraph: This only changes how progress is shown, not what 十禾经智 harness can do.
-   - radiogroup "How much detail would you like to see?":
-     - radio "Results only See just the results in a clean, simple interface"
-     - radio "Key details Focus on results, with only the most important steps and actions shown"
-diff --git a/apps/web/tests/expected/desktop-onboarding/process.expected.md b/apps/web/tests/expected/desktop-onboarding/process.expected.md
-index a2c726dd071f337b0c3a8219a9b26ce754ecfa00..d0b339f6a83d631e7ec811fd899958f095c2f0ae 100644
---- a/apps/web/tests/expected/desktop-onboarding/process.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/process.expected.md
-@@ -1,6 +1,6 @@
- - region "你希望看到多少工作过程？":
-   - heading "你希望看到多少工作过程？" [level=1]
--  - paragraph: 这只会影响工作过程的展示方式，不会影响 DeepSeek Harness 的工作能力。
-+  - paragraph: 这只会影响工作过程的展示方式，不会影响 十禾经智 harness 的工作能力。
-   - radiogroup "你希望看到多少工作过程？":
-     - radio "聚焦结果 只看结果，保持界面简洁明了"
-     - radio "关键细节 结果优先，仅展示重要步骤和关键操作"
-diff --git a/apps/web/tests/expected/desktop-onboarding/purpose-en-dark.expected.md b/apps/web/tests/expected/desktop-onboarding/purpose-en-dark.expected.md
-index 4a9d6caf0afa2e9a39f48a2fa46494d766816fe6..3bf9aa2c04b6a8364af3ec69824644bf1debec31 100644
---- a/apps/web/tests/expected/desktop-onboarding/purpose-en-dark.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/purpose-en-dark.expected.md
-@@ -1,7 +1,7 @@
--- region "What would you like DeepSeek Harness to help with?":
--  - heading "What would you like DeepSeek Harness to help with?" [level=1]:
-+- region "What would you like 十禾经智 harness to help with?":
-+  - heading "What would you like 十禾经智 harness to help with?" [level=1]:
-     - text: What would you like
--    - emphasis: DeepSeek Harness
-+    - emphasis: 十禾经智 harness
-     - text: to help with?
-   - paragraph: We’ll tailor the interface and tools to fit the way you work.
-   - checkbox "Office & creative work"
-diff --git a/apps/web/tests/expected/desktop-onboarding/purpose.expected.md b/apps/web/tests/expected/desktop-onboarding/purpose.expected.md
-index 6230a763b2c7af9cb5368758eb08536344410d35..03773d76cb937d6e4de60afaa3e4700c68c469dc 100644
---- a/apps/web/tests/expected/desktop-onboarding/purpose.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/purpose.expected.md
-@@ -1,7 +1,7 @@
--- region "你希望 DeepSeek Harness 帮你做什么？":
--  - heading "你希望 DeepSeek Harness 帮你做什么？" [level=1]:
-+- region "你希望 十禾经智 harness 帮你做什么？":
-+  - heading "你希望 十禾经智 harness 帮你做什么？" [level=1]:
-     - text: 你希望
--    - emphasis: DeepSeek Harness
-+    - emphasis: 十禾经智 harness
-     - text: 帮你做什么？
-   - paragraph: 我们会根据你的选择调整界面和工具，以更适合你的工作方式。
-   - checkbox "办公与创作"
-diff --git a/apps/web/tests/expected/desktop-onboarding/welcome-en-dark.expected.md b/apps/web/tests/expected/desktop-onboarding/welcome-en-dark.expected.md
-index 609856d7ec0f83b185166caf2449f09d250e324b..a57553c4fc3613024879774b442637652b0d06a8 100644
---- a/apps/web/tests/expected/desktop-onboarding/welcome-en-dark.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/welcome-en-dark.expected.md
-@@ -1,6 +1,6 @@
--- region "Welcome to DeepSeek Harness":
--  - heading "Welcome to DeepSeek Harness" [level=1]:
-+- region "Welcome to 十禾经智 harness":
-+  - heading "Welcome to 十禾经智 harness" [level=1]:
-     - text: Welcome to
--    - emphasis: DeepSeek Harness
--  - paragraph: DeepSeek Harness works in a local folder and uses tools to read and write files on your computer. It can help you research and organize information, create documents and spreadsheets, write code, troubleshoot issues, and more.
-+    - emphasis: 十禾经智 harness
-+  - paragraph: 十禾经智 harness works in a local folder and uses tools to read and write files on your computer. It can help you research and organize information, create documents and spreadsheets, write code, troubleshoot issues, and more.
-   - button "Get started"
-diff --git a/apps/web/tests/expected/desktop-onboarding/welcome.expected.md b/apps/web/tests/expected/desktop-onboarding/welcome.expected.md
-index 65fe7c298bc830297f8415e98f3dfe4b61e02174..f8c3c29e85d1ba5a16a8d22be05461c149db4735 100644
---- a/apps/web/tests/expected/desktop-onboarding/welcome.expected.md
-+++ b/apps/web/tests/expected/desktop-onboarding/welcome.expected.md
-@@ -1,6 +1,6 @@
--- region "欢迎使用 DeepSeek Harness":
--  - heading "欢迎使用 DeepSeek Harness" [level=1]:
-+- region "欢迎使用 十禾经智 harness":
-+  - heading "欢迎使用 十禾经智 harness" [level=1]:
-     - text: 欢迎使用
--    - emphasis: DeepSeek Harness
--  - paragraph: DeepSeek Harness 会以本地文件夹作为工作区，通过调用各种工具，读写本机文件，完成搜索整理资料、制作文档表格、编写代码、排查问题等各种任务。
-+    - emphasis: 十禾经智 harness
-+  - paragraph: 十禾经智 harness 会以本地文件夹作为工作区，通过调用各种工具，读写本机文件，完成搜索整理资料、制作文档表格、编写代码、排查问题等各种任务。
-   - button "开始设置"
-diff --git a/apps/web/tests/expected/onboarding-deepseek-config/welcome.expected.md b/apps/web/tests/expected/onboarding-deepseek-config/welcome.expected.md
-index 9ddc222acd630d36e19b5a3284d6ccb8a6b51cb5..630c5e2095e8786d711230da388a48e14778ff50 100644
---- a/apps/web/tests/expected/onboarding-deepseek-config/welcome.expected.md
-+++ b/apps/web/tests/expected/onboarding-deepseek-config/welcome.expected.md
-@@ -1,5 +1,5 @@
- - dialog "预览版说明":
-   - heading "预览版说明" [level=2]
--  - paragraph: DeepSeek Harness 目前的 0.2 版本仍处于预览阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者和用户的反馈建议。现在，新的桌面端面向广泛用户，开发者相关的进阶功能可在配置中开启使用。预计 DeepSeek Harness 的产品功能以及插件 API 都会继续快速迭代、持续演化，并逐渐趋于稳定。
--  - paragraph: 我们期待与全球用户和开发者一起，在开源、可复用、可组合的基础设施之上，共同探索智能上限。欢迎大家用 DeepSeek Harness 将想法变成现实，与社区一起丰富插件生态。
-+  - paragraph: 十禾经智 harness 目前的 0.2 版本仍处于预览阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者和用户的反馈建议。现在，新的桌面端面向广泛用户，开发者相关的进阶功能可在配置中开启使用。预计 十禾经智 harness 的产品功能以及插件 API 都会继续快速迭代、持续演化，并逐渐趋于稳定。
-+  - paragraph: 我们期待与全球用户和开发者一起，在开源、可复用、可组合的基础设施之上，共同探索智能上限。欢迎大家用 十禾经智 harness 将想法变成现实，与社区一起丰富插件生态。
-   - button "继续"
-diff --git a/apps/web/tests/expected/plugin-install-cancel/cancelled.expected.md b/apps/web/tests/expected/plugin-install-cancel/cancelled.expected.md
-index 5c879f7836f039bbeb652456c25f47d61f57459e..dc5f4995cf1926824d8630c6697fdf5bb41eac1a 100644
---- a/apps/web/tests/expected/plugin-install-cancel/cancelled.expected.md
-+++ b/apps/web/tests/expected/plugin-install-cancel/cancelled.expected.md
-@@ -7,5 +7,5 @@
-     - text: slow-package
-   - button "插件安装引导和示例"
-   - button "安装源 默认安装源"
--  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 DeepSeek Harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
-+  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 十禾经智 harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
-   - button "安装"
-diff --git a/apps/web/tests/expected/plugin-install-github/another-way.expected.md b/apps/web/tests/expected/plugin-install-github/another-way.expected.md
-index feb0fbe8cea644aa61ed67f8b757b70c38e6c832..4df52b1c4c9e3f7e4c70b769e979fb219b730b8c 100644
---- a/apps/web/tests/expected/plugin-install-github/another-way.expected.md
-+++ b/apps/web/tests/expected/plugin-install-github/another-way.expected.md
-@@ -10,5 +10,5 @@
-       - text: 填入插件 npm 包名 插件包名即 npm 包名（如 dsh-xxx 或 @作者/插件名），社区插件的 README 安装命令中 dsh plugin add 或 pnpm add 之后的部分。 示例：
-       - code: dsh-plugin-whale-pet
-       - button "填入示例 dsh-plugin-whale-pet": 填入示例
--  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 DeepSeek Harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
-+  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 十禾经智 harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
-   - button "安装" [disabled]
-diff --git a/apps/web/tests/expected/plugin-install-github/mirror.expected.md b/apps/web/tests/expected/plugin-install-github/mirror.expected.md
-index e4403baf70d3f7fc9854bcfdf6f8bfa977d905ed..49efda2ab8a27d769a8280e40a4d5a614ddbc3c9 100644
---- a/apps/web/tests/expected/plugin-install-github/mirror.expected.md
-+++ b/apps/web/tests/expected/plugin-install-github/mirror.expected.md
-@@ -5,5 +5,5 @@
-     - /placeholder: 例如 dsh-plugin-whale-pet
-   - button "插件安装引导和示例"
-   - button "安装源 中国大陆镜像源"
--  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 DeepSeek Harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
-+  - note: 请确认插件来源可信。插件在本机以你的权限运行，来源不明的插件可能损坏 十禾经智 harness，或读取和泄露你的数据。 按需安装的官方插件会在版本与 DSH 不同时提供“更新”。其他插件请先卸载再安装新版。
-   - button "安装" [disabled]
-diff --git a/apps/web/tests/expected/retained-steering/trajectory.expected.md b/apps/web/tests/expected/retained-steering/trajectory.expected.md
-index 77f4f9d3a2ccebc8d36821d46a49b6be06e2c2b3..cd9200ca95ac30f2ee31a7389c1b7ff046400372 100644
---- a/apps/web/tests/expected/retained-steering/trajectory.expected.md
-+++ b/apps/web/tests/expected/retained-steering/trajectory.expected.md
-@@ -9,9 +9,9 @@
-     - 'row "CONTEXT, <system-reminder> The following information describes your current session: Current working directory: \"{{cwd}}/workspace\". Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"{{cwd}}/workspace\". Some platform te…"':
-       - cell "CONTEXT"
-       - 'cell "<system-reminder> The following information describes your current session: Current working directory: \"{{cwd}}/workspace\". Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"{{cwd}}/workspace\". Some platform te…"'
--    - 'row "CONTEXT, <system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> dsh-doc: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skil…"':
-+    - 'row "CONTEXT, <system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> dsh-doc: Use when a task needs facts about 十禾经智 harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skil…"':
-       - cell "CONTEXT"
--      - 'cell "<system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> dsh-doc: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skil…"'
-+      - 'cell "<system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> dsh-doc: Use when a task needs facts about 十禾经智 harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skil…"'
-     - 'row "CONTEXT, <system-reminder> Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable. </system-reminder>"':
-       - cell "CONTEXT"
-       - 'cell "<system-reminder> Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable. </system-reminder>"'
-diff --git a/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md b/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md
-index cc84fced0a242f8c8ce181937d7760120ebbb341..29fbd9c9ea8678924f54e9b95263f2eca37bdae4 100644
---- a/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md
-+++ b/apps/web/tests/expected/web-runtime-context/web-surface-prompt.expected.md
-@@ -1 +1 @@
--You are interacting with the user through the DeepSeek Harness Web GUI whose URL the runtime context names. When the user refers to "this page", "this GUI", or "this app" without naming another target, they mean this GUI. The browser provides no implicit DOM, route, or screenshot context. The client-plugin HMR receiver is active, but client-plugin changes reload without a refresh only while `pnpm run dev:web` is also running from this same checkout to rebuild their bundles; verify that watcher before promising automatic updates. Every other change — the apps/web shell and plain packages — requires rebuilding the affected Web artifacts and verifying this existing URL after a page refresh. Starting another server does not update this GUI. The apps/web Vite entry builds the shell but is not a standalone application because only dsh web injects window.__DSH_BOOT__. Do not start a replacement server unless the user asks; if one is needed, use a managed background job and verify its exact URL.
-+You are interacting with the user through the 十禾经智 harness Web GUI whose URL the runtime context names. When the user refers to "this page", "this GUI", or "this app" without naming another target, they mean this GUI. The browser provides no implicit DOM, route, or screenshot context. The client-plugin HMR receiver is active, but client-plugin changes reload without a refresh only while `pnpm run dev:web` is also running from this same checkout to rebuild their bundles; verify that watcher before promising automatic updates. Every other change — the apps/web shell and plain packages — requires rebuilding the affected Web artifacts and verifying this existing URL after a page refresh. Starting another server does not update this GUI. The apps/web Vite entry builds the shell but is not a standalone application because only dsh web injects window.__DSH_BOOT__. Do not start a replacement server unless the user asks; if one is needed, use a managed background job and verify its exact URL.
-diff --git a/apps/web/tests/fixtures/assembled-remote.fixture.json b/apps/web/tests/fixtures/assembled-remote.fixture.json
-index c939abbc92220b320c99721df2b8a160e81e93d9..7d3d92fbc5db3fd85cacbce5ec1938bdfdaf56c3 100644
---- a/apps/web/tests/fixtures/assembled-remote.fixture.json
-+++ b/apps/web/tests/fixtures/assembled-remote.fixture.json
-@@ -4837,11 +4837,11 @@
-               "isError": false
-             },
-             "meta": {
--              "answer": "DeepSeek Harness is a plugin-based agent harness on vendored Cordis where **every capability is a plugin**.",
-+              "answer": "十禾经智 harness is a plugin-based agent harness on vendored Cordis where **every capability is a plugin**.",
-               "sources": [
-                 {
-                   "url": "https://github.com/deepseek-ai/deepseek-harness",
--                  "title": "DeepSeek Harness — plugin-based agent harness",
-+                  "title": "十禾经智 harness — plugin-based agent harness",
-                   "snippet": "Everything is a plugin: session, tools, agent-loop, and LLM adapters all mount on the same Cordis context.",
-                   "publishedAt": "2026-07-01"
-                 },
 diff --git a/apps/web/tests/minimal-preset.snapshot.ts b/apps/web/tests/minimal-preset.snapshot.ts
 index 4a55b4d6b3cf455f5ae60281a819e406255bde29..a66e6b42f7b2d59a8e0a99b8a4f4ad264b32670b 100644
 --- a/apps/web/tests/minimal-preset.snapshot.ts
@@ -7275,78 +6972,68 @@ index 063cad13ec7d272d89453ad0b8f5343f8a43445d..e9f1579e63a407508ed3138fe0a8587c
    } finally {
      await browser.close()
    }
-diff --git a/apps/web/tests/replay-round-trip.e2e.ts b/apps/web/tests/replay-round-trip.e2e.ts
-index e94cd28fd4b22351601e4fc55f8af4ba79455b03..1bb24ef2bcc2e4136fd5005c7ee621b6f08c240f 100644
---- a/apps/web/tests/replay-round-trip.e2e.ts
-+++ b/apps/web/tests/replay-round-trip.e2e.ts
-@@ -240,7 +240,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
-     if (system === undefined) throw new Error('the settled Web request has no system prompt')
-     const paragraphs = system.split('\n\n')
-     expect(paragraphs.slice(0, 2)).toEqual([
--      'You are an AI agent powered by DeepSeek Harness.',
-+      'You are an AI agent powered by 十禾经智 harness.',
-       'You are a coding agent powered by the deepseek-v4-flash model.',
-     ])
-     const cwd = agent.session.header.cwd
-@@ -250,7 +250,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
-       .flatMap(message => message.content.flatMap(block => block.type === 'text' ? [block.text] : []))
-     expect(userText.some(text => text.includes(`Current working directory: ${JSON.stringify(cwd)}.`))).toBe(true)
-     expect(system).not.toContain(scaffold.baseUrl)
--    expect(userText.some(text => text.includes(`Current DeepSeek Harness Web GUI URL: ${JSON.stringify(scaffold.baseUrl)}.`))).toBe(true)
-+    expect(userText.some(text => text.includes(`Current 十禾经智 harness Web GUI URL: ${JSON.stringify(scaffold.baseUrl)}.`))).toBe(true)
-     const suffix = paragraphs.slice(-2).join('\n\n')
-       .split(REPO_ROOT).join('{{sourceRoot}}')
-       .split(join(scaffold.workspaceCwd, 'workspace')).join('{{cwd}}')
-diff --git a/apps/web/tests/scaffold.ts b/apps/web/tests/scaffold.ts
-index e57a261fd05280cfcc71a6a81e29473dc5bbc169..d87c801fec5a8bb04b6ec078ba3cbfbebb782162 100644
---- a/apps/web/tests/scaffold.ts
-+++ b/apps/web/tests/scaffold.ts
-@@ -121,7 +121,7 @@ export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
- export const WELCOME_NOTICE_COPY = {
-   zh: {
-     title: '预览版说明',
--    body: 'DeepSeek Harness 目前的 0.2 版本仍处于预览阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者和用户的反馈建议。现在，新的桌面端面向广泛用户，开发者相关的进阶功能可在配置中开启使用。预计 DeepSeek Harness 的产品功能以及插件 API 都会继续快速迭代、持续演化，并逐渐趋于稳定。\n\n我们期待与全球用户和开发者一起，在开源、可复用、可组合的基础设施之上，共同探索智能上限。欢迎大家用 DeepSeek Harness 将想法变成现实，与社区一起丰富插件生态。',
-+    body: '十禾经智 harness 目前的 0.2 版本仍处于预览阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者和用户的反馈建议。现在，新的桌面端面向广泛用户，开发者相关的进阶功能可在配置中开启使用。预计 十禾经智 harness 的产品功能以及插件 API 都会继续快速迭代、持续演化，并逐渐趋于稳定。\n\n我们期待与全球用户和开发者一起，在开源、可复用、可组合的基础设施之上，共同探索智能上限。欢迎大家用 十禾经智 harness 将想法变成现实，与社区一起丰富插件生态。',
-     continueLabel: '继续',
-   },
- } as const
-@@ -1207,8 +1207,8 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string,
-       let normalized = value
-         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
-         // The checkout path and listener port differ per machine and run.
--        .replace(/Current DeepSeek Harness implementation checkout: "(?:[^"\\]|\\.)*"\./g, 'Current DeepSeek Harness implementation checkout: "{{sourceRoot}}".')
--        .replace(/Current DeepSeek Harness Web GUI URL: "(?:[^"\\]|\\.)*"\./g, 'Current DeepSeek Harness Web GUI URL: "{{webUrl}}".')
-+        .replace(/Current 十禾经智 harness implementation checkout: "(?:[^"\\]|\\.)*"\./g, 'Current 十禾经智 harness implementation checkout: "{{sourceRoot}}".')
-+        .replace(/Current 十禾经智 harness Web GUI URL: "(?:[^"\\]|\\.)*"\./g, 'Current 十禾经智 harness Web GUI URL: "{{webUrl}}".')
-       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
-       return normalized
-     })) as { type?: unknown; data?: { endpoint?: unknown } }
 diff --git a/apps/web/tests/smoke-real.e2e.ts b/apps/web/tests/smoke-real.e2e.ts
-index 987ef090768c8e067324e0265463bf7e1e4fd16b..a5186953451cd4b008b8261ea8098c04ee985bce 100644
+index 5013e614a5366dda835f6ba46da855180308e2c8..ed2a6ecb59a39cdd65d233d88306d1690ba61263 100644
 --- a/apps/web/tests/smoke-real.e2e.ts
 +++ b/apps/web/tests/smoke-real.e2e.ts
-@@ -481,7 +481,7 @@ describe('dsh web keyless CLI smoke', () => {
-       expect(captured.messages?.filter(message => message.role === 'user')
-         .flatMap(message => message.content ?? [])
-         .some(block => block.type === 'text'
--          && block.text?.includes(`Current DeepSeek Harness Web GUI URL: ${JSON.stringify(new URL(baseUrl).origin)}.`)))
-+          && block.text?.includes(`Current 十禾经智 harness Web GUI URL: ${JSON.stringify(new URL(baseUrl).origin)}.`)))
-         .toBe(true)
-       expect(workspaceMessage).toMatchInlineSnapshot(`
-         {
-diff --git a/apps/web/tests/web-search-round.e2e.ts b/apps/web/tests/web-search-round.e2e.ts
-index 9c04d18de612f4271918d0fbf4d45d3dc3fa3bf3..2172476752150ced68e1b1f8b24333deec258509 100644
---- a/apps/web/tests/web-search-round.e2e.ts
-+++ b/apps/web/tests/web-search-round.e2e.ts
-@@ -23,7 +23,7 @@ const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/web-search-ro
- const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/web-search-round/session.v3.jsonl', import.meta.url))
- const UI_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/web-search-round/ui.expected.md', import.meta.url))
- const MODE = webSnapshotMode()
--const QUERIES = ['DeepSeek Harness snapshot search', 'DeepSeek Harness multi-query search'] as const
-+const QUERIES = ['十禾经智 harness snapshot search', '十禾经智 harness multi-query search'] as const
- const PROMPT = `Use web_search once with queries ${JSON.stringify(QUERIES)}. Then reply exactly SEARCH_DONE and stop.`
- const SEARCH_CREDENTIAL_REF = credentialRef('DSH_WEB_SEARCH_E2E_KEY')
- const SEARCH_CREDENTIAL = 'snapshot-search-key'
+@@ -218,11 +218,20 @@ const UI_PLUGIN_DIRS = [
+ ]
+ const ROUND_DONE_MARKER = 'WEB_ROUND_DONE'
+ const notReady = UI_PLUGIN_DIRS.filter((dir) => {
+-  const bundle = join(REPO_ROOT, 'packages/client', dir, 'lib/client.js')
+-  return !existsSync(bundle) || !readFileSync(bundle, 'utf8').includes('exports.apply')
++  const directory = join(REPO_ROOT, 'packages/client', dir)
++  const bundle = ['lib/client.browser.js', 'lib/client.js']
++    .map(path => join(directory, path))
++    .find(path => existsSync(path))
++  return bundle === undefined || !readFileSync(bundle, 'utf8').includes('exports.apply')
+ })
+ if (notReady.length > 0) console.warn(`[smoke-real] skipped — client bundles not ready: ${notReady.join(', ')}`)
+ 
++function stockModelPatch(directory: string): string[] {
++  const path = join(directory, 'stock-web-model.patch.yml')
++  writeFileSync(path, '- id: llm-deepseek\n  disabled: false\n')
++  return ['--patch', path]
++}
++
+ describe('dsh web keyless CLI smoke', () => {
+   it('serves a usable app from three immutable plugin batches', async () => {
+     requireDist()
+@@ -230,7 +239,7 @@ describe('dsh web keyless CLI smoke', () => {
+     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
+     const child = spawn(
+       process.execPath,
+-      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
++      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', ...stockModelPatch(sessionsDir), '--no-open', '--port', '0'],
+       {
+         cwd: sessionsDir,
+         env: {
+@@ -352,7 +361,7 @@ describe('dsh web keyless CLI smoke', () => {
+     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
+     const child = spawn(
+       process.execPath,
+-      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
++      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', ...stockModelPatch(workspace), '--no-open', '--port', '0'],
+       {
+         cwd: workspace,
+         env: {
+@@ -465,7 +474,7 @@ describe('dsh web keyless CLI smoke', () => {
+     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
+     const child = spawn(
+       process.execPath,
+-      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
++      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', ...stockModelPatch(workspace), '--no-open', '--port', '0'],
+       {
+         cwd: workspace,
+         env: {
+@@ -551,6 +560,7 @@ describe('dsh web keyless CLI smoke', () => {
+     const child = spawn(
+       process.execPath,
+       ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web',
++        ...stockModelPatch(workspace),
+         ...mode === 'ptc' ? ['--patch', join(REPO_ROOT, 'apps/cli/config/examples/ptc.yml')] : [],
+         '--no-open', '--port', '0',
+       ],
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
 index dd93a2356247856d4589b573a9919ef99f8dce9c..235d7769afe33d24100f7a10b3dbcade550bce85 100644
 --- a/apps/web/vite.config.ts

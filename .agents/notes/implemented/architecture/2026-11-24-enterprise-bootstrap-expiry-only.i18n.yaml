@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-11-24-enterprise-bootstrap-expiry-only.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-11-24-enterprise-bootstrap-expiry-only.md
+/agent-note-enterprise-bootstrap-key-lifecycle-uses-expiry-only:
+  en: 70eaf17bc923f353
+  zh: f2a65dda95fb9f91
+/agent-note-enterprise-bootstrap-key-lifecycle-uses-expiry-only/problem:
+  en: a910018d85da6bab
+  zh: 022cf5b0f982861b
+/agent-note-enterprise-bootstrap-key-lifecycle-uses-expiry-only/decision:
+  en: 864ed307601aa7fe
+  zh: 520b9311faafaf51
+/agent-note-enterprise-bootstrap-key-lifecycle-uses-expiry-only/alternatives-considered:
+  en: e65068837df54148
+  zh: 49dee05912db396b
+/agent-note-enterprise-bootstrap-key-lifecycle-uses-expiry-only/consequences:
+  en: aef6fe32c4b650c6
+  zh: 85dd9bf106884adb

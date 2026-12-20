@@ -22,17 +22,26 @@ import {
 import type { DesktopPaths } from './paths.ts'
 import type { DesktopRelease } from './release.ts'
 import { readDesktopRuntime } from './runtime-tree.ts'
-import { initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
+import { initProfile, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
 import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
 
 const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
-const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
-const DESKTOP_BUNDLES = [...WEB_PROFILE.bundles, DESKTOP_HOST_PACKAGE]
+const DESKTOP_PROFILE = PROFILE_TEMPLATES.desktop as ProfileTemplate
+const DESKTOP_INSTALLATION_BUNDLES = [
+  '@deepseek-ai/dsh-enterprise-auth-bundle',
+  '@deepseek-ai/dsh-merchant-report-bundle',
+] as const
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 function writeJson(path: string, value: unknown): void {
   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
+}
+
+function objectRecord(value: unknown): Readonly<Record<string, unknown>> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Readonly<Record<string, unknown>>
+    : undefined
 }
 
 function workspaceFile(overrides: Readonly<Record<string, string>> = {}): string {
@@ -74,7 +83,7 @@ export class DesktopProjectManager {
    * @returns Backup path after the locked profile write, or undefined if the patch was absent.
    */
   async disableAllPlugins(): Promise<string | undefined> {
-    return this.withLock(() => sanitizeProfile('dsh', this.paths.profile, DESKTOP_BUNDLES))
+    return this.withLock(() => sanitizeProfile('dsh', this.paths.profile, DESKTOP_PROFILE.bundles))
   }
 
   /**
@@ -86,6 +95,7 @@ export class DesktopProjectManager {
       readDesktopRuntime(this.runtime.dsh)
       migrateProfileSettings(this.paths.profile)
       createPluginProfile(this.paths.profile)
+      ensureDesktopProfileBundles(this.paths.profile)
       removeLinkProjections(this.paths.profile)
     })
   }
@@ -139,7 +149,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
     private: true,
     version: '0.0.0',
     dependencies: desktopCorePackageOverrides(packageSet),
-    dsh: { profile: { bundles: [...DESKTOP_BUNDLES] } },
+    dsh: { profile: { bundles: [...DESKTOP_PROFILE.bundles] } },
   }
   writeJson(join(projectDir, 'package.json'), manifest)
   writeFileSync(
@@ -164,20 +174,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
       [DSH_PACKAGE]: release.version,
       [DESKTOP_HOST_PACKAGE]: release.version,
     },
-    dsh: { profile: { bundles: [...DESKTOP_BUNDLES] } },
+    dsh: { profile: { bundles: [...DESKTOP_PROFILE.bundles] } },
   }
   writeJson(join(projectDir, 'package.json'), manifest)
   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
 }
 
-/** Initialize the desktop profile and retain its private bundle in existing compositions. */
+/** Initialize the desktop profile and retain its installation-owned bundles in existing compositions. */
 export function createPluginProfile(projectDir: string): void {
-  initProfile(projectDir, DESKTOP_BUNDLES)
-  const manifest = readProfileManifest('dsh', projectDir)
-  const bundles = manifest.dsh?.profile?.bundles ?? []
-  if (bundles.includes(DESKTOP_HOST_PACKAGE)) return
-  const hostIndex = bundles.findLastIndex(name => WEB_PROFILE.bundles.includes(name)) + 1
-  writeProfileBundles(projectDir, manifest, [
-    ...bundles.slice(0, hostIndex), DESKTOP_HOST_PACKAGE, ...bundles.slice(hostIndex),
-  ])
+  initProfile(projectDir, DESKTOP_PROFILE.bundles)
+}
+
+/**
+ * Add installation-owned bundles to an existing managed Desktop profile.
+ * @param projectDir - reserved Desktop profile directory.
+ */
+export function ensureDesktopProfileBundles(projectDir: string): void {
+  const path = join(projectDir, 'package.json')
+  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
+  const manifestRecord = objectRecord(manifest)
+  if (manifestRecord === undefined) throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile manifest is not an object')
+  const dsh = objectRecord(manifestRecord.dsh)
+  const profile = objectRecord(dsh?.profile)
+  if (dsh === undefined || profile === undefined) throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile manifest is invalid')
+  const bundles = profile.bundles
+  if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
+    throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile bundle list is invalid')
+  }
+  const missing = DESKTOP_INSTALLATION_BUNDLES.filter(bundle => !bundles.includes(bundle))
+  if (missing.length === 0) return
+  writeJson(path, {
+    ...manifestRecord,
+    dsh: {
+      ...dsh,
+      profile: { ...profile, bundles: [...bundles, ...missing] },
+    },
+  })
 }

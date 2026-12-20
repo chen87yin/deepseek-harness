@@ -6,7 +6,7 @@
 # Replaces: No downstream plugin extension point exists before profile configuration evaluation
 # Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts
 diff --git a/apps/cli/src/profile-boot.ts b/apps/cli/src/profile-boot.ts
-index d46028c4bb8af3409f37b298f77d059229206dbf..1d70c47ced3440daa608c63fab7acd0cd6e4d774 100644
+index 2113e491ae789ccfb1f6218c912a4c04fe5ba600..4a038b36361a126cafcf316d3978ef44baa1de82 100644
 --- a/apps/cli/src/profile-boot.ts
 +++ b/apps/cli/src/profile-boot.ts
 @@ -35,9 +35,11 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
@@ -70,7 +70,7 @@ index d46028c4bb8af3409f37b298f77d059229206dbf..1d70c47ced3440daa608c63fab7acd0c
      const shutdown = createProcessShutdown(dispose)
      const signalShutdown = new AbortController()
 diff --git a/apps/cli/tests/resolved-profile-boot.spec.ts b/apps/cli/tests/resolved-profile-boot.spec.ts
-index 40630df491942e7a013dcf365c6b723520358757..ff760745c3b644d4e1c2b2a489b8ddc594948e74 100644
+index 7cb2b6cc42b1e5ba200bb171912f1944eb525b7a..9d27d5119a117826ae46bbd8ffd3ddd1e9bc4137 100644
 --- a/apps/cli/tests/resolved-profile-boot.spec.ts
 +++ b/apps/cli/tests/resolved-profile-boot.spec.ts
 @@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
@@ -80,7 +80,7 @@ index 40630df491942e7a013dcf365c6b723520358757..ff760745c3b644d4e1c2b2a489b8ddc5
 +import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
  import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
  import {
-   boot, composeEntries, createRuntimeResolution,
+   boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion,
 @@ -23,6 +24,9 @@ vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
    }
  })
@@ -91,7 +91,7 @@ index 40630df491942e7a013dcf365c6b723520358757..ff760745c3b644d4e1c2b2a489b8ddc5
  
  const homes: string[] = []
  // runProfile writes the suffix into process.env; stubbing first lets afterEach restore it.
-@@ -214,3 +218,142 @@ describe('profile User-Agent suffix', () => {
+@@ -216,3 +220,142 @@ describe('profile User-Agent suffix', () => {
      expect(seen).toBe('dsh-profile/my%20web')
    })
  })
@@ -235,7 +235,7 @@ index 40630df491942e7a013dcf365c6b723520358757..ff760745c3b644d4e1c2b2a489b8ddc5
 +  })
 +})
 diff --git a/apps/cli/tsconfig.json b/apps/cli/tsconfig.json
-index c52e4793e290b42da30cde4a866d1d1bdce37f8a..d81840e3d5e689f3bfee4d9bc5d577ad6002154f 100644
+index eee8897b9656be385d876a9b98d3f33c19d2a2fa..577cadfd462d33e437a0e9cfffcf73372b050acd 100644
 --- a/apps/cli/tsconfig.json
 +++ b/apps/cli/tsconfig.json
 @@ -77,6 +77,9 @@

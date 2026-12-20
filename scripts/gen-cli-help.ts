@@ -67,6 +67,15 @@ export function topLevelHelpArgs(profiles: readonly string[]): string[][] {
 }
 
 /**
+ * Remove profiles that the CLI refuses to launch.
+ * @param profiles - shipped profile-template names.
+ * @returns profile names whose launcher help can be executed.
+ */
+export function cliHelpProfiles(profiles: readonly string[]): readonly string[] {
+  return profiles.filter(profile => profile !== 'desktop')
+}
+
+/**
  * Resolve the child-process allowance before any help invocation starts.
  * @param raw - optional DSH_CLI_HELP_CONCURRENCY override.
  * @param fallback - worker budget for an invocation without an explicit allowance.
@@ -195,7 +204,7 @@ export async function collectCliHelp(
 async function collectHelp(): Promise<HelpPage[]> {
   const concurrency = cliHelpConcurrency(process.env.DSH_CLI_HELP_CONCURRENCY, defaultParallelism())
   const directory = mkdtempSync(join(tmpdir(), 'dsh-cli-help-'))
-  const profiles = Object.keys(PROFILE_TEMPLATES)
+  const profiles = cliHelpProfiles(Object.keys(PROFILE_TEMPLATES))
   // Aggregate callers allocate this leaf's children separately from the other running gates.
   const reader = prefetchHelp(async (args, signal) => {
     // Each invocation boots against its own empty Harness and agents homes.

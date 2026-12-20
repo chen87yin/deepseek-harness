@@ -16,7 +16,7 @@ function transport(preference?: string) {
       payload: { args: { ref: string; value: string; refs: string[] } }
     }
     let value: unknown
-    if (method === 'account/getState') value = { links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out', attempt: null }
+    if (method.endsWith('/getState')) value = { links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out', attempt: null }
     else if (method === 'settings/describe') value = { namespaces }
     else if (method === 'llm/listConfigurableProviders') value = [{ settingsNs: 'llm-pi-ai', settingsPath: ['profiles', 'example'] }]
     else if (method === 'productAnalytics/enabled') value = true
@@ -58,7 +58,10 @@ describe('desktop welcome Web operations', () => {
     expect(await backend.analyticsEnabled()).toBe(true)
     expect(await backend.save('sk-example')).toEqual({ ok: true })
     expect(host.keys.get('CUSTOM_DEEPSEEK_KEY')).toBe('sk-example')
-    expect(await backend.read()).toEqual({ loggedIn: false, hasApiKey: true, writable: true, localePreference: null, themePreference: 'system' })
+    expect(await backend.read()).toEqual({
+      loggedIn: false, hasApiKey: true, accountScope: null, writable: true,
+      localePreference: null, themePreference: 'system',
+    })
     for (const [input, init] of host.send.mock.calls) {
       expect(input).toMatch(/^http:\/\/127\.0\.0\.1:19387\/api\//u)
       expect(init).toMatchObject({ redirect: 'error', headers: { cookie } })
@@ -83,6 +86,62 @@ describe('desktop welcome Web operations', () => {
     expect(await backend.readLocalePreference()).toBe('zh')
     expect(host.send).toHaveBeenCalledOnce()
     expect(host.send.mock.calls[0]![0]).toContain('/api/settings/describe')
+  })
+
+  it('uses the enterprise account surface when enterprise authentication is enabled', async () => {
+    vi.stubEnv('DSH_ENTERPRISE_AUTH', '1')
+    try {
+      const host = transport()
+      await connectDesktopWelcome(url, cookie, host.send).read()
+      expect(host.send.mock.calls.some(([input]) => input.endsWith('/api/enterpriseAccount/getState'))).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('retries settings while Host controllers finish mounting', async () => {
+    vi.useFakeTimers()
+    const host = transport()
+    const respond = host.send.getMockImplementation()!
+    let attempts = 0
+    host.send.mockImplementation(async (input, init) => {
+      if (input.endsWith('/api/settings/describe') && attempts++ === 0) {
+        return new Response('not found', { status: 404 })
+      }
+      return respond(input, init)
+    })
+
+    try {
+      const reading = connectDesktopWelcome(url, cookie, host.send).read()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(await reading).toMatchObject({ localePreference: null })
+      expect(attempts).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('retries account state while the enterprise controller finishes mounting', async () => {
+    vi.useFakeTimers()
+    const host = transport()
+    const respond = host.send.getMockImplementation()!
+    let attempts = 0
+    host.send.mockImplementation(async (input, init) => {
+      const method = (JSON.parse(init!.body as string) as { method: string }).method
+      if (method === 'account/getState' && attempts++ === 0) {
+        return new Response('not found', { status: 404 })
+      }
+      return respond(input, init)
+    })
+
+    try {
+      const reading = connectDesktopWelcome(url, cookie, host.send).read()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(await reading).toMatchObject({ loggedIn: false })
+      expect(attempts).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('allows profiles without the official provider and retains custom key detection', async () => {

@@ -76,6 +76,9 @@ describe('ui-settings-models apply', () => {
   it('declares a live credential-onboarding switch without Host behavior', () => {
     expect(hostPlugin.Config({}).credentialOnboarding.get()).toBe(true)
     expect(hostPlugin.Config({ credentialOnboarding: false }).credentialOnboarding.get()).toBe(false)
+    expect(hostPlugin.Config({}).hiddenProviderTagIds.get()).toEqual([])
+    expect(hostPlugin.Config({ hiddenProviderTagIds: ['enterprise-model-gateway'] }).hiddenProviderTagIds.get())
+      .toEqual(['enterprise-model-gateway'])
     expect(hostPlugin.Config['~standard'].validate({ credentialOnboarding: 'false' })).toHaveProperty('issues')
     hostPlugin.apply(new Context(), hostPlugin.Config({}))
   })
@@ -103,7 +106,17 @@ describe('ui-settings-models apply', () => {
       const value = createSnapshotStore<boolean | undefined>(undefined)
       const read = (): boolean | undefined => value.getSnapshot()
       const ref = { get: read, getSnapshot: read, subscribe: (fn: () => void) => value.subscribe(fn) }
-      await ctx.plugin({ inject: [...inject], apply }, { credentialOnboarding: ref }).await()
+      const hidden = createSnapshotStore<readonly string[] | undefined>(undefined)
+      const hiddenRead = (): readonly string[] | undefined => hidden.getSnapshot()
+      const hiddenRef = {
+        get: hiddenRead,
+        getSnapshot: hiddenRead,
+        subscribe: (fn: () => void) => hidden.subscribe(fn),
+      }
+      await ctx.plugin({ inject: [...inject], apply }, {
+        credentialOnboarding: ref,
+        hiddenProviderTagIds: hiddenRef,
+      }).await()
       const source = automaticSource(slots)
       expect(source.getSnapshot()).toBe(true)
       const listener = vi.fn()

@@ -6,10 +6,10 @@
 # Replaces: Enterprise profile bundle plus downstream account and startup plugins
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/cli/package.json b/apps/cli/package.json
-index b032cd88e87777208cd7e265cd318cfd0189c3c4..c715a4e1e5fb83783d164bbcaa25d1a0f3450e81 100644
+index 598b5dd6c7f1503bbdf0ae32c8bc3a204bf86845..8bb094a1a30b183c6cceddf420241b3a793ecdb5 100644
 --- a/apps/cli/package.json
 +++ b/apps/cli/package.json
-@@ -104,6 +104,8 @@
+@@ -103,6 +103,8 @@
      "@deepseek-ai/dsh-atomic-write": "workspace:*",
      "@deepseek-ai/dsh-agent-preset": "workspace:*",
      "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
@@ -44,10 +44,10 @@ index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..d331c3ce5d29dd587e49c20273e342bc
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index 0b12b9b8083ab928bd9d646534e23ce502771514..2848a4b5bc1be50c40c3ebaba085ec8fd6f9d355 100644
+index 9538c68fef82c55c421dcd9883bce3356c8c1a1f..78ad6ddba4d08926d304de81a4a30834e5433bfc 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -55,6 +55,7 @@
+@@ -56,6 +56,7 @@
      "semver": "^7.8.5",
      "ws": "^8.21.3",
      "@deepseek-ai/dsh-api-gateway": "workspace:*",
@@ -205,12 +205,12 @@ index 8698caaa45fdfa941a41d488f7d594327135f914..f08cc056e0ce208773b31e4be9468f12
            if (busyRef.current) return
            setDraft(''); setError(''); focusEntry.current = true; navigate('entry')
 diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
-index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e0349bbe0d8 100644
+index db280ba3ee31f797bafe7ead78586dc7299ed582..af2a651ac057bcd748df36132abb5bf9f6965503 100644
 --- a/apps/desktop/src/locale.ts
 +++ b/apps/desktop/src/locale.ts
-@@ -31,20 +31,19 @@ export const en = {
-   application: 'Application',
-   fileMenu: 'File',
+@@ -41,20 +41,19 @@ export const en = {
+   toggleMaximize: 'Maximize or restore',
+   closeWindow: 'Close',
    closePage: 'Close Page or Window',
 -  aboutMenu: 'About DeepSeek Harness',
 -  settingsMenu: 'Settings…',
@@ -235,7 +235,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: 'Running tasks will be interrupted.',
    quitScheduledTasks: 'Scheduled tasks will not run while the app is closed.',
    quitActiveAndScheduledTasks: 'Running tasks will be interrupted, and scheduled tasks will not run while the app is closed.',
-@@ -59,7 +58,7 @@ export const en = {
+@@ -69,7 +68,7 @@ export const en = {
    copy: 'Copy',
    paste: 'Paste',
    selectAll: 'Select All',
@@ -244,7 +244,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: 'The application could not start or stopped unexpectedly.',
    startupAddressInUse: 'Another DSH instance (such as dsh web or the desktop app) is running. They cannot start at the same time. Quit the other running DSH instance, then restart.',
    diagnosticTruncated: '… Error details shortened.',
-@@ -74,10 +73,10 @@ export const en = {
+@@ -84,10 +83,10 @@ export const en = {
    restartApplication: 'Restart',
    recoveryOperationFailed: 'The recovery operation failed',
    disableThirdPartyPlugins: 'Disable third-party plugins, back up profile patch, and restart',
@@ -258,7 +258,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: 'Build potential. Explore intelligence.',
    welcomeAuthStarting: 'Opening sign in…',
-@@ -153,7 +152,7 @@ export const en = {
+@@ -163,7 +162,7 @@ export const en = {
    updateFullscreenTimeout: 'Could not exit fullscreen. Exit fullscreen, then retry the update.',
    updateStopFailed: 'Could not safely stop the tasks. The update has not been installed. Please try again later.',
    updateTechnicalDetails: 'View technical details',
@@ -267,9 +267,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: 'New version available: {version}',
    updateDetail: 'Once the download is complete, you can install the update and restart the app.',
    installAndRestart: 'Install and Restart',
-@@ -227,20 +226,19 @@ export const zh = {
-   application: '应用',
-   fileMenu: '文件',
+@@ -247,20 +246,19 @@ export const zh = {
+   toggleMaximize: '最大化或还原',
+   closeWindow: '关闭',
    closePage: '关闭页面或窗口',
 -  aboutMenu: '关于 DeepSeek Harness',
 -  settingsMenu: '设置…',
@@ -294,7 +294,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: '当前正在运行的任务将会中断',
    quitScheduledTasks: '应用关闭期间，定时任务不会运行',
    quitActiveAndScheduledTasks: '当前正在运行的任务将会中断，且应用关闭期间，定时任务不会运行',
-@@ -255,7 +253,7 @@ export const zh = {
+@@ -275,7 +273,7 @@ export const zh = {
    copy: '复制',
    paste: '粘贴',
    selectAll: '全选',
@@ -303,7 +303,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: '应用无法启动或已意外停止。',
    startupAddressInUse: '有其他正在运行的 DSH（如其他 dsh web、桌面端），无法同时启动，请退出其他正在运行的 DSH 后重启。',
    diagnosticTruncated: '… 错误详情已截短。',
-@@ -270,10 +268,10 @@ export const zh = {
+@@ -290,10 +288,10 @@ export const zh = {
    restartApplication: '重启',
    recoveryOperationFailed: '恢复操作失败',
    disableThirdPartyPlugins: '禁用第三方插件、备份 profile patch 并重启',
@@ -317,7 +317,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: '组装无限可能，共探智能上限',
    welcomeAuthStarting: '正在打开登录…',
-@@ -349,7 +347,7 @@ export const zh = {
+@@ -369,7 +367,7 @@ export const zh = {
    updateFullscreenTimeout: '无法退出全屏，请退出全屏后重试更新',
    updateStopFailed: '未能安全停止任务，更新尚未安装，请稍后重试。',
    updateTechnicalDetails: '查看技术详情',
@@ -326,9 +326,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: '发现新版本 {version}',
    updateDetail: '下载完成后，可安装并重启应用。',
    installAndRestart: '安装并重启',
-@@ -421,20 +419,19 @@ export const ja = {
-   application: 'アプリケーション',
-   fileMenu: 'ファイル',
+@@ -451,20 +449,19 @@ export const ja = {
+   toggleMaximize: '最大化または元に戻す',
+   closeWindow: '閉じる',
    closePage: 'ページまたはウィンドウを閉じる',
 -  aboutMenu: 'DeepSeek Harness について',
 -  settingsMenu: '設定…',
@@ -353,7 +353,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: '実行中のタスクは中断されます。',
    quitScheduledTasks: 'アプリの終了中はスケジュールされたタスクが実行されません。',
    quitActiveAndScheduledTasks: '実行中のタスクは中断され、アプリの終了中はスケジュールされたタスクが実行されません。',
-@@ -449,7 +446,7 @@ export const ja = {
+@@ -479,7 +476,7 @@ export const ja = {
    copy: 'コピー',
    paste: '貼り付け',
    selectAll: 'すべて選択',
@@ -362,7 +362,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: 'アプリケーションを起動できなかったか、予期せず停止しました。',
    startupAddressInUse: '別の DSH インスタンス (dsh web やデスクトップアプリなど) が実行中です。同時に起動することはできません。実行中の他の DSH インスタンスを終了してから再起動してください。',
    diagnosticTruncated: '… エラー詳細は省略されています。',
-@@ -464,10 +461,10 @@ export const ja = {
+@@ -494,10 +491,10 @@ export const ja = {
    restartApplication: '再起動',
    recoveryOperationFailed: '復旧操作に失敗しました',
    disableThirdPartyPlugins: 'サードパーティのプラグインを無効化し、プロファイルパッチをバックアップして再起動',
@@ -376,7 +376,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: '可能性を築く。知能を探求する。',
    welcomeAuthStarting: 'ログインを開いています…',
-@@ -543,7 +540,7 @@ export const ja = {
+@@ -573,7 +570,7 @@ export const ja = {
    updateFullscreenTimeout: 'フルスクリーンを終了できませんでした。フルスクリーンを終了してからアップデートを再試行してください。',
    updateStopFailed: 'タスクを安全に停止できませんでした。アップデートはインストールされていません。後でもう一度お試しください。',
    updateTechnicalDetails: '技術的な詳細を表示',
@@ -385,9 +385,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: '新しいバージョンがあります: {version}',
    updateDetail: 'ダウンロードが完了したら、アップデートをインストールしてアプリを再起動できます。',
    installAndRestart: 'インストールして再起動',
-@@ -615,20 +612,19 @@ export const es = {
-   application: 'Solicitud',
-   fileMenu: 'Archivo',
+@@ -655,20 +652,19 @@ export const es = {
+   toggleMaximize: 'Maximizar o restaurar',
+   closeWindow: 'Cerrar',
    closePage: 'Cerrar página o ventana',
 -  aboutMenu: 'Acerca de DeepSeek Harness',
 -  settingsMenu: 'Configuración…',
@@ -412,7 +412,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: 'Las tareas en ejecución se interrumpirán.',
    quitScheduledTasks: 'Las tareas programadas no se ejecutarán mientras la aplicación esté cerrada.',
    quitActiveAndScheduledTasks: 'Las tareas en ejecución se interrumpirán y las tareas programadas no se ejecutarán mientras la aplicación esté cerrada.',
-@@ -643,7 +639,7 @@ export const es = {
+@@ -683,7 +679,7 @@ export const es = {
    copy: 'Copiar',
    paste: 'Pegar',
    selectAll: 'Seleccionar todo',
@@ -421,7 +421,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: 'La aplicación no pudo iniciarse o se detuvo inesperadamente.',
    startupAddressInUse: 'Se está ejecutando otra instancia de DSH (como la web de dsh o la aplicación de escritorio). No pueden empezar al mismo tiempo. Salga de la otra instancia DSH en ejecución y luego reinicie.',
    diagnosticTruncated: '… Detalles del error acortados.',
-@@ -658,10 +654,10 @@ export const es = {
+@@ -698,10 +694,10 @@ export const es = {
    restartApplication: 'Reiniciar',
    recoveryOperationFailed: 'La operación de recuperación falló',
    disableThirdPartyPlugins: 'Deshabilite los complementos de terceros, haga una copia de seguridad del parche del perfil y reinicie',
@@ -435,7 +435,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: 'Desarrollar potencial. Explora la inteligencia.',
    welcomeAuthStarting: 'Abriendo inicio de sesión…',
-@@ -737,7 +733,7 @@ export const es = {
+@@ -777,7 +773,7 @@ export const es = {
    updateFullscreenTimeout: 'No se pudo salir de la pantalla completa. Salga de la pantalla completa y luego vuelva a intentar la actualización.',
    updateStopFailed: 'No se pudieron detener las tareas de forma segura. La actualización no se ha instalado. Inténtelo de nuevo más tarde.',
    updateTechnicalDetails: 'Ver detalles técnicos',
@@ -444,9 +444,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: 'Nueva versión disponible: {version}',
    updateDetail: 'Una vez que se completa la descarga, puede instalar la actualización y reiniciar la aplicación.',
    installAndRestart: 'Instalar y reiniciar',
-@@ -809,20 +805,19 @@ export const fr = {
-   application: 'Application',
-   fileMenu: 'Fichier',
+@@ -859,20 +855,19 @@ export const fr = {
+   toggleMaximize: 'Agrandir ou restaurer',
+   closeWindow: 'Fermer',
    closePage: 'Fermer la page ou la fenêtre',
 -  aboutMenu: 'À propos de DeepSeek Harness',
 -  settingsMenu: 'Paramètres…',
@@ -471,7 +471,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: 'Les tâches en cours seront interrompues.',
    quitScheduledTasks: "Les tâches planifiées ne s'exécuteront pas lorsque l'application est fermée.",
    quitActiveAndScheduledTasks: "Les tâches en cours d'exécution seront interrompues et les tâches planifiées ne s'exécuteront pas tant que l'application sera fermée.",
-@@ -837,7 +832,7 @@ export const fr = {
+@@ -887,7 +882,7 @@ export const fr = {
    copy: 'Copier',
    paste: 'Coller',
    selectAll: 'Sélectionner tout',
@@ -480,7 +480,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: "L'application n'a pas pu démarrer ou s'est arrêtée de manière inattendue.",
    startupAddressInUse: "Une autre instance DSH (telle que le Web dsh ou l'application de bureau) est en cours d'exécution. Ils ne peuvent pas démarrer en même temps. Quittez l'autre instance DSH en cours d'exécution, puis redémarrez.",
    diagnosticTruncated: '… Détails de l’erreur raccourcis.',
-@@ -852,10 +847,10 @@ export const fr = {
+@@ -902,10 +897,10 @@ export const fr = {
    restartApplication: 'Redémarrer',
    recoveryOperationFailed: "L'opération de récupération a échoué",
    disableThirdPartyPlugins: 'Désactivez les plugins tiers, sauvegardez le correctif de profil et redémarrez',
@@ -494,7 +494,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: "Développer le potentiel. Explorez l'intelligence.",
    welcomeAuthStarting: 'Ouverture de la connexion…',
-@@ -931,7 +926,7 @@ export const fr = {
+@@ -981,7 +976,7 @@ export const fr = {
    updateFullscreenTimeout: 'Impossible de quitter le mode plein écran. Quittez le mode plein écran, puis réessayez la mise à jour.',
    updateStopFailed: "Impossible d'arrêter les tâches en toute sécurité. La mise à jour n'a pas été installée. Veuillez réessayer plus tard.",
    updateTechnicalDetails: 'Voir les détails techniques',
@@ -503,9 +503,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: 'Nouvelle version disponible : {version}',
    updateDetail: "Une fois le téléchargement terminé, vous pouvez installer la mise à jour et redémarrer l'application.",
    installAndRestart: 'Installer et redémarrer',
-@@ -1003,20 +998,19 @@ export const de = {
-   application: 'Anwendung',
-   fileMenu: 'Datei',
+@@ -1063,20 +1058,19 @@ export const de = {
+   toggleMaximize: 'Maximieren oder wiederherstellen',
+   closeWindow: 'Schließen',
    closePage: 'Seite oder Fenster schließen',
 -  aboutMenu: 'Über DeepSeek Harness',
 -  settingsMenu: 'Einstellungen…',
@@ -530,7 +530,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: 'Laufende Aufgaben werden unterbrochen.',
    quitScheduledTasks: 'Geplante Aufgaben werden nicht ausgeführt, während die App geschlossen ist.',
    quitActiveAndScheduledTasks: 'Laufende Aufgaben werden unterbrochen und geplante Aufgaben werden nicht ausgeführt, während die App geschlossen ist.',
-@@ -1031,7 +1025,7 @@ export const de = {
+@@ -1091,7 +1085,7 @@ export const de = {
    copy: 'Kopieren',
    paste: 'Einfügen',
    selectAll: 'Alles auswählen',
@@ -539,7 +539,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: 'Die Anwendung konnte nicht gestartet werden oder wurde unerwartet gestoppt.',
    startupAddressInUse: 'Eine andere DSH-Instanz (z. B. dsh Web oder die Desktop-App) wird ausgeführt. Sie können nicht gleichzeitig starten. Beenden Sie die andere laufende DSH-Instanz und starten Sie sie neu.',
    diagnosticTruncated: '… Fehlerdetails gekürzt.',
-@@ -1046,10 +1040,10 @@ export const de = {
+@@ -1106,10 +1100,10 @@ export const de = {
    restartApplication: 'Neustart',
    recoveryOperationFailed: 'Der Wiederherstellungsvorgang ist fehlgeschlagen',
    disableThirdPartyPlugins: 'Deaktivieren Sie Plugins von Drittanbietern, sichern Sie den Profil-Patch und starten Sie neu',
@@ -553,7 +553,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: 'Potenzial aufbauen. Entdecken Sie Intelligenz.',
    welcomeAuthStarting: 'Anmeldung wird geöffnet…',
-@@ -1125,7 +1119,7 @@ export const de = {
+@@ -1185,7 +1179,7 @@ export const de = {
    updateFullscreenTimeout: 'Der Vollbildmodus konnte nicht beendet werden. Beenden Sie den Vollbildmodus und versuchen Sie dann erneut, das Update durchzuführen.',
    updateStopFailed: 'Die Aufgaben konnten nicht sicher gestoppt werden. Das Update wurde nicht installiert. Bitte versuchen Sie es später noch einmal.',
    updateTechnicalDetails: 'Technische Details anzeigen',
@@ -562,9 +562,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: 'Neue Version verfügbar: {version}',
    updateDetail: 'Sobald der Download abgeschlossen ist, können Sie das Update installieren und die App neu starten.',
    installAndRestart: 'Installieren und neu starten',
-@@ -1197,20 +1191,19 @@ export const ru = {
-   application: 'Приложение',
-   fileMenu: 'Файл',
+@@ -1267,20 +1261,19 @@ export const ru = {
+   toggleMaximize: 'Развернуть или восстановить',
+   closeWindow: 'Закрыть',
    closePage: 'Закрыть страницу или окно',
 -  aboutMenu: 'О DeepSeek Harness',
 -  settingsMenu: 'Настройки…',
@@ -589,7 +589,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: 'Выполнение задач будет прервано.',
    quitScheduledTasks: 'Запланированные задачи не будут выполняться, пока приложение закрыто.',
    quitActiveAndScheduledTasks: 'Выполнение задач будет прервано, а запланированные задачи не будут выполняться, пока приложение закрыто.',
-@@ -1225,7 +1218,7 @@ export const ru = {
+@@ -1295,7 +1288,7 @@ export const ru = {
    copy: 'Копировать',
    paste: 'Вставить',
    selectAll: 'Выбрать все',
@@ -598,7 +598,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: 'Приложение не могло запуститься или неожиданно остановилось.',
    startupAddressInUse: 'Другой экземпляр DSH (например, веб-приложение dsh или настольное приложение) запущен. Они не могут начаться одновременно. Закройте другой работающий экземпляр DSH, а затем перезапустите.',
    diagnosticTruncated: '… Подробности об ошибках сокращены.',
-@@ -1240,10 +1233,10 @@ export const ru = {
+@@ -1310,10 +1303,10 @@ export const ru = {
    restartApplication: 'Перезапустить',
    recoveryOperationFailed: 'Операция восстановления не удалась',
    disableThirdPartyPlugins: 'Отключите сторонние плагины, создайте резервную копию патча профиля и перезапустите.',
@@ -612,7 +612,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: 'Развивайте потенциал. Исследуйте интеллект.',
    welcomeAuthStarting: 'Открытие входа в систему…',
-@@ -1319,7 +1312,7 @@ export const ru = {
+@@ -1389,7 +1382,7 @@ export const ru = {
    updateFullscreenTimeout: 'Не удалось выйти из полноэкранного режима. Выйдите из полноэкранного режима и повторите попытку обновления.',
    updateStopFailed: 'Не удалось безопасно остановить задачи. Обновление не установлено. Пожалуйста, повторите попытку позже.',
    updateTechnicalDetails: 'Посмотреть технические подробности',
@@ -621,9 +621,9 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateAvailable: 'Доступна новая версия: {version}.',
    updateDetail: 'После завершения загрузки вы можете установить обновление и перезапустить приложение.',
    installAndRestart: 'Установить и перезапустить',
-@@ -1391,20 +1384,19 @@ export const pt = {
-   application: 'Aplicativo',
-   fileMenu: 'Arquivo',
+@@ -1471,20 +1464,19 @@ export const pt = {
+   toggleMaximize: 'Maximizar ou restaurar',
+   closeWindow: 'Fechar',
    closePage: 'Fechar página ou janela',
 -  aboutMenu: 'Sobre DeepSeek Harness',
 -  settingsMenu: 'Configurações…',
@@ -648,7 +648,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    quitActiveTasks: 'As tarefas em execução serão interrompidas.',
    quitScheduledTasks: 'As tarefas agendadas não serão executadas enquanto o aplicativo estiver fechado.',
    quitActiveAndScheduledTasks: 'As tarefas em execução serão interrompidas e as tarefas agendadas não serão executadas enquanto o aplicativo estiver fechado.',
-@@ -1419,7 +1411,7 @@ export const pt = {
+@@ -1499,7 +1491,7 @@ export const pt = {
    copy: 'Copiar',
    paste: 'Colar',
    selectAll: 'Selecionar tudo',
@@ -657,7 +657,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    fatalSummary: 'O aplicativo não pôde ser iniciado ou parou inesperadamente.',
    startupAddressInUse: 'Outra instância DSH (como dsh web ou aplicativo de desktop) está em execução. Eles não podem começar ao mesmo tempo. Saia da outra instância DSH em execução e reinicie.',
    diagnosticTruncated: '… Detalhes do erro reduzidos.',
-@@ -1434,10 +1426,10 @@ export const pt = {
+@@ -1514,10 +1506,10 @@ export const pt = {
    restartApplication: 'Reiniciar',
    recoveryOperationFailed: 'A operação de recuperação falhou',
    disableThirdPartyPlugins: 'Desative plug-ins de terceiros, faça backup do patch do perfil e reinicie',
@@ -671,7 +671,7 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    welcomeTaglineAfter: '',
    welcomeDescription: 'Construir potencial. Explore a inteligência.',
    welcomeAuthStarting: 'Abrindo login…',
-@@ -1513,7 +1505,7 @@ export const pt = {
+@@ -1593,7 +1585,7 @@ export const pt = {
    updateFullscreenTimeout: 'Não foi possível sair da tela cheia. Saia da tela inteira e tente atualizar novamente.',
    updateStopFailed: 'Não foi possível interromper as tarefas com segurança. A atualização não foi instalada. Por favor, tente novamente mais tarde.',
    updateTechnicalDetails: 'Ver detalhes técnicos',
@@ -681,10 +681,10 @@ index ea261784b1cb11fb0ba97bacf20273b73a88e7ce..8a2789abd523d49f03d187f03c2d9e03
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77b69cd121 100644
+index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f002b305b2 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -52,6 +52,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+@@ -53,6 +53,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
  import { openWelcomeWindow } from './welcome-window.ts'
  import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
  import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
@@ -692,7 +692,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
  import { DesktopUpdateJournal } from './update-journal.ts'
  import { DesktopUpdatePreparationError } from './update-error.ts'
  import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
-@@ -393,6 +394,32 @@ async function main(): Promise<void> {
+@@ -418,6 +419,32 @@ async function main(): Promise<void> {
    const resources = runtimeResources()
    const paths = resolveDesktopPaths()
    const development = !app.isPackaged
@@ -725,7 +725,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
    const primaryRuntime = development
      ? developmentPrimaryRuntime()
      : join(process.resourcesPath, 'runtime', 'primary-runtime')
-@@ -409,7 +436,16 @@ async function main(): Promise<void> {
+@@ -434,7 +461,16 @@ async function main(): Promise<void> {
      return result.environment
    })
    let hostEnvironment: NodeJS.ProcessEnv = process.env
@@ -743,7 +743,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
    let quitting = false
    let startup: Promise<void> | undefined
    let workspaceRecovery: Promise<void> | undefined
-@@ -512,6 +548,44 @@ async function main(): Promise<void> {
+@@ -539,6 +575,44 @@ async function main(): Promise<void> {
    let returnedAttempt: string | undefined
    let pendingWelcomeNotice: WelcomeNotice | undefined
    let previousAccountStatus: string | undefined
@@ -788,7 +788,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
    const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
      assertDesktopSender(event, ['app'])
      if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
-@@ -580,38 +654,11 @@ async function main(): Promise<void> {
+@@ -607,38 +681,11 @@ async function main(): Promise<void> {
          if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
          stopAccount?.()
          const accountBackend = welcomeBackend.account
@@ -829,7 +829,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
              pendingWelcomeNotice = 'session-expired'
              if (enteredWorkspace) {
                enteredWorkspace = false
-@@ -644,6 +691,18 @@ async function main(): Promise<void> {
+@@ -671,6 +718,18 @@ async function main(): Promise<void> {
      if (state.phase === 'error') reportFatal(state.failure, 'host')
      else if (!shuttingDown) backendReady = state.phase === 'ready'
    })
@@ -848,7 +848,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
  
    const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
    const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
-@@ -1244,7 +1303,7 @@ async function main(): Promise<void> {
+@@ -1276,7 +1335,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -857,7 +857,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1294,9 +1353,6 @@ async function main(): Promise<void> {
+@@ -1333,9 +1392,6 @@ async function main(): Promise<void> {
          click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
        : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
      { type: 'separator' },
@@ -866,8 +866,8 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
 -    { type: 'separator' },
      { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
      ...process.platform === 'darwin' || process.platform === 'win32'
-       ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
-@@ -1466,9 +1522,13 @@ async function main(): Promise<void> {
+       || (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE && process.getuid?.() !== 0)
+@@ -1578,9 +1634,13 @@ async function main(): Promise<void> {
      })
      return window
    }
@@ -882,7 +882,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
      await navigateMain(applicationUrl)
      if (isQuitting() || recovery.active || window.isDestroyed()) return
      if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
-@@ -1502,6 +1562,7 @@ async function main(): Promise<void> {
+@@ -1614,6 +1674,7 @@ async function main(): Promise<void> {
      }
      openingWelcome ??= (async () => {
        welcomeWindow = await openWelcomeWindow(locale, {
@@ -890,7 +890,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
          analytics: track,
          analyticsEnabled: () => Promise.resolve(analyticsEnabled),
          takeNotice: () => {
-@@ -1511,10 +1572,30 @@ async function main(): Promise<void> {
+@@ -1623,10 +1684,30 @@ async function main(): Promise<void> {
          },
          startSignIn: async () => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -923,7 +923,7 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
            return welcomeBackend.account.cancel(id)
          },
          copySignInLink: async (id) => {
-@@ -1562,11 +1643,13 @@ async function main(): Promise<void> {
+@@ -1675,11 +1756,13 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()
@@ -939,13 +939,13 @@ index ede9ee2cb1cda235cd9e0a8894ff04cd44bb5c68..b4d19505aff86a00747a77eaa55ffc77
      }
    }
 diff --git a/apps/desktop/src/preload-welcome.ts b/apps/desktop/src/preload-welcome.ts
-index 6748367e81aff2bbe2e7c862f9b0a21ccd8508ac..2bfb272c6bc6774c1e29bd05eca58b9c6f8fd5a2 100644
+index 4b011c30d67bcd92d318a2ae24e60c4d624c1a6e..9797d11176f3fdeb5ae722f246cb89b9cf821562 100644
 --- a/apps/desktop/src/preload-welcome.ts
 +++ b/apps/desktop/src/preload-welcome.ts
-@@ -8,8 +8,10 @@ import { WELCOME_IPC, type WelcomeApi, type WelcomeNotice, type WelcomeSaveResul
- const prefix = '--dsh-welcome-locale='
+@@ -10,8 +10,10 @@ const prefix = '--dsh-welcome-locale='
  const locale = process.argv.find(argument => argument.startsWith(prefix))?.slice(prefix.length)
  if (locale === undefined) throw new Error('desktop welcome: missing window locale')
+ if (process.platform === 'linux') installLinuxCaption(locale)
 +const authRequired = process.argv.includes('--dsh-welcome-auth-required=1')
  const api: WelcomeApi = {
    ...resolveDesktopLocale(locale),
@@ -1199,7 +1199,7 @@ index 1c8fd919d05f5372e0b4f8089a81024dfdbd54cf..87c25dd7bd061943c13ea5852e2a05c1
        return localePreference(settings.namespaces)
      },
 diff --git a/apps/desktop/src/welcome-window.ts b/apps/desktop/src/welcome-window.ts
-index 61fda9e36a06b31595bd106726ecc9292390c558..ce7dec1e256b8395f19098fc539d778801f13ae4 100644
+index 821e7450071c8347fabdbc232b9198760c7a7842..0b297e95610de33458fd8d12eb5f1a8cd1f141f0 100644
 --- a/apps/desktop/src/welcome-window.ts
 +++ b/apps/desktop/src/welcome-window.ts
 @@ -13,7 +13,9 @@ import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
@@ -1213,7 +1213,7 @@ index 61fda9e36a06b31595bd106726ecc9292390c558..ce7dec1e256b8395f19098fc539d7788
    return {
      width: 600,
      height: 700,
-@@ -38,7 +40,8 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
+@@ -39,7 +41,8 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
      } as const : {}),
      webPreferences: {
        preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),
@@ -1223,7 +1223,7 @@ index 61fda9e36a06b31595bd106726ecc9292390c558..ce7dec1e256b8395f19098fc539d7788
        nodeIntegration: false,
        contextIsolation: true,
        sandbox: true,
-@@ -57,7 +60,7 @@ let disposeActiveHandlers: (() => void) | undefined
+@@ -58,7 +61,7 @@ let disposeActiveHandlers: (() => void) | undefined
   * @returns the visible window; a failed load destroys it before rejecting.
   */
  export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
@@ -1384,7 +1384,7 @@ index 7baf913be3150b87f0d0a80bfafb8c2e78cf615e..58fc16bf65b76e985ea42a82d154437d
  登录
  添加 API Key
 diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
-index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d69d924f9 100644
+index 600ffbc69da26e819d4b0ac65ecafdb91c524bd8..d2c2fd1befd7d523aa5c18a872d821dd8fd2afca 100644
 --- a/apps/desktop/tests/main-startup.spec.ts
 +++ b/apps/desktop/tests/main-startup.spec.ts
 @@ -9,7 +9,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
@@ -1395,7 +1395,7 @@ index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d
  import { MANDATORY_IPC } from '../src/mandatory-update-ipc.ts'
  import { DesktopHostFatalError, DesktopHostUncleanExitError } from '../src/host-process.ts'
  import { en, zh } from '../src/locale.ts'
-@@ -137,12 +136,15 @@ const harness = await vi.hoisted(async () => {
+@@ -142,12 +141,15 @@ const harness = await vi.hoisted(async () => {
      isEnabled() { return this.enabled }
      focused = true
      isFocused() { return this.focused }
@@ -1412,7 +1412,7 @@ index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d
      static getAllWindows() { return windows.filter(window => !window.destroyed) }
      setMenu() {}
      getContentBounds() { return { x: 0, y: 0, width: 900, height: 650 } }
-@@ -458,7 +460,10 @@ vi.mock('../src/welcome-backend.ts', () => ({
+@@ -465,7 +467,10 @@ vi.mock('../src/welcome-backend.ts', () => ({
        readLocalePreference: async () => null,
        read: async (): Promise<unknown> => (await harness.hosts.at(-1)!.fetch()).json() as Promise<unknown>,
        save: async () => ({ ok: true }),
@@ -1424,7 +1424,7 @@ index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d
      }
    },
  }))
-@@ -908,7 +913,7 @@ describe('desktop main startup', () => {
+@@ -924,7 +929,7 @@ describe('desktop main startup', () => {
      const menu = applicationMenuItems()
      const visible = menu.filter(item => item.visible !== false)
      expect(visible.map(item => item.role === 'quit' ? 'quit' : item.label ?? item.type)).toEqual([
@@ -1433,7 +1433,7 @@ index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d
        ...platform === 'linux' ? [] : [messages.cliCommandMenu],
        'separator', ...packaged ? [] : [messages.reloadPageMenu, messages.restartAppHostMenu],
        messages.toggleDevToolsMenu, 'separator',
-@@ -969,7 +974,7 @@ describe('desktop main startup', () => {
+@@ -986,7 +991,7 @@ describe('desktop main startup', () => {
      await vi.advanceTimersByTimeAsync(0)
      const zh = locale === 'zh-CN'
      expect(harness.dialog.showMessageBox).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -1442,27 +1442,30 @@ index 33667a8cea1f6dcbc3ec8c5429a287ffdc802f08..cf40d1665635b32cda975ab89db80c4d
        detail: zh ? '版本 V1.0.0' : 'Version V1.0.0', buttons: [zh ? '确定' : 'OK'], cancelId: 0,
      }))
      // A dialog that cannot open is logged, not surfaced as an unhandled rejection.
-@@ -1478,7 +1483,7 @@ describe('desktop main startup', () => {
+@@ -1505,8 +1510,8 @@ describe('desktop main startup', () => {
      expect(() => handler(event, 'application', NaN, 34)).toThrow('invalid popup request')
      const application = handler(event, 'application', 48, 34)
      expect(harness.menu.buildFromTemplate.mock.lastCall![0].map(item => item.label ?? item.type)).toEqual([
--      '关于 DeepSeek Harness', 'separator', '设置…', 'separator', '检查更新…', '管理 dsh 命令…', 'separator', zh.toggleDevToolsMenu, 'separator', '退出',
-+      '关于 十禾经智 harness', 'separator', '检查更新…', '管理 dsh 命令…', 'separator', zh.toggleDevToolsMenu, 'separator', '退出',
+-      '关于 DeepSeek Harness', 'separator', '设置…', 'separator', '检查更新…', ...platform === 'win32' ? ['管理 dsh 命令…'] : [],
+-      'separator', zh.toggleDevToolsMenu, 'separator', platform === 'win32' ? '退出' : '退出 DeepSeek Harness',
++      zh.aboutMenu, 'separator', zh.checkUpdatesMenu, ...platform === 'win32' ? [zh.cliCommandMenu] : [],
++      'separator', zh.toggleDevToolsMenu, 'separator', platform === 'win32' ? zh.exitApplication : zh.quitApplication,
      ])
      expect(harness.popup.mock.lastCall![0]).toMatchObject({ window, x: 48, y: 34 })
      expect(harness.popup.mock.lastCall![0].callback).toBeTypeOf('function')
-@@ -1526,8 +1531,8 @@ describe('desktop main startup', () => {
-       : undefined)
+@@ -1569,7 +1574,10 @@ describe('desktop main startup', () => {
+       [en.substitutionsMenu, [['showSubstitutions'], ['separator'], ['toggleSmartQuotes'], ['toggleSmartDashes'], ['toggleTextReplacement']]],
+       [en.speechMenu, [['startSpeaking'], ['stopSpeaking']]]])
      const application = template[0]!.submenu as MenuItemConstructorOptions[]
-     expect(application.filter(item => item.visible !== false).map(describeItem)).toEqual(platform === 'darwin'
--      ? ['about', 'separator', en.settingsMenu, 'separator', en.checkUpdatesMenu, en.cliCommandMenu, 'separator', 'toggleDevTools', 'separator', 'hide', 'hideOthers', 'unhide', 'separator', 'quit']
--      : ['about', 'separator', en.settingsMenu, 'separator', en.checkUpdatesMenu, 'separator', 'toggleDevTools', 'separator', 'quit'])
-+      ? ['about', 'separator', en.checkUpdatesMenu, en.cliCommandMenu, 'separator', 'toggleDevTools', 'separator', 'hide', 'hideOthers', 'unhide', 'separator', 'quit']
-+      : ['about', 'separator', en.checkUpdatesMenu, 'separator', 'toggleDevTools', 'separator', 'quit'])
+-    expect(application.filter(item => item.visible !== false).map(describeItem)).toEqual(['about', 'separator', en.settingsMenu, 'separator', en.checkUpdatesMenu, en.cliCommandMenu, 'separator', 'toggleDevTools', 'separator', 'hide', 'hideOthers', 'unhide', 'separator', 'quit'])
++    expect(application.filter(item => item.visible !== false).map(describeItem)).toEqual([
++      'about', 'separator', en.checkUpdatesMenu, en.cliCommandMenu, 'separator', 'toggleDevTools', 'separator',
++      'hide', 'hideOthers', 'unhide', 'separator', 'quit',
++    ])
      expect(harness.menu.setApplicationMenu).toHaveBeenCalledOnce()
    })
  
-@@ -1547,71 +1552,11 @@ describe('desktop main startup', () => {
+@@ -1589,71 +1597,11 @@ describe('desktop main startup', () => {
      } finally { harness.app.name = originalName }
    })
  
@@ -1722,7 +1725,7 @@ index 575c7423a0dd07ca7de1be811b2c1bf7284eda78..42a3827dfc3b7cb953a6860309dc343a
      fireEvent.click(view.button('#api-key'))
      expect(view.document.activeElement).toBe(view.input)
 diff --git a/apps/desktop/tests/welcome-window.spec.ts b/apps/desktop/tests/welcome-window.spec.ts
-index 6d2807c4255efc3706b477dc201a6e96c82eb125..7f1d42522549f3409bde1770c50261f38d855dcd 100644
+index 18e1d30e1144085524eaff655cc731b13bc824d5..a7b8468de928f531e1e946722b71b8da754f70e8 100644
 --- a/apps/desktop/tests/welcome-window.spec.ts
 +++ b/apps/desktop/tests/welcome-window.spec.ts
 @@ -40,6 +40,7 @@ function createWindow() {
@@ -1733,7 +1736,7 @@ index 6d2807c4255efc3706b477dc201a6e96c82eb125..7f1d42522549f3409bde1770c50261f3
    analyticsEnabled: async () => true,
    takeNotice: async () => undefined,
    startSignIn: async () => ({ links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out' as const, attempt: null }),
-@@ -185,6 +186,8 @@ describe('desktop welcome window', () => {
+@@ -186,6 +187,8 @@ describe('desktop welcome window', () => {
      expect(needsWelcome({ loggedIn: false, hasApiKey: false })).toBe(true)
      expect(needsWelcome({ loggedIn: false, hasApiKey: true })).toBe(false)
      expect(needsWelcome({ loggedIn: true, hasApiKey: true })).toBe(false)

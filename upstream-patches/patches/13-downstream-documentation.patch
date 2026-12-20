@@ -891,7 +891,7 @@ index 0000000000000000000000000000000000000000..de0dd288cfb9f95b0775b66d70ceec7f
 +单元测试覆盖 Schema 映射、未知 JSON 参数、表单保留与 request ID、状态筛选、本地化标签、详情加载失败、选择后刷新、单次 401 刷新、超大响应、排序和 profile 组合。真实 Host/Client/账号组合的浏览器场景覆盖报表选择、生成、运行详情、下载操作、浅色与深色主题，以及 390px 视口无页面级横向滚动。
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..43d87ebd2ad4f5c574ccdbb9d19463223af73052
+index 0000000000000000000000000000000000000000..c8443ec28134e4b8168b5f339416e77839924081
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.i18n.yaml
 @@ -0,0 +1,25 @@
@@ -906,8 +906,8 @@ index 0000000000000000000000000000000000000000..43d87ebd2ad4f5c574ccdbb9d1946322
 +  en: 47f5276c33dbf500
 +  zh: 4d024f9661c10972
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/decision:
-+  en: 91bc5710766be6dd
-+  zh: 1d0c3894823c5b4f
++  en: c625636b8d07317f
++  zh: 7098e1f9a97986a1
 +/agent-note-downstream-isolation-and-auditable-upstream-patches/verified-workflow:
 +  en: d9e696e0f2bc9cc0
 +  zh: 7077a18e76a56fe5
@@ -922,7 +922,7 @@ index 0000000000000000000000000000000000000000..43d87ebd2ad4f5c574ccdbb9d1946322
 +  zh: 58037d25dd599843
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..781ef02c8cb96fbd52bceb8664b1658fb3f79738
+index 0000000000000000000000000000000000000000..2f97a3841b62601f55b0840a3fa7c391dfa9905a
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.md
 @@ -0,0 +1,42 @@
@@ -940,7 +940,7 @@ index 0000000000000000000000000000000000000000..781ef02c8cb96fbd52bceb8664b1658f
 +
 +Downstream runtime code lives under `packages/downstream` and registers through Cordis rows, bundles, profiles, or documented extension points. Upstream merges may add files around that tree but never edit it directly. Each downstream package owns its configuration, README, tests, and snapshots.
 +
-+Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.3.0-rc.2` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, stale, or non-applying ownership.
++Unavoidable upstream edits live in the ordered patches under `upstream-patches/`. `manifest.json` assigns every changed upstream path to one concern and records its owner, reason, verification command, and replacement. The immutable `custom-upstream-base-0.3.0-rc.4` tag names the official baseline. `pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` applies the set; `check-upstream-patches.ts` rejects missing, duplicate, stale, or non-applying ownership.
 +
 +Root and subtree agent instructions require an extension-point, downstream-package, or audited-patch decision before behavior changes. `pnpm run hygiene` and the CI static checks run `verify-downstream-boundary` and `verify-upstream-patches`. The pre-commit hook runs the same checks. The boundary check derives new package ownership from the diff against the recorded official baseline, and the patch check compares each stored patch byte-for-byte with the current upstream diff before verifying that it applies.
 +
@@ -970,7 +970,7 @@ index 0000000000000000000000000000000000000000..781ef02c8cb96fbd52bceb8664b1658f
 +Desktop branding, installer assets, the desktop authentication shell, and `hiddenProviderTagIds` still require patches because no complete extension point exists. Changes outside patched files can also break behavior, so targeted tests and live acceptance remain mandatory after every upstream merge.
 diff --git a/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..42f68767351eb19c8d092de088b9da1d1f963b8c
+index 0000000000000000000000000000000000000000..595c588aa9f4f8ccf7f77d561442b148fc78cc4f
 --- /dev/null
 +++ b/.agents/notes/implemented/process/2026-11-26-downstream-isolation-and-auditable-upstream-patches.zh.md
 @@ -0,0 +1,42 @@
@@ -988,7 +988,7 @@ index 0000000000000000000000000000000000000000..42f68767351eb19c8d092de088b9da1d
 +
 +下游运行时代码位于 `packages/downstream`，通过 Cordis 行、bundle、profile 或已记录的扩展点注册。上游合并可以在该目录旁增加文件，但不能直接编辑它。每个下游包拥有自己的配置、README、测试和快照。
 +
-+不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.3.0-rc.2` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复、陈旧或无法应用的归属。
++不可避免的上游修改保存在 `upstream-patches/` 下的有序补丁中。`manifest.json` 把每个上游变更路径分配到一个关注点，并记录所有者、原因、验证命令和替代关系。不可变的 `custom-upstream-base-0.3.0-rc.4` 标签指定官方基线。`pnpm exec tsx scripts/downstream/apply-upstream-patches.ts` 应用补丁集；`check-upstream-patches.ts` 拒绝缺失、重复、陈旧或无法应用的归属。
 +
 +根目录和子目录的 agent 指令要求在改变行为前，先决定使用扩展点、下游包，还是经过审计的补丁。`pnpm run hygiene` 和 CI 静态检查会运行 `verify-downstream-boundary` 与 `verify-upstream-patches`，pre-commit 钩子也会运行相同检查。边界检查根据相对已记录官方基线的 diff 推导新包的归属；补丁检查先逐字节比较每个已存补丁与当前上游 diff，再验证其可应用性。
 +
@@ -3200,19 +3200,19 @@ index 0000000000000000000000000000000000000000..f91129854832a559bc5e2843c2618761
 +
 +None.
 diff --git a/docs/subsystems/README.i18n.yaml b/docs/subsystems/README.i18n.yaml
-index d844b8b618f2ebe8de21a15a8b5be856641fbfff..64966b0f55bdf97024e000326bc577c72d27c1e2 100644
+index a12c0a5c28ed4f2dc6d511415411e71f442a5d39..edce00d2bbf2b0da09195c0b082d9d3ce17dce7e 100644
 --- a/docs/subsystems/README.i18n.yaml
 +++ b/docs/subsystems/README.i18n.yaml
 @@ -3,5 +3,5 @@
  # After editing either side, bring the other along and re-record with:
  #   pnpm run verify-translation-pairing --write docs/subsystems/README.md
  /subsystems:
--  en: 812f7a07f3f1ed37
--  zh: 46843fef6fb81ab2
-+  en: 014d17094eca1ac2
-+  zh: dfff31547de95902
+-  en: 84af5b169874f9ad
+-  zh: d293e9786f0a69c9
++  en: 954cc7fa6874c609
++  zh: c4c82b1f741af3cf
 diff --git a/docs/subsystems/README.md b/docs/subsystems/README.md
-index a29a928f40ef03d5e5f258e6f697a8190d353944..3c2adfe68b7075a1bdbc85940f6767acf4b35c5c 100644
+index 3d7f0aa65bcb1d05e9a91638068a509baca93e07..fe7a03c04431c16bd343b1c2489b493baeba1d4d 100644
 --- a/docs/subsystems/README.md
 +++ b/docs/subsystems/README.md
 @@ -27,6 +27,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures
@@ -3224,7 +3224,7 @@ index a29a928f40ef03d5e5f258e6f697a8190d353944..3c2adfe68b7075a1bdbc85940f6767ac
  | [feedback.md](feedback.md) | lifecycle-bound per-message feedback records, optimistic versions, sidecar persistence, and the Host Remote contract |
  | [session-title.md](session-title.md) | durable title snapshots, cited source-message seqs, and the asynchronous provider contract |
 diff --git a/docs/subsystems/README.zh.md b/docs/subsystems/README.zh.md
-index 6f6946942e3b8552bb654dfd99d17871e3d13750..470bca4dd03b1a35678d37b62277266ed8414315 100644
+index 29f3fd956753e0b956ceb4632c7960f810f1fc4b..b9681d79d41d32564c5aace3a4c85fb9a635ba01 100644
 --- a/docs/subsystems/README.zh.md
 +++ b/docs/subsystems/README.zh.md
 @@ -27,6 +27,7 @@
@@ -4315,25 +4315,25 @@ index 350185cc98d1cafdac26f48dc377384884eec284..f47c7b55ed83d30d4dfbcdd7b9ab223e
  
  [English](index.md) | 中文
 diff --git a/packages/README.i18n.yaml b/packages/README.i18n.yaml
-index 66f6743e6b12935a36c874b4947a6a7dca3b4085..4be44a390ac0d84cbf919a93279f9f684bbd1049 100644
+index ef11b9590072cb5fcacff2b39dab0221cc0a6e91..74f3c7b1107acdb689be811b6c1241e1ce582467 100644
 --- a/packages/README.i18n.yaml
 +++ b/packages/README.i18n.yaml
 @@ -15,8 +15,8 @@
    en: ffc55792d6e922e1
    zh: 83bd759638857e2d
  /packages/package-groups:
--  en: 1dca5fa77692153e
--  zh: 5c35a4feb1084627
-+  en: e76afb2e7d167003
-+  zh: fb847081e8727aaf
+-  en: 78ac673659b2dfd8
+-  zh: 91490626361e97db
++  en: 3a3d8760bfc51fd8
++  zh: b7ca504777e16b36
  /packages/release-expectations:
    en: 236081c1659b25ab
    zh: 809110adf003802e
 diff --git a/packages/README.md b/packages/README.md
-index ca658578971f2d7819937182d66e6b2b2986ad98..48c7fa3f68b64b9eb5b77ca46b8f788d3ffc6e29 100644
+index a905e20d4d3c3d03c93d26d3ce74e8075b8cd7ce..3f7a3bcfdd2bba59bd06912f1eaa14d0b79ef3c6 100644
 --- a/packages/README.md
 +++ b/packages/README.md
-@@ -82,6 +82,7 @@ Every package lives in exactly one group; new packages join existing groups, and
+@@ -81,6 +81,7 @@ Every package lives in exactly one group; new packages join existing groups, and
  | [`shared-texture/`](shared-texture/README.md) | Shared GPU textures and native frame forwarding to Desktop |
  | [`host/`](host/README.md) | Web GUI host services, directory picking, application launch, plugin inventory, and product telemetry |
  | [`client/`](client/README.md) | Web-GUI browser half: shell, wire, object services, slots, `ui-*` plugins |
@@ -4342,10 +4342,10 @@ index ca658578971f2d7819937182d66e6b2b2986ad98..48c7fa3f68b64b9eb5b77ca46b8f788d
  | [`util/`](util/README.md) | Low-level utilities and data-only package lists shared across groups (`Branded<B>`, home/path helpers, timeout, retention, official bundle lists) |
  
 diff --git a/packages/README.zh.md b/packages/README.zh.md
-index a28f056b82dd7b067112e4c38111aad7b88d85d2..9c90325f2cf9bb58d48c96c4b1502a442439a342 100644
+index 0b058bd795be1346f596a05dcc9afa52e32c7b09..7874a3e54cb3d5fd1fa2fda7157cfdfa6bacae10 100644
 --- a/packages/README.zh.md
 +++ b/packages/README.zh.md
-@@ -82,6 +82,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
+@@ -81,6 +81,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
  | [`shared-texture/`](shared-texture/README.zh.md) | GPU 纹理共享及向 Desktop 转发原生画面 |
  | [`host/`](host/README.zh.md) | Web GUI 宿主服务、目录选择、应用启动、插件清单和产品遥测 |
  | [`client/`](client/README.zh.md) | web GUI 浏览器半侧：shell、协议层、对象服务、slot、`ui-*` 插件 |
@@ -4354,7 +4354,7 @@ index a28f056b82dd7b067112e4c38111aad7b88d85d2..9c90325f2cf9bb58d48c96c4b1502a44
  | [`util/`](util/README.zh.md) | 组间共享的低层工具与纯数据包列表（`Branded<B>`、home／路径辅助函数、超时、留存、官方组合包列表） |
  
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
-index 6a440a05c6f651174fd4c592cd7243d7479e804d..5dd50c1101f8a6bf7bb1892380877bcb5e0361ef 100644
+index 819a39ff40232e27e6e6386859fdce57258dc795..3cfc8d6c188ead64f20e9724a4b190d9b6233ad6 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 @@ -232,6 +232,24 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
@@ -4383,10 +4383,10 @@ index 6a440a05c6f651174fd4c592cd7243d7479e804d..5dd50c1101f8a6bf7bb1892380877bcb
  
  | Package | Config | Description |
 diff --git a/website/docs.ts b/website/docs.ts
-index 2223264b5d9452feac3883c10b186d7486c5c53d..b8a074eb9e446e4bd8634c6b74c13e576f07baaf 100644
+index 502a7915fd6bdf90705ea5543ae0dc50ac30150f..148a61440974ebc2c02ba3f6087973739dd576db 100644
 --- a/website/docs.ts
 +++ b/website/docs.ts
-@@ -411,6 +411,7 @@ const subsystemGroups = [
+@@ -410,6 +410,7 @@ const subsystemGroups = [
      ['workspace.md', '工作区', 'Workspaces'],
      ['settings.md', '用户设置', 'User settings'],
      ['credentials.md', '用户凭据', 'User credentials'],
