@@ -51,6 +51,47 @@ export interface ParameterSummaryFormat {
   readonly range: string
 }
 
+/** Localized templates used to format a completed job's elapsed time. */
+export interface JobDurationFormat {
+  /** Placeholder when no valid completion time exists. */
+  readonly missing: string
+  /** Seconds template containing `{seconds}`. */
+  readonly seconds: string
+  /** Minutes and seconds template containing `{minutes}` and `{seconds}`. */
+  readonly minutes: string
+  /** Hours and minutes template containing `{hours}` and `{minutes}`. */
+  readonly hours: string
+}
+
+/**
+ * Format one job's elapsed time from its submission and completion timestamps.
+ * @param createdAt - ISO-8601 submission time.
+ * @param finishedAt - ISO-8601 completion time, when available.
+ * @param format - localized time templates.
+ * @returns formatted elapsed time or the missing-value placeholder.
+ */
+export function formatJobDuration(
+  createdAt: string,
+  finishedAt: string | undefined,
+  format: JobDurationFormat,
+): string {
+  if (finishedAt === undefined) return format.missing
+  const elapsed = Date.parse(finishedAt) - Date.parse(createdAt)
+  if (!Number.isFinite(elapsed) || elapsed < 0) return format.missing
+  const seconds = Math.floor(elapsed / 1000)
+  if (seconds < 60) return format.seconds.replace('{seconds}', String(seconds))
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) {
+    return format.minutes
+      .replace('{minutes}', String(minutes))
+      .replace('{seconds}', String(seconds % 60))
+  }
+  const hours = Math.floor(minutes / 60)
+  return format.hours
+    .replace('{hours}', String(hours))
+    .replace('{minutes}', String(minutes % 60))
+}
+
 /**
  * Format frozen parameters as readable text for the detail panel.
  * @param parameters - parameter object frozen at submission.

@@ -203,7 +203,7 @@ describe('report center view', () => {
     await user.click(screen.getByRole('tab', { name: `${en['tab.jobs']} 0` }))
 
     expect(screen.queryByRole('complementary', { name: en['detail.title'] })).toBeNull()
-    expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
+    expect(screen.getByRole('table', { name: en['tab.jobs'] })).not.toBeNull()
   })
 
   it('switches tabs with the arrow keys and moves focus with the selection', async () => {
@@ -217,7 +217,7 @@ describe('report center view', () => {
 
     expect(jobsTab.getAttribute('aria-selected')).toBe('true')
     expect(document.activeElement).toBe(jobsTab)
-    expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
+    expect(screen.getByRole('table', { name: en['tab.jobs'] })).not.toBeNull()
   })
 
   it('switches the selected report detail into the generation form', async () => {
@@ -283,6 +283,6 @@ describe('report center view', () => {
     fireEvent.click(screen.getByRole('button', { name: en['jobs.close'] }))
 
     expect(screen.queryByRole('complementary', { name: en['jobs.detailTitle'] })).toBeNull()
-    expect(screen.getByRole('list', { name: en['tab.jobs'] })).not.toBeNull()
+    expect(screen.getByRole('table', { name: en['tab.jobs'] })).not.toBeNull()
   })
 })

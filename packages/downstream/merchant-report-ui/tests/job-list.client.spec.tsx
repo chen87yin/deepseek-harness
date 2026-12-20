@@ -14,6 +14,7 @@ const records = [
     reportName: '周报',
     status: 'SUCCEEDED',
     createdAt: '2026-12-09T10:00:00Z',
+    finishedAt: '2026-12-09T10:01:12Z',
   },
   {
     id: 'job-2',
@@ -64,11 +65,18 @@ describe('report job list', () => {
   it('renders localized status labels instead of wire enums', () => {
     list()
 
-    const rows = screen.getByRole('list', { name: en['tab.jobs'] })
+    const rows = screen.getByRole('table', { name: en['tab.jobs'] })
     expect(within(rows).getByText(en['status.succeeded'])).not.toBeNull()
     expect(within(rows).getByText(en['status.failed'])).not.toBeNull()
     expect(within(rows).queryByText('SUCCEEDED')).toBeNull()
     expect(within(rows).queryByText('FAILED')).toBeNull()
+  })
+
+  it('renders the elapsed duration and a placeholder when a run has not finished', () => {
+    list()
+    const rows = screen.getByRole('table', { name: en['tab.jobs'] })
+    expect(within(rows).getByText('1m 12s')).not.toBeNull()
+    expect(within(rows).getByText('—')).not.toBeNull()
   })
 
   it('renders and filters canceled runs', async () => {
@@ -92,7 +100,7 @@ describe('report job list', () => {
       },
     })
 
-    expect(within(screen.getByRole('list', { name: en['tab.jobs'] }))
+    expect(within(screen.getByRole('table', { name: en['tab.jobs'] }))
       .getByText(en['status.canceled'])).not.toBeNull()
     await user.click(screen.getByRole('button', { name: en['status.canceled'] }))
     expect(onStatusChange).toHaveBeenCalledWith('CANCELED')

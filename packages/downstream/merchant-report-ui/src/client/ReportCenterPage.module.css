@@ -432,6 +432,57 @@
   margin-bottom: 12px;
 }
 
+.jobTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  overflow: hidden;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.jobTable th {
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: start;
+}
+
+.jobTable td {
+  height: 58px;
+  padding: 0 14px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.jobTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.jobRowSelected {
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.jobNameButton {
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobTable time {
+  color: var(--dsw-alias-label-secondary);
+}
+
 .pagination {
   display: flex;
   align-items: center;
