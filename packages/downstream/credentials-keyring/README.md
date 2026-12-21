@@ -35,11 +35,11 @@ Store credential references and plugin records in Windows Credential Manager, ma
 | `service` | `com.shine-ai.harness.credentials` | Service name shown by the platform credential manager |
 | `legacyFile` | absent | One-time local YAML document to import and remove after a complete migration |
 
-Each reference and record is stored as one item in the OS credential manager. Empty values are rejected. Records serialize only the credential seam's JSON-safe record; they never enter the YAML credential file. When `legacyFile` names a version-1 credential document, its entries are copied into the keyring and the plaintext file is removed only after every entry succeeds.
+Each reference and record is stored as one item in the OS credential manager. Empty values are rejected. Records serialize only the credential seam's JSON-safe record; they never enter the YAML credential file. When `legacyFile` names a version-1 credential document, its entries are copied into the keyring and the plaintext file is removed only after every entry succeeds. An omitted or null `refs` or `records` section is an empty section, matching the local credential provider's document format.
 
 ## Dev Note
 
-The legacy migration exists only for the transition from `dsh-credentials-local`. It accepts the versioned `refs` and `records` document, imports all entries before removing the file, and refuses unknown top-level fields rather than risk deleting unrelated data.
+The legacy migration exists only for the transition from `dsh-credentials-local`. It accepts the versioned document with optional `refs` and `records` sections, imports all entries before removing the file, and refuses unknown top-level fields rather than risk deleting unrelated data.
 
 ## Model Experience
 

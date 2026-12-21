@@ -105,3 +105,58 @@ it('migrates and removes the legacy plaintext credential document', async () => 
   expect(values.size).toBe(2)
   expect(existsSync(legacyFile)).toBe(false)
 })
+
+it.each(['omitted', 'null'] as const)('migrates records when the legacy refs section is %s', async (section) => {
+  const { ctx, internals } = fixture()
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-keyring-migration-'))
+  cleanups.push(() => {
+    rmSync(directory, { recursive: true, force: true })
+    return Promise.resolve()
+  })
+  const legacyFile = join(directory, '.credentials.yaml')
+  writeFileSync(legacyFile, JSON.stringify({
+    version: 1,
+    ...(section === 'null' ? { refs: null } : {}),
+    records: {
+      'enterprise-account/session': {
+        kind: 'grant',
+        payload: { accessToken: 'legacy-access', refreshToken: 'legacy-refresh' },
+      },
+    },
+  }))
+  new KeyringCredentialProvider(ctx, { service: 'test-service', legacyFile }, internals)
+
+  expect(await ctx.credentials.describe(credentialRef('DEEPSEEK_API_KEY'))).toEqual({
+    configured: false,
+    writable: true,
+  })
+  expect(await ctx.credentials.readRecord(credentialKey('enterprise-account', 'session'))).toMatchObject({
+    kind: 'grant',
+    payload: { accessToken: 'legacy-access', refreshToken: 'legacy-refresh' },
+  })
+  expect(existsSync(legacyFile)).toBe(false)
+})
+
+it.each(['omitted', 'null'] as const)('migrates references when the legacy records section is %s', async (section) => {
+  const { ctx, internals } = fixture()
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-keyring-migration-'))
+  cleanups.push(() => {
+    rmSync(directory, { recursive: true, force: true })
+    return Promise.resolve()
+  })
+  const legacyFile = join(directory, '.credentials.yaml')
+  writeFileSync(legacyFile, JSON.stringify({
+    version: 1,
+    refs: { DEEPSEEK_API_KEY: 'legacy-key' },
+    ...(section === 'null' ? { records: null } : {}),
+  }))
+  new KeyringCredentialProvider(ctx, { service: 'test-service', legacyFile }, internals)
+
+  expect(await ctx.credentials.describe(credentialRef('DEEPSEEK_API_KEY'))).toMatchObject({
+    configured: true,
+    source: 'keyring',
+    writable: true,
+  })
+  expect(await ctx.credentials.readRecord(credentialKey('enterprise-account', 'session'))).toBeUndefined()
+  expect(existsSync(legacyFile)).toBe(false)
+})

@@ -71,6 +71,10 @@ function isStringRecord(value: unknown): value is Readonly<Record<string, string
     && Object.values(value).every(entry => typeof entry === 'string')
 }
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function parseApiKeyRecord(value: Readonly<Record<string, unknown>>): ApiKeyRecord | undefined {
   if (value.kind !== 'api-key') return undefined
   if (value.key !== undefined && (typeof value.key !== 'string' || value.key.length === 0)) {
@@ -282,22 +286,24 @@ export class KeyringCredentialProvider extends CredentialProvider {
       // The YAML parser can quote source lines containing secrets.
       throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file is not valid YAML')
     }
-    if (typeof document !== 'object' || document === null || Array.isArray(document)
-      || !('version' in document) || document.version !== 1
-      || !('refs' in document) || typeof document.refs !== 'object' || document.refs === null || Array.isArray(document.refs)
-      || !('records' in document) || typeof document.records !== 'object' || document.records === null || Array.isArray(document.records)) {
+    if (!isRecord(document) || document['version'] !== 1) {
       throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file has an unsupported format')
     }
     if (Object.keys(document).some(key => !['version', 'refs', 'records'].includes(key))) {
       throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file contains unknown top-level fields')
     }
-    for (const [ref, value] of Object.entries(document.refs)) {
+    const refs = document['refs'] ?? {}
+    const records = document['records'] ?? {}
+    if (!isRecord(refs) || !isRecord(records)) {
+      throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error('credentials-keyring: legacy credential file has an unsupported format')
+    }
+    for (const [ref, value] of Object.entries(refs)) {
       if (!isCredentialRefName(ref) || typeof value !== 'string' || value.length === 0) {
         throw /* plain-error: Legacy credential migration is fatal when its source is malformed. */ new Error(`credentials-keyring: legacy reference "${ref}" is invalid`)
       }
       await this.internals.entry(this.service, `${REF_PREFIX}${ref}`).setPassword(value)
     }
-    for (const [key, value] of Object.entries(document.records)) {
+    for (const [key, value] of Object.entries(records)) {
       parseCredentialKey(key)
       const record = parseRecord(JSON.stringify(value))
       await this.internals.entry(this.service, `${RECORD_PREFIX}${key}`).setPassword(serializeRecord(record))

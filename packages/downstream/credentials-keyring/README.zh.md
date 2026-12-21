@@ -35,14 +35,14 @@ kind: "package-reference"
 | `service` | `com.shine-ai.harness.credentials` | 平台凭据管理器中显示的服务名 |
 | `legacyFile` | 未设置 | 一次性导入并在完整迁移后删除的本地 YAML 凭据文档 |
 
-每个引用和记录都作为单独项目存入操作系统凭据管理器。空值会被拒绝。记录只保存凭据 seam 的 JSON 安全记录，不会写入 YAML 凭据文件。`legacyFile` 指向 version 1 凭据文档时，所有条目会复制到 Keyring，只有全部成功后才删除明文文件。
+每个引用和记录都作为单独项目存入操作系统凭据管理器。空值会被拒绝。记录只保存凭据 seam 的 JSON 安全记录，不会写入 YAML 凭据文件。`legacyFile` 指向 version 1 凭据文档时，所有条目会复制到 Keyring，只有全部成功后才删除明文文件。省略或为 null 的 `refs` 或 `records` 段按空段处理，与本地凭据 Provider 的文档格式一致。
 
 <a id="dev-note"></a>
 
 <a id="dev-note"></a>
 ## 开发备注
 
-旧数据迁移只服务于从 `dsh-credentials-local` 的过渡。迁移接受带版本的 `refs` 和 `records` 文档，导入全部条目后才删除文件，并拒绝未知顶层字段，避免误删无关数据。
+旧数据迁移只服务于从 `dsh-credentials-local` 的过渡。迁移接受带版本且可省略 `refs` 和 `records` 段的文档，导入全部条目后才删除文件，并拒绝未知顶层字段，避免误删无关数据。
 
 <a id="model-experience"></a>
 ## 模型体验
