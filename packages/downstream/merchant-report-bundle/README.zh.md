@@ -32,7 +32,7 @@ dsh plugin --profile desktop add @deepseek-ai/dsh-merchant-report-bundle
 dsh plugin --profile desktop remove @deepseek-ai/dsh-merchant-report-bundle
 ```
 
-将 `DSH_MERCHANT_REPORT_API_BASE` 设置为报表 API 基址，通常为 `https://host/api/v1`。缺少该值会使 Host 行在加载时失败。
+将 `DSH_MERCHANT_REPORT_API_BASE` 设置为报表 API 基址，通常为 `https://host/api/v1`。缺少该值会使 Host 行在加载时失败。产物使用其他来源时，将 `DSH_MERCHANT_REPORT_ARTIFACT_ORIGINS` 设置为这些 HTTP(S) origin 的逗号分隔列表，使 Host 可以为对话引用下载产物，同时不接受任意 URL。
 
 在 Windows 上，本 Bundle 还会挂载 `@deepseek-ai/dsh-ecom-agent-bridge`。Bridge 默认使用 `ProgramFiles` 下的 Chrome，并将模板、标记、任务和工作区数据放在 `%LOCALAPPDATA%` 下（`ecom-chrom-bridge` 与 `DeepSeek Harness\ecom-agent-bridge\tasks`）。可在宿主进程中设置 `DSH_ECOM_AGENT_BRIDGE_*` 环境变量，或覆盖 `ecom-agent-bridge` 行来修改这些路径；完整映射见[桥接参考](../ecom-agent-bridge/README.zh.md)。非 Windows 宿主会禁用 Bridge 行。
 

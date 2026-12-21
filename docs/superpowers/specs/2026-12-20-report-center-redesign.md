@@ -27,7 +27,7 @@ The design must not invent data the API does not provide.
 - The report detail shows the enable switch and the fields derived from `parameterSchema`. It does not show a latest-run summary, because the API has no authoritative per-report latest-run value.
 - The generation sheet renders only fields supported by the parameter mapper. It adds no date presets.
 - The run history list shows report name, submitted time, duration, and status. The detail shows shops, parameters, and artifacts after loading `getJob`.
-- The create entry exposes two future paths, dialogue creation and timed generation. They are navigation entries, not new report configuration forms.
+- The create entry exposes dialogue creation and timed generation. Dialogue creation uses Host-owned model tools rather than a new report configuration form.
 
 ## User Flows
 
@@ -65,10 +65,10 @@ The view is a table plus detail panel.
 
 The header exposes a split `创建报表` action.
 
-- `通过对话创建` opens a new conversation with a prefillable report request.
-- `定时生成` opens the existing automation task page.
+- `通过对话创建` opens a new conversation with a prefillable report request. The Host registers `report_catalog`, `report_schedule`, `report_prepare`, and `report_generate` so the conversation discovers enabled reports and shops, validates parameters, creates a daily or weekly report task, prepares one exact single-shop request, confirms it in an interactive turn, and submits it idempotently.
+- `定时生成` opens a report scheduling sheet that selects one enabled report and one enabled shop, reuses the report parameter controls, and chooses a daily or weekly local time. Saving calls the existing Schedule service and opens the automation task page.
 
-The two entries are future integration points. The report center itself does not model report configuration for either path.
+The report center owns this report-specific setup, while the Schedule service owns task storage, recurrence validation, delivery, and later management. The created task uses `new_once` and receives an exact instruction containing the report ID, shop ID, and validated parameters. A scheduled message uses the same prepared-request and submission tools; its scheduled-message source carries the user authorization given to the task, so an occurrence does not show another interactive confirmation and no source column is added to report run history.
 
 ### Add generated content to a conversation
 
@@ -81,9 +81,10 @@ Each artifact row exposes `添加到对话`.
 
 ## Non-goals
 
-- Scheduled report execution in this package.
+- Recurring schedule storage and delivery in this package; those belong to the Schedule service.
 - Automatic job polling.
-- A report-configuration editor for future dialogue or timed creation.
+- Editing, pausing, running now, or deleting scheduled reports from the report center; the existing automation task page owns those operations.
+- Advanced schedule rules beyond the daily and weekly report controls.
 - A new reference or attachment mechanism.
 - In-app HTML execution.
 - Persisting report generation drafts.
@@ -100,4 +101,4 @@ Runtime code changes stay under `packages/downstream`.
 ## Implementation Decisions
 
 - `materializeArtifact` takes the Session ID, job ID, artifact type, and file name, reloads the authoritative artifact URL, downloads only from the API origin plus configured artifact origins with bounded redirects and bytes, writes a non-overwriting `.dsh/reports` file, and returns the local path inserted through the existing conversation reference API.
-- Dialogue creation uses the existing new-Session shell action, and timed generation uses the existing main-panel navigation to the automation task page.
+- Dialogue creation uses the existing new-Session shell action. The Host-owned tools bind each prepared request to its Session, validate the parameter object against the report schema, reuse one idempotency key for retries, and require interactive approval for a request prepared in an ordinary user turn. Timed creation builds a `new_once` `ScheduleCreateRequest` from the selected report, single shop, validated parameters, and daily or weekly timing; recurring deliveries use the same report tools only when both preparation and submission occur in the scheduled turn.

@@ -58,7 +58,17 @@ describe('report job list', () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
     list({ onSelect })
-    await user.click(screen.getByRole('button', { name: '周报' }))
+    await user.click(screen.getByRole('row', { name: '周报' }))
+    expect(onSelect).toHaveBeenCalledWith('job-1')
+  })
+
+  it('selects a job row from the keyboard', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    list({ onSelect })
+
+    screen.getByRole('row', { name: '周报' }).focus()
+    await user.keyboard('{Enter}')
     expect(onSelect).toHaveBeenCalledWith('job-1')
   })
 
@@ -72,11 +82,21 @@ describe('report job list', () => {
     expect(within(rows).queryByText('FAILED')).toBeNull()
   })
 
-  it('renders the elapsed duration and a placeholder when a run has not finished', () => {
+  it('formats submission time and temporarily hides elapsed duration', () => {
     list()
     const rows = screen.getByRole('table', { name: en['tab.jobs'] })
-    expect(within(rows).getByText('1m 12s')).not.toBeNull()
-    expect(within(rows).getByText('—')).not.toBeNull()
+    const submitted = new Intl.DateTimeFormat(undefined, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(records[0].createdAt))
+    expect(within(rows).getByText(submitted)).not.toBeNull()
+    expect(within(rows).queryByText(records[0].createdAt)).toBeNull()
+    expect(within(rows).queryByRole('columnheader', { name: en['jobs.duration'] })).toBeNull()
+    expect(within(rows).queryByText('1m 12s')).toBeNull()
   })
 
   it('renders and filters canceled runs', async () => {
@@ -110,6 +130,7 @@ describe('report job list', () => {
     const user = userEvent.setup()
     const onPageChange = vi.fn()
     list({ onPageChange })
+    expect(screen.getByText(en['jobs.page'].replace('{page}', '1').replace('{pages}', '2'))).not.toBeNull()
     await user.click(screen.getByRole('button', { name: en['jobs.next'] }))
     expect(onPageChange).toHaveBeenCalledWith(2)
   })

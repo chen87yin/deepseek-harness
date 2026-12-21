@@ -97,7 +97,6 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
   'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
   'packages/downstream/enterprise-account': { kind: 'none', reason: 'Enterprise OIDC authentication supplies Desktop admission and account identity without contributing model input.' },
-  'packages/downstream/merchant-report': { kind: 'none', reason: 'Merchant report API access and Client UI state add no model context or tools.' },
   'packages/downstream/merchant-report-bundle': { kind: 'none', reason: 'The bundle mounts report UI and API plugins without contributing model context.' },
   'packages/downstream/enterprise-model-gateway': { kind: 'none', reason: 'The bridge supplies provider discovery and credentials without contributing model input.' },
   'packages/downstream/enterprise-auth-bundle': { kind: 'none', reason: 'The bundle changes Desktop authentication composition without contributing model input.' },

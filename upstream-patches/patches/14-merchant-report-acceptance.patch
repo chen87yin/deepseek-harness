@@ -54,7 +54,7 @@ index 0000000000000000000000000000000000000000..92d6ceaaeee1caa9eb0b8a1f2c88cec6
 +}
 diff --git a/apps/web/tests/report-center.e2e.ts b/apps/web/tests/report-center.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bf5962ae89612c9176c1066d8bb81a6bbd25f931
+index 0000000000000000000000000000000000000000..48c2fe800edf81c15cddfbc39ca55f14195d9c7b
 --- /dev/null
 +++ b/apps/web/tests/report-center.e2e.ts
 @@ -0,0 +1,248 @@
@@ -288,7 +288,7 @@ index 0000000000000000000000000000000000000000..bf5962ae89612c9176c1066d8bb81a6b
 +    await captureReportCenter(page, 'generate-narrow-light')
 +    await page.setViewportSize({ width: 1280, height: 900 })
 +    await page.getByRole('tab', { name: /^Run history / }).click()
-+    await page.getByRole('button', { name: '周报', exact: true }).click()
++    await page.getByRole('row', { name: '周报', exact: true }).click()
 +    await page.getByRole('button', { name: 'Add to chat', exact: true }).first().click()
 +    await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(1)
 +    await expect.poll(() => page.locator('[title="report.html"]').count()).toBe(1)

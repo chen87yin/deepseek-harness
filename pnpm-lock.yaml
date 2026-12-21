@@ -11896,6 +11896,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -11912,9 +11915,21 @@ importers:
       '@deepseek-ai/dsh-enterprise-account':
         specifier: workspace:*
         version: link:../enterprise-account
+      '@deepseek-ai/dsh-error':
+        specifier: workspace:*
+        version: link:../../util/error
       '@deepseek-ai/dsh-fs':
         specifier: workspace:*
         version: link:../../fs/fs
+      '@deepseek-ai/dsh-tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@deepseek-ai/dsh-user-approval':
+        specifier: workspace:*
+        version: link:../../interaction/user-approval
+      '@deepseek-ai/dsh-util-values':
+        specifier: workspace:*
+        version: link:../../util/values
 
   packages/downstream/merchant-report-bundle:
     dependencies:
@@ -11982,6 +11997,9 @@ importers:
       '@deepseek-ai/dsh-merchant-report':
         specifier: workspace:*
         version: link:../merchant-report
+      '@deepseek-ai/dsh-schedule':
+        specifier: workspace:*
+        version: link:../../schedule/schedule
       '@deepseek-ai/dsh-util-crypto':
         specifier: workspace:*
         version: link:../../util/crypto

@@ -228,7 +228,7 @@ describe('web e2e: merchant report center', () => {
     await captureReportCenter(page, 'generate-narrow-light')
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.getByRole('tab', { name: /^Run history / }).click()
-    await page.getByRole('button', { name: '周报', exact: true }).click()
+    await page.getByRole('row', { name: '周报', exact: true }).click()
     await page.getByRole('button', { name: 'Add to chat', exact: true }).first().click()
     await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(1)
     await expect.poll(() => page.locator('[title="report.html"]').count()).toBe(1)

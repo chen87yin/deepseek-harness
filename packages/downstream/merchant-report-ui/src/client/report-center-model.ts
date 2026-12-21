@@ -13,6 +13,8 @@ import type {
   MerchantShop,
 } from '@deepseek-ai/dsh-merchant-report/types'
 
+const DEFAULT_JOB_PAGE_SIZE = 10
+
 /** Catalog loading state shown by the report page. */
 export interface ReportCatalogSnapshot {
   readonly phase: 'loading' | 'ready' | 'error'
@@ -75,7 +77,7 @@ export class ReportCenterModel {
     records: [],
     total: 0,
     pageNumber: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_JOB_PAGE_SIZE,
     error: null,
   })
 
@@ -205,7 +207,10 @@ export class ReportCenterModel {
       phase: current.phase === 'ready' ? 'ready' : 'loading',
       error: null,
     })
-    const remote = await this.remote.listJobs(request)
+    const remote = await this.remote.listJobs({
+      ...request,
+      pageSize: request.pageSize ?? DEFAULT_JOB_PAGE_SIZE,
+    })
     if (query !== this.jobsRequest) return
     if (!remote.ok) {
       this.jobs.set({

@@ -10,6 +10,7 @@
       name: '@deepseek-ai/dsh-merchant-report'
       config:
         apiBaseUrl: !!js process.env.DSH_MERCHANT_REPORT_API_BASE
+        artifactOrigins: !!js "process.env.DSH_MERCHANT_REPORT_ARTIFACT_ORIGINS?.split(',').map(origin => origin.trim()).filter(origin => origin !== '') ?? []"
 
     - id: merchant-report-ui
       name: '@deepseek-ai/dsh-merchant-report-ui'

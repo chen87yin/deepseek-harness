@@ -32,7 +32,7 @@ dsh plugin --profile desktop add @deepseek-ai/dsh-merchant-report-bundle
 dsh plugin --profile desktop remove @deepseek-ai/dsh-merchant-report-bundle
 ```
 
-Set `DSH_MERCHANT_REPORT_API_BASE` to the report API base, normally `https://host/api/v1`. Missing values fail the Host row at load.
+Set `DSH_MERCHANT_REPORT_API_BASE` to the report API base, normally `https://host/api/v1`. Missing values fail the Host row at load. When artifacts use another origin, set `DSH_MERCHANT_REPORT_ARTIFACT_ORIGINS` to a comma-separated list of those HTTP(S) origins so the Host can download them for conversation references without accepting arbitrary URLs.
 
 On Windows, the bundle also mounts `@deepseek-ai/dsh-ecom-agent-bridge`. The bridge defaults to Chrome under `ProgramFiles` and keeps template, marker, task, and workspace data under `%LOCALAPPDATA%` (`ecom-chrom-bridge` and `DeepSeek Harness\ecom-agent-bridge\tasks`). Set a `DSH_ECOM_AGENT_BRIDGE_*` environment variable in the owning process or override the `ecom-agent-bridge` row to change those paths; see the [bridge reference](../ecom-agent-bridge/README.md) for the complete mapping. Non-Windows hosts disable the bridge row.
 

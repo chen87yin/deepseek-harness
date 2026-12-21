@@ -63,7 +63,7 @@ function view(overrides: Partial<ReportCenterViewProps> = {}) {
     onDownload: vi.fn(),
     onAddToConversation: vi.fn(async () => true),
     onCreateByChat: vi.fn(),
-    onCreateBySchedule: vi.fn(),
+    onCreateSchedule: vi.fn(async () => ({ ok: true as const, scheduleId: 'schedule-1' })),
     jobDetailError: undefined,
     selectedReportId: undefined,
     selectedJobId: undefined,
@@ -124,24 +124,24 @@ function page() {
     onDownload: vi.fn(),
     onAddToConversation: vi.fn(async () => true),
     onCreateByChat: vi.fn(),
-    onCreateBySchedule: vi.fn(),
+    onCreateSchedule: vi.fn(async () => ({ ok: true as const, scheduleId: 'schedule-1' })),
   } as ReportCenterPageProps
   return render(<ReportCenterPage {...props} />)
 }
 
 describe('report center view', () => {
-  it('offers dialogue and scheduled creation actions', async () => {
+  it('offers dialogue creation and opens the report scheduling sheet', async () => {
     const user = userEvent.setup()
     const onCreateByChat = vi.fn()
-    const onCreateBySchedule = vi.fn()
-    view({ onCreateByChat, onCreateBySchedule })
+    const onCreateSchedule = vi.fn(async () => ({ ok: true as const, scheduleId: 'schedule-1' }))
+    view({ onCreateByChat, onCreateSchedule })
 
     await user.click(screen.getByRole('button', { name: en['action.create'] }))
     expect(onCreateByChat).toHaveBeenCalledOnce()
 
     await user.click(screen.getByRole('button', { name: en['create.more'] }))
     await user.click(screen.getByRole('menuitem', { name: en['create.schedule'] }))
-    expect(onCreateBySchedule).toHaveBeenCalledOnce()
+    expect(screen.getByRole('heading', { name: en['schedule.title'] })).not.toBeNull()
   })
 
   it('shows whether each report is enabled', () => {
@@ -304,7 +304,7 @@ describe('report center view', () => {
     page()
 
     await user.click(screen.getByRole('tab', { name: `${en['tab.jobs']} 1` }))
-    await user.click(screen.getByRole('button', { name: '周报' }))
+    await user.click(screen.getByRole('row', { name: '周报' }))
     expect(await screen.findByRole('complementary', { name: en['jobs.detailTitle'] })).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en['jobs.close'] }))
 

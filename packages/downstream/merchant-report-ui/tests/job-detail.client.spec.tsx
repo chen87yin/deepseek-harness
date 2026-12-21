@@ -65,6 +65,23 @@ describe('report job detail', () => {
     expect(screen.queryByText('SUCCEEDED')).toBeNull()
   })
 
+  it('formats run timestamps instead of showing serialized timestamps', () => {
+    detail()
+    const format = new Intl.DateTimeFormat(undefined, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+
+    expect(screen.getByText(format.format(new Date(succeeded.createdAt)))).not.toBeNull()
+    expect(screen.getByText(format.format(new Date(succeeded.finishedAt)))).not.toBeNull()
+    expect(screen.queryByText(succeeded.createdAt)).toBeNull()
+    expect(screen.queryByText(succeeded.finishedAt)).toBeNull()
+  })
+
   it('adds an artifact to the current conversation', async () => {
     const user = userEvent.setup()
     const onAddToConversation = vi.fn(async () => true)

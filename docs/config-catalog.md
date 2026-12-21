@@ -3814,7 +3814,7 @@ export interface McpManagedServerEntry {
 
 ## `@deepseek-ai/dsh-merchant-report`
 
-- `inject`: `enterpriseAccount`
+- `inject`: `enterpriseAccount` · `tools`
 - `source`: [`packages/downstream/merchant-report/src/index.ts`](../packages/downstream/merchant-report/src/index.ts)
 
 ```ts config-catalog
@@ -3824,6 +3824,14 @@ export interface Config {
   readonly apiBaseUrl: string
   /** Per-request timeout in milliseconds. */
   readonly requestTimeoutMs?: number
+  /** Extra origins allowed for artifact downloads; the report API origin is always allowed. */
+  readonly artifactOrigins?: string[]
+  /** Maximum artifact body size accepted from a download response. */
+  readonly maxArtifactBytes?: number
+  /** Lifetime of a model-prepared report request before it must be prepared again. */
+  readonly preparedRequestTtlMs?: number
+  /** Maximum number of unexpired model-prepared report requests retained by this service. */
+  readonly maxPreparedRequests?: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-merchant-report -->

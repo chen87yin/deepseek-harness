@@ -93,6 +93,31 @@ export function formatJobDuration(
 }
 
 /**
+ * Format one job timestamp for display without exposing its serialized precision.
+ * @param value - ISO-8601 timestamp.
+ * @param missing - localized placeholder when the timestamp is absent.
+ * @param locale - display locale; omitted uses the browser default.
+ * @returns a localized date and time, the original value when unparseable, or the missing placeholder.
+ */
+export function formatJobTime(
+  value: string | undefined,
+  missing: string,
+  locale?: string,
+): string {
+  if (value === undefined) return missing
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) return value
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(timestamp)
+}
+
+/**
  * Format frozen parameters as readable text for the detail panel.
  * @param parameters - parameter object frozen at submission.
  * @param format - localized entry, range, and list templates.

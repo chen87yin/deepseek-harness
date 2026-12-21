@@ -14,7 +14,7 @@ import type {
   MerchantReportJobDetail,
   MerchantShop,
 } from '@deepseek-ai/dsh-merchant-report/types'
-import { formatParameterSummary, jobStatusKey, jobStatusTone, safeArtifacts, shopNames } from './job-list.ts'
+import { formatJobTime, formatParameterSummary, jobStatusKey, jobStatusTone, safeArtifacts, shopNames } from './job-list.ts'
 import type { ReportCenterCopyKey } from './locales.ts'
 import css from './ReportCenterPage.module.css'
 
@@ -86,8 +86,16 @@ export function JobDetail({
       </>}
     </> : <>
       <dl className={css.runMetadata}>
-        <dt>{t('jobs.createdAt')}</dt><dd>{job.createdAt}</dd>
-        <dt>{t('jobs.finishedAt')}</dt><dd>{job.finishedAt ?? '—'}</dd>
+        <dt>{t('jobs.createdAt')}</dt><dd><time dateTime={job.createdAt}>{formatJobTime(
+          job.createdAt,
+          t('jobs.timeMissing'),
+          document.documentElement.lang === '' ? undefined : document.documentElement.lang,
+        )}</time></dd>
+        <dt>{t('jobs.finishedAt')}</dt><dd>{formatJobTime(
+          job.finishedAt,
+          t('jobs.timeMissing'),
+          document.documentElement.lang === '' ? undefined : document.documentElement.lang,
+        )}</dd>
         <dt>{t('jobs.shops')}</dt><dd>{shopNames(job.shopIds, shops).join(t('jobs.listSeparator'))}</dd>
         <dt>{t('jobs.parameters')}</dt><dd className={css.preLine}>{formatParameterSummary(job.parameterValues, {
           entry: t('jobs.parameterEntry'),

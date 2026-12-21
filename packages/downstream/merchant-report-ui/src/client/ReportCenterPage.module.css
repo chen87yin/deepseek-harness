@@ -375,6 +375,45 @@
   margin-bottom: 8px;
 }
 
+.reportChoiceList {
+  display: grid;
+  gap: 8px;
+}
+
+.reportChoice {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  cursor: pointer;
+}
+
+.reportChoiceText {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.reportChoiceName {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reportChoiceDescription {
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .shopList {
   display: grid;
   gap: 8px;
@@ -464,6 +503,27 @@
   font-size: 12px;
 }
 
+.scheduleTiming {
+  display: grid;
+  gap: 12px;
+}
+
+.scheduleSelect {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.scheduleField {
+  display: grid;
+  gap: 6px;
+}
+
+.weekdayList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
 .generationSummary {
   display: grid;
   gap: 4px;
@@ -529,12 +589,19 @@
   background: var(--dsw-alias-bg-module-platform);
 }
 
-.jobNameButton {
-  justify-content: flex-start;
-  width: 100%;
-  max-width: 100%;
-  padding: 0;
+.jobRow {
+  cursor: pointer;
+}
+
+.jobRow:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.jobName {
+  display: block;
   overflow: hidden;
+  color: var(--dsw-alias-label-primary);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -656,6 +723,10 @@
 
 @media (hover: hover) {
   .reportRow:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .jobRow:hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }

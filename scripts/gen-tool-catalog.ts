@@ -60,6 +60,7 @@ import * as ToolCordis from '@deepseek-ai/dsh-tool-cordis'
 import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
 import * as ToolDocument from '@deepseek-ai/dsh-tool-document'
 import * as ToolEnterpriseMedia from '@deepseek-ai/dsh-tool-enterprise-media'
+import MerchantReportService from '@deepseek-ai/dsh-merchant-report'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
 import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
 import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
@@ -383,6 +384,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolEnterpriseMedia)
     },
     note: 'Available to authenticated enterprise Desktop sessions after the platform model catalog loads.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-merchant-report',
+    dir: 'merchant-report',
+    source: 'packages/downstream/merchant-report/src/tools.ts',
+    requires: ['ctx.tools', 'ctx.enterpriseAccount'],
+    writes: ['tool/call', 'tool/result', 'approval/asked + approval/decided for interactive submissions'],
+    async mount(ctx) {
+      // Schema harvest never reads the catalog or submits a report.
+      ctx.provide('enterpriseAccount', {} as never)
+      await ctx.plugin(MerchantReportService, { apiBaseUrl: 'http://127.0.0.1/api/v1' })
+    },
+    note: 'Available with the merchant report Host service. Interactive submissions require approval; scheduled-message calls reuse the task’s user authorization.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-present',

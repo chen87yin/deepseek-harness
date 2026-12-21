@@ -28,6 +28,7 @@ import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@dee
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { MerchantReportArtifact, MerchantReportSubmit } from '@deepseek-ai/dsh-merchant-report/types'
 import type { MerchantReportJobDetail, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
+import type { ScheduleCreateRequest } from '@deepseek-ai/dsh-schedule/client'
 import type { ReportCenterCopyKey } from './locales.ts'
 import type {
   ReportCatalogSnapshot,
@@ -37,6 +38,8 @@ import type {
 } from './report-center-model.ts'
 import { ReportDetail } from './ReportDetail.tsx'
 import { GenerateReport, type GenerateReportOutcome } from './GenerateReport.tsx'
+import { ScheduleReport } from './ScheduleReport.tsx'
+import type { ReportScheduleOutcome } from './schedule-report-model.ts'
 import { JobDetail } from './JobDetail.tsx'
 import { JobList } from './JobList.tsx'
 import css from './ReportCenterPage.module.css'
@@ -66,7 +69,7 @@ export interface ReportCenterInjected {
   readonly onDownload: (url: string) => void
   readonly onAddToConversation: (jobId: string, artifact: MerchantReportArtifact) => Promise<boolean>
   readonly onCreateByChat: () => void
-  readonly onCreateBySchedule: () => void
+  readonly onCreateSchedule: (request: ScheduleCreateRequest) => Promise<ReportScheduleOutcome>
 }
 
 /** Plain view inputs shared by the slot wrapper and component tests. */
@@ -93,7 +96,7 @@ export interface ReportCenterViewProps {
   readonly onDownload: ReportCenterInjected['onDownload']
   readonly onAddToConversation: ReportCenterInjected['onAddToConversation']
   readonly onCreateByChat: () => void
-  readonly onCreateBySchedule: () => void
+  readonly onCreateSchedule: ReportCenterInjected['onCreateSchedule']
   readonly jobDetail?: MerchantReportJobDetail | undefined
   readonly jobDetailLoading?: boolean | undefined
   readonly jobDetailError?: string | undefined
@@ -158,7 +161,7 @@ export function ReportCenterView({
   onDownload,
   onAddToConversation,
   onCreateByChat,
-  onCreateBySchedule,
+  onCreateSchedule,
   jobDetail,
   jobDetailLoading = false,
   jobDetailError,
@@ -170,6 +173,7 @@ export function ReportCenterView({
   const [usedOnly, setUsedOnly] = useState(false)
   const [jobStatus, setJobStatus] = useState<MerchantReportJobStatus>()
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
+  const [scheduling, setScheduling] = useState(false)
   const entered = useRef(false)
   useEffect(() => {
     if (entered.current) return
@@ -189,8 +193,9 @@ export function ReportCenterView({
   }, [onCreateByChat])
   const createFromSchedule = useCallback((): void => {
     setCreateMenuOpen(false)
-    onCreateBySchedule()
-  }, [onCreateBySchedule])
+    setView('reports')
+    setScheduling(true)
+  }, [])
 
   const visibleReports = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -220,6 +225,10 @@ export function ReportCenterView({
     onSubmitted(taskId)
     setView('jobs')
   }, [onSubmitted])
+  const scheduled = useCallback((): void => {
+    setScheduling(false)
+  }, [])
+  const cancelSchedule = useCallback((): void => { setScheduling(false) }, [])
   const toggleSelectedUsed = useCallback((selected: boolean): void => {
     if (selectedReport !== undefined) onToggleUsed(selectedReport.id, selected)
   }, [onToggleUsed, selectedReport])
@@ -257,13 +266,14 @@ export function ReportCenterView({
     const nextTab = tabs?.children.item(next)
     if (!(nextTab instanceof HTMLButtonElement)) return
     nextTab.focus()
+    setScheduling(false)
     setView(next === 0 ? 'reports' : 'jobs')
   }, [])
 
   const reportsLabel = `${t('tab.reports')} ${String(snapshot.reports.length)}`
   const jobsLabel = `${t('tab.jobs')} ${String(jobs.total)}`
   const hasDetail = view === 'reports'
-    ? selectedReport !== undefined
+    ? scheduling || selectedReport !== undefined
     : selectedJobId !== undefined
   let panel: ReactNode
   if (view === 'reports') {
@@ -338,6 +348,16 @@ export function ReportCenterView({
       onDownload={onDownload}
       onAddToConversation={onAddToConversation}
     />
+  } else if (view === 'reports' && scheduling) {
+    detail = <ScheduleReport
+      reports={snapshot.reports}
+      shops={shops.records}
+      initialReportId={selectedReport?.selected === true ? selectedReport.id : undefined}
+      t={t}
+      onSubmit={onCreateSchedule}
+      onCancel={cancelSchedule}
+      onCreated={scheduled}
+    />
   } else if (view === 'reports' && selectedReport !== undefined && generatingReportId === selectedReport.id) {
     detail = <GenerateReport
       report={selectedReport}
@@ -363,7 +383,7 @@ export function ReportCenterView({
       <div className={clsx(
         css.layout,
         hasDetail && css.hasDetail,
-        generatingReportId !== undefined && css.generating,
+        (scheduling || generatingReportId !== undefined) && css.generating,
       )}>
         <div className={css.listPane}>
           <div className={css.content}>
@@ -435,7 +455,7 @@ export function ReportCenterView({
                 aria-selected={view === value}
                 tabIndex={view === value ? 0 : -1}
                 className={css.tab}
-                onClick={() => { setView(value) }}
+                onClick={() => { setScheduling(false); setView(value) }}
                 onKeyDown={(event) => { changeView(event, index) }}
               >{label}</button>)}
             </div>
@@ -543,7 +563,7 @@ export function ReportCenterPage({ useCatalog, useJobs, useShops, t, ...actions 
     onDownload={actions.onDownload}
     onAddToConversation={actions.onAddToConversation}
     onCreateByChat={actions.onCreateByChat}
-    onCreateBySchedule={actions.onCreateBySchedule}
+    onCreateSchedule={actions.onCreateSchedule}
     jobDetail={jobDetail}
     jobDetailLoading={jobDetailLoading}
     jobDetailError={jobDetailError}

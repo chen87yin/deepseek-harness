@@ -44,6 +44,23 @@ function remote() {
 }
 
 describe('report center model', () => {
+  it('requests the first run page with the compact page size', async () => {
+    const service = remote()
+    service.listJobs.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        ok: true,
+        value: { records: [], total: 0, pageNumber: 1, pageSize: 10 },
+      },
+    })
+    const model = new ReportCenterModel(service)
+
+    await model.refreshJobs()
+
+    expect(service.listJobs).toHaveBeenCalledWith({ pageSize: 10 })
+    expect(model.jobs.getSnapshot()).toMatchObject({ pageNumber: 1, pageSize: 10 })
+  })
+
   it('refreshes the server catalog after a successful shared selection change', async () => {
     const service = remote()
     const model = new ReportCenterModel(service)

@@ -12,8 +12,8 @@
   en: 1b47915ca0298d0b
   zh: b90956f311b59b02
 /report-center-redesign-design/decisions:
-  en: 7dd71eee0830e002
-  zh: 20b7274e4bae7c7d
+  en: 66939905c2e0beb5
+  zh: e046ce1e878365cd
 /report-center-redesign-design/user-flows:
   en: 87ac7e887ec8fc4d
   zh: 8c8786df7ccd3c4a
@@ -27,17 +27,17 @@
   en: bed5ea2879b522de
   zh: cf87e6c0a37ec825
 /report-center-redesign-design/user-flows/create-report-entries:
-  en: 267ae82da679dd53
-  zh: 85f314402157915c
+  en: ef6e4dcb30a3acd8
+  zh: a0fc6b9fe308afb6
 /report-center-redesign-design/user-flows/add-generated-content-to-a-conversation:
   en: 69eb73e0aaa642ae
   zh: 066afcae8ef4a8bd
 /report-center-redesign-design/non-goals:
-  en: 2daed982f63b04fd
-  zh: 88ad4d267cae4db9
+  en: 3d517479fe1e6078
+  zh: 5949e4dabc004e82
 /report-center-redesign-design/ownership-boundary:
   en: 9b0ce91640ca5d63
   zh: b96ee1c309c3be73
 /report-center-redesign-design/implementation-decisions:
-  en: 7e7b1dced3e04e82
-  zh: 87fb21bba458dd9a
+  en: 529d365445224430
+  zh: 0ba848e4b0391e27

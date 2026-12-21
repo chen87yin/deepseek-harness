@@ -31,6 +31,7 @@
 | `@deepseek-ai/dsh-tool-bash` | `bash` | `ctx.workingDirectory`、`ctx.tools`、`ctx.shell`、`ctx.systemPrompt`、`ctx.shellEnv`、`ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`、`tool/result` | - | bash 工具是 bash 执行器 seam 面向模型的消费方。组合中有 job 注册表时，每次调用一启动就注册到通用 `ctx.jobs` 运行时，并通过 `job_*` 工具（来自 `@deepseek-ai/dsh-tool-jobs`）收集／停止；没有注册表或 `enableRunInBackground: false` 时，工具注册不带 `run_in_background` 参数的纯前台 schema。 |
 | `@deepseek-ai/dsh-tool-document` | `document_convert`、`document_recalculate`、`document_render` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.agents`、`ctx.officeKit`、`ctx.attachments and ctx.llm for document_render` | `tool/call`、`tool/result with rendered image attachments`、`temporary converted files in the Office kit output store` | - | Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；上一次请求头已声明 Office 工具时继续保留。未安装 LibreOffice Kit 时，已声明工具的调用以 Office 服务的 unavailable 错误失败。 |
 | `@deepseek-ai/dsh-tool-enterprise-media` | `generate_image`, `generate_video` | `ctx.tools`, `ctx.attachments`, `ctx.enterpriseModelGateway` | `tool/call`, `tool/result with generated media attachments` | - | 平台模型目录加载后，向经认证的企业 Desktop 会话提供。 |
+| `@deepseek-ai/dsh-merchant-report` | `report_catalog`, `report_generate`, `report_prepare`, `report_schedule` | `ctx.tools`, `ctx.enterpriseAccount` | `tool/call`, `tool/result`, `approval/asked + approval/decided for interactive submissions` | - | 随商户报表 Host 服务提供。交互式提交需要审批；定时消息调用沿用该任务的用户授权。 |
 | `@deepseek-ai/dsh-tool-present` | `present` | `ctx.workingDirectory`、`ctx.tools`, `ctx.fs`, `ctx.agents` | `tool/call`, `deliverables/presented 在成功的最终结果之后`, `tool/result` | - | 交付归调用方 Session 所有；Web ui-deliverables 提供源文件打开与卡片。 |
 | `@deepseek-ai/dsh-tool-pwsh` | `pwsh` | `ctx.workingDirectory`、`ctx.tools`、`ctx.shell`、`ctx.systemPrompt`、`ctx.shellEnv`、`ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`、`tool/result` | - | pwsh 工具是 Windows 组合中 bash 执行器 seam 的 PowerShell 方言消费方（由 `@deepseek-ai/dsh-pwsh-local` 等 PowerShell 执行器为 `ctx.shell` 提供后端）；除沙箱接口外，它逐项对应 bash 工具调用。使用 `run_in_background` 的运行会注册到通用 `ctx.jobs` 运行时，并通过 `job_*` 工具收集／停止；托管的 `DSH_*` 环境来自 `@deepseek-ai/dsh-shell-env`。每次调用都在新进程中运行，不使用持久 PTY 会话。路径采用原生 `C:\...` 形式，变量采用 `$env:NAME`。 |
 | `@deepseek-ai/dsh-tool-cordis` | `cordis_inspect` | `ctx.tools`, `ctx.cordisInspect` | `tool/call`, `tool/result` | - | Desktop 标准模式、创造模式和 SDK profile 提供一个只读运行时检查工具。省略 query 获取 provider 目录；传入 query 查询已声明的方法。Cordis host runner 提供检查注册表；Client 查询需要已连接页面。持久化变更编写为组合包，再通过 plugin_manager 安装。 |
@@ -1143,6 +1144,140 @@ Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；
 来源： [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
 
 平台模型目录加载后，向经认证的企业 Desktop 会话提供。
+
+<a id="deepseek-aidsh-merchant-report"></a>
+
+## `@deepseek-ai/dsh-merchant-report`
+
+### `report_catalog`
+
+列出当前账号已启用的商户报表以及可用于报表生成的已启用店铺。在准备报表前调用，并且只使用返回的报表和店铺 ID。如果请求的报表或店铺不在列表中，告诉用户先在报表中心启用或连接它；不要替换为其他报表或店铺。
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+来源： [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+### `report_generate`
+
+创建当前对话中由 report_prepare 校验过的精确报表请求。在交互回合中，调用此工具会为精确的准备请求显示应用确认提示；调用成功前不要声称已经创建。在定时消息期间准备并提交的请求已由该定时任务授权，无需再次提示即可提交。仅在对结果不确定的提交进行重试时复用同一个 requestId；它会返回原任务，不会创建重复任务。准备后绝不要更改报表、店铺或参数。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "requestId returned by report_prepare in this conversation."
+    }
+  },
+  "required": [
+    "requestId"
+  ]
+}
+```
+
+来源： [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+### `report_prepare`
+
+校验一个商户报表请求，但不创建报表。从 report_catalog 中恰好选择一个报表和一个店铺，并提供匹配该报表 parameterSchema 的参数。缺少必填参数时询问用户，不要猜测。返回短期 requestId、精确的报表和店铺以及已校验的参数对象。准备成功后，用文字汇总报表、店铺和参数，并调用 report_generate，让应用为该精确请求显示一次确认提示。每次新的报表运行（包括每次定时触发）都需要重新调用 report_prepare。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "description": "Exact report ID returned by report_catalog."
+    },
+    "shopId": {
+      "type": "string",
+      "description": "Exactly one enabled shop ID returned by report_catalog."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Report parameters matching the selected report parameterSchema.",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "reportId",
+    "shopId",
+    "parameters"
+  ]
+}
+```
+
+来源： [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+### `report_schedule`
+
+仅当用户明确要求定时生成报表时，创建循环报表任务。使用 report_catalog 中精确的报表和店铺 ID，以及匹配报表 parameterSchema 的参数。完成校验后，创建每日或每周任务，在一个专用对话中自动运行报表工具。此工具不会创建立即报表。缺少必填参数、时间或时区时询问用户，不要猜测。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "description": "Exact enabled report ID returned by report_catalog."
+    },
+    "shopId": {
+      "type": "string",
+      "description": "Exactly one enabled shop ID returned by report_catalog."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Report parameters matching the selected report parameterSchema.",
+      "additionalProperties": true
+    },
+    "frequency": {
+      "type": "string",
+      "description": "Daily or weekly recurrence.",
+      "enum": [
+        "daily",
+        "weekly"
+      ]
+    },
+    "time": {
+      "type": "string",
+      "description": "Local execution time in 24-hour HH:mm form."
+    },
+    "weekdays": {
+      "type": "array",
+      "description": "For weekly recurrence: ISO weekdays from Monday 1 through Sunday 7.",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "timeZone": {
+      "type": "string",
+      "description": "Explicit IANA time zone such as Asia/Shanghai for the local execution time."
+    },
+    "title": {
+      "type": "string",
+      "description": "Optional task name in the user language; shortcut title at most 120 characters. Omit to derive it from the report and shop."
+    }
+  },
+  "required": [
+    "reportId",
+    "shopId",
+    "parameters",
+    "frequency",
+    "time",
+    "timeZone"
+  ]
+}
+```
+
+来源： [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+随商户报表 Host 服务提供。交互式提交需要审批；定时消息调用沿用该任务的用户授权。
 
 <a id="deepseek-aidsh-tool-present"></a>
 

@@ -139,16 +139,13 @@ export function GenerateReport({
 
         <fieldset className={css.fieldGroup} disabled={submitting}>
           <legend className={css.sectionLabel}>{t('form.parameters')}</legend>
-          {fields.map(field => (
-            <MappedParameterInput
-              key={field.key}
-              field={field}
-              value={values[field.key]}
-              error={errors[field.key]}
-              t={t}
-              onChange={changeField}
-            />
-          ))}
+          <ReportParameterFields
+            fields={fields}
+            values={values}
+            errors={errors}
+            t={t}
+            onChange={changeField}
+          />
         </fieldset>
 
         <div className={css.generationSummary} role="status" aria-label={t('form.summaryTitle')}>
@@ -167,6 +164,26 @@ export function GenerateReport({
       </form>
     </aside>
   )
+}
+
+/** Shared schema-driven report parameter controls used by immediate and scheduled generation. */
+export function ReportParameterFields({ fields, values, errors, t, onChange }: {
+  readonly fields: readonly ParameterField[]
+  readonly values: ParameterFormState
+  readonly errors: Readonly<Record<string, ParameterErrorKey>>
+  readonly t: (key: ReportCenterCopyKey) => string
+  readonly onChange: (key: string, value: ParameterFormState[string]) => void
+}): ReactNode {
+  return <>{fields.map(field => (
+    <MappedParameterInput
+      key={field.key}
+      field={field}
+      value={values[field.key]}
+      error={errors[field.key]}
+      t={t}
+      onChange={onChange}
+    />
+  ))}</>
 }
 
 function ParameterInput({ field, value, error, t, onChange }: {

@@ -32,8 +32,15 @@ describe('report center plugin', () => {
         records: [], total: 0, pageNumber: 1, pageSize: 20,
       } } })),
     } as never)
-    ctx.provide('layout', { selectPanel: vi.fn() } as never)
-    ctx.provide('uiWorkspace', { startSession: vi.fn() } as never)
+    const createSchedule = vi.fn(async () => ({
+      ok: true as const,
+      value: { id: 'schedule-1', title: 'Scheduled report' },
+    }))
+    ctx.provide('remote.schedule', { create: createSchedule } as never)
+    const selectPanel = vi.fn()
+    const startSession = vi.fn()
+    ctx.provide('layout', { selectPanel } as never)
+    ctx.provide('uiWorkspace', { startSession } as never)
     ctx.provide('sessions', {
       list: { getSnapshot: () => ({ byId: {} }) },
       binding: () => undefined,
@@ -57,8 +64,35 @@ describe('report center plugin', () => {
       expect(panel?.options.id).toBe('report-center')
       ctx.locale.setLocale('en')
       expect(resolveSlotLabel(panel?.options.label)).toBe('Report center')
+      const injected = ctx.slots.entries('main')[0]?.inject?.()
+      if (injected === undefined) throw new Error('missing report center actions')
+      const actions = injected as {
+        onCreateByChat?: () => void
+        onCreateSchedule?: (request: object) => Promise<{ ok: boolean; scheduleId?: string }>
+      }
+      expect(actions.onCreateByChat).toBeTypeOf('function')
+      if (actions.onCreateByChat === undefined) throw new Error('missing create-by-chat action')
+      expect(actions.onCreateSchedule).toBeTypeOf('function')
+      if (actions.onCreateSchedule === undefined) throw new Error('missing create-schedule action')
+      actions.onCreateByChat()
+      expect(startSession).toHaveBeenLastCalledWith(undefined, {
+        prompt: 'Please help me create a report. Requirements: ',
+        whenDraftExists: 'append',
+      })
       ctx.locale.setLocale('zh')
       expect(resolveSlotLabel(panel?.options.label)).toBe('报表中心')
+      actions.onCreateByChat()
+      expect(startSession).toHaveBeenLastCalledWith(undefined, {
+        prompt: '请帮我创建一份报表。需求：',
+        whenDraftExists: 'append',
+      })
+      await expect(actions.onCreateSchedule({
+        title: 'Scheduled report',
+        prompt: 'Create report',
+        timing: { kind: 'daily', daily: { time: '09:00:00', time_zone: 'Asia/Shanghai' } },
+        target: { kind: 'new_once' },
+      })).resolves.toEqual({ ok: true, scheduleId: 'schedule-1' })
+      expect(createSchedule).toHaveBeenCalledOnce()
     } finally {
       await fiber.dispose()
       expect(ctx.slots.entries('main')).toEqual([])

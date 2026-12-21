@@ -44,7 +44,10 @@ describe('merchant report bundle', () => {
     expect(inserted).toContainEqual(expect.objectContaining({
       id: 'merchant-report',
       name: '@deepseek-ai/dsh-merchant-report',
-      config: { apiBaseUrl: 'process.env.DSH_MERCHANT_REPORT_API_BASE' },
+      config: {
+        apiBaseUrl: 'process.env.DSH_MERCHANT_REPORT_API_BASE',
+        artifactOrigins: "process.env.DSH_MERCHANT_REPORT_ARTIFACT_ORIGINS?.split(',').map(origin => origin.trim()).filter(origin => origin !== '') ?? []",
+      },
     }))
     expect(inserted).toContainEqual(expect.objectContaining({
       id: 'merchant-report-ui',

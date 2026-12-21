@@ -7,8 +7,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { MerchantReportSessionId } from '@deepseek-ai/dsh-merchant-report/types'
 import type {} from '@deepseek-ai/dsh-merchant-report/remote'
+import type { ScheduleCatalogEntry, ScheduleCreateRequest } from '@deepseek-ai/dsh-schedule/client'
 import { en, NS, zh } from './locales.ts'
 import { ReportCenterIcon } from './ReportCenterIcon.tsx'
 import { ReportCenterPage, type ReportCenterInjected } from './ReportCenterPage.tsx'
@@ -60,6 +62,10 @@ interface ReportUiWorkspace {
     workspaceId: undefined,
     options: { readonly prompt: string; readonly whenDraftExists: 'append' },
   ): void
+}
+
+interface ReportScheduleRemote {
+  create(request: ScheduleCreateRequest): Promise<RemoteResult<ScheduleCatalogEntry>>
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -154,9 +160,21 @@ export function apply(ctx: Context): void {
         whenDraftExists: 'append',
       })
     },
-    onCreateBySchedule: () => {
-      if (!ctx.slots.entries('main').some(entry => entry.options.key === 'schedules')) return
-      ctx.layout.selectPanel('schedules' as MainPanelId)
+    onCreateSchedule: async (request) => {
+      const schedule = ctx.get('remote.schedule') as ReportScheduleRemote | undefined
+      if (schedule === undefined) return { ok: false, message: t('schedule.unavailable') }
+      let result: RemoteResult<ScheduleCatalogEntry>
+      try {
+        result = await schedule.create(request)
+      } catch (_error: unknown) {
+        // A rejected transport call leaves creation unconfirmed; the form keeps the user's values for retry.
+        return { ok: false, message: t('schedule.createError') }
+      }
+      if (!result.ok) return { ok: false, message: result.error.message }
+      if (ctx.slots.entries('main').some(entry => entry.options.key === 'schedules')) {
+        ctx.layout.selectPanel('schedules' as MainPanelId)
+      }
+      return { ok: true, scheduleId: result.value.id }
     },
   })
 

@@ -6,6 +6,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-enterprise-account'
 import { MerchantReportApi } from './client.ts'
+import { registerMerchantReportTools } from './tools.ts'
 import type {
   MerchantReport,
   MerchantReportArtifactMaterialization,
@@ -29,6 +30,10 @@ export interface Config {
   readonly artifactOrigins?: string[]
   /** Maximum artifact body size accepted from a download response. */
   readonly maxArtifactBytes?: number
+  /** Lifetime of a model-prepared report request before it must be prepared again. */
+  readonly preparedRequestTtlMs?: number
+  /** Maximum number of unexpired model-prepared report requests retained by this service. */
+  readonly maxPreparedRequests?: number
 }
 
 const Config = Schema.object({
@@ -36,6 +41,8 @@ const Config = Schema.object({
   requestTimeoutMs: Schema.number().min(1).max(120_000).default(30_000),
   artifactOrigins: Schema.array(Schema.string()).default([]),
   maxArtifactBytes: Schema.number().min(1).max(500_000_000).default(52_428_800),
+  preparedRequestTtlMs: Schema.number().step(1).min(30_000).max(3_600_000).default(600_000),
+  maxPreparedRequests: Schema.number().step(1).min(1).max(1_000).default(200),
 })
 
 interface ReportSessions {
@@ -46,6 +53,17 @@ interface ReportWorkingDirectory {
   get(session: object): string
 }
 
+interface ReportSandboxPolicy {
+  readonly mode: 'read-only' | 'workspace-write' | 'danger-full-access'
+  readonly workspaceRoot: string
+  readonly additionalWritableRoots?: readonly string[]
+  readonly sessionId?: string
+}
+
+interface ReportSandboxPolicies {
+  resolve(request: { readonly session: object }): ReportSandboxPolicy
+}
+
 interface ReportFsTarget {
   readonly displayPath: string
 }
@@ -53,8 +71,14 @@ interface ReportFsTarget {
 interface ReportFileSystem {
   resolve(path: string, options?: { readonly cwd?: string }): Promise<ReportFsTarget>
   contains(parent: ReportFsTarget, child: ReportFsTarget): boolean
-  stat(target: ReportFsTarget): Promise<unknown | undefined>
-  writeBytes(target: ReportFsTarget, data: Uint8Array): Promise<unknown>
+  stat(target: ReportFsTarget): Promise<unknown>
+  writeBytes(
+    target: ReportFsTarget,
+    data: Uint8Array,
+    expected?: undefined,
+    signal?: AbortSignal,
+    sandboxPolicy?: ReportSandboxPolicy,
+  ): Promise<unknown>
   processPath(target: ReportFsTarget): string
 }
 
@@ -67,7 +91,7 @@ declare module '@deepseek-ai/cordis' {
 
 /** Host merchant report capability exposed to the Client through generated Remote methods. */
 export class MerchantReportService extends TypertRemoteService {
-  static inject = ['enterpriseAccount']
+  static inject = ['enterpriseAccount', 'tools']
   static Config = Config
   private readonly api: MerchantReportApi
 
@@ -88,6 +112,10 @@ export class MerchantReportService extends TypertRemoteService {
         renew: async origin => await this.resolveToken(origin, true),
       },
     })
+    this.ctx.effect(() => registerMerchantReportTools(this.ctx, this, {
+      preparedRequestTtlMs: resolved.preparedRequestTtlMs,
+      maxPreparedRequests: resolved.maxPreparedRequests,
+    }), 'merchant-report: model tools')
   }
 
   /**
@@ -161,6 +189,7 @@ export class MerchantReportService extends TypertRemoteService {
     const sessions = this.ctx.get('sessions') as ReportSessions | undefined
     const workingDirectory = this.ctx.get('workingDirectory') as ReportWorkingDirectory | undefined
     const fs = this.ctx.get('fs') as ReportFileSystem | undefined
+    const sandboxPolicy = this.ctx.get('sandboxPolicy') as ReportSandboxPolicies | undefined
     if (sessions === undefined || workingDirectory === undefined || fs === undefined) {
       return artifactMaterializeFailure('报表产物落地服务不可用')
     }
@@ -183,9 +212,20 @@ export class MerchantReportService extends TypertRemoteService {
       if (!fs.contains(workspace, target)) return artifactMaterializeFailure('报表产物路径无效')
       const downloaded = await this.api.downloadArtifact(artifact.downloadUrl)
       if (!downloaded.ok) return downloaded
-      await fs.writeBytes(target, downloaded.value)
+      await fs.writeBytes(
+        target,
+        downloaded.value,
+        undefined,
+        undefined,
+        sandboxPolicy?.resolve({ session }),
+      )
       return { ok: true, value: { path: fs.processPath(target) } }
-    } catch {
+    } catch (error) {
+      console.warn('[merchant-report] artifact materialization failed', error)
+      if (typeof error === 'object' && error !== null && 'code' in error
+        && error.code === 'FS_SANDBOX_DENIED') {
+        return artifactMaterializeFailure('当前对话不允许写入报表产物，请切换为可写模式后重试')
+      }
       return artifactMaterializeFailure('无法将报表添加到对话')
     }
   }
@@ -217,7 +257,9 @@ async function availableArtifactTarget(
     const target = await fs.resolve(`.dsh/reports/${name}`, { cwd: directory })
     if (await fs.stat(target) === undefined) return target
   }
-  throw new Error('merchant-report: could not allocate a report artifact file name')
+  throw /* plain-error: Exhausting 1,000 deterministic candidates is an unexpected invariant failure. */ new Error(
+    'merchant-report: could not allocate a report artifact file name',
+  )
 }
 
 function artifactMaterializeFailure(message: string): MerchantReportResult<never> {

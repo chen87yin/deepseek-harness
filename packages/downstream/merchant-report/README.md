@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to load merchant report samples, change the tenant's shared report selection, submit immediate report jobs, read generated artifacts, and materialize one artifact into the current Session's workspace for a conversation reference. It keeps the enterprise access token in the Host and returns typed, validated results to the browser. The package does not schedule reports or execute RPA work itself.
+Use this package to load merchant reports, manage tenant selection, run or schedule reports, inspect artifacts, and materialize artifacts for conversation references. The Host registers `report_catalog`, `report_schedule`, `report_prepare`, and `report_generate` so a conversation can select one enabled report and shop, validate parameters, create recurring tasks, confirm immediate requests, and submit idempotently. Enterprise tokens stay in the Host; results are typed and validated. Recurring storage belongs to the Schedule service, and RPA execution remains outside this package.
 
 ## Table of Contents
 
@@ -33,10 +33,12 @@ Mount the package beside the enterprise account service. The Host half registers
 | `requestTimeoutMs` | `30000` | Per-request timeout in milliseconds |
 | `artifactOrigins` | report API origin | Additional HTTP(S) origins allowed for artifact downloads; every redirect must remain in this set |
 | `maxArtifactBytes` | `52428800` | Maximum artifact response body accepted by the Host |
+| `preparedRequestTtlMs` | `600000` | Lifetime of a model-prepared report request before it must be prepared again |
+| `maxPreparedRequests` | `200` | Maximum unexpired model-prepared requests retained by the Host |
 
 The API origin must match the enterprise account issuer origin so the Host can resolve and renew its bearer token.
 
-Catalog and generation require `enterpriseAccount`. Adding artifacts to a conversation additionally requires `sessions`, `workingDirectory`, and `fs`; without them, materialization reports unavailable while catalog and generation remain available.
+Catalog and generation require `enterpriseAccount` and `tools`. Interactive model submission additionally uses the optional `approval` service; without it, `report_generate` reports that confirmation is unavailable. Conversation scheduling additionally uses the optional `schedule` service; without it, `report_schedule` reports that scheduling is unavailable. Calls triggered by a scheduled message reuse the scheduled task's user authorization and need no second prompt. Adding artifacts to a conversation additionally requires `sessions`, `workingDirectory`, and `fs`; without them, materialization reports unavailable while catalog and generation remain available. File writes use the Session's current `sandboxPolicy`, so `read-only` Sessions refuse materialization and `workspace-write` Sessions can write under their working directory.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
@@ -45,6 +47,8 @@ Catalog and generation require `enterpriseAccount`. Adding artifacts to a conver
 <summary>Implementation internals — click to expand</summary>
 
 The Host service resolves a token for the configured origin, sends one authenticated request, and retries one HTTP 401 with a renewed token. It rejects response bodies above 2 MiB and validates every accepted payload with Zod. Report samples are returned in ascending `sort_order`; external snake-case fields become Remote-safe JSON data. Artifact materialization reloads the job detail, downloads the authoritative HTTP(S) artifact URL, and writes it under `.dsh/reports` in the Session working directory. Expected API failures remain typed results rather than escaping as transport failures.
+
+The model tools expose only reports whose backend `selected` flag enables them for the tenant and shops whose status is `ENABLED`. `report_schedule` validates the same exact report, single shop, parameter object, local time, recurrence, and IANA time zone, then creates a `new_once` task through the Schedule service with an instruction that prepares and submits that report at every occurrence. `report_prepare` validates the supplied parameter object against the report's JSON Schema with Ajv and stores the exact single-shop request under a session-bound `requestId`. `report_generate` re-reads the catalog before submission, asks the interactive approval service for that exact request, and reuses the same idempotency key for retries. A successful result is retained for the same `requestId`, so a repeated call returns the original task instead of creating another job.
 
 </details>
 
@@ -58,15 +62,24 @@ The Host service resolves a token for the configured origin, sends one authentic
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as the package exposes no model tools and does not add model-visible context.
+### `report_catalog`, `report_schedule`, `report_prepare`, and `report_generate`
+
+#### What the model sees
+
+The generated schemas for the four tools. `report_catalog` returns enabled reports with their JSON parameter schemas and enabled shops. `report_schedule` returns the created schedule ID, title, next occurrence, and daily or weekly recurrence. `report_prepare` returns a short-lived `requestId` plus the exact report, shop, and parameters. `report_generate` returns the accepted `taskId`, `QUEUED` status, and creation time. The model instructions require an exact report and single shop, user authorization before creating a schedule, user confirmation for interactive submission, and a fresh preparation for every new run.
+
+#### Token effect
+
+The four tool schemas consume prompt tokens in every Agent scope where the merchant report service is mounted. Each invoked tool appends its arguments and canonical JSON result to model history.
 
 #### KV Cache effect
 
-None. Report data remains in Host and Client UI state and creates no model request prefix.
+Append-only after a tool call. New arguments and results do not invalidate an earlier reusable request prefix; mounting or disposing the merchant report service changes the tool schema set.
 
 ## Known Limitations and Deferred Work
 
-- Immediate report jobs only; recurring schedules are not part of this package.
+- Immediate report jobs only; recurring schedules are owned by the Schedule service and are not stored by this package.
+- Interactive model submission requires the approval service. A prepared request is held in memory, so a Host restart requires preparing it again.
 - Task status changes only after the user refreshes the run list.
 - Artifact materialization writes downloaded bytes into the Session workspace; it does not execute HTML or other artifact content.
 - Report API responses larger than 2 MiB are rejected as unsafe protocol input.

@@ -366,11 +366,11 @@ describe('merchant report Host artifact materialization', () => {
       contains: vi.fn(() => true),
       stat: vi.fn(async (target: FsTarget) => target === occupiedTarget ? { type: 'file' } : undefined),
       writeBytes,
-      processPath: vi.fn(target => `${root}/${target.displayPath}`),
+      processPath: vi.fn((target: FsTarget) => `${root}/${target.displayPath}`),
     }
     const session = { id: 'session-1' }
     const fetch = vi.fn(async (input: string | URL | Request) => {
-      const url = String(input)
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       if (url === `${baseUrl}/report-jobs/job-1`) {
         return jsonResponse(200, {
           code: '00000',
@@ -403,8 +403,15 @@ describe('merchant report Host artifact materialization', () => {
       resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
       renewAccessTokenForOrigin: vi.fn(async () => undefined),
     } as never)
+    ctx.provide('tools', { register: vi.fn(() => vi.fn()) } as never)
     ctx.provide('sessions', { get: vi.fn(() => session) } as never)
     ctx.provide('workingDirectory', { get: vi.fn(() => root) } as never)
+    const sandboxPolicy = {
+      mode: 'workspace-write' as const,
+      workspaceRoot: root,
+      sessionId: 'session-1',
+    }
+    ctx.provide('sandboxPolicy', { resolve: vi.fn(() => sandboxPolicy) } as never)
     ctx.provide('fs', fs as never)
     vi.stubGlobal('fetch', fetch)
     const service = new MerchantReportService(ctx, {
@@ -425,6 +432,9 @@ describe('merchant report Host artifact materialization', () => {
     expect(writeBytes).toHaveBeenCalledWith(
       artifactTarget,
       new TextEncoder().encode('report body'),
+      undefined,
+      undefined,
+      sandboxPolicy,
     )
     expect(fetch).toHaveBeenCalledWith(`${baseUrl}/report-jobs/job-1`, expect.any(Object))
     expect(fetch).toHaveBeenCalledWith('https://files.example/report.md', expect.any(Object))
@@ -437,6 +447,7 @@ describe('merchant report Host artifact materialization', () => {
       resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
       renewAccessTokenForOrigin: vi.fn(async () => undefined),
     } as never)
+    ctx.provide('tools', { register: vi.fn(() => vi.fn()) } as never)
     const session = {}
     ctx.provide('sessions', { get: vi.fn(() => session) } as never)
     ctx.provide('workingDirectory', { get: vi.fn(() => '/workspace') } as never)
@@ -481,5 +492,72 @@ describe('merchant report Host artifact materialization', () => {
 
     expect(result.ok).toBe(false)
     expect(writeBytes).not.toHaveBeenCalled()
+  })
+
+  it('reports a denied sandbox write with an actionable message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      if (input === `${baseUrl}/report-jobs/job-1`) {
+        return jsonResponse(200, {
+          code: '00000',
+          message: '成功',
+          data: {
+            id: 'job-1',
+            report_id: 'report-1',
+            report_name: '周报',
+            status: 'SUCCEEDED',
+            error_code: null,
+            error_message: null,
+            created_at: '2026-12-09T10:00:00Z',
+            finished_at: '2026-12-09T10:01:00Z',
+            parameter_values: {},
+            shop_ids: ['shop-1'],
+            artifacts: [{
+              type: 'MARKDOWN',
+              file_name: 'report.md',
+              content_type: 'text/markdown',
+              size_bytes: 11,
+              download_url: 'https://files.example/report.md',
+            }],
+          },
+        })
+      }
+      return new Response('report body', { status: 200, headers: { 'content-type': 'text/markdown' } })
+    }))
+    const session = {}
+    const ctx = new Context()
+    ctx.provide('enterpriseAccount', {
+      resolveAccessTokenForOrigin: vi.fn(async () => ({ accessToken: 'token' })),
+      renewAccessTokenForOrigin: vi.fn(async () => undefined),
+    } as never)
+    ctx.provide('tools', { register: vi.fn(() => vi.fn()) } as never)
+    ctx.provide('sessions', { get: vi.fn(() => session) } as never)
+    ctx.provide('workingDirectory', { get: vi.fn(() => '/workspace') } as never)
+    ctx.provide('sandboxPolicy', {
+      resolve: vi.fn(() => ({ mode: 'read-only' as const, workspaceRoot: '/workspace', sessionId: 'session-1' })),
+    } as never)
+    ctx.provide('fs', {
+      resolve: vi.fn(async () => ({ displayPath: '.dsh/reports/report.md' })),
+      contains: vi.fn(() => true),
+      stat: vi.fn(async () => undefined),
+      writeBytes: vi.fn(async () => {
+        throw Object.assign(new Error('denied'), { code: 'FS_SANDBOX_DENIED' })
+      }),
+      processPath: vi.fn(() => '/workspace/.dsh/reports/report.md'),
+    } as never)
+    const service = new MerchantReportService(ctx, {
+      apiBaseUrl: baseUrl,
+      artifactOrigins: ['https://files.example'],
+    })
+
+    await expect(service.materializeArtifact({
+      sessionId: 'session-1' as MerchantReportSessionId,
+      jobId: 'job-1',
+      artifactType: 'MARKDOWN',
+      fileName: 'report.md',
+    })).resolves.toEqual({
+      ok: false,
+      code: 'merchant-report/artifact-materialize',
+      message: '当前对话不允许写入报表产物，请切换为可写模式后重试',
+    })
   })
 })

@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: 5bbd3ad58b54ffe5
-  zh: d04e678fc02e6d5e
+  en: 750d9a6530229dea
+  zh: d581607f2a69513c
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -132,8 +132,23 @@
   en: f2f44e5ee4de1280
   zh: b4c8531134dee944
 /tool-schema-catalog/deepseek-ai-dsh-tool-enterprise-media/generate-video:
-  en: 629397130f11c4e2
-  zh: b3df699695a5fdbc
+  en: f7605fbecd7c214b
+  zh: af320f24d49a5964
+/tool-schema-catalog/deepseek-ai-dsh-merchant-report:
+  en: 4117d63a0f8fbb51
+  zh: 4117d63a0f8fbb51
+/tool-schema-catalog/deepseek-ai-dsh-merchant-report/report-catalog:
+  en: 185a1e7e90b15052
+  zh: e7925cde4d35801d
+/tool-schema-catalog/deepseek-ai-dsh-merchant-report/report-generate:
+  en: fd540adecb7ba90a
+  zh: 2e4aaf377fddc78a
+/tool-schema-catalog/deepseek-ai-dsh-merchant-report/report-prepare:
+  en: 6285529471603354
+  zh: 4175e17b643f6173
+/tool-schema-catalog/deepseek-ai-dsh-merchant-report/report-schedule:
+  en: 9bc402fc006c0051
+  zh: 9790d4cd33fa6203
 /tool-schema-catalog/deepseek-ai-dsh-tool-present:
   en: f656575e6df094f6
   zh: f656575e6df094f6

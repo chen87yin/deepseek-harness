@@ -27,6 +27,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-bash` | `bash` | `ctx.workingDirectory`, `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. With a job registry composed every call registers with the generic `ctx.jobs` runtime as it starts, collected/stopped through the `job_*` tools from `@deepseek-ai/dsh-tool-jobs`; without one, or with `enableRunInBackground: false`, the tool registers a foreground-only schema without the `run_in_background` parameter. |
 | `@deepseek-ai/dsh-tool-document` | `document_convert`, `document_recalculate`, `document_render` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.agents`, `ctx.officeKit`, `ctx.attachments and ctx.llm for document_render` | `tool/call`, `tool/result with rendered image attachments`, `temporary converted files in the Office kit output store` | - | Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service's unavailable error when LibreOffice Kit is not installed. |
 | `@deepseek-ai/dsh-tool-enterprise-media` | `generate_image`, `generate_video` | `ctx.tools`, `ctx.attachments`, `ctx.enterpriseModelGateway` | `tool/call`, `tool/result with generated media attachments` | - | Available to authenticated enterprise Desktop sessions after the platform model catalog loads. |
+| `@deepseek-ai/dsh-merchant-report` | `report_catalog`, `report_generate`, `report_prepare`, `report_schedule` | `ctx.tools`, `ctx.enterpriseAccount` | `tool/call`, `tool/result`, `approval/asked + approval/decided for interactive submissions` | - | Available with the merchant report Host service. Interactive submissions require approval; scheduled-message calls reuse the task’s user authorization. |
 | `@deepseek-ai/dsh-tool-present` | `present` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.agents` | `tool/call`, `deliverables/presented after a successful final result`, `tool/result` | - | Deliveries belong to the calling Session; Web ui-deliverables supplies source-file opening and cards. |
 | `@deepseek-ai/dsh-tool-pwsh` | `pwsh` | `ctx.workingDirectory`, `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs for run_in_background and the job-backed foreground path` | `tool/call`, `tool/result` | - | The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@deepseek-ai/dsh-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `DSH_*` environment comes from `@deepseek-ai/dsh-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables. |
 | `@deepseek-ai/dsh-tool-cordis` | `cordis_inspect` | `ctx.tools`, `ctx.cordisInspect` | `tool/call`, `tool/result` | - | The Desktop Standard and Creator modes and the SDK profile provide one read-only runtime inspection tool. Omit query for the provider directory; pass query to inspect a declared method. The Cordis host runner supplies the inspection registry; Client queries require a connected page. Author persistent changes as bundles and install them with plugin_manager. |
@@ -1139,6 +1140,140 @@ Create a video or animation from a text request. Use this tool for any request t
 Source: [`packages/downstream/tool-enterprise-media/src/index.ts`](../packages/downstream/tool-enterprise-media/src/index.ts)
 
 Available to authenticated enterprise Desktop sessions after the platform model catalog loads.
+
+<a id="deepseek-aidsh-merchant-report"></a>
+
+## `@deepseek-ai/dsh-merchant-report`
+
+### `report_catalog`
+
+List merchant reports enabled for this account and the enabled shops available for report generation. Call this before preparing a report, and use only returned report and shop IDs. If the requested report or shop is absent, tell the user to enable or connect it in the report center; do not substitute another report or shop.
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+Source: [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+### `report_generate`
+
+Create the exact report request validated by report_prepare in this conversation. In an interactive turn, calling this tool displays the app confirmation prompt for the exact prepared request; do not claim creation until the call succeeds. A request prepared and submitted during a scheduled message is already authorized by the scheduled task and submits without another prompt. Reuse the same requestId only to retry an uncertain submission; it returns the original task instead of creating a duplicate. Never change report, shop, or parameters after preparing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "requestId returned by report_prepare in this conversation."
+    }
+  },
+  "required": [
+    "requestId"
+  ]
+}
+```
+
+Source: [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+### `report_prepare`
+
+Validate one merchant report request without creating a report. Choose exactly one report and exactly one shop from report_catalog, and provide parameters matching the report parameterSchema. If a required parameter is missing, ask the user instead of guessing. Returns a short-lived requestId, the exact report and shop, and the validated parameter object. After it succeeds, summarize the report, shop, and parameters in text and call report_generate so the app can present one confirmation prompt for that exact request. Every new report run, including every scheduled occurrence, needs a fresh report_prepare call.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "description": "Exact report ID returned by report_catalog."
+    },
+    "shopId": {
+      "type": "string",
+      "description": "Exactly one enabled shop ID returned by report_catalog."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Report parameters matching the selected report parameterSchema.",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "reportId",
+    "shopId",
+    "parameters"
+  ]
+}
+```
+
+Source: [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+### `report_schedule`
+
+Create a recurring report task only when the user explicitly asks to schedule a report. Use exact report and shop IDs from report_catalog and parameters matching the report parameterSchema. Validate and then create a daily or weekly task that runs the report tools automatically in one dedicated conversation. This does not create an immediate report. Ask for any missing required parameter, time, or time zone instead of guessing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "description": "Exact enabled report ID returned by report_catalog."
+    },
+    "shopId": {
+      "type": "string",
+      "description": "Exactly one enabled shop ID returned by report_catalog."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Report parameters matching the selected report parameterSchema.",
+      "additionalProperties": true
+    },
+    "frequency": {
+      "type": "string",
+      "description": "Daily or weekly recurrence.",
+      "enum": [
+        "daily",
+        "weekly"
+      ]
+    },
+    "time": {
+      "type": "string",
+      "description": "Local execution time in 24-hour HH:mm form."
+    },
+    "weekdays": {
+      "type": "array",
+      "description": "For weekly recurrence: ISO weekdays from Monday 1 through Sunday 7.",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "timeZone": {
+      "type": "string",
+      "description": "Explicit IANA time zone such as Asia/Shanghai for the local execution time."
+    },
+    "title": {
+      "type": "string",
+      "description": "Optional task name in the user language; shortcut title at most 120 characters. Omit to derive it from the report and shop."
+    }
+  },
+  "required": [
+    "reportId",
+    "shopId",
+    "parameters",
+    "frequency",
+    "time",
+    "timeZone"
+  ]
+}
+```
+
+Source: [`packages/downstream/merchant-report/src/tools.ts`](../packages/downstream/merchant-report/src/tools.ts)
+
+Available with the merchant report Host service. Interactive submissions require approval; scheduled-message calls reuse the task’s user authorization.
 
 <a id="deepseek-aidsh-tool-present"></a>
 
