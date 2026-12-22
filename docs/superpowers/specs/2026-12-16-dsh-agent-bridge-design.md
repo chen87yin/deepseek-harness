@@ -472,7 +472,7 @@ Bridge 配置包含：
 2. Bridge 调用 `ctx.agents.create({ sessionId: dshSessionId, setup })` 创建新的 Agent，获得包含 `agent` 和 `dispose()` 的 `AgentHandle`。
 3. `setup` 为当前 Agent 限制可用工具：
    - 登录 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，挂载当前登录 Skill 读取指针位置所需的 `pwsh`，并注册登录结果工具。
-   - 报表生成 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，并注册工作区受限的 `read`、`write`、`edit` 工具。任务消息说明工作区输入结构和空模块处理规则，要求同一模型先生成三份产物，通过报表 Skill 自带的验证脚本执行浏览器检查，不以 CUA 或手工浏览器检查代替该脚本，并在验证通过后停止。
+   - 报表生成 Agent 选择原生工具根，保留 profile 提供的 CUA 和其他工具，并注册工作区受限的 `read`、`write`、`edit` 工具。任务消息说明工作区输入结构和空模块处理规则，要求同一模型先生成三份产物，再遵循报表 Skill 明确命名的验证流程；只运行该 Skill 点名的验证命令，不搜索也不自行创建额外 verifier。需要浏览器检查时，不以 CUA 或手工浏览器检查代替 Skill 命名的验证命令，并在自检或验证通过后停止。
 4. Bridge 对登录操作使用 `loginSkillName`，对报表生成操作使用请求中的 `skillName`；通过 `ctx.skills.get(skillName, { cwd })` 取得 Skill 定义，并用 `renderSkillContent` 渲染为 Agent 输入，不把 Skill 名称交给模型自行猜测。
 5. Bridge 通过 `agent.followup(userMessage)` 提交执行任务，等待`agent.whenIdle()` 收敛。
 6. 用户取消时调用 `agent.cancel({ kind: "user" })` 并等待收敛。
@@ -558,7 +558,7 @@ Chrome 可执行路径、模板根目录、会话 profile 根目录和工作区�
 - 当前 ID 没有浏览器时，`bridge.closeBrowser` 返回 `NO_ACTIVE_BROWSER`；只有其他会话占用时才返回 `BRIDGE_SESSION_BUSY`。
 - Bridge 启动时、以及每次 `bridge.loginPlatform` 创建新 profile 前，都能清除自己任务根目录下遗留的 Chrome 进程和会话 profile。
 - `bridge.generateReport` 使用请求指定的 `skillName`、`shopName` 和工作区生成约定的三个输出文件；Bridge 不向报表 Agent 注入调用方认证信息，并重新校验产物。
-- `bridge.generateReport` 的任务消息明确区分 `input.json` 配置、`parameters.json` 参数和 `modules/<id>.json` 模块数据；空模块跳过分析，所有模块都为空时仍成功生成空报表。任务消息还要求同一模型先生成三份产物，由报表 Skill 自带的验证脚本执行浏览器检查，并在验证通过后停止。
+- `bridge.generateReport` 的任务消息明确区分 `input.json` 配置、`parameters.json` 参数和 `modules/<id>.json` 模块数据；空模块跳过分析，所有模块都为空时仍成功生成空报表。任务消息还要求同一模型先生成三份产物，只运行报表 Skill 点名的验证命令，并在该 Skill 声明的自检或验证流程通过后停止。
 - `bridge.cancelOperation` 对匹配的活动操作返回 `cancelled:true`；对已经结束或不匹配的操作返回 `cancelled:false`，不改写原结果。
 - `bridge.resetSession` 在无活动会话时返回 `reset:false`；有活动会话时等待取消和清理完成并返回 `reset:true`；清理失败保留状态并返回稳定错误。
 - 会话 profile 目录使用 `bridgeSessionId` 的哈希，不直接拼接外部 ID。

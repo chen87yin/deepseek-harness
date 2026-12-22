@@ -548,7 +548,7 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
     expect(message).toContain('If every module data array is empty, still generate an empty report successfully')
   })
 
-  it('tells the report Agent to finish with the bundled verification gate', async () => {
+  it('tells the report Agent to follow the requested skill verification procedure', async () => {
     const root = await tempRoot()
     const workspace = await reportWorkspace(root)
     const test = harness(root)
@@ -562,9 +562,12 @@ describe('BridgeRuntime reports, cancellation, and disposal', () => {
 
     const message = test.runner.requests[0]!.request.message
     expect(message).toContain('Generate all three artifacts from one model')
-    expect(message).toContain('bundled verification script')
+    expect(message).toContain('After all three artifacts exist, follow the verification procedure named by the requested report skill')
+    expect(message).toContain('Run only verification commands named by that skill')
+    expect(message).toContain('do not search for or invent a separate verifier')
+    expect(message).toContain('If the skill states that its build command performs verification, stop after that command succeeds')
     expect(message).toContain('Do not use CUA or manually launch or inspect a browser')
-    expect(message).toContain('A passing verification run is the stop condition')
+    expect(message).toContain('A passing self-check or verification run is the stop condition')
   })
 
   it('rejects a workspace outside the configured root', async () => {
