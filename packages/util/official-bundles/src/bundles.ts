@@ -17,6 +17,7 @@ export const PROFILE_TEMPLATES = {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-client-ui-connectors',
     ],
   },
   desktop: {
@@ -25,6 +26,8 @@ export const PROFILE_TEMPLATES = {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-client-ui-connectors',
+      '@deepseek-ai/dsh-desktop-host',
     ],
   },
   headless: {
@@ -71,6 +74,11 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
 /** The bundle list a `dsh plugin` init uses for a name with no shipped template. */
 export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base']
 
+/** Experimental bundles explicitly promoted into this installation's default shipped profiles. */
+export const PROMOTED_DEFAULT_BUNDLES: readonly string[] = [
+  '@deepseek-ai/dsh-client-ui-connectors',
+]
+
 /**
  * The bundles the dsh installation ships for a person to switch on: each a
  * runtime dependency of the installation that declares `dsh.bundle.patch`,
@@ -96,7 +104,6 @@ export const OPTIONAL_BUNDLES = [
   '@deepseek-ai/dsh-experimental-tool-worktree',
   '@deepseek-ai/dsh-experimental-forge-bundle',
   '@deepseek-ai/dsh-session-auto-resume',
-  '@deepseek-ai/dsh-client-ui-connectors',
   '@deepseek-ai/dsh-client-ui-exec-host',
 ] as const satisfies readonly string[]
 

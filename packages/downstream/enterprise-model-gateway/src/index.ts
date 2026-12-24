@@ -255,6 +255,12 @@ export class EnterpriseModelGateway extends Service {
       }
       return payload.signal.aborted ? next() : { kind: 'retry' }
     }), 'enterprise-model-gateway: auth retry')
+    ctx.effect(() => ctx.on('agent/created', ({ agent }) => {
+      this.reconcileAgentModel(agent, this.catalog)
+    }), 'enterprise-model-gateway: model selection')
+    ctx.effect(() => ctx.on('llm/adapters-updated', () => {
+      this.reconcileLiveAgentModels(this.catalog)
+    }), 'enterprise-model-gateway: late provider registration')
 
     queueMicrotask(() => { this.requestRefresh() })
   }
@@ -418,6 +424,7 @@ export class EnterpriseModelGateway extends Service {
         catalogVersion: catalog.catalogVersion,
         automaticRefreshStopped,
       }
+      this.reconcileLiveAgentModels(catalog)
       this.needsRefresh = false
       this.nextAttemptAt = 0
       this.retryUsed = false
@@ -553,6 +560,32 @@ export class EnterpriseModelGateway extends Service {
         },
       },
     })
+  }
+
+  private reconcileAgentModel(agent: Agent, catalog: EnterpriseModelCatalog | undefined): void {
+    if (catalog === undefined) return
+    const current = agent.model.current()
+    const providers = this.ctx.llm.listProviders()
+    if (current !== undefined && providers.some(provider => provider.id === current.provider)) return
+    if (!providers.some(provider => provider.id === this.providerId)) return
+    const models = catalog.models.filter(isChatSelectable)
+    const selected = current === undefined ? undefined : models.find(model => model.id === current.model)
+    const next = selected ?? models[0]
+    if (next === undefined) return
+    agent.model.select({ provider: this.providerId, model: next.id })
+  }
+
+  private reconcileLiveAgentModels(catalog: EnterpriseModelCatalog | undefined): void {
+    for (const agent of this.ctx.agents.list()) {
+      try {
+        this.reconcileAgentModel(agent, catalog)
+      } catch (error) {
+        this.ctx.logger.warn(
+          `enterprise-model-gateway: model selection repair failed for agent "${agent.id}"`,
+          error,
+        )
+      }
+    }
   }
 
   private requestRefresh(): void {

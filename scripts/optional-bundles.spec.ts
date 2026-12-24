@@ -95,6 +95,12 @@ describe('optional bundles', () => {
   })
   const shipped = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'].map(name => bundle(name).patches)
 
+  it.each(['web', 'desktop'] as const)('includes the Connectors page in the default %s profile', (surface) => {
+    const rows = flattenRows(composeEntries(profileLayers(surface)))
+    expect(rows.filter(row => row.id === 'client-ui-connectors' && row.name === '@deepseek-ai/dsh-client-ui-connectors'))
+      .toHaveLength(1)
+  })
+
   it('ships at least one bundle switched off', () => {
     expect(OPTIONAL_BUNDLES.length).toBeGreaterThan(0)
   })

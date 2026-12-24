@@ -36,6 +36,7 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 | [`ecom-agent-bridge/`](ecom-agent-bridge/README.md) | Local Windows Named Pipe bridge for Chrome login and report-generation Agents |
 | [`enterprise-auth-session/`](enterprise-auth-session/README.md) | Shared stored-session validation and account-scope derivation |
 | [`enterprise-auth-bundle/`](enterprise-auth-bundle/README.md) | Installable Web and Desktop authentication profile layer |
+| [`profile-connector-sync/`](profile-connector-sync/README.md) | Shared Web and Desktop synchronization for enabled official connectors |
 | [`merchant-report/`](merchant-report/README.md) | Merchant report HTTP integration and generated Client Remote contribution |
 | [`merchant-report-ui/`](merchant-report-ui/README.md) | Merchant report catalog, generation form, and run-history UI |
 | [`merchant-report-bundle/`](merchant-report-bundle/README.md) | Installable profile layer for the merchant report Host and Client plugins |

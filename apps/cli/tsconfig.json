@@ -81,6 +81,9 @@
       "path": "../../packages/downstream/enterprise-auth-bundle"
     },
     {
+      "path": "../../packages/downstream/profile-connector-sync"
+    },
+    {
       "path": "../../packages/util/atomic-write"
     }
   ]

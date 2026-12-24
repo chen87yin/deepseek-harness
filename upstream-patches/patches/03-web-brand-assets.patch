@@ -6752,6 +6752,163 @@ index 4a55b4d6b3cf455f5ae60281a819e406255bde29..a66e6b42f7b2d59a8e0a99b8a4f4ad26
 +    ])
 +  })
 +})
+diff --git a/apps/web/tests/official-previews.e2e.ts b/apps/web/tests/official-previews.e2e.ts
+index 3e7692b6a303106debb99e25a369e87222126107..517f885dc4c66ce4b87600e5008678be00dc61c8 100644
+--- a/apps/web/tests/official-previews.e2e.ts
++++ b/apps/web/tests/official-previews.e2e.ts
+@@ -1,6 +1,6 @@
+ /** Keyless real-Plugin-Manager coverage of every repository official feature preview; no screenshots or activation. */
+ import { globSync, readFileSync } from 'node:fs'
+-import { dirname, join } from 'node:path'
++import { dirname, join, sep } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+ import { JSDOM } from 'jsdom'
+ import { chromium, type Page } from 'playwright'
+@@ -11,10 +11,10 @@ import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMod
+ import { openSettings, REPO_ROOT } from './support.ts'
+ 
+ const previewPaths = globSync('packages/*/*/docs/preview.svg', { cwd: REPO_ROOT }).sort()
+-const packages = previewPaths.map((path) => {
+-  const dir = dirname(dirname(path))
++const packages = previewPaths.map((file) => {
++  const dir = dirname(dirname(file))
+   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, dir, 'package.json'), 'utf8')) as { name: string }
+-  return { name: manifest.name, dir, path }
++  return { name: manifest.name, dir, path: file.split(sep).join('/') }
+ })
+ const visiblePackages = packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name))
+ const excludedPackages = packages.filter(pkg => HIDDEN_BUNDLES.has(pkg.name))
+@@ -91,7 +91,10 @@ describe('web e2e: official feature previews', () => {
+   it('checks every bilingual asset and explicitly separates bundles with no Plugin Manager page', async () => {
+     expect(packages.length).toBeGreaterThan(0)
+     expect(new Set(packages.map(pkg => pkg.name)).size).toBe(packages.length)
+-    expect(excludedPackages.map(pkg => pkg.name)).toEqual(['@deepseek-ai/dsh-experimental-tool-worktree'])
++    expect(excludedPackages.map(pkg => pkg.name)).toEqual([
++      '@deepseek-ai/dsh-client-ui-connectors',
++      '@deepseek-ai/dsh-experimental-tool-worktree',
++    ])
+     const xml = new JSDOM('')
+     try {
+       const parser = new xml.window.DOMParser()
+@@ -115,7 +118,7 @@ describe('web e2e: official feature previews', () => {
+     await compareOrRefreshGolden(expectedPath, [
+       '# Official feature preview coverage',
+       '',
+-      'UI: English and Chinese; light and dark; 1280px and 390px. All 22 visible packages, including the 7 separately installed connectors, decode previews at 640×360 inside a 16:9 hero frame with only border-derived contain gaps, opaque top/bottom canvas samples, and no horizontal overflow. Bundles remain disabled; connectors retain their Host classification.',
++      'UI: English and Chinese; light and dark; 1280px and 390px. All 21 visible packages, including the 7 separately installed connectors, decode previews at 640×360 inside a 16:9 hero frame with only border-derived contain gaps, opaque top/bottom canvas samples, and no horizontal overflow. Bundles remain disabled; connectors retain their Host classification.',
+       '',
+       ...visiblePackages.map(pkg => `- Hero frame: ${pkg.name} (${pkg.path})`),
+       ...excludedPackages.map(pkg => `- Static asset only: ${pkg.name} (${pkg.path}); HIDDEN_BUNDLES has no Plugin Manager page. Both language assets are checked; page rendering is outside this scope.`),
+diff --git a/apps/web/tests/plugin-config.e2e.ts b/apps/web/tests/plugin-config.e2e.ts
+index af6b52da6631d6e1321518ffd37d9131be35907d..0fde8b2eb2ff4ad79f5bb320d9aff36562c43da3 100644
+--- a/apps/web/tests/plugin-config.e2e.ts
++++ b/apps/web/tests/plugin-config.e2e.ts
+@@ -11,7 +11,7 @@ import type { Browser, Locator, Page } from 'playwright'
+ import { chromium } from 'playwright'
+ import { DESKTOP_ONLY_BUNDLES, HIDDEN_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
+ import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
+-import { join } from 'node:path'
++import { join, sep } from 'node:path'
+ import {
+   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
+@@ -24,6 +24,10 @@ const OFFICIAL_EXPECTED = join(SNAPSHOT_DIR, cuaSupported ? 'official-with-cua.e
+ const ROW_EXPECTED = join(SNAPSHOT_DIR, 'row.expected.md')
+ const BUNDLE_EXPECTED = join(SNAPSHOT_DIR, 'bundle.expected.md')
+ const FIXTURE_PLUGINS = fileURLToPath(new URL('./fixtures/plugins', import.meta.url))
++const FIXTURE_REPLACEMENTS = [
++  [FIXTURE_PLUGINS + sep, '{{fixtures}}/'],
++  [FIXTURE_PLUGINS, '{{fixtures}}'],
++] as const
+ const MODE = webSnapshotMode()
+ const UNUSED_KEY_ENV = 'DSH_PLUGIN_CONFIG_E2E_UNUSED_KEY'
+ 
+@@ -514,7 +518,7 @@ describe('web e2e: plugin configuration pages', () => {
+     expect(await bundlePage.locator('[data-live-badge="bundle"]').textContent()).toBe('夹具标签')
+     expect(await bundlePage.getByRole('region', { name: '夹具区块' }).getByText('来自夹具的区块内容').count()).toBe(1)
+     const bundleSnapshot = await captureStableAria(page, '[data-plugin-detail="@fixture/live-client"]', scaffold.workspaceCwd, {
+-      replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
++      replacements: FIXTURE_REPLACEMENTS,
+     })
+     await compareOrRefreshGolden(BUNDLE_EXPECTED, bundleSnapshot, MODE)
+     await configure.click()
+diff --git a/apps/web/tests/plugin-manager.e2e.ts b/apps/web/tests/plugin-manager.e2e.ts
+index 3a7894354e694a62d06af7f1755db5c15caeae9a..a94c0bab8eb06140c34c1ce2004af4139d91c129 100644
+--- a/apps/web/tests/plugin-manager.e2e.ts
++++ b/apps/web/tests/plugin-manager.e2e.ts
+@@ -11,7 +11,7 @@ import { FiberState } from '@deepseek-ai/cordis'
+ import { readProfileManifest } from '@deepseek-ai/dsh-app-boot'
+ import { HIDDEN_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
+ import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
+-import { join } from 'node:path'
++import { join, sep } from 'node:path'
+ import {
+   SCAFFOLD_DEFAULTS_BUNDLE, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+@@ -30,6 +30,10 @@ const EXPORTS_EXPECTED = join(SNAPSHOT_DIR, 'exports.expected.md')
+ const EXPORTS_EN_EXPECTED = join(SNAPSHOT_DIR, 'exports-en.expected.md')
+ const SOURCE_EXPECTED = join(SNAPSHOT_DIR, 'source-information.expected.md')
+ const FIXTURE_PLUGINS = fileURLToPath(new URL('./fixtures/plugins', import.meta.url))
++const FIXTURE_REPLACEMENTS = [
++  [FIXTURE_PLUGINS + sep, '{{fixtures}}/'],
++  [FIXTURE_PLUGINS, '{{fixtures}}'],
++] as const
+ const { version: badgeVersion } = JSON.parse(await readFile(
+   new URL('../../../packages/experimental/badge-skill-bundle/package.json', import.meta.url), 'utf8',
+ )) as { version: string }
+@@ -229,7 +233,7 @@ describe('web e2e: plugin manager', () => {
+       }))
+       expect(await stacked()).toBe(true)
+       await compareOrRefreshGolden(SOURCE_EXPECTED, await captureStableAria(
+-        probe, '[data-plugin-versions]', scaffold.workspaceCwd, { replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']] },
++        probe, '[data-plugin-versions]', scaffold.workspaceCwd, { replacements: FIXTURE_REPLACEMENTS },
+       ), MODE)
+       await probe.setViewportSize({ width: 390, height: 900 })
+       await detail.getByRole('tab', { name: '版本信息', exact: true }).click()
+@@ -1203,7 +1207,6 @@ describe('web e2e: plugin manager', () => {
+       ['@deepseek-ai/dsh-experimental-plugin-market-bundle', 'false'],
+       ['@deepseek-ai/dsh-experimental-auto-review', 'false'],
+       ['@deepseek-ai/dsh-experimental-forge-bundle', 'false'],
+-      ['@deepseek-ai/dsh-client-ui-connectors', 'false'],
+       ['@deepseek-ai/dsh-experimental-inspector-profile', 'false'],
+       ['@deepseek-ai/dsh-timeline', 'false'],
+       ['@deepseek-ai/dsh-experimental-terminal-bundle', 'false'],
+@@ -1226,7 +1229,7 @@ describe('web e2e: plugin manager', () => {
+     await panel.getByRole('button', { name: '@fixture/bundle', exact: true }).click()
+ 
+     const snapshot = await captureStableAria(
+-      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']] },
++      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: FIXTURE_REPLACEMENTS },
+     )
+     await compareOrRefreshGolden(MANAGER_EXPECTED, snapshot, MODE)
+     expect(tripwire.pageErrors).toEqual([])
+@@ -1685,7 +1688,7 @@ describe('web e2e: plugin manager', () => {
+     expect([...scaffold.ctx.loader.entries()].some(entry => entry.options.name.startsWith('@fixture/bundle'))).toBe(false)
+     await detail.getByRole('tab', { name: '设置', exact: true }).click()
+     await compareOrRefreshGolden(EXPORTS_EXPECTED, await captureStableAria(page, '[data-plugin-detail="@fixture/bundle"]', scaffold.workspaceCwd, {
+-      replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
++      replacements: FIXTURE_REPLACEMENTS,
+     }), MODE)
+     try {
+       await setLanguage('en')
+@@ -1697,7 +1700,7 @@ describe('web e2e: plugin manager', () => {
+       await readmeHeading.waitFor()
+       await detail.getByRole('tab', { name: 'Settings', exact: true }).click()
+       await compareOrRefreshGolden(EXPORTS_EN_EXPECTED, await captureStableAria(page, '[data-plugin-detail="@fixture/bundle"]', scaffold.workspaceCwd, {
+-        replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
++        replacements: FIXTURE_REPLACEMENTS,
+       }), MODE)
+       expect(await panel.locator('[data-plugin-name]').textContent()).toBe('@fixture/bundle')
+     } finally {
+@@ -2006,7 +2009,7 @@ describe('web e2e: plugin manager', () => {
+     await expect.poll(() => toggle.isEnabled(), { timeout: PLUGIN_TOGGLE_SETTLE_MS }).toBe(true)
+     expect(await panel.getByText(/下次启动生效/).count()).toBe(0)
+     const snapshot = await captureStableAria(
+-      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']] },
++      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: FIXTURE_REPLACEMENTS },
+     )
+     await compareOrRefreshGolden(LIVE_EXPECTED, snapshot, MODE)
+     // The pack's settings tab lists its rows as the Host runs them, each with a switch that writes the profile patch.
 diff --git a/apps/web/tests/pwa-manifest.e2e.ts b/apps/web/tests/pwa-manifest.e2e.ts
 index 063cad13ec7d272d89453ad0b8f5343f8a43445d..e9f1579e63a407508ed3138fe0a8587cf379d716 100644
 --- a/apps/web/tests/pwa-manifest.e2e.ts

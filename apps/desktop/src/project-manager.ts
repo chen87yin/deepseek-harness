@@ -32,6 +32,8 @@ const DESKTOP_PROFILE = PROFILE_TEMPLATES.desktop as ProfileTemplate
 const DESKTOP_INSTALLATION_BUNDLES = [
   '@deepseek-ai/dsh-enterprise-auth-bundle',
   '@deepseek-ai/dsh-merchant-report-bundle',
+  '@deepseek-ai/dsh-client-ui-connectors',
+  '@deepseek-ai/dsh-desktop-host',
 ] as const
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 function writeJson(path: string, value: unknown): void {

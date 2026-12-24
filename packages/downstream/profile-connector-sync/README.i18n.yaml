@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/profile-connector-sync/README.md
+/:
+  en: 1c2e7f3a1540f61f
+  zh: dfb74668e3ec7c3e
+/deepseek-ai-dsh-profile-connector-sync:
+  en: 28bfdbc336e30dd3
+  zh: 0452b123387f293a
+/deepseek-ai-dsh-profile-connector-sync/summary:
+  en: 529a1c0cb6d2b7fe
+  zh: 0cd1e78f2fbdcf71
+/deepseek-ai-dsh-profile-connector-sync/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: dd69907f7b6ce034
+/deepseek-ai-dsh-profile-connector-sync/use-this-package:
+  en: bbff250eba0f1b89
+  zh: b20a47f82d8ab6e0
+/deepseek-ai-dsh-profile-connector-sync/use-this-package/when-to-use-it:
+  en: 6cb43f8551e8f937
+  zh: 27f7ce8014c795fe
+/deepseek-ai-dsh-profile-connector-sync/use-this-package/entry-point:
+  en: eb18c382d8d06e22
+  zh: 43efecbba77b6c1f
+/deepseek-ai-dsh-profile-connector-sync/understand-the-implementation:
+  en: 84893dda9ff39e12
+  zh: d4b88e62351313a1
+/deepseek-ai-dsh-profile-connector-sync/further-exploration:
+  en: 328df440c3215898
+  zh: f889ac05439253ce
+/deepseek-ai-dsh-profile-connector-sync/model-experience:
+  en: 83d324fc816951ac
+  zh: 23c2cb7361b9c8a9
+/deepseek-ai-dsh-profile-connector-sync/model-experience/kv-cache-effect:
+  en: e1671030354e5ef5
+  zh: e5e38a273b69e6df
+/deepseek-ai-dsh-profile-connector-sync/known-limitations-and-deferred-work:
+  en: 3520667f97220e37
+  zh: 193f00013cf5a0f7
+/deepseek-ai-dsh-profile-connector-sync/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

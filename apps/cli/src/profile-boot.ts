@@ -21,6 +21,7 @@ import {
   initProfile,
   installFailLoud,
   loadProfile,
+  loadProfileDirectory,
   reportSkippedBundles,
   reportBundlePluginWarnings,
   PluginPackages,
@@ -36,6 +37,7 @@ import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
 import { DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { provideCmdline, type AppReady } from '@deepseek-ai/dsh-cmdline'
 import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
+import { syncConnectorProfiles } from '@deepseek-ai/dsh-profile-connector-sync'
 import { createProcessShutdown, type ProcessShutdown } from './process-shutdown.ts'
 
 const NAME = 'dsh'
@@ -239,6 +241,7 @@ function applyStoredEnterpriseAccountScope(
  * @param patchFiles - `--patch` overlay paths, in argv order.
  * @param fromDefaultProfile - shipped template that replaces the named profile.
  * @param resolvedProfile - application-owned profile and installation.
+ * @param packageManager - application-owned package runtime for paired connector synchronization.
  * @returns the profile and its patch layers.
  */
 async function composeProfile(
@@ -246,9 +249,23 @@ async function composeProfile(
   patchFiles: readonly string[],
   fromDefaultProfile?: string,
   resolvedProfile?: ResolvedProfileRuntime,
+  packageManager?: ProfileContext['packageManager'],
 ): Promise<ComposedProfile> {
-  const profile = resolvedProfile?.profile ?? prepareProfile(name, true, fromDefaultProfile)
+  let profile = resolvedProfile?.profile ?? prepareProfile(name, true, fromDefaultProfile)
   if (resolvedProfile !== undefined) writeFileSync(join(profile.dir, PROFILE_ROOT_FILENAME), PROFILE_ROOT_CONFIG)
+  const synced = await syncConnectorProfiles({
+    home: resolveDshHome(),
+    profile: name,
+    profileDir: profile.dir,
+    installAnchor: resolvedProfile?.installAnchor ?? INSTALL_ANCHOR,
+    cwd: process.cwd(),
+    ...packageManager === undefined ? {} : { packageManager },
+  })
+  if (synced.changed) {
+    profile = loadProfileDirectory(NAME, profile.dir, resolvedProfile?.installAnchor ?? INSTALL_ANCHOR)
+    reportSkippedBundles(NAME, profile)
+    if (resolvedProfile !== undefined) writeFileSync(join(profile.dir, PROFILE_ROOT_FILENAME), PROFILE_ROOT_CONFIG)
+  }
   const resolutionOptions = { installAnchor: resolvedProfile?.installAnchor ?? INSTALL_ANCHOR, profile }
   const resolution = await createRuntimeResolution(resolutionOptions)
   reportBundlePluginWarnings(NAME, resolution)
@@ -326,7 +343,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
   })()
   try {
     const composed = await composeProfile(
-      options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
+      options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile, options.packageManager,
     )
     restoreAccountScope = applyStoredEnterpriseAccountScope(composed.profile, options.environment)
     const appReady = createAppReady()

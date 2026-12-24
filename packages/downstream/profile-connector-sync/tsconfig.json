@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../boot/app-boot" },
+    { "path": "../../boot/plugin-manager" },
+    { "path": "../../util/atomic-write" },
+    { "path": "../../util/official-bundles" }
+  ]
+}

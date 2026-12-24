@@ -1,24 +1,53 @@
 # Upstream patch: 10-profile-integration
 # Title: Web and Desktop downstream profile integration
-# Concern: Compose and migrate Web and Desktop profiles with enterprise authentication and merchant reporting
+# Concern: Compose and migrate Web and Desktop profiles with enterprise authentication, merchant reporting, Connectors, and the private Desktop Host
 # Owner: packages/util/official-bundles
 # Reason: Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run, profile-recovery, and default Web/Desktop composition inconsistent.
 # Replaces: Downstream enterprise-auth-bundle and merchant-report-bundle composition for runtime
 # Verify: pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts packages/boot/app-boot/tests/profile.spec.ts apps/desktop/tests/project-manager.spec.ts
+diff --git a/packages/boot/app-boot/src/profile.ts b/packages/boot/app-boot/src/profile.ts
+index 11cc5d711a233d5211eb796e5c5ddcaca2967331..2e37c52a231cd73fe3946cc5dd3a89de40fbbb42 100644
+--- a/packages/boot/app-boot/src/profile.ts
++++ b/packages/boot/app-boot/src/profile.ts
+@@ -13,7 +13,9 @@ import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
+ import { applyEntryPatches, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
+ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+ import type { DshBundleManifest, DshPackageManifest } from '@deepseek-ai/dsh-package-manifest'
+-import { INSTALLATION_OWNED_PROFILE_TUPLES, PROFILE_TEMPLATES, RETIRED_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
++import {
++  INSTALLATION_OWNED_PROFILE_TUPLES, PROFILE_TEMPLATES, PROMOTED_DEFAULT_BUNDLES, RETIRED_BUNDLES,
++} from '@deepseek-ai/dsh-official-bundles'
+ import { migrateCuaBundle } from './migrate-cua.ts'
+ import { assertBundlePlatform } from './bundle-platform.ts'
+ import { evaluatePluginCompatibility, pluginCompatibilityWarning } from './plugin-compatibility.ts'
+@@ -688,8 +690,11 @@ function normalizeShippedProfile(name: string, dir: string, manifest: ProfileMan
+     : undefined
+   const bundles = manifest.dsh?.profile?.bundles
+   if (template === undefined || bundles === undefined) return manifest
++  if (sameBundles(bundles, template.bundles)) return manifest
+   const isRetiredTuple = installationOwned !== undefined && sameBundles(bundles, installationOwned)
+-  if (!isRetiredTuple) return manifest
++  const predecessor = template.bundles.filter(bundle => !PROMOTED_DEFAULT_BUNDLES.includes(bundle))
++  const isPromotedPredecessor = predecessor.length < template.bundles.length && sameBundles(bundles, predecessor)
++  if (!isRetiredTuple && !isPromotedPredecessor) return manifest
+   const normalized = withBundles(manifest, template.bundles)
+   writeProfileManifest(dir, normalized)
+   return normalized
 diff --git a/packages/boot/app-boot/tests/profile.spec.ts b/packages/boot/app-boot/tests/profile.spec.ts
-index 084c7347b0ef5431cbda91abf702775f5573f8c0..1e12ad3b881ff80f36dd86b71c7476d4f14775b8 100644
+index 084c7347b0ef5431cbda91abf702775f5573f8c0..242adbaa462d659d3b07274537dc336473d14895 100644
 --- a/packages/boot/app-boot/tests/profile.spec.ts
 +++ b/packages/boot/app-boot/tests/profile.spec.ts
-@@ -447,6 +447,40 @@ describe('loadProfile', () => {
+@@ -447,6 +447,59 @@ describe('loadProfile', () => {
      ])
    })
  
-+  it('adds enterprise authentication and merchant reporting to an old default Web profile without rewriting a custom Web list', () => {
++  it('adds default downstream bundles to existing Web profiles without rewriting a custom Web list', () => {
 +    const anchor = stageInstallation({
 +      '@deepseek-ai/dsh-base': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-merchant-report-bundle': { patch: '[]\n' },
++      '@deepseek-ai/dsh-client-ui-connectors': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
 +    })
 +    const stockHome = tmp()
@@ -30,6 +59,24 @@ index 084c7347b0ef5431cbda91abf702775f5573f8c0..1e12ad3b881ff80f36dd86b71c7476d4
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-client-ui-connectors',
++    ])
++
++    const downstreamHome = tmp()
++    const downstream = resolveProfileDir('web', downstreamHome)
++    initProfile(downstream, [
++      '@deepseek-ai/dsh-base',
++      '@deepseek-ai/dsh-web-app',
++      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
++    ])
++    loadProfile('t', 'web', anchor, downstreamHome)
++    expect(readProfileManifest('t', downstream).dsh?.profile?.bundles).toEqual([
++      '@deepseek-ai/dsh-base',
++      '@deepseek-ai/dsh-web-app',
++      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-client-ui-connectors',
 +    ])
 +
 +    const customHome = tmp()
@@ -51,51 +98,121 @@ index 084c7347b0ef5431cbda91abf702775f5573f8c0..1e12ad3b881ff80f36dd86b71c7476d4
      '@deepseek-ai/dsh-experimental-schedule-bundle', '@deepseek-ai/dsh-experimental-agent-team-profile',
      '@deepseek-ai/dsh-experimental-ralph-bundle', '@deepseek-ai/dsh-deepseek-chat-import',
 diff --git a/packages/util/official-bundles/README.i18n.yaml b/packages/util/official-bundles/README.i18n.yaml
-index c0ddbfca9b96fbdd89eeddcaf0ff55d116daf236..0be72264020e39c77084f2ebb9f169fa4dad6a52 100644
+index c0ddbfca9b96fbdd89eeddcaf0ff55d116daf236..7caa135c4e235dae85f3d6e173596c84372d240b 100644
 --- a/packages/util/official-bundles/README.i18n.yaml
 +++ b/packages/util/official-bundles/README.i18n.yaml
-@@ -18,8 +18,8 @@
+@@ -18,11 +18,11 @@
    en: 1cb89d16a6de115c
    zh: 75925ae7a16278ad
  /deepseek-ai-dsh-official-bundles/use-this-package/profile-templates:
 -  en: ee8158459db6d555
 -  zh: d1a8c7acef95f4c3
-+  en: f97acbd4869cb5c0
-+  zh: b19ebc360260fc88
++  en: bdaa08f6029f68dc
++  zh: bb33fa28a3a36b5f
  /deepseek-ai-dsh-official-bundles/use-this-package/optional-and-retired-bundles:
-   en: 8d94e2b44efb9c1d
-   zh: c049a19e471d188b
+-  en: 8d94e2b44efb9c1d
+-  zh: c049a19e471d188b
++  en: da5ef79f55a48c8e
++  zh: 8120cbe36ee0e0b2
+ /deepseek-ai-dsh-official-bundles/use-this-package/plugin-manager-lists:
+   en: 78644a11c2de7614
+   zh: 8fe7cff365c8c0f5
+@@ -30,14 +30,14 @@
+   en: 63156f2fcae2e089
+   zh: 64b8618197508282
+ /deepseek-ai-dsh-official-bundles/use-this-package/connector-bundles:
+-  en: 844c03f859ca0c8c
+-  zh: a65bd01145b40c8e
++  en: 398f5ed4c4bd2a0e
++  zh: c716256742e0f9df
+ /deepseek-ai-dsh-official-bundles/understand-the-implementation:
+   en: 7799e9dfe2a83cbe
+   zh: 46064459a23d458d
+ /deepseek-ai-dsh-official-bundles/understand-the-implementation/source-map:
+-  en: 808a93cd55975c8c
+-  zh: 850298ea886b2b34
++  en: d80004b5c45b1fd2
++  zh: 9a4e103747a8e223
+ /deepseek-ai-dsh-official-bundles/further-exploration:
+   en: 69d1fe2e37ad9419
+   zh: d6358dd0ce7a5bdf
 diff --git a/packages/util/official-bundles/README.md b/packages/util/official-bundles/README.md
-index c20caa38b6c3cf49410e56709761f2e08adb5f98..732fdaaf3a63e9a584a45f645e3bf426f22d6ad8 100644
+index c20caa38b6c3cf49410e56709761f2e08adb5f98..3945653986bf136aaca3c4dcb1c4aa804a962317 100644
 --- a/packages/util/official-bundles/README.md
 +++ b/packages/util/official-bundles/README.md
-@@ -28,7 +28,7 @@ Edit this package when the installation's bundle selection or the plugin manager
+@@ -28,11 +28,11 @@ Edit this package when the installation's bundle selection or the plugin manager
  
  ### Profile templates
  
 -`PROFILE_TEMPLATES` maps each shipped profile name (`web`, `headless`, `acp`, `sdk`, `sdk-preset`, `sdk-minimal`, `cua-mcp`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template.
-+`PROFILE_TEMPLATES` maps each shipped profile name (`desktop`, `web`, `headless`, `acp`, `sdk`, `sdk-preset`, `sdk-minimal`, `cua-mcp`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template.
++`PROFILE_TEMPLATES` maps each shipped profile name (`desktop`, `web`, `headless`, `acp`, `sdk`, `sdk-preset`, `sdk-minimal`, `cua-mcp`) to its ordered bundle layer list. App-boot initializes a missing shipped profile from its template, and `dsh --profile <name> --from-default-profile <template>` copies one into a custom profile. `DEFAULT_PROFILE_BUNDLES` is the list `dsh plugin` uses for a profile name with no template. `INSTALLATION_OWNED_PROFILE_TUPLES` names bundle lists that an earlier release wrote into a shipped profile; app-boot replaces an exact match with the current template. A profile carrying the current template without a bundle named in `PROMOTED_DEFAULT_BUNDLES` is also replaced with the current template.
  
  ### Optional and retired bundles
  
+-`OPTIONAL_BUNDLES` names the bundles the installation ships for a person to switch on. Each must be a runtime dependency of the `dsh` app that declares `dsh.bundle.patch`, an icon, and `./locale/*.json` display metadata, and no template may select it; [`verify-default-product-isolation`](../../../scripts/verify-default-product-isolation.ts) checks these rules. The [plugin manager](../../boot/plugin-manager/README.md#use-this-package) reports these bundles as `optional`. `RETIRED_BUNDLES` names bundles the installation no longer carries; app-boot removes them from a profile's bundle list when it loads the profile.
++`OPTIONAL_BUNDLES` names the bundles the installation ships for a person to switch on. Each must be a runtime dependency of the `dsh` app that declares `dsh.bundle.patch`, an icon, and `./locale/*.json` display metadata, and no template may select it; [`verify-default-product-isolation`](../../../scripts/verify-default-product-isolation.ts) checks these rules. The [plugin manager](../../boot/plugin-manager/README.md#use-this-package) reports these bundles as `optional`. `PROMOTED_DEFAULT_BUNDLES` names experimental bundles this installation explicitly selects in default shipped profiles; the isolation gates allow those exact bundle identities in default compositions and installation dependencies while still rejecting other experimental packages. `RETIRED_BUNDLES` names bundles the installation no longer carries; app-boot removes them from a profile's bundle list when it loads the profile.
+ 
+ <a id="plugin-manager-lists"></a>
+ ### Plugin manager lists
+@@ -45,7 +45,7 @@ Edit this package when the installation's bundle selection or the plugin manager
+ 
+ ### Connector bundles
+ 
+-`CONNECTOR_BUNDLES` names the official connector packages; the installation does not ship them, and each installs separately at the DSH version. `OFFICIAL_CONNECTOR_CATALOG` embeds their package-owned localized metadata and icons in list order, maintained by the same generator and freshness check as the on-demand catalog. The plugin manager reads neither, so an uninstalled connector stays out of the Plugins page's own lists; [plugin recommendations](../../extensions/plugin-recommendations/README.md) read the catalog to name, describe, and install connectors from conversation cards.
++`CONNECTOR_BUNDLES` names the official connector packages; the installation does not ship them, and each installs separately at the DSH version. The default Web and Desktop templates select `@deepseek-ai/dsh-client-ui-connectors`, which provides the Connectors page, while the connector packages remain separately installed. `OFFICIAL_CONNECTOR_CATALOG` embeds their package-owned localized metadata and icons in list order, maintained by the same generator and freshness check as the on-demand catalog. The plugin manager reads neither, so an uninstalled connector stays out of the Plugins page's own lists; [plugin recommendations](../../extensions/plugin-recommendations/README.md) read the catalog to name, describe, and install connectors from conversation cards.
+ 
+ -----
+ 
+@@ -61,7 +61,7 @@ Repository checks read the lists in `src/bundles.ts` as TypeScript literals with
+ 
+ | File | Role |
+ |---|---|
+-| [`src/bundles.ts`](src/bundles.ts) | Profile templates and the default, installation-owned, retired, optional, on-demand, and connector bundle lists |
++| [`src/bundles.ts`](src/bundles.ts) | Profile templates and the default, promoted, installation-owned, retired, optional, on-demand, and connector bundle lists |
+ | [`src/plugin-manager.ts`](src/plugin-manager.ts) | Protected plugin packages and the Web plugin page's hidden, ordered, and experimental bundle lists |
+ | [`src/catalog.generated.ts`](src/catalog.generated.ts) | Generated offline metadata for the on-demand and connector bundles |
+ | [`src/index.ts`](src/index.ts) | Public exports and the catalog entry type |
 diff --git a/packages/util/official-bundles/README.zh.md b/packages/util/official-bundles/README.zh.md
-index cf8e87cdc730fda83d8fbfc714db236960989fdb..05befbba0528ed4b2984f0e3087043029fe3b80b 100644
+index cf8e87cdc730fda83d8fbfc714db236960989fdb..490fe8da6b6f3d8d061046209939daa82f74ed71 100644
 --- a/packages/util/official-bundles/README.zh.md
 +++ b/packages/util/official-bundles/README.zh.md
-@@ -28,7 +28,7 @@ kind: "package-library"
+@@ -28,11 +28,11 @@ kind: "package-library"
  
  ### Profile 模板
  
 -`PROFILE_TEMPLATES` 把每个随附 profile 名称（`web`、`headless`、`acp`、`sdk`、`sdk-preset`、`sdk-minimal`、`cua-mcp`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。
-+`PROFILE_TEMPLATES` 把每个随附 profile 名称（`desktop`、`web`、`headless`、`acp`、`sdk`、`sdk-preset`、`sdk-minimal`、`cua-mcp`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。
++`PROFILE_TEMPLATES` 把每个随附 profile 名称（`desktop`、`web`、`headless`、`acp`、`sdk`、`sdk-preset`、`sdk-minimal`、`cua-mcp`）映射到其有序的组合包层列表。App-boot 用模板初始化缺失的随附 profile，`dsh --profile <name> --from-default-profile <template>` 把某个模板复制为自定义 profile。`DEFAULT_PROFILE_BUNDLES` 是 `dsh plugin` 对没有模板的 profile 名称使用的列表。`INSTALLATION_OWNED_PROFILE_TUPLES` 列出早期版本写入随附 profile 的组合包列表；app-boot 把与之完全一致的列表替换为当前模板。若 profile 等于当前模板减去 `PROMOTED_DEFAULT_BUNDLES` 中列出的组合包，也会替换为当前模板。
  
  ### 可选与已退役组合包
  
+-`OPTIONAL_BUNDLES` 列出安装随附、供用户开启的组合包。每一项都必须是 `dsh` 应用的运行时依赖，并声明 `dsh.bundle.patch`、图标和 `./locale/*.json` 显示元信息，且不能被任何模板选中；[`verify-default-product-isolation`](../../../scripts/verify-default-product-isolation.ts) 检查这些规则。[插件管理器](../../boot/plugin-manager/README.zh.md#use-this-package)把这些组合包报告为 `optional`。`RETIRED_BUNDLES` 列出安装不再携带的组合包；app-boot 在加载 profile 时将它们从该 profile 的组合包列表中移除。
++`OPTIONAL_BUNDLES` 列出安装随附、供用户开启的组合包。每一项都必须是 `dsh` 应用的运行时依赖，并声明 `dsh.bundle.patch`、图标和 `./locale/*.json` 显示元信息，且不能被任何模板选中；[`verify-default-product-isolation`](../../../scripts/verify-default-product-isolation.ts) 检查这些规则。[插件管理器](../../boot/plugin-manager/README.zh.md#use-this-package)把这些组合包报告为 `optional`。`PROMOTED_DEFAULT_BUNDLES` 列出本安装明确选入默认随附 profile 的实验性组合包；隔离检查允许这些确切的组合包身份出现在默认组合与安装依赖中，同时继续拒绝其他实验性包。`RETIRED_BUNDLES` 列出安装不再携带的组合包；app-boot 在加载 profile 时将它们从该 profile 的组合包列表中移除。
+ 
+ <a id="plugin-manager-lists"></a>
+ ### 插件管理器列表
+@@ -45,7 +45,7 @@ kind: "package-library"
+ 
+ ### 连接器组合包
+ 
+-`CONNECTOR_BUNDLES` 列出官方连接器包；安装不随附它们，每个连接器都按 DSH 版本单独安装。`OFFICIAL_CONNECTOR_CATALOG` 按列表的顺序内嵌这些包自己持有的本地化元信息和图标，由与按需目录相同的生成脚本和时效检查维护。插件管理器不读取这两者，所以未安装的连接器不会出现在插件页自己的列表里；[插件推荐](../../extensions/plugin-recommendations/README.zh.md)读取这个目录，在会话卡片里列出、介绍并安装连接器。
++`CONNECTOR_BUNDLES` 列出官方连接器包；安装不随附它们，每个连接器都按 DSH 版本单独安装。默认 Web 和 Desktop 模板选择 `@deepseek-ai/dsh-client-ui-connectors` 以提供连接器页面，连接器包仍单独安装。`OFFICIAL_CONNECTOR_CATALOG` 按列表的顺序内嵌这些包自己持有的本地化元信息和图标，由与按需目录相同的生成脚本和时效检查维护。插件管理器不读取这两者，所以未安装的连接器不会出现在插件页自己的列表里；[插件推荐](../../extensions/plugin-recommendations/README.zh.md)读取这个目录，在会话卡片里列出、介绍并安装连接器。
+ 
+ -----
+ 
+@@ -61,7 +61,7 @@ kind: "package-library"
+ 
+ | 文件 | 职责 |
+ |---|---|
+-| [`src/bundles.ts`](src/bundles.ts) | Profile 模板，以及默认、安装持有、已退役、可选、按需和连接器组合包列表 |
++| [`src/bundles.ts`](src/bundles.ts) | Profile 模板，以及默认、提升默认、安装持有、已退役、可选、按需和连接器组合包列表 |
+ | [`src/plugin-manager.ts`](src/plugin-manager.ts) | 受保护的插件包，以及 Web 插件页的隐藏、排序和实验性组合包列表 |
+ | [`src/catalog.generated.ts`](src/catalog.generated.ts) | 按需组合包和连接器组合包的生成离线元信息 |
+ | [`src/index.ts`](src/index.ts) | 公开导出与目录条目类型 |
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index ec898c500578de1f6c4910b9efc5baf68dec03a8..c96abc119b32e791a5c5973221aa2436972d3b06 100644
+index ec898c500578de1f6c4910b9efc5baf68dec03a8..5251c1a2149ecaf285f0a18c8580f0a754f6fec1 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
-@@ -12,7 +12,20 @@ export const PROFILE_TEMPLATES = {
+@@ -12,7 +12,23 @@ export const PROFILE_TEMPLATES = {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'],
    },
    web: {
@@ -105,6 +222,7 @@ index ec898c500578de1f6c4910b9efc5baf68dec03a8..c96abc119b32e791a5c5973221aa2436
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-client-ui-connectors',
 +    ],
 +  },
 +  desktop: {
@@ -113,11 +231,13 @@ index ec898c500578de1f6c4910b9efc5baf68dec03a8..c96abc119b32e791a5c5973221aa2436
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-client-ui-connectors',
++      '@deepseek-ai/dsh-desktop-host',
 +    ],
    },
    headless: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
-@@ -37,6 +50,7 @@ export const PROFILE_TEMPLATES = {
+@@ -37,6 +53,7 @@ export const PROFILE_TEMPLATES = {
   */
  export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
    headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
@@ -125,24 +245,58 @@ index ec898c500578de1f6c4910b9efc5baf68dec03a8..c96abc119b32e791a5c5973221aa2436
  }
  
  /** Bundles an earlier release shipped and the installation no longer carries; app-boot removes them from profiles. */
+@@ -57,6 +74,11 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
+ /** The bundle list a `dsh plugin` init uses for a name with no shipped template. */
+ export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base']
+ 
++/** Experimental bundles explicitly promoted into this installation's default shipped profiles. */
++export const PROMOTED_DEFAULT_BUNDLES: readonly string[] = [
++  '@deepseek-ai/dsh-client-ui-connectors',
++]
++
+ /**
+  * The bundles the dsh installation ships for a person to switch on: each a
+  * runtime dependency of the installation that declares `dsh.bundle.patch`,
+@@ -82,7 +104,6 @@ export const OPTIONAL_BUNDLES = [
+   '@deepseek-ai/dsh-experimental-tool-worktree',
+   '@deepseek-ai/dsh-experimental-forge-bundle',
+   '@deepseek-ai/dsh-session-auto-resume',
+-  '@deepseek-ai/dsh-client-ui-connectors',
+   '@deepseek-ai/dsh-client-ui-exec-host',
+ ] as const satisfies readonly string[]
+ 
+diff --git a/packages/util/official-bundles/src/index.ts b/packages/util/official-bundles/src/index.ts
+index a2673976a79b367862dfd49be8246c4f88908f37..b8b557ce3e7a283542d06a47feafa7c801387925 100644
+--- a/packages/util/official-bundles/src/index.ts
++++ b/packages/util/official-bundles/src/index.ts
+@@ -7,7 +7,7 @@ import type { DshBundleManifest, LocalizedText } from '@deepseek-ai/dsh-package-
+ 
+ export {
+   CONNECTOR_BUNDLES, DEFAULT_PROFILE_BUNDLES, INSTALLATION_OWNED_PROFILE_TUPLES, ON_DEMAND_BUNDLES, OPTIONAL_BUNDLES,
+-  PROFILE_TEMPLATES, RETIRED_BUNDLES, type ProfileTemplate,
++  PROFILE_TEMPLATES, PROMOTED_DEFAULT_BUNDLES, RETIRED_BUNDLES, type ProfileTemplate,
+ } from './bundles.ts'
+ export { DESKTOP_ONLY_BUNDLES, EXPERIMENTAL_BUNDLES, EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES, PROTECTED_PLUGINS } from './plugin-manager.ts'
+ 
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
-index 525b17025082148cd0608a9dc8e6db364c021cc1..850784c44e02eab0be2d055b38759150d2f0ed08 100644
+index 525b17025082148cd0608a9dc8e6db364c021cc1..0d077e91b03eed7c86f2f72664d371e9dd6512fa 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
-@@ -25,6 +25,8 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
+@@ -25,6 +25,9 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
  export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
    '@deepseek-ai/dsh-base',
    '@deepseek-ai/dsh-web-app',
 +  '@deepseek-ai/dsh-enterprise-auth-bundle',
 +  '@deepseek-ai/dsh-merchant-report-bundle',
++  '@deepseek-ai/dsh-client-ui-connectors',
    '@deepseek-ai/dsh-desktop-host',
    '@deepseek-ai/dsh-headless',
    '@deepseek-ai/dsh-sdk-app',
 diff --git a/packages/util/official-bundles/tests/official-bundles.spec.ts b/packages/util/official-bundles/tests/official-bundles.spec.ts
-index 54d97566ef16be2f9b870f785673f9f006f73aec..6b675617090f304f2ccd02bfdad6fdd042db72d8 100644
+index 54d97566ef16be2f9b870f785673f9f006f73aec..8aba1e4e1cffed32164201d6c002b518ea3efa10 100644
 --- a/packages/util/official-bundles/tests/official-bundles.spec.ts
 +++ b/packages/util/official-bundles/tests/official-bundles.spec.ts
-@@ -44,7 +44,22 @@ describe('Shipped profile templates', () => {
+@@ -44,7 +44,25 @@ describe('Shipped profile templates', () => {
    it('stack each mode bundle on base except the standalone minimal SDK and Computer Use MCP trees, and the preset roster on the SDK app', () => {
      expect(PROFILE_TEMPLATES).toEqual({
        acp: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'] },
@@ -153,6 +307,7 @@ index 54d97566ef16be2f9b870f785673f9f006f73aec..6b675617090f304f2ccd02bfdad6fdd0
 +          '@deepseek-ai/dsh-web-app',
 +          '@deepseek-ai/dsh-enterprise-auth-bundle',
 +          '@deepseek-ai/dsh-merchant-report-bundle',
++          '@deepseek-ai/dsh-client-ui-connectors',
 +        ],
 +      },
 +      desktop: {
@@ -161,6 +316,8 @@ index 54d97566ef16be2f9b870f785673f9f006f73aec..6b675617090f304f2ccd02bfdad6fdd0
 +          '@deepseek-ai/dsh-web-app',
 +          '@deepseek-ai/dsh-enterprise-auth-bundle',
 +          '@deepseek-ai/dsh-merchant-report-bundle',
++          '@deepseek-ai/dsh-client-ui-connectors',
++          '@deepseek-ai/dsh-desktop-host',
 +        ],
 +      },
        headless: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] },

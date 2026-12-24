@@ -50,6 +50,7 @@ describe('Shipped profile templates', () => {
           '@deepseek-ai/dsh-web-app',
           '@deepseek-ai/dsh-enterprise-auth-bundle',
           '@deepseek-ai/dsh-merchant-report-bundle',
+          '@deepseek-ai/dsh-client-ui-connectors',
         ],
       },
       desktop: {
@@ -58,6 +59,8 @@ describe('Shipped profile templates', () => {
           '@deepseek-ai/dsh-web-app',
           '@deepseek-ai/dsh-enterprise-auth-bundle',
           '@deepseek-ai/dsh-merchant-report-bundle',
+          '@deepseek-ai/dsh-client-ui-connectors',
+          '@deepseek-ai/dsh-desktop-host',
         ],
       },
       headless: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] },

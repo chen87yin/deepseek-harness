@@ -27,7 +27,7 @@ kind: "package-bundle"
 
 自定义 MCP 编辑器与内置设置共享 960px 的最大宽度，并在工作区详情内容列中水平居中。紧凑布局保留工作区侧边留白，新建与导入弹窗沿用各自布局。
 
-打开**插件**，在**实验性插件**下启用**连接器**。也可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`。之后“已安装”侧栏的“内置”与“实验性”之间会出现“连接器”分组；关闭这个 bundle 会移除该分组，并将已安装的官方连接器恢复回“已安装”分组。
+默认 Web 和 Desktop profile 会选择本 bundle，因此“已安装”侧栏的“内置”与“实验性”之间会出现“连接器”分组。其他 profile 可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`；从自定义 profile 中移除它会删除该分组，并将已安装的官方连接器恢复回“已安装”分组。
 
 每一行以界面语言显示连接器的品牌图标、名称和简介。点选 profile 未持有的官方连接器会在工作区打开它的详情视图，显示该连接器的图标、名称、**未安装**、简介、16:9 功能预览、**安装**，不显示版本信息区及其分隔线。**安装**使用带包加号图标的共享 primary 按钮，与详情启用控件保持相同的 36px 高度（粗指针下为 44px），点击后打开插件页的安装对话框并直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开，点选后在工作区打开标准包详情页。已安装的连接器无论这个 bundle 是否开启都会继续运行。
 

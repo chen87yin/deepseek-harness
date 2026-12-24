@@ -27,6 +27,7 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-web-app',
   '@deepseek-ai/dsh-enterprise-auth-bundle',
   '@deepseek-ai/dsh-merchant-report-bundle',
+  '@deepseek-ai/dsh-client-ui-connectors',
   '@deepseek-ai/dsh-desktop-host',
   '@deepseek-ai/dsh-headless',
   '@deepseek-ai/dsh-sdk-app',

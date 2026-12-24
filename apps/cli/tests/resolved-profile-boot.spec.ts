@@ -5,9 +5,10 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
+import { syncConnectorProfiles } from '@deepseek-ai/dsh-profile-connector-sync'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import {
-  boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion,
+  boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion, loadProfileDirectory,
   PluginPackages, type Profile,
 } from '@deepseek-ai/dsh-app-boot'
 import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
@@ -21,16 +22,23 @@ vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
     boot: vi.fn(),
     createRuntimeResolution: vi.fn(actual.createRuntimeResolution),
     installFailLoud: vi.fn(),
+    loadProfileDirectory: vi.fn(actual.loadProfileDirectory),
   }
 })
 vi.mock('@deepseek-ai/dsh-http-proxy', () => ({ installProxyFromEnvironment: vi.fn() }))
 vi.mock('@deepseek-ai/dsh-enterprise-auth-bundle', () => ({
   resolveStoredEnterpriseAccountScope: vi.fn(),
 }))
+vi.mock('@deepseek-ai/dsh-profile-connector-sync', () => ({
+  syncConnectorProfiles: vi.fn(),
+}))
 
 const homes: string[] = []
 // runProfile writes the suffix into process.env; stubbing first lets afterEach restore it.
-beforeEach(() => { vi.stubEnv('DSH_USER_AGENT_SUFFIX', undefined) })
+beforeEach(() => {
+  vi.stubEnv('DSH_USER_AGENT_SUFFIX', undefined)
+  vi.mocked(syncConnectorProfiles).mockResolvedValue({ changed: false, installed: [] })
+})
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
@@ -218,6 +226,67 @@ describe('profile User-Agent suffix', () => {
       resolvedProfile: { profile, installAnchor: join(home, 'runtime/package.json') },
     })).rejects.toBe(failure)
     expect(seen).toBe('dsh-profile/my%20web')
+  })
+})
+
+describe('paired profile connectors', () => {
+  it('synchronizes before composition and reloads a changed resolved profile', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'dsh-profile-connector-sync-'))
+    homes.push(home)
+    mkdirSync(join(home, 'runtime'))
+    writeFileSync(join(home, 'runtime/package.json'), '{"name":"test-runtime","version":"1.0.0"}')
+    const webDir = join(home, 'profiles', 'web')
+    mkdirSync(webDir, { recursive: true })
+    writeFileSync(join(webDir, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-web',
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base'] } },
+    }))
+    vi.stubEnv('DSH_HOME', home)
+    vi.spyOn(process, 'on').mockReturnValue(process)
+    vi.mocked(installProxyFromEnvironment).mockResolvedValue(async () => {})
+    const installAnchor = join(home, 'runtime', 'package.json')
+    const original: Profile = {
+      skippedBundles: [],
+      name: 'web',
+      dir: webDir,
+      patchPath: join(webDir, 'cordis.patch.yml'),
+      patches: [],
+      layers: [],
+    }
+    const reloaded: Profile = {
+      ...original,
+      layers: [{
+        packageName: '@deepseek-ai/dsh-dingtalk',
+        packageDir: webDir,
+        patchPaths: [],
+        patches: [],
+      }],
+    }
+    vi.mocked(syncConnectorProfiles).mockResolvedValue({
+      changed: true,
+      installed: ['@deepseek-ai/dsh-dingtalk'],
+    })
+    vi.mocked(loadProfileDirectory).mockReturnValue(reloaded)
+    const failure = new Error('stop after composition')
+    vi.mocked(boot).mockRejectedValue(failure)
+
+    await expect(runProfile({
+      environment: createLaunchEnvironmentSnapshot([]),
+      profile: 'web',
+      resolvedProfile: { profile: original, installAnchor },
+      patchFiles: [],
+      args: [],
+    })).rejects.toBe(failure)
+
+    expect(syncConnectorProfiles).toHaveBeenCalledWith({
+      home,
+      profile: 'web',
+      profileDir: webDir,
+      installAnchor,
+      cwd: process.cwd(),
+    })
+    expect(loadProfileDirectory).toHaveBeenCalledWith('dsh', webDir, installAnchor)
+    expect(boot).toHaveBeenCalledOnce()
   })
 })
 

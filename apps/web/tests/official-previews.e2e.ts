@@ -1,6 +1,6 @@
 /** Keyless real-Plugin-Manager coverage of every repository official feature preview; no screenshots or activation. */
 import { globSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
 import { chromium, type Page } from 'playwright'
@@ -11,10 +11,10 @@ import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMod
 import { openSettings, REPO_ROOT } from './support.ts'
 
 const previewPaths = globSync('packages/*/*/docs/preview.svg', { cwd: REPO_ROOT }).sort()
-const packages = previewPaths.map((path) => {
-  const dir = dirname(dirname(path))
+const packages = previewPaths.map((file) => {
+  const dir = dirname(dirname(file))
   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, dir, 'package.json'), 'utf8')) as { name: string }
-  return { name: manifest.name, dir, path }
+  return { name: manifest.name, dir, path: file.split(sep).join('/') }
 })
 const visiblePackages = packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name))
 const excludedPackages = packages.filter(pkg => HIDDEN_BUNDLES.has(pkg.name))
@@ -91,7 +91,10 @@ describe('web e2e: official feature previews', () => {
   it('checks every bilingual asset and explicitly separates bundles with no Plugin Manager page', async () => {
     expect(packages.length).toBeGreaterThan(0)
     expect(new Set(packages.map(pkg => pkg.name)).size).toBe(packages.length)
-    expect(excludedPackages.map(pkg => pkg.name)).toEqual(['@deepseek-ai/dsh-experimental-tool-worktree'])
+    expect(excludedPackages.map(pkg => pkg.name)).toEqual([
+      '@deepseek-ai/dsh-client-ui-connectors',
+      '@deepseek-ai/dsh-experimental-tool-worktree',
+    ])
     const xml = new JSDOM('')
     try {
       const parser = new xml.window.DOMParser()
@@ -115,7 +118,7 @@ describe('web e2e: official feature previews', () => {
     await compareOrRefreshGolden(expectedPath, [
       '# Official feature preview coverage',
       '',
-      'UI: English and Chinese; light and dark; 1280px and 390px. All 22 visible packages, including the 7 separately installed connectors, decode previews at 640×360 inside a 16:9 hero frame with only border-derived contain gaps, opaque top/bottom canvas samples, and no horizontal overflow. Bundles remain disabled; connectors retain their Host classification.',
+      'UI: English and Chinese; light and dark; 1280px and 390px. All 21 visible packages, including the 7 separately installed connectors, decode previews at 640×360 inside a 16:9 hero frame with only border-derived contain gaps, opaque top/bottom canvas samples, and no horizontal overflow. Bundles remain disabled; connectors retain their Host classification.',
       '',
       ...visiblePackages.map(pkg => `- Hero frame: ${pkg.name} (${pkg.path})`),
       ...excludedPackages.map(pkg => `- Static asset only: ${pkg.name} (${pkg.path}); HIDDEN_BUNDLES has no Plugin Manager page. Both language assets are checked; page rendering is outside this scope.`),

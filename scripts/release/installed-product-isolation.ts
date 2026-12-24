@@ -4,7 +4,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { hasExperimentalPackageReference } from '../experimental-package-policy.ts'
-import { OPTIONAL_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
+import { OPTIONAL_BUNDLES, PROMOTED_DEFAULT_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
 
 interface InstalledManifest {
   name: string
@@ -18,25 +18,39 @@ interface InstalledManifest {
  * Reject experimental dependencies reachable from one installed product entry.
  * Other packages installed beside the entry and development dependencies do not join its graph.
  * @param directory - installed entry package directory.
+ * @param optionalBundles - optional bundles installed beside the entry.
+ * @param promotedBundles - experimental bundles explicitly promoted into the default shipped profiles.
  * @returns number of distinct installed packages visited.
  */
-export function verifyInstalledProductIsolation(directory: string, optionalBundles: readonly string[] = OPTIONAL_BUNDLES): number {
+export function verifyInstalledProductIsolation(
+  directory: string, optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
+  promotedBundles: readonly string[] = PROMOTED_DEFAULT_BUNDLES,
+): number {
   const visited = new Set<string>()
-  const queue = [{ directory, chain: [] as string[] }]
+  const queue: Array<{ directory: string; chain: string[]; promoted?: boolean }> = [{ directory, chain: [] }]
   for (const item of queue) {
     const canonical = realpathSync(item.directory)
     if (visited.has(canonical)) continue
     visited.add(canonical)
     const manifest = JSON.parse(readFileSync(join(canonical, 'package.json'), 'utf8')) as InstalledManifest
     const chain = [...item.chain, manifest.name]
-    rejectExperimental(manifest.name, chain)
-    // The bundles the entry package ships switched off are installed beside the product, not required by it.
-    const offered = item.chain.length === 0 ? new Set(optionalBundles) : new Set<string>()
+    if (item.promoted !== true) rejectExperimental(manifest.name, chain)
+    // Bundles shipped beside the product are installed by the entry, not required transitively by its consumers.
+    const optional = new Set(optionalBundles)
+    const promoted = new Set(promotedBundles)
     for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies'] as const) {
       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
-        if (section === 'dependencies' && offered.has(name)) {
-          if (installedPackage(canonical, name) === undefined) throw new Error(`optional bundle is missing: ${[...chain, name].join(' -> ')}`)
-          continue
+        if (item.chain.length === 0 && section === 'dependencies') {
+          const optionalBundle = optional.has(name)
+          if (optionalBundle || promoted.has(name)) {
+            const dependency = installedPackage(canonical, name)
+            if (dependency === undefined) {
+              const kind = optionalBundle ? 'optional bundle' : 'promoted default bundle'
+              throw new Error(`${kind} is missing: ${[...chain, name].join(' -> ')}`)
+            }
+            if (!optionalBundle) queue.push({ directory: dependency, chain, promoted: true })
+            continue
+          }
         }
         rejectExperimental(name, [...chain, name])
         if (range.startsWith('npm:')) {

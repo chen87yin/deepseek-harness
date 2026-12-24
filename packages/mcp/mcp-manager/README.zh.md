@@ -236,7 +236,7 @@ export function apply(ctx: Context): void {
 - **只治理全局面**——agent preset 或静态 `cordis.yml` 行挂载的实例既不被列出也不受治理；静态实例只在受管条目试图复用其名字时以 `serverName` 冲突现身。
 - **重建存在工具空窗**——变更的条目先销毁再重挂，其工具会从模型工具集消失直到新实例完成初次同步；没有旧代继续服务到换代完成的交接。
 - **注册条目由其插件固定**——Settings 无法覆盖注册条目的预算；注册插件需要的可调参数放在它自己的配置中。
-- **只有实验性的“连接器”标签可以编辑服务器行**——[“连接器”标签](../../experimental/client-ui-connectors/README.zh.md)（随附的 profile 默认不启用）可以新增、编辑、开关和移除 profile 的服务器行；没有它时，行在组合文件中编辑。Settings 只编辑 `servers` 字典，管理器的 Remote 也没有写入行的方法。
+- **只有实验性的“连接器”标签可以编辑服务器行**——[“连接器”标签](../../experimental/client-ui-connectors/README.zh.md)（Web 和 Desktop 默认选择，其他随附 profile 默认不启用）可以新增、编辑、开关和移除 profile 的服务器行；没有它时，行在组合文件中编辑。Settings 只编辑 `servers` 字典，管理器的 Remote 也没有写入行的方法。
 - **被关闭的行不被列出**——带 `disabled: true` 的行不会加载，因此在它重新加载之前，管理器无法列出、探测或授权它的服务器；`enabled: false` 的 `servers` 条目则仍以 `disabled` 状态列出。
 - **一个无效的 `servers` 条目会让所有服务器都不启动**——字典在管理器启动时作为一个值整体校验，因此管理器行失败，它的服务器行也都在等待它；无效的服务器行只让自身失败。
 - **探测输出有上限**——探测默认最多跟进 16 页列表、返回 512 个工具名，超出即报告截断；调用方可设置 `maxPages` 与 `maxToolNames`。

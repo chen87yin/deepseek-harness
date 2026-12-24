@@ -2,9 +2,12 @@
 import { Buffer } from 'node:buffer'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { EnterpriseAccessGrant } from '@deepseek-ai/dsh-enterprise-account'
-import LlmRuntime, { LlmAdapter, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, {
+  LlmAdapter, ReasoningEffortId, type GenerateOptions, type StreamChunk,
+} from '@deepseek-ai/dsh-llm'
 import EnterpriseModelGateway from '../src/index.ts'
 
 const MODEL_GATEWAY_CREDENTIAL_REF = credentialRef('ENTERPRISE_MODEL_GATEWAY_API_KEY')
@@ -46,12 +49,37 @@ function boot(gateway: EnterpriseAccessGrant | null = grant(), provideLlm = true
     signOut: vi.fn(async () => ({ status: 'signed-out', attempt: null })),
     setAccountNotice: vi.fn(),
   }
+  const providers = new Set<string>()
+  const liveAgents: Agent[] = []
+  const llm = {
+    listProviders: vi.fn(() => [...providers].map(id => ({ id, name: id }))),
+  }
   ctx.provide('credentials', credentials as never)
   ctx.provide('settings', settings as never)
-  ctx.provide('agents', {} as never)
-  if (provideLlm) ctx.provide('llm', {} as never)
+  ctx.provide('agents', { list: () => liveAgents } as never)
+  if (provideLlm) ctx.provide('llm', llm as never)
   ctx.provide('enterpriseAccount', account as never)
-  return { ctx, credentials, settings, account }
+  return { ctx, credentials, settings, account, llm, providers, liveAgents }
+}
+
+function modelAgent(initial: ModelSelection): {
+  agent: Agent
+  writes: ModelSelection[]
+} {
+  let current = { ...initial }
+  const writes: ModelSelection[] = []
+  return {
+    agent: {
+      model: {
+        current: () => ({ ...current }),
+        select: (selection: ModelSelection) => {
+          current = { ...selection }
+          writes.push({ ...selection })
+        },
+      },
+    } as never,
+    writes,
+  }
 }
 
 class SequenceAdapter extends LlmAdapter {
@@ -172,7 +200,10 @@ function bootstrapResponse(
   })
 }
 
-function successFetch(baseUrl = 'https://gateway.example.com/v1'): void {
+function successFetch(
+  baseUrl = 'https://gateway.example.com/v1',
+  models: readonly object[] = [CHAT_MODEL, IMAGE_MODEL],
+): void {
   vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
     const url = input instanceof Request ? input.url : input.toString()
     if (url.endsWith('/api/v1/desktop/bootstrap')) {
@@ -192,7 +223,7 @@ function successFetch(baseUrl = 'https://gateway.example.com/v1'): void {
       })
     }
     if (url === 'https://auth.example.com/api/v1/desktop/model-catalog') {
-      return catalogResponse()
+      return catalogResponse(models)
     }
     if (url === `${baseUrl}/images/generations`) return Response.json({ data: [{ b64_json: PNG }] })
     if (url === `${baseUrl}/images/edits`) return Response.json({ data: [{ b64_json: PNG }] })
@@ -1319,4 +1350,140 @@ it('clears the credential, route, and retained catalog on account termination ev
   ctx.emit('enterprise-account/session-expired')
   await vi.waitFor(() => { expect(credentials.unset).toHaveBeenCalledTimes(2) })
   expect(settings.mutate).toHaveBeenCalledTimes(2)
+})
+
+it('repairs a restored session whose recorded provider has no adapter', async () => {
+  successFetch()
+  const { ctx, providers } = boot()
+  providers.add('enterprise-model-gateway')
+  await ctx.plugin(EnterpriseModelGateway, { apiBaseUrl: 'https://auth.example.com' }).await()
+  await vi.waitFor(() => { expect(ctx.enterpriseModelGateway.getCatalog()).toBeDefined() })
+  const { agent, writes } = modelAgent({
+    provider: 'deepseek-official',
+    model: 'deepseek-flash',
+    reasoningEffort: ReasoningEffortId('high'),
+  })
+
+  await ctx.serial('agent/created', { agent, source: 'resume' })
+
+  expect(writes).toEqual([
+    { provider: 'enterprise-model-gateway', model: 'gateway-model' },
+  ])
+})
+
+it('repairs a live session when the gateway adapter registers after agent creation', async () => {
+  successFetch()
+  const { ctx, providers, liveAgents } = boot()
+  await ctx.plugin(EnterpriseModelGateway, { apiBaseUrl: 'https://auth.example.com' }).await()
+  await vi.waitFor(() => { expect(ctx.enterpriseModelGateway.getCatalog()).toBeDefined() })
+  const { agent, writes } = modelAgent({
+    provider: 'deepseek-official',
+    model: 'deepseek-flash',
+  })
+  liveAgents.push(agent)
+
+  await ctx.serial('agent/created', { agent, source: 'resume' })
+  expect(writes).toEqual([])
+
+  providers.add('enterprise-model-gateway')
+  ctx.emit('llm/adapters-updated')
+
+  expect(writes).toEqual([
+    { provider: 'enterprise-model-gateway', model: 'gateway-model' },
+  ])
+})
+
+it('repairs live sessions after the first catalog refresh publishes the provider', async () => {
+  successFetch()
+  const { ctx, settings, providers, liveAgents } = boot()
+  const { agent, writes } = modelAgent({
+    provider: 'deepseek-official',
+    model: 'deepseek-flash',
+  })
+  liveAgents.push(agent)
+  settings.update.mockImplementation(async () => {
+    providers.add('enterprise-model-gateway')
+    ctx.emit('llm/adapters-updated')
+  })
+
+  await ctx.plugin(EnterpriseModelGateway, { apiBaseUrl: 'https://auth.example.com' }).await()
+  await vi.waitFor(() => { expect(ctx.enterpriseModelGateway.getCatalog()).toBeDefined() })
+
+  expect(writes).toEqual([
+    { provider: 'enterprise-model-gateway', model: 'gateway-model' },
+  ])
+})
+
+it('preserves a session selection whose provider is still registered', async () => {
+  successFetch()
+  const { ctx, providers } = boot()
+  providers.add('custom-provider')
+  providers.add('enterprise-model-gateway')
+  await ctx.plugin(EnterpriseModelGateway, { apiBaseUrl: 'https://auth.example.com' }).await()
+  await vi.waitFor(() => { expect(ctx.enterpriseModelGateway.getCatalog()).toBeDefined() })
+  const { agent, writes } = modelAgent({
+    provider: 'custom-provider',
+    model: 'custom-model',
+    reasoningEffort: ReasoningEffortId('high'),
+  })
+
+  await ctx.serial('agent/created', { agent, source: 'resume' })
+
+  expect(writes).toEqual([])
+})
+
+it('keeps a migrated model id when the enterprise catalog serves it', async () => {
+  successFetch('https://gateway.example.com/v1', [
+    CHAT_MODEL,
+    { ...CHAT_MODEL, id: 'deepseek-flash', name: 'DeepSeek Flash' },
+  ])
+  const { ctx, providers } = boot()
+  providers.add('enterprise-model-gateway')
+  await ctx.plugin(EnterpriseModelGateway, { apiBaseUrl: 'https://auth.example.com' }).await()
+  await vi.waitFor(() => { expect(ctx.enterpriseModelGateway.getCatalog()).toBeDefined() })
+  const { agent, writes } = modelAgent({
+    provider: 'deepseek-official',
+    model: 'deepseek-flash',
+    reasoningEffort: ReasoningEffortId('high'),
+  })
+
+  await ctx.serial('agent/created', { agent, source: 'resume' })
+
+  expect(writes).toEqual([
+    { provider: 'enterprise-model-gateway', model: 'deepseek-flash' },
+  ])
+})
+
+it('continues repairing live sessions when one Session write fails', async () => {
+  successFetch()
+  const { ctx, providers, liveAgents } = boot()
+  const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+  await ctx.plugin(EnterpriseModelGateway, { apiBaseUrl: 'https://auth.example.com' }).await()
+  await vi.waitFor(() => { expect(ctx.enterpriseModelGateway.getCatalog()).toBeDefined() })
+  liveAgents.push({
+    id: 'closed-session',
+    model: {
+      current: () => ({ provider: 'deepseek-official', model: 'deepseek-flash' }),
+      select: () => { throw new Error('session write closed') },
+    },
+  } as never)
+  const healthy = modelAgent({ provider: 'deepseek-official', model: 'deepseek-flash' })
+  liveAgents.push(healthy.agent)
+  providers.add('enterprise-model-gateway')
+
+  let dispatchError: unknown
+  try {
+    ctx.emit('llm/adapters-updated')
+  } catch (error) {
+    dispatchError = error
+  }
+
+  expect(dispatchError).toBeUndefined()
+  expect(healthy.writes).toEqual([
+    { provider: 'enterprise-model-gateway', model: 'gateway-model' },
+  ])
+  expect(warn).toHaveBeenCalledWith(
+    'enterprise-model-gateway: model selection repair failed for agent "closed-session"',
+    expect.objectContaining({ message: 'session write closed' }),
+  )
 })

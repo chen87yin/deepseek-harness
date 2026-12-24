@@ -113,6 +113,22 @@ describe('default product isolation', () => {
     expect(verifyDefaultProductIsolation(root).failures).toEqual([])
   })
 
+  it('allows an explicitly promoted default bundle in the shipped Web profile and CLI dependencies', () => {
+    const root = fixture()
+    write(root, 'packages/experimental/prototype/package.json', {
+      name: experimental,
+      dsh: { bundle: { patch: './cordis.patch.yml' } },
+    })
+    write(root, 'packages/experimental/prototype/cordis.patch.yml', [{ insert: [{ name: core }] }])
+    manifest(root, 'apps/cli/package.json', { dependencies: { [core]: 'workspace:^', [experimental]: 'workspace:^' } })
+    write(root, profile, `export const PROFILE_TEMPLATES = { web: { bundles: ['${base}', '${experimental}'] } }\n`
+      + `export const DEFAULT_PROFILE_BUNDLES = ['${base}']\n`
+      + 'export const OPTIONAL_BUNDLES = []\n'
+      + `export const PROMOTED_DEFAULT_BUNDLES = ['${experimental}']\n`)
+
+    expect(verifyDefaultProductIsolation(root).failures).toEqual([])
+  })
+
   it.each([true, false])('ships an optional bundle switched off with legacy icon=%s', (legacy) => {
     const root = fixture()
     const layer = '@deepseek-ai/dsh-experimental-layer'

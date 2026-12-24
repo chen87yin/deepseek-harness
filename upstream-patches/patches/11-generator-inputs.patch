@@ -560,7 +560,7 @@ index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..6d1e826e43ac823947b912b74b3696de
    ]
  }
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index 16125ad9a783bcf1b8e74f169c72d48567b7b729..8170e08d1d35ccc94397deab5724ae8cfb513061 100644
+index 16125ad9a783bcf1b8e74f169c72d48567b7b729..0189ad24f6bffd291c8c4b2205d5457ca5675ee0 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
 @@ -51,6 +51,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
@@ -571,22 +571,23 @@ index 16125ad9a783bcf1b8e74f169c72d48567b7b729..8170e08d1d35ccc94397deab5724ae8c
    'packages/boot/remote-config': { kind: 'none', reason: 'Configuration retrieval contributes no model context or tools.' },
    'packages/experimental/im-bundle': { kind: 'indirect', reason: 'The application bundle delegates message context and tools to the IM packages.' },
    'packages/experimental/llm-mock': { kind: 'none', reason: 'The mock route answers every call with fixed text and sends no model request.' },
-@@ -95,6 +96,14 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -95,6 +96,15 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/host/product-telemetry-otel': { kind: 'none', reason: 'The plugin exports explicit analytics records without contributing model context.' },
    'packages/host/authentication-token': { kind: 'none', reason: 'Launch-token exchange and Cookie verification authenticate HTTP callers without contributing model input.' },
    'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
 +  'packages/downstream/enterprise-account': { kind: 'none', reason: 'Enterprise OIDC authentication supplies Desktop admission and account identity without contributing model input.' },
 +  'packages/downstream/merchant-report-bundle': { kind: 'none', reason: 'The bundle mounts report UI and API plugins without contributing model context.' },
-+  'packages/downstream/enterprise-model-gateway': { kind: 'none', reason: 'The bridge supplies provider discovery and credentials without contributing model input.' },
++  'packages/downstream/enterprise-model-gateway': { kind: 'indirect', reason: 'The bridge repairs Agent model selections whose recorded provider has no registered adapter; request assembly and adapters own the resulting model-visible request.' },
 +  'packages/downstream/enterprise-auth-bundle': { kind: 'none', reason: 'The bundle changes Desktop authentication composition without contributing model input.' },
 +  'packages/downstream/enterprise-account-ui': { kind: 'none', reason: 'The account launcher presents identity and sign-out controls without contributing model input.' },
 +  'packages/downstream/enterprise-brand': { kind: 'none', reason: 'The brand plugin occupies visual slots without contributing model input.' },
 +  'packages/downstream/enterprise-media-ui': { kind: 'none', reason: 'The media presentation renders durable Tool results without contributing model input.' },
 +  'packages/downstream/enterprise-model-startup': { kind: 'indirect', reason: 'The startup row refreshes provider metadata and credentials; its consumers own model-facing content.' },
++  'packages/downstream/profile-connector-sync': { kind: 'indirect', reason: 'The profile synchronizer can install or enable official connectors; each connector owns its model-facing contributions.' },
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -128,6 +137,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -128,6 +138,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/mcp/mcp-manager': { kind: 'indirect', reason: 'The manager only mounts and disposes dsh-mcp-client instances; those instances own every model-facing tool and schema.' },
    'packages/client/ui-jobs': { kind: 'none', reason: 'Browser-side presentation of host-observed output; touches no prompt, message, schema, stream, or tool result.' },
    'packages/client/ui-session-panel': { kind: 'none', reason: 'Browser-side summary of Session facts the Client already holds; touches no prompt, message, schema, stream, or tool result.' },
@@ -594,7 +595,7 @@ index 16125ad9a783bcf1b8e74f169c72d48567b7b729..8170e08d1d35ccc94397deab5724ae8c
    'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to dsh-tool-bash.' },
    'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed DSH_* facts through the shell tools (dsh-tool-bash/dsh-tool-pwsh); it registers no prompt or schema of its own.' },
    'packages/shell/bash-local': { kind: 'indirect', reason: 'The executor backend delegates model rendering to dsh-tool-bash.' },
-@@ -265,6 +275,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -265,6 +276,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },

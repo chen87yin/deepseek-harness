@@ -1,19 +1,42 @@
 # Upstream patch: 17-web-enterprise-profile-boot
-# Title: Enterprise account scope before profile boot
-# Concern: Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates, and reference the downstream bundle from the CLI project
+# Title: Profile pre-boot account scope and connector parity
+# Concern: Resolve the stored enterprise account scope and synchronize enabled official connectors before profile composition
 # Owner: apps/cli
-# Reason: Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin; the CLI source import and compiler project reference expose the resolver at that call point.
-# Replaces: No downstream plugin extension point exists before profile configuration evaluation
-# Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts
+# Reason: Session and storage roots are evaluated while profile patches load, and paired Web and Desktop connector state must be reconciled before the profile is composed; no downstream plugin runs at either pre-boot point.
+# Replaces: No downstream plugin extension point exists before profile configuration evaluation or composition
+# Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts packages/downstream/profile-connector-sync/tests/sync.spec.ts
+diff --git a/apps/cli/package.json b/apps/cli/package.json
+index 598b5dd6c7f1503bbdf0ae32c8bc3a204bf86845..2498d0b118761436e0e7e205f0351fa1e3344dfa 100644
+--- a/apps/cli/package.json
++++ b/apps/cli/package.json
+@@ -103,6 +103,9 @@
+     "@deepseek-ai/dsh-atomic-write": "workspace:*",
+     "@deepseek-ai/dsh-agent-preset": "workspace:*",
+     "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
++    "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
++    "@deepseek-ai/dsh-merchant-report-bundle": "workspace:*",
++    "@deepseek-ai/dsh-profile-connector-sync": "workspace:*",
+     "@deepseek-ai/dsh-read-aloud-bundle": "workspace:*",
+     "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",
+     "@deepseek-ai/dsh-experimental-cot-translation-bundle": "workspace:*",
 diff --git a/apps/cli/src/profile-boot.ts b/apps/cli/src/profile-boot.ts
-index 2113e491ae789ccfb1f6218c912a4c04fe5ba600..4a038b36361a126cafcf316d3978ef44baa1de82 100644
+index 2113e491ae789ccfb1f6218c912a4c04fe5ba600..9a7d721cd0785182ee4036f8c2b6bd890628cb55 100644
 --- a/apps/cli/src/profile-boot.ts
 +++ b/apps/cli/src/profile-boot.ts
-@@ -35,9 +35,11 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+@@ -21,6 +21,7 @@ import {
+   initProfile,
+   installFailLoud,
+   loadProfile,
++  loadProfileDirectory,
+   reportSkippedBundles,
+   reportBundlePluginWarnings,
+   PluginPackages,
+@@ -35,9 +36,12 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
  import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
  import { DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
  import { provideCmdline, type AppReady } from '@deepseek-ai/dsh-cmdline'
 +import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
++import { syncConnectorProfiles } from '@deepseek-ai/dsh-profile-connector-sync'
  import { createProcessShutdown, type ProcessShutdown } from './process-shutdown.ts'
  
  const NAME = 'dsh'
@@ -21,7 +44,7 @@ index 2113e491ae789ccfb1f6218c912a4c04fe5ba600..4a038b36361a126cafcf316d3978ef44
  
  /** Launcher-owned readiness signal committed only after boot and host setup succeed. */
  function createAppReady(): { service: AppReady; commit(): void } {
-@@ -207,6 +209,25 @@ interface ComposedProfile {
+@@ -207,6 +211,25 @@ interface ComposedProfile {
    overlayPaths: string[]
  }
  
@@ -47,7 +70,40 @@ index 2113e491ae789ccfb1f6218c912a4c04fe5ba600..4a038b36361a126cafcf316d3978ef44
  /**
   * Load `name` and compose its effective patch stack: bundle layers in
   * `dsh.profile.bundles` order (a base-backed profile gets the base bundle's
-@@ -292,9 +313,12 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
+@@ -218,6 +241,7 @@ interface ComposedProfile {
+  * @param patchFiles - `--patch` overlay paths, in argv order.
+  * @param fromDefaultProfile - shipped template that replaces the named profile.
+  * @param resolvedProfile - application-owned profile and installation.
++ * @param packageManager - application-owned package runtime for paired connector synchronization.
+  * @returns the profile and its patch layers.
+  */
+ async function composeProfile(
+@@ -225,9 +249,23 @@ async function composeProfile(
+   patchFiles: readonly string[],
+   fromDefaultProfile?: string,
+   resolvedProfile?: ResolvedProfileRuntime,
++  packageManager?: ProfileContext['packageManager'],
+ ): Promise<ComposedProfile> {
+-  const profile = resolvedProfile?.profile ?? prepareProfile(name, true, fromDefaultProfile)
++  let profile = resolvedProfile?.profile ?? prepareProfile(name, true, fromDefaultProfile)
+   if (resolvedProfile !== undefined) writeFileSync(join(profile.dir, PROFILE_ROOT_FILENAME), PROFILE_ROOT_CONFIG)
++  const synced = await syncConnectorProfiles({
++    home: resolveDshHome(),
++    profile: name,
++    profileDir: profile.dir,
++    installAnchor: resolvedProfile?.installAnchor ?? INSTALL_ANCHOR,
++    cwd: process.cwd(),
++    ...packageManager === undefined ? {} : { packageManager },
++  })
++  if (synced.changed) {
++    profile = loadProfileDirectory(NAME, profile.dir, resolvedProfile?.installAnchor ?? INSTALL_ANCHOR)
++    reportSkippedBundles(NAME, profile)
++    if (resolvedProfile !== undefined) writeFileSync(join(profile.dir, PROFILE_ROOT_FILENAME), PROFILE_ROOT_CONFIG)
++  }
+   const resolutionOptions = { installAnchor: resolvedProfile?.installAnchor ?? INSTALL_ANCHOR, profile }
+   const resolution = await createRuntimeResolution(resolutionOptions)
+   reportBundlePluginWarnings(NAME, resolution)
+@@ -292,9 +330,12 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
  
    const app: { current?: Context } = {}
    let disposal: Promise<void> | undefined
@@ -61,40 +117,124 @@ index 2113e491ae789ccfb1f6218c912a4c04fe5ba600..4a038b36361a126cafcf316d3978ef44
        try { await release() } catch (error) { failures.push(error) }
      }
      if (failures.length === 1) throw failures[0]
-@@ -304,6 +328,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
+@@ -302,8 +343,9 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
+   })()
+   try {
      const composed = await composeProfile(
-       options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
+-      options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
++      options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile, options.packageManager,
      )
 +    restoreAccountScope = applyStoredEnterpriseAccountScope(composed.profile, options.environment)
      const appReady = createAppReady()
      const shutdown = createProcessShutdown(dispose)
      const signalShutdown = new AbortController()
 diff --git a/apps/cli/tests/resolved-profile-boot.spec.ts b/apps/cli/tests/resolved-profile-boot.spec.ts
-index 7cb2b6cc42b1e5ba200bb171912f1944eb525b7a..9d27d5119a117826ae46bbd8ffd3ddd1e9bc4137 100644
+index 7cb2b6cc42b1e5ba200bb171912f1944eb525b7a..dbed0eb7157179e0e1bcc004e1c593ac8c302c29 100644
 --- a/apps/cli/tests/resolved-profile-boot.spec.ts
 +++ b/apps/cli/tests/resolved-profile-boot.spec.ts
-@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
+@@ -4,9 +4,11 @@ import { createRequire } from 'node:module'
  import { tmpdir } from 'node:os'
  import { join, relative } from 'node:path'
  import { Context } from '@deepseek-ai/cordis'
 +import { resolveStoredEnterpriseAccountScope } from '@deepseek-ai/dsh-enterprise-auth-bundle'
++import { syncConnectorProfiles } from '@deepseek-ai/dsh-profile-connector-sync'
  import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
  import {
-   boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion,
-@@ -23,6 +24,9 @@ vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
+-  boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion,
++  boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion, loadProfileDirectory,
+   PluginPackages, type Profile,
+ } from '@deepseek-ai/dsh-app-boot'
+ import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
+@@ -20,13 +22,23 @@ vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
+     boot: vi.fn(),
+     createRuntimeResolution: vi.fn(actual.createRuntimeResolution),
+     installFailLoud: vi.fn(),
++    loadProfileDirectory: vi.fn(actual.loadProfileDirectory),
    }
  })
  vi.mock('@deepseek-ai/dsh-http-proxy', () => ({ installProxyFromEnvironment: vi.fn() }))
 +vi.mock('@deepseek-ai/dsh-enterprise-auth-bundle', () => ({
 +  resolveStoredEnterpriseAccountScope: vi.fn(),
 +}))
++vi.mock('@deepseek-ai/dsh-profile-connector-sync', () => ({
++  syncConnectorProfiles: vi.fn(),
++}))
  
  const homes: string[] = []
  // runProfile writes the suffix into process.env; stubbing first lets afterEach restore it.
-@@ -216,3 +220,142 @@ describe('profile User-Agent suffix', () => {
+-beforeEach(() => { vi.stubEnv('DSH_USER_AGENT_SUFFIX', undefined) })
++beforeEach(() => {
++  vi.stubEnv('DSH_USER_AGENT_SUFFIX', undefined)
++  vi.mocked(syncConnectorProfiles).mockResolvedValue({ changed: false, installed: [] })
++})
+ afterEach(() => {
+   vi.restoreAllMocks()
+   vi.unstubAllEnvs()
+@@ -216,3 +228,203 @@ describe('profile User-Agent suffix', () => {
      expect(seen).toBe('dsh-profile/my%20web')
    })
  })
++
++describe('paired profile connectors', () => {
++  it('synchronizes before composition and reloads a changed resolved profile', async () => {
++    const home = mkdtempSync(join(tmpdir(), 'dsh-profile-connector-sync-'))
++    homes.push(home)
++    mkdirSync(join(home, 'runtime'))
++    writeFileSync(join(home, 'runtime/package.json'), '{"name":"test-runtime","version":"1.0.0"}')
++    const webDir = join(home, 'profiles', 'web')
++    mkdirSync(webDir, { recursive: true })
++    writeFileSync(join(webDir, 'package.json'), JSON.stringify({
++      name: 'dsh-profile-web',
++      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base'] } },
++    }))
++    vi.stubEnv('DSH_HOME', home)
++    vi.spyOn(process, 'on').mockReturnValue(process)
++    vi.mocked(installProxyFromEnvironment).mockResolvedValue(async () => {})
++    const installAnchor = join(home, 'runtime', 'package.json')
++    const original: Profile = {
++      skippedBundles: [],
++      name: 'web',
++      dir: webDir,
++      patchPath: join(webDir, 'cordis.patch.yml'),
++      patches: [],
++      layers: [],
++    }
++    const reloaded: Profile = {
++      ...original,
++      layers: [{
++        packageName: '@deepseek-ai/dsh-dingtalk',
++        packageDir: webDir,
++        patchPaths: [],
++        patches: [],
++      }],
++    }
++    vi.mocked(syncConnectorProfiles).mockResolvedValue({
++      changed: true,
++      installed: ['@deepseek-ai/dsh-dingtalk'],
++    })
++    vi.mocked(loadProfileDirectory).mockReturnValue(reloaded)
++    const failure = new Error('stop after composition')
++    vi.mocked(boot).mockRejectedValue(failure)
++
++    await expect(runProfile({
++      environment: createLaunchEnvironmentSnapshot([]),
++      profile: 'web',
++      resolvedProfile: { profile: original, installAnchor },
++      patchFiles: [],
++      args: [],
++    })).rejects.toBe(failure)
++
++    expect(syncConnectorProfiles).toHaveBeenCalledWith({
++      home,
++      profile: 'web',
++      profileDir: webDir,
++      installAnchor,
++      cwd: process.cwd(),
++    })
++    expect(loadProfileDirectory).toHaveBeenCalledWith('dsh', webDir, installAnchor)
++    expect(boot).toHaveBeenCalledOnce()
++  })
++})
 +
 +describe('enterprise account scope', () => {
 +  const enterpriseBundle = '@deepseek-ai/dsh-enterprise-auth-bundle'
@@ -235,15 +375,18 @@ index 7cb2b6cc42b1e5ba200bb171912f1944eb525b7a..9d27d5119a117826ae46bbd8ffd3ddd1
 +  })
 +})
 diff --git a/apps/cli/tsconfig.json b/apps/cli/tsconfig.json
-index eee8897b9656be385d876a9b98d3f33c19d2a2fa..577cadfd462d33e437a0e9cfffcf73372b050acd 100644
+index eee8897b9656be385d876a9b98d3f33c19d2a2fa..308f9c657886ef08474d4e5cdebd8f875c27883e 100644
 --- a/apps/cli/tsconfig.json
 +++ b/apps/cli/tsconfig.json
-@@ -77,6 +77,9 @@
+@@ -77,6 +77,12 @@
      {
        "path": "../../packages/boot/plugin-manager"
      },
 +    {
 +      "path": "../../packages/downstream/enterprise-auth-bundle"
++    },
++    {
++      "path": "../../packages/downstream/profile-connector-sync"
 +    },
      {
        "path": "../../packages/util/atomic-write"

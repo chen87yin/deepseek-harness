@@ -11,7 +11,7 @@ import { FiberState } from '@deepseek-ai/cordis'
 import { readProfileManifest } from '@deepseek-ai/dsh-app-boot'
 import { HIDDEN_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import {
   SCAFFOLD_DEFAULTS_BUNDLE, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
@@ -30,6 +30,10 @@ const EXPORTS_EXPECTED = join(SNAPSHOT_DIR, 'exports.expected.md')
 const EXPORTS_EN_EXPECTED = join(SNAPSHOT_DIR, 'exports-en.expected.md')
 const SOURCE_EXPECTED = join(SNAPSHOT_DIR, 'source-information.expected.md')
 const FIXTURE_PLUGINS = fileURLToPath(new URL('./fixtures/plugins', import.meta.url))
+const FIXTURE_REPLACEMENTS = [
+  [FIXTURE_PLUGINS + sep, '{{fixtures}}/'],
+  [FIXTURE_PLUGINS, '{{fixtures}}'],
+] as const
 const { version: badgeVersion } = JSON.parse(await readFile(
   new URL('../../../packages/experimental/badge-skill-bundle/package.json', import.meta.url), 'utf8',
 )) as { version: string }
@@ -229,7 +233,7 @@ describe('web e2e: plugin manager', () => {
       }))
       expect(await stacked()).toBe(true)
       await compareOrRefreshGolden(SOURCE_EXPECTED, await captureStableAria(
-        probe, '[data-plugin-versions]', scaffold.workspaceCwd, { replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']] },
+        probe, '[data-plugin-versions]', scaffold.workspaceCwd, { replacements: FIXTURE_REPLACEMENTS },
       ), MODE)
       await probe.setViewportSize({ width: 390, height: 900 })
       await detail.getByRole('tab', { name: '版本信息', exact: true }).click()
@@ -1203,7 +1207,6 @@ describe('web e2e: plugin manager', () => {
       ['@deepseek-ai/dsh-experimental-plugin-market-bundle', 'false'],
       ['@deepseek-ai/dsh-experimental-auto-review', 'false'],
       ['@deepseek-ai/dsh-experimental-forge-bundle', 'false'],
-      ['@deepseek-ai/dsh-client-ui-connectors', 'false'],
       ['@deepseek-ai/dsh-experimental-inspector-profile', 'false'],
       ['@deepseek-ai/dsh-timeline', 'false'],
       ['@deepseek-ai/dsh-experimental-terminal-bundle', 'false'],
@@ -1226,7 +1229,7 @@ describe('web e2e: plugin manager', () => {
     await panel.getByRole('button', { name: '@fixture/bundle', exact: true }).click()
 
     const snapshot = await captureStableAria(
-      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']] },
+      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: FIXTURE_REPLACEMENTS },
     )
     await compareOrRefreshGolden(MANAGER_EXPECTED, snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
@@ -1685,7 +1688,7 @@ describe('web e2e: plugin manager', () => {
     expect([...scaffold.ctx.loader.entries()].some(entry => entry.options.name.startsWith('@fixture/bundle'))).toBe(false)
     await detail.getByRole('tab', { name: '设置', exact: true }).click()
     await compareOrRefreshGolden(EXPORTS_EXPECTED, await captureStableAria(page, '[data-plugin-detail="@fixture/bundle"]', scaffold.workspaceCwd, {
-      replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
+      replacements: FIXTURE_REPLACEMENTS,
     }), MODE)
     try {
       await setLanguage('en')
@@ -1697,7 +1700,7 @@ describe('web e2e: plugin manager', () => {
       await readmeHeading.waitFor()
       await detail.getByRole('tab', { name: 'Settings', exact: true }).click()
       await compareOrRefreshGolden(EXPORTS_EN_EXPECTED, await captureStableAria(page, '[data-plugin-detail="@fixture/bundle"]', scaffold.workspaceCwd, {
-        replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
+        replacements: FIXTURE_REPLACEMENTS,
       }), MODE)
       expect(await panel.locator('[data-plugin-name]').textContent()).toBe('@fixture/bundle')
     } finally {
@@ -2006,7 +2009,7 @@ describe('web e2e: plugin manager', () => {
     await expect.poll(() => toggle.isEnabled(), { timeout: PLUGIN_TOGGLE_SETTLE_MS }).toBe(true)
     expect(await panel.getByText(/下次启动生效/).count()).toBe(0)
     const snapshot = await captureStableAria(
-      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']] },
+      page, '[data-plugin-panel]', scaffold.workspaceCwd, { replacements: FIXTURE_REPLACEMENTS },
     )
     await compareOrRefreshGolden(LIVE_EXPECTED, snapshot, MODE)
     // The pack's settings tab lists its rows as the Host runs them, each with a switch that writes the profile patch.

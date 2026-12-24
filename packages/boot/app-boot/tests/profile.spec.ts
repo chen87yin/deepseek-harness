@@ -447,12 +447,13 @@ describe('loadProfile', () => {
     ])
   })
 
-  it('adds enterprise authentication and merchant reporting to an old default Web profile without rewriting a custom Web list', () => {
+  it('adds default downstream bundles to existing Web profiles without rewriting a custom Web list', () => {
     const anchor = stageInstallation({
       '@deepseek-ai/dsh-base': { patch: '[]\n' },
       '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
       '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
       '@deepseek-ai/dsh-merchant-report-bundle': { patch: '[]\n' },
+      '@deepseek-ai/dsh-client-ui-connectors': { patch: '[]\n' },
       '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
     })
     const stockHome = tmp()
@@ -464,6 +465,24 @@ describe('loadProfile', () => {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-client-ui-connectors',
+    ])
+
+    const downstreamHome = tmp()
+    const downstream = resolveProfileDir('web', downstreamHome)
+    initProfile(downstream, [
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-enterprise-auth-bundle',
+      '@deepseek-ai/dsh-merchant-report-bundle',
+    ])
+    loadProfile('t', 'web', anchor, downstreamHome)
+    expect(readProfileManifest('t', downstream).dsh?.profile?.bundles).toEqual([
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-enterprise-auth-bundle',
+      '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-client-ui-connectors',
     ])
 
     const customHome = tmp()

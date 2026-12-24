@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package after enterprise OIDC login to obtain the account's model-gateway address and key from bootstrap, then read the platform-wide model catalog. It registers chat-selectable models as one pi-ai route and lets an agent generate images or videos with a catalog generation model. The complete catalog remains in the Host with the OIDC access token and gateway key.
+Use this package after enterprise OIDC login to obtain the account's model-gateway address and key from bootstrap, then read the platform-wide model catalog. It registers chat-selectable models as one pi-ai route, repairs Agent selections whose recorded provider has no registered adapter, and lets an agent generate images or videos with a catalog generation model. The complete catalog remains in the Host with the OIDC access token and gateway key.
 
 ## Table of Contents
 
@@ -64,7 +64,7 @@ The table above is the authoritative field list for this enterprise-only package
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The plugin requests a same-origin access-token lease from `enterpriseAccount`, calls bootstrap, verifies its `sub` and tenant against the authenticated identity, and calls the platform model-catalog endpoint with the same access token. It retains the complete validated catalog in Host state. It stores the gateway key through `credentials` and writes one OpenAI-compatible chat-provider profile through `settings`, using only models whose `capabilities.chat` and `selectableInChat` values are both true. Context window, output-token capacity, text/image input, and reasoning-effort mappings come from the catalog. The provider profile uses `system` instead of the OpenAI `developer` role because private compatibility gateways may reject the latter.
+The plugin requests a same-origin access-token lease from `enterpriseAccount`, calls bootstrap, verifies its `sub` and tenant against the authenticated identity, and calls the platform model-catalog endpoint with the same access token. It retains the complete validated catalog in Host state. It stores the gateway key through `credentials` and writes one OpenAI-compatible chat-provider profile through `settings`, using only models whose `capabilities.chat` and `selectableInChat` values are both true. Context window, output-token capacity, text/image input, and reasoning-effort mappings come from the catalog. The provider profile uses `system` instead of the OpenAI `developer` role because private compatibility gateways may reject the latter. When an Agent is created or provider registration changes, the plugin checks every Session selection whose provider has no registered adapter, preserves the same model id when the enterprise catalog offers it or selects the first chat-selectable model, and records the replacement selection on the Session. Selections whose provider remains registered are left unchanged.
 
 The separate tool-enterprise-media package registers `generate_image` and `generate_video`. Image generation selects the first image-capable catalog model unless the caller names another, posts an OpenAI-compatible request to `/images/generations`, accepts base64 or HTTPS result URLs, validates image bytes and size, and refreshes a rejected gateway key once. The same image-capable catalog and request path support editing through `/images/edits` multipart data when the caller selects a conversation image. Video generation selects the first video-capable catalog model, submits `POST /videos`, polls `GET /videos/{id}`, downloads `GET /videos/{id}/content` after completion, and verifies MP4 or WebM bytes. The tools store results as durable account-scoped attachments. The chat model list still excludes generation models.
 
@@ -89,11 +89,11 @@ A rejected access token forces one OIDC renewal before the failed request retrie
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as the separate tool-enterprise-media package owns all model-facing schema and result content.
+Indirectly, through the Agent model selection it repairs; request assembly and provider adapters own the model-visible request.
 
 #### KV Cache effect
 
-None directly; this package does not alter model messages or tools. Catalog refresh alone does not invalidate model request prefix reuse.
+None directly; this package does not alter model messages or tools. Repairing an unroutable provider changes the Session's model selection, so later requests use the new route; catalog refresh alone does not invalidate model request prefix reuse.
 
 ## Known Limitations and Deferred Work
 
@@ -103,7 +103,6 @@ None directly; this package does not alter model messages or tools. Catalog refr
 - **Video generation is text-to-video only** — this adapter accepts prompts, optional provider size, and duration; source-image and video-editing requests need later adapters.
 - **Generated videos use the OpenAI Video task protocol** — the gateway must expose `POST /videos`, `GET /videos/{id}`, and `GET /videos/{id}/content` for a catalog model marked with `videoGeneration`.
 - **The chat route accepts only text and image input** — catalog models marked for chat with audio or video input are rejected as a protocol failure.
-- **Users still choose the initial model** — the bridge registers the route but does not overwrite the Agent default model.
 
 <a id="dev-note"></a>
 ### Dev Note

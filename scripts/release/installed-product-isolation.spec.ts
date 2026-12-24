@@ -67,6 +67,19 @@ describe.each([experimental, ...Object.values(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIO
     expect(() => verifyInstalledProductIsolation(missing, ['absent'])).toThrow('optional bundle is missing: @deepseek-ai/dsh-missing -> absent')
   })
 
+  it('allows an explicitly promoted default bundle only from the installed entry package', () => {
+    const root = fixture()
+    const entry = writePackage(root, '@deepseek-ai/dsh', { dependencies: { [experimental]: '1.0.0' } })
+    writePackage(root, experimental, {})
+    expect(verifyInstalledProductIsolation(entry, [], [experimental])).toBe(2)
+
+    writeFileSync(join(entry, 'package.json'), `${JSON.stringify({
+      name: '@deepseek-ai/dsh', dependencies: { core: '1.0.0', [experimental]: '1.0.0' },
+    })}\n`)
+    writePackage(entry, 'core', { dependencies: { [experimental]: '1.0.0' } })
+    expect(() => verifyInstalledProductIsolation(entry, [], [experimental])).toThrow(experimental)
+  })
+
   it('rejects experimental identities hidden behind an installed alias', () => {
     const root = fixture()
     const entry = writePackage(root, '@deepseek-ai/dsh', { dependencies: { safeName: 'file:../prototype' } })

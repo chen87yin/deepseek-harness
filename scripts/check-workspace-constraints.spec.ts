@@ -173,7 +173,7 @@ describe('experimental workspace constraints', () => {
     for (const dependencies of [{ [name]: 'workspace:*' }, { alias: `npm:${name}@1.0.0` }, { alias: `workspace:${name}@*` }]) {
       expect(checkExperimentalDependencyIsolation([{
         dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh', dependencies },
-      }], [])).toEqual([expect.stringContaining('must not reference an experimental package')])
+      }], [], [])).toEqual([expect.stringContaining('must not reference an experimental package')])
     }
   })
 
@@ -245,6 +245,26 @@ describe('experimental workspace constraints', () => {
       manifest: { name: '@deepseek-ai/dsh', peerDependencies: listed },
     }], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([
       '@deepseek-ai/dsh: peerDependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+    ])
+  })
+
+  it('allows an explicitly promoted default bundle only as a root dependency', () => {
+    const promoted = '@deepseek-ai/dsh-experimental-prototype'
+    const installation = {
+      dir: 'apps/cli',
+      manifest: { name: '@deepseek-ai/dsh', dependencies: { [promoted]: 'workspace:^' } },
+    } satisfies WorkspaceManifest
+    expect(checkExperimentalDependencyIsolation([experimental, installation], [], [promoted])).toEqual([])
+    expect(checkExperimentalDependencyIsolation([experimental, installation], [], [])).toEqual([
+      `@deepseek-ai/dsh: dependencies.${promoted} must not reference an experimental package`,
+    ])
+
+    const consumer = {
+      dir: 'packages/core/consumer',
+      manifest: { name: '@deepseek-ai/dsh-consumer', dependencies: { [promoted]: 'workspace:^' } },
+    } satisfies WorkspaceManifest
+    expect(checkExperimentalDependencyIsolation([experimental, installation, consumer], [], [promoted])).toEqual([
+      `@deepseek-ai/dsh-consumer: dependencies.${promoted} must not reference an experimental package`,
     ])
   })
 

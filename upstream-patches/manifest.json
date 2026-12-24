@@ -43,8 +43,7 @@
         "apps/desktop/tests/project-manager.spec.ts",
         "apps/desktop/tests/welcome-host.spec.ts",
         "apps/desktop/tests/welcome-renderer.client.spec.tsx",
-        "apps/desktop/tests/welcome-window.spec.ts",
-        "apps/cli/package.json"
+        "apps/desktop/tests/welcome-window.spec.ts"
       ],
       "exclude": []
     },
@@ -178,18 +177,25 @@
       "replaces": "No downstream responsibility",
       "verify": "pnpm exec vitest run packages/boot/app-boot/tests/user-patches.spec.ts",
       "include": ["packages/boot/app-boot/**"],
-      "exclude": ["packages/boot/app-boot/tests/profile.spec.ts"]
+      "exclude": [
+        "packages/boot/app-boot/src/profile.ts",
+        "packages/boot/app-boot/tests/profile.spec.ts"
+      ]
     },
     {
       "id": "10-profile-integration",
       "file": "patches/10-profile-integration.patch",
       "title": "Web and Desktop downstream profile integration",
-      "concern": "Compose and migrate Web and Desktop profiles with enterprise authentication and merchant reporting",
+      "concern": "Compose and migrate Web and Desktop profiles with enterprise authentication, merchant reporting, Connectors, and the private Desktop Host",
       "owner": "packages/util/official-bundles",
       "reason": "Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run, profile-recovery, and default Web/Desktop composition inconsistent.",
       "replaces": "Downstream enterprise-auth-bundle and merchant-report-bundle composition for runtime",
       "verify": "pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts packages/boot/app-boot/tests/profile.spec.ts apps/desktop/tests/project-manager.spec.ts",
-      "include": ["packages/util/official-bundles/**", "packages/boot/app-boot/tests/profile.spec.ts"],
+      "include": [
+        "packages/util/official-bundles/**",
+        "packages/boot/app-boot/src/profile.ts",
+        "packages/boot/app-boot/tests/profile.spec.ts"
+      ],
       "exclude": []
     },
     {
@@ -308,10 +314,10 @@
     {
       "id": "16-merchant-report-product-role",
       "file": "patches/16-merchant-report-product-role.patch",
-      "title": "Optional downstream account UI roles",
-      "concern": "Declare the disabled account UI packages as optional product integrations",
+      "title": "Downstream product package role declarations",
+      "concern": "Declare non-default account UI packages as optional product integrations and retain Remote Config inside the default Desktop profile",
       "owner": "scripts/product-package-policy.ts",
-      "reason": "The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves.",
+      "reason": "The repository product-use policy is the authority for maintained packages outside default runtime reachability; downstream packages cannot declare this repository role themselves, and Desktop's private Remote Config row is default runtime use.",
       "replaces": "No runtime responsibility; the account UI packages remain available only to custom non-enterprise profiles",
       "verify": "pnpm run verify-product-use",
       "include": ["scripts/product-package-policy.ts"],
@@ -320,21 +326,58 @@
     {
       "id": "17-web-enterprise-profile-boot",
       "file": "patches/17-web-enterprise-profile-boot.patch",
-      "title": "Enterprise account scope before profile boot",
-      "concern": "Resolve the stored enterprise account scope after profile composition and before Session and storage configuration evaluates, and reference the downstream bundle from the CLI project",
+      "title": "Profile pre-boot account scope and connector parity",
+      "concern": "Resolve the stored enterprise account scope and synchronize enabled official connectors before profile composition",
       "owner": "apps/cli",
-      "reason": "Session and storage roots are evaluated while profile patches load, before the enterprise authentication bundle can activate a downstream plugin; the CLI source import and compiler project reference expose the resolver at that call point.",
-      "replaces": "No downstream plugin extension point exists before profile configuration evaluation",
-      "verify": "pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts",
+      "reason": "Session and storage roots are evaluated while profile patches load, and paired Web and Desktop connector state must be reconciled before the profile is composed; no downstream plugin runs at either pre-boot point.",
+      "replaces": "No downstream plugin extension point exists before profile configuration evaluation or composition",
+      "verify": "pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts packages/downstream/profile-connector-sync/tests/sync.spec.ts",
       "include": [
+        "apps/cli/package.json",
         "apps/cli/src/profile-boot.ts",
         "apps/cli/tests/resolved-profile-boot.spec.ts",
         "apps/cli/tsconfig.json"
       ],
       "exclude": []
+    },
+    {
+      "id": "18-default-connectors",
+      "file": "patches/18-default-connectors.patch",
+      "title": "Default Connectors page and connector recommendations",
+      "concern": "Promote the existing Connectors page into Web and Desktop defaults while keeping connector packages on demand and preserving experimental-package isolation for every other package",
+      "owner": "scripts",
+      "reason": "The default product isolation, dependency, and installed-product gates reject experimental packages and expose no extension point for an explicitly promoted bundle; connector recommendation cards also no longer need to enable a page that is selected by default.",
+      "replaces": "Optional Connectors page activation and obsolete recommendation-card tab switching",
+      "verify": "pnpm exec vitest run packages/extensions/plugin-recommendations/tests/connectors.spec.ts scripts/check-workspace-constraints.spec.ts scripts/optional-bundles.spec.ts scripts/release/installed-product-isolation.spec.ts scripts/verify-default-product-isolation.spec.ts",
+      "include": [
+        "packages/experimental/README.i18n.yaml",
+        "packages/experimental/README.md",
+        "packages/experimental/README.zh.md",
+        "packages/experimental/client-ui-connectors/README.i18n.yaml",
+        "packages/experimental/client-ui-connectors/README.md",
+        "packages/experimental/client-ui-connectors/README.zh.md",
+        "packages/extensions/plugin-recommendations/README.i18n.yaml",
+        "packages/extensions/plugin-recommendations/README.md",
+        "packages/extensions/plugin-recommendations/README.zh.md",
+        "packages/extensions/plugin-recommendations/src/connectors.ts",
+        "packages/extensions/plugin-recommendations/src/index.ts",
+        "packages/extensions/plugin-recommendations/tests/connectors.spec.ts",
+        "packages/mcp/mcp-manager/README.i18n.yaml",
+        "packages/mcp/mcp-manager/README.md",
+        "packages/mcp/mcp-manager/README.zh.md",
+        "scripts/check-workspace-constraints.spec.ts",
+        "scripts/check-workspace-constraints.ts",
+        "scripts/optional-bundles.spec.ts",
+        "scripts/release/installed-product-isolation.spec.ts",
+        "scripts/release/installed-product-isolation.ts",
+        "scripts/verify-default-product-isolation.spec.ts",
+        "scripts/verify-default-product-isolation.ts"
+      ],
+      "exclude": []
     }
   ],
   "generated": [
+    "apps/web/tests/expected/**",
     "THIRD_PARTY_NOTICES.md",
     "docs/capability-seams.md",
     "docs/capability-seams.zh.md",

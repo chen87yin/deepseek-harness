@@ -5,19 +5,6 @@
 # Reason: The Electron shell owns native login, account-scoped Host lifecycle, and platform URLs; the published Desktop package exposes no replacement service for these responsibilities.
 # Replaces: Enterprise profile bundle plus downstream account and startup plugins
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
-diff --git a/apps/cli/package.json b/apps/cli/package.json
-index 598b5dd6c7f1503bbdf0ae32c8bc3a204bf86845..8bb094a1a30b183c6cceddf420241b3a793ecdb5 100644
---- a/apps/cli/package.json
-+++ b/apps/cli/package.json
-@@ -103,6 +103,8 @@
-     "@deepseek-ai/dsh-atomic-write": "workspace:*",
-     "@deepseek-ai/dsh-agent-preset": "workspace:*",
-     "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
-+    "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
-+    "@deepseek-ai/dsh-merchant-report-bundle": "workspace:*",
-     "@deepseek-ai/dsh-read-aloud-bundle": "workspace:*",
-     "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",
-     "@deepseek-ai/dsh-experimental-cot-translation-bundle": "workspace:*",
 diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
 index 7d2336d546f2ce50e01a6bb6f1bdd1cc5302a2c9..7f975c629aa691c542f983b8d15e26f8046eb995 100644
 --- a/apps/desktop/.env.macos.example
@@ -954,10 +941,10 @@ index 4b011c30d67bcd92d318a2ae24e60c4d624c1a6e..9797d11176f3fdeb5ae722f246cb89b9
      if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)
    },
 diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
-index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0c630d474 100644
+index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c65125029a 100644
 --- a/apps/desktop/src/project-manager.ts
 +++ b/apps/desktop/src/project-manager.ts
-@@ -22,19 +22,28 @@ import {
+@@ -22,19 +22,30 @@ import {
  import type { DesktopPaths } from './paths.ts'
  import type { DesktopRelease } from './release.ts'
  import { readDesktopRuntime } from './runtime-tree.ts'
@@ -974,6 +961,8 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0
 +const DESKTOP_INSTALLATION_BUNDLES = [
 +  '@deepseek-ai/dsh-enterprise-auth-bundle',
 +  '@deepseek-ai/dsh-merchant-report-bundle',
++  '@deepseek-ai/dsh-client-ui-connectors',
++  '@deepseek-ai/dsh-desktop-host',
 +] as const
  const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
  function writeJson(path: string, value: unknown): void {
@@ -989,7 +978,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0
  function workspaceFile(overrides: Readonly<Record<string, string>> = {}): string {
    const entries = Object.entries(overrides).sort(([left], [right]) => left.localeCompare(right))
    const overrideSection = entries.length === 0
-@@ -74,7 +83,7 @@ export class DesktopProjectManager {
+@@ -74,7 +85,7 @@ export class DesktopProjectManager {
     * @returns Backup path after the locked profile write, or undefined if the patch was absent.
     */
    async disableAllPlugins(): Promise<string | undefined> {
@@ -998,7 +987,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0
    }
  
    /**
-@@ -86,6 +95,7 @@ export class DesktopProjectManager {
+@@ -86,6 +97,7 @@ export class DesktopProjectManager {
        readDesktopRuntime(this.runtime.dsh)
        migrateProfileSettings(this.paths.profile)
        createPluginProfile(this.paths.profile)
@@ -1006,7 +995,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0
        removeLinkProjections(this.paths.profile)
      })
    }
-@@ -139,7 +149,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
+@@ -139,7 +151,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
      private: true,
      version: '0.0.0',
      dependencies: desktopCorePackageOverrides(packageSet),
@@ -1015,7 +1004,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..665bd5e940df72ebee3aa38d8936c2b0
    }
    writeJson(join(projectDir, 'package.json'), manifest)
    writeFileSync(
-@@ -164,20 +174,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+@@ -164,20 +176,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
        [DSH_PACKAGE]: release.version,
        [DESKTOP_HOST_PACKAGE]: release.version,
      },
@@ -1540,14 +1529,14 @@ index 600ffbc69da26e819d4b0ac65ecafdb91c524bd8..d2c2fd1befd7d523aa5c18a872d821dd
  
    it.each(['http:', 'https:'] as const)('passes the %s Host cookie explicitly and attaches socket credentials only to the owned application origin and window', async (protocol) => {
 diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
-index 91d98166ff953298ba8da77764312613922dc0a5..d6a064f00b816ad03ce1e1473e9e2d51cac546a4 100644
+index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf19339a79e 100644
 --- a/apps/desktop/tests/project-manager.spec.ts
 +++ b/apps/desktop/tests/project-manager.spec.ts
-@@ -194,6 +194,28 @@ describe('desktop external plugin profile', () => {
+@@ -194,6 +194,63 @@ describe('desktop external plugin profile', () => {
      expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
    })
  
-+  it('adds installation-owned bundles when upgrading an existing Web profile', async () => {
++  it('adds installation-owned bundles when upgrading an existing Desktop profile', async () => {
 +    const { manager } = setup()
 +    mkdirSync(manager.paths.profile, { recursive: true })
 +    writeFileSync(join(manager.paths.profile, 'package.json'), JSON.stringify({
@@ -1566,13 +1555,48 @@ index 91d98166ff953298ba8da77764312613922dc0a5..d6a064f00b816ad03ce1e1473e9e2d51
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-client-ui-connectors',
++      '@deepseek-ai/dsh-desktop-host',
++    ])
++  })
++
++  it('adds Connectors when upgrading the previous downstream Desktop profile', async () => {
++    const { manager } = setup()
++    mkdirSync(manager.paths.profile, { recursive: true })
++    writeFileSync(join(manager.paths.profile, 'package.json'), JSON.stringify({
++      name: 'dsh-profile-desktop',
++      private: true,
++      dependencies: {},
++      dsh: {
++        profile: {
++          bundles: [
++            '@deepseek-ai/dsh-base',
++            '@deepseek-ai/dsh-web-app',
++            '@deepseek-ai/dsh-enterprise-auth-bundle',
++            '@deepseek-ai/dsh-merchant-report-bundle',
++          ],
++        },
++      },
++    }))
++
++    await manager.applyRelease()
++
++    expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
++      dsh: { profile: { bundles: string[] } }
++    }).dsh.profile.bundles).toEqual([
++      '@deepseek-ai/dsh-base',
++      '@deepseek-ai/dsh-web-app',
++      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-client-ui-connectors',
++      '@deepseek-ai/dsh-desktop-host',
 +    ])
 +  })
 +
    it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {
      const { manager } = setup()
      await manager.applyRelease()
-@@ -332,7 +354,7 @@ describe('desktop link-backend projections', () => {
+@@ -332,7 +389,7 @@ describe('desktop link-backend projections', () => {
  })
  
  
@@ -1581,7 +1605,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..d6a064f00b816ad03ce1e1473e9e2d51
    const root = temporaryRoot()
    createPluginProfile(root)
    const manifest = readProfileManifest('test', root)
-@@ -340,6 +362,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
+@@ -340,6 +397,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
    createPluginProfile(root)
    createPluginProfile(root)
    expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([

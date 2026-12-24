@@ -1,0 +1,686 @@
+# Upstream patch: 18-default-connectors
+# Title: Default Connectors page and connector recommendations
+# Concern: Promote the existing Connectors page into Web and Desktop defaults while keeping connector packages on demand and preserving experimental-package isolation for every other package
+# Owner: scripts
+# Reason: The default product isolation, dependency, and installed-product gates reject experimental packages and expose no extension point for an explicitly promoted bundle; connector recommendation cards also no longer need to enable a page that is selected by default.
+# Replaces: Optional Connectors page activation and obsolete recommendation-card tab switching
+# Verify: pnpm exec vitest run packages/extensions/plugin-recommendations/tests/connectors.spec.ts scripts/check-workspace-constraints.spec.ts scripts/optional-bundles.spec.ts scripts/release/installed-product-isolation.spec.ts scripts/verify-default-product-isolation.spec.ts
+diff --git a/packages/experimental/README.i18n.yaml b/packages/experimental/README.i18n.yaml
+index d31a6dad7ecbb7fe42d984210d16df4ccbc5c823..0c0147973b7bb73a40b1579e678533e03b292197 100644
+--- a/packages/experimental/README.i18n.yaml
++++ b/packages/experimental/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: 55d9e37b0a8dd4d8
+   zh: 3acb6415f92698fb
+ /packages-experimental/packages:
+-  en: a5df1eba5e0b1580
+-  zh: 5e92c4e94fc420c2
++  en: 1d82005608d0ca45
++  zh: 94d00a3fc18b3e37
+ /packages-experimental/related-documentation:
+   en: 6310bf34cd9d69d7
+   zh: fa51537efdfb5680
+diff --git a/packages/experimental/README.md b/packages/experimental/README.md
+index ad440795719bcc043c04c1188954f076ef7db7b2..29fd8a25ed33c59de4d11e600dec047a4236e176 100644
+--- a/packages/experimental/README.md
++++ b/packages/experimental/README.md
+@@ -62,7 +62,7 @@ Promotion requires a named product role, documented public behavior and limitati
+ | [`speech-to-text-deepseek`](speech-to-text-deepseek/README.md) | DeepSeek cloud speech recognition through `/v1/tools/asr` | — |
+ | [`api-speech-to-text`](api-speech-to-text/README.md) | Authenticated transient transcription Remote | `ctx.speechController` |
+ | [`client-ui-voice-input`](client-ui-voice-input/README.md) | Microphone capture and guarded draft insertion | — |
+-| [`client-ui-connectors`](client-ui-connectors/README.md) | Default-disabled Connectors tab of the Plugins page: lists, installs, and opens the official connectors and manages custom MCP servers | — |
++| [`client-ui-connectors`](client-ui-connectors/README.md) | Connectors tab of the Plugins page, selected by default in Web and Desktop: lists, installs, and opens the official connectors and manages custom MCP servers | — |
+ | [`plugin-market-bundle`](plugin-market-bundle/README.md) | Default-disabled optional custom plugin indexes: the index service and the Discover tab | — |
+ | [`liveshare`](liveshare/README.md) | Opt-in LiveShare host bundle: Relay-backed Session sharing at the `view` or `write` tier, with forking and attachment uploads as independent switches | injects `connection`; serves the viewer page through the Host's web resources |
+ | [`liveshare-protocol`](liveshare-protocol/README.md) | Wire frames and the identity contract shared by the owner bundle and the Relay | library and protocol — no ctx key |
+diff --git a/packages/experimental/README.zh.md b/packages/experimental/README.zh.md
+index db1ea590bdc18f4c004e26d4880b3b1ce8afaa9b..49762a4e1378480f867fc67c4068da2aeb05d06a 100644
+--- a/packages/experimental/README.zh.md
++++ b/packages/experimental/README.zh.md
+@@ -62,7 +62,7 @@ kind: "package-group"
+ | [`speech-to-text-deepseek`](speech-to-text-deepseek/README.zh.md) | 通过 `/v1/tools/asr` 提供 DeepSeek 云端语音识别 | — |
+ | [`api-speech-to-text`](api-speech-to-text/README.zh.md) | 带认证的临时转写 Remote | `ctx.speechController` |
+ | [`client-ui-voice-input`](client-ui-voice-input/README.zh.md) | 麦克风录音与版本检查后的草稿插入 | — |
+-| [`client-ui-connectors`](client-ui-connectors/README.zh.md) | 默认禁用的插件页“连接器”标签页：列出、安装和打开官方连接器，并管理自定义 MCP 服务器 | — |
++| [`client-ui-connectors`](client-ui-connectors/README.zh.md) | 插件页“连接器”标签页，Web 和 Desktop 默认选择：列出、安装和打开官方连接器，并管理自定义 MCP 服务器 | — |
+ | [`plugin-market-bundle`](plugin-market-bundle/README.zh.md) | 默认禁用的可选自定义插件索引：索引服务和「发现」标签页 | — |
+ | [`liveshare`](liveshare/README.zh.md) | 可选 LiveShare host bundle：通过 Relay 以 `view` 或 `write` 档分享会话，派生与附件上传为独立开关 | 注入 `connection`；通过宿主 Web 资源提供查看页 |
+ | [`liveshare-protocol`](liveshare-protocol/README.zh.md) | owner bundle 与 Relay 共用的线路帧与身份契约 | 库与协议，不使用 ctx key |
+diff --git a/packages/experimental/client-ui-connectors/README.i18n.yaml b/packages/experimental/client-ui-connectors/README.i18n.yaml
+index f0f7ba7cd2f1c971af7b8583ad99b8aaa85d705e..7c5404663de8f7ebf905702375c3ddf4d26145a8 100644
+--- a/packages/experimental/client-ui-connectors/README.i18n.yaml
++++ b/packages/experimental/client-ui-connectors/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: d152484eb41ac6b4
+   zh: b00dddf4c88f0a45
+ /deepseek-ai-dsh-client-ui-connectors/use-this-package:
+-  en: 7246ec675a239cf1
+-  zh: e114ea597283f640
++  en: b2a44bc63d074e97
++  zh: 7d997b49b8e50fd5
+ /deepseek-ai-dsh-client-ui-connectors/understand-the-implementation:
+   en: 17ab48206c5d9c89
+   zh: ad3a930880fdd2ff
+diff --git a/packages/experimental/client-ui-connectors/README.md b/packages/experimental/client-ui-connectors/README.md
+index b3f248d838c626d94f1fcd20089bdca3acf87abb..8ecf0130ca44535ebb45a3ba64041e7d90b7c17e 100644
+--- a/packages/experimental/client-ui-connectors/README.md
++++ b/packages/experimental/client-ui-connectors/README.md
+@@ -27,7 +27,7 @@ Enable Connectors to add a Connectors section to the Installed Plugins workspace
+ 
+ The custom MCP editor shares the built-in settings' 960px maximum width and centers horizontally within the workspace detail column. Compact views retain the workspace side insets; creation and import dialogs keep their own layout.
+ 
+-Open **Plugins** and switch on **Connectors** under **Experimental plugins**. Alternatively, add `@deepseek-ai/dsh-client-ui-connectors` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. The Connectors section then appears in the Installed sidebar between Built-in and Experimental; switching the bundle off removes the section and restores installed official connectors to the Installed group.
++The default Web and Desktop profiles select this bundle, so the Connectors section appears in the Installed sidebar between Built-in and Experimental. In another profile, add `@deepseek-ai/dsh-client-ui-connectors` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`; removing it from a custom profile removes the section and restores installed official connectors to the Installed group.
+ 
+ Each row shows the connector's brand icon, title, and description in the interface language. Selecting an official connector the profile does not hold opens its detail view in the workspace, showing the connector's icon, title, **Not installed**, description, 16:9 feature preview, **Install**, without a version information section or divider. **Install** uses the shared primary button with a package-add icon and the same 36px height as the detail activation control (44px for coarse pointers), and opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled and opens its standard package detail page in the workspace. Installed connectors keep running whether or not this bundle is enabled.
+ 
+diff --git a/packages/experimental/client-ui-connectors/README.zh.md b/packages/experimental/client-ui-connectors/README.zh.md
+index 14d581fff3e0ea09d573a69f76a3446f826af549..7a7458b2aa11edcbaab2c1e50001cbfd363058de 100644
+--- a/packages/experimental/client-ui-connectors/README.zh.md
++++ b/packages/experimental/client-ui-connectors/README.zh.md
+@@ -27,7 +27,7 @@ kind: "package-bundle"
+ 
+ 自定义 MCP 编辑器与内置设置共享 960px 的最大宽度，并在工作区详情内容列中水平居中。紧凑布局保留工作区侧边留白，新建与导入弹窗沿用各自布局。
+ 
+-打开**插件**，在**实验性插件**下启用**连接器**。也可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`。之后“已安装”侧栏的“内置”与“实验性”之间会出现“连接器”分组；关闭这个 bundle 会移除该分组，并将已安装的官方连接器恢复回“已安装”分组。
++默认 Web 和 Desktop profile 会选择本 bundle，因此“已安装”侧栏的“内置”与“实验性”之间会出现“连接器”分组。其他 profile 可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`；从自定义 profile 中移除它会删除该分组，并将已安装的官方连接器恢复回“已安装”分组。
+ 
+ 每一行以界面语言显示连接器的品牌图标、名称和简介。点选 profile 未持有的官方连接器会在工作区打开它的详情视图，显示该连接器的图标、名称、**未安装**、简介、16:9 功能预览、**安装**，不显示版本信息区及其分隔线。**安装**使用带包加号图标的共享 primary 按钮，与详情启用控件保持相同的 36px 高度（粗指针下为 44px），点击后打开插件页的安装对话框并直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开，点选后在工作区打开标准包详情页。已安装的连接器无论这个 bundle 是否开启都会继续运行。
+ 
+diff --git a/packages/extensions/plugin-recommendations/README.i18n.yaml b/packages/extensions/plugin-recommendations/README.i18n.yaml
+index 3b6e1fead14cbcf979504e29155d80ac32a9d023..facb04d60d500ae5f7fe6ba4f05d1644ddb0dd84 100644
+--- a/packages/extensions/plugin-recommendations/README.i18n.yaml
++++ b/packages/extensions/plugin-recommendations/README.i18n.yaml
+@@ -18,11 +18,11 @@
+   en: 68046104fda265ed
+   zh: 826dbff62b98d080
+ /deepseek-ai-dsh-plugin-recommendations/use-this-package/outcomes-and-recovery:
+-  en: 6df9bdbdfddf5f50
+-  zh: 97a39838811548be
++  en: b5da971dfec94f78
++  zh: 9076de57c3a43e1d
+ /deepseek-ai-dsh-plugin-recommendations/understand-the-implementation:
+-  en: 8f0de4f1820c9e4c
+-  zh: f378610ad565b409
++  en: bfd5e5fde6486e52
++  zh: a74b0d9859b8120e
+ /deepseek-ai-dsh-plugin-recommendations/further-exploration:
+   en: f57d3dc1da179deb
+   zh: c788eeecd8acaf60
+diff --git a/packages/extensions/plugin-recommendations/README.md b/packages/extensions/plugin-recommendations/README.md
+index 7fd72889c71472111985262e35632bf9ad62132b..30d915ac160aa4d8e45518bd8a32111f2df56f2b 100644
+--- a/packages/extensions/plugin-recommendations/README.md
++++ b/packages/extensions/plugin-recommendations/README.md
+@@ -33,7 +33,7 @@ Plugin recommendations keep working when the Personalized pages row (`creation-r
+ 
+ The card appears below the answer after the Turn that holds its block ends. Enable requires permission to modify the profile. The card reads the plugin's catalog text when shown and again after each action; a refused lookup shows its reason, a lost reply says the details could not be loaded, and both offer Not now and Try again but no Enable. The Host rechecks the plugin's catalog eligibility when the user acts. A saved selection can require a restart. A failed change can be retried from the same card, and so can an enable whose result a plugin reload cut off, which the card shows as unconfirmed; once that enable has landed, the next click on the card shows Enabled. A plugin already selected elsewhere settles as already enabled without another change. An undecided card still offers Enable and Not now after a later proposal. A lost response leaves the outcome uncertain until the Session projection reconnects; repeated card actions are idempotent.
+ 
+-Install and enable first switches on the Connectors tab of Plugins when that shipped bundle is off; a failure there is logged and the installation continues. It then installs the connector package at the running DSH version, saves that exact version, and enables the connector; an installation that adds another package or version is undone, and when another card or the Plugins page installed the connector while this installation waited, the card enables that installation instead. When pnpm stops the installation on install scripts of the connector's dependencies, the card lists them and offers Allow these scripts and retry, which allows exactly the listed scripts in the profile and installs again. Another failed installation can be retried from the card or done from Connectors in Plugins, and one that a plugin reload cut off is unconfirmed, as an enable is.
++Install and enable installs the connector package at the running DSH version, saves that exact version, and enables the connector; an installation that adds another package or version is undone, and when another card or the Plugins page installed the connector while this installation waited, the card enables that installation instead. When pnpm stops the installation on install scripts of the connector's dependencies, the card lists them and offers Allow these scripts and retry, which allows exactly the listed scripts in the profile and installs again. Another failed installation can be retried from the card or done from Connectors in Plugins, and one that a plugin reload cut off is unconfirmed, as an enable is.
+ 
+ -----
+ 
+@@ -47,7 +47,7 @@ The Host entry is a function plugin. Its `apply` assembles the internal `pluginR
+ 
+ The plugin adds no model tool and no system-prompt section. It registers the `official-plugins` skill; loading it appends the current eligible catalog from `pluginManager`, followed by the official connectors of the generated `OFFICIAL_CONNECTOR_CATALOG` in [`dsh-official-bundles`](../../util/official-bundles/README.md), each with whether the profile holds (`installed`) and selects (`enabled`) it, classified as a card classifies it: a connector the profile does not hold reads as neither, and an installed one that a card cannot enable is left out, as an ineligible plugin is. The skill's catalog entry is composed from one `listBundles({ names })` call naming only the connectors, so composing it reads no other plugin's files: a fixed opening and closing around a clause that names, by their English titles in the connector catalog's order, the apps whose connector a card could offer now, because the profile does not hold it or holds it usable and switched off; without such a connector the clause is left out. The first lookup composes the entry, and every later lookup reuses it, whatever its working directory or scope, until `plugin-manager/changed`, which Plugin Manager emits after every operation, discards it and invalidates the cached catalogs. A failed listing is not kept: that lookup leaves the skill out, which the skill registry logs and marks incomplete, and the next lookup reads the listing again. A lookup cancelled while the shared read runs stops without ending the read for the other lookups. The loaded definition carries the entry its lookup listed.
+ 
+-The plugin registers the `enable_official_plugin` kind with the shared [action card service](../../interaction/action-cards/README.md): `details` holding the plugin `name`, and the `enable` and `approve` verbs, which require global Remote access. The service owns the card projection, Not now, the Remote action and the status notice. This plugin enables the named plugin through Plugin Manager, or installs a connector the profile does not hold with `installBundle` at `<name>@<DSH version>`, saved exactly and refused for any other package or version, and records `enabled`, `already-enabled`, `failed` or `unconfirmed`; a change Plugin Manager reports as failed or cancelled records `failed`. `approve` is accepted only when the card's last decision is a failure that recorded `pendingBuilds`; it installs again with exactly the recorded scripts allowed, never names the browser sends, and when the profile holds the connector by then it enables the connector as `enable` does and allows nothing. Before `enable` or `approve` on a connector card, the plugin switches on the Connectors tab bundle when it is listed, eligible and off; after the switch it checks again, as before it, and refuses the action when the plugin is unloading (`closing`) or the card's conversation is no longer a live root conversation (`not-live-root`). `unconfirmed` records an enable or installation whose result a plugin reload cut off. Before every action, including Not now, such a card checks the profile, and a plugin found on records `enabled` instead of a retry or a dismissal. Not now is recorded for an unstarted, failed or unconfirmed card.
++The plugin registers the `enable_official_plugin` kind with the shared [action card service](../../interaction/action-cards/README.md): `details` holding the plugin `name`, and the `enable` and `approve` verbs, which require global Remote access. The service owns the card projection, Not now, the Remote action and the status notice. This plugin enables the named plugin through Plugin Manager, or installs a connector the profile does not hold with `installBundle` at `<name>@<DSH version>`, saved exactly and refused for any other package or version, and records `enabled`, `already-enabled`, `failed` or `unconfirmed`; a change Plugin Manager reports as failed or cancelled records `failed`. `approve` is accepted only when the card's last decision is a failure that recorded `pendingBuilds`; it installs again with exactly the recorded scripts allowed, never names the browser sends, and when the profile holds the connector by then it enables the connector as `enable` does and allows nothing. The plugin refuses an action when it is unloading (`closing`) or the card's conversation is no longer a live root conversation (`not-live-root`). `unconfirmed` records an enable or installation whose result a plugin reload cut off. Before every action, including Not now, such a card checks the profile, and a plugin found on records `enabled` instead of a retry or a dismissal. Not now is recorded for an unstarted, failed or unconfirmed card.
+ 
+ The decision data carries `application: restart-required` when the saved selection waits for a restart, the management `errorCode` of a failed change, or `operation-error` when Plugin Manager rejected the change without one, and `pendingBuilds` with the install scripts awaiting approval when pnpm stopped the installation on them (package failure kind `build-blocked`); any other failure records none, because Plugin Manager lists every undecided script in the profile after any failed run. The status notice reports `application` and `errorCode` only.
+ 
+diff --git a/packages/extensions/plugin-recommendations/README.zh.md b/packages/extensions/plugin-recommendations/README.zh.md
+index 0ebe262d995896da4c4518882d0a2b0bb57cad7f..59da8bd7aa87513d0688c6e139d2276d10427a4e 100644
+--- a/packages/extensions/plugin-recommendations/README.zh.md
++++ b/packages/extensions/plugin-recommendations/README.zh.md
+@@ -33,7 +33,7 @@ Web 和桌面端组合（[`dsh-web-app`](../../bundle/web-app/README.zh.md)）
+ 
+ 代码块所在的轮次结束后，卡片才会出现在回答下方。启用需要修改 profile 的权限。卡片显示时读取插件的目录文本，每次操作之后再读一次；查询被拒绝时显示原因，回复丢失时说明无法读取插件信息，两种情况都提供「暂不需要」和「重试」，不提供启用。用户操作时 Host 会重新检查插件是否在可推荐目录里。已保存的选择可能需要重启。失败的变更可在同一张卡片上重试；插件重载打断启用、结果未能确认时，卡片显示未确认，同样可以重试；那次启用之后生效的，下一次点击卡片会显示「已启用」。已在别处开启的插件会直接记为已启用，不再改动。后续轮次出现新提案时，尚未处理的卡片仍提供「启用」和「暂不需要」。响应丢失时结果暂不确定，Session 投影重连后会恢复；重复点击卡片是幂等的。
+ 
+-如果插件页的「连接器」标签页（随安装提供的一个 bundle）还没开启，「安装并启用」会先开启它；这一步失败只记日志，安装照常继续。之后按当前运行的 DSH 版本安装连接器包，保存确切版本并启用连接器；安装时装上别的包或别的版本会被撤销；这次安装等待期间，如果另一张卡片或插件页已经装好了这个连接器，卡片改为启用已装好的连接器。pnpm 因连接器依赖的安装脚本而停止安装时，卡片列出这些脚本，并提供「允许这些脚本并重试」：在 profile 里只允许列出的这些脚本，然后重新安装。其他原因导致的安装失败，可以在卡片上重试，也可以到插件页的「连接器」里安装；插件重载打断的安装和启用一样显示为未确认。
++「安装并启用」按当前运行的 DSH 版本安装连接器包，保存确切版本并启用连接器；安装时装上别的包或别的版本会被撤销；这次安装等待期间，如果另一张卡片或插件页已经装好了这个连接器，卡片改为启用已装好的连接器。pnpm 因连接器依赖的安装脚本而停止安装时，卡片列出这些脚本，并提供「允许这些脚本并重试」：在 profile 里只允许列出的这些脚本，然后重新安装。其他原因导致的安装失败，可以在卡片上重试，也可以到插件页的「连接器」里安装；插件重载打断的安装和启用一样显示为未确认。
+ 
+ -----
+ 
+@@ -47,7 +47,7 @@ Host 入口是函数插件。它的 `apply` 通过 `ctx.plugin` 组装内部的
+ 
+ 本插件不添加模型工具，也不添加 system prompt 段。它注册 `official-plugins` skill，加载时追加来自 `pluginManager` 的当前可推荐目录，之后是 [`dsh-official-bundles`](../../util/official-bundles/README.zh.md) 里生成的 `OFFICIAL_CONNECTOR_CATALOG` 中的官方连接器，每项带 profile 是否持有（`installed`）和是否选用（`enabled`），分类方式和卡片相同：profile 未持有的连接器两项都是 false，已安装但卡片无法启用的连接器不列出，和不可推荐的插件一样。这个 skill 的目录条目根据一次只指定连接器的 `listBundles({ names })` 调用结果组成，因此组成条目时不读取其他插件的文件：固定的开头和结尾之间是一个从句，用连接器的英文标题、按连接器目录里的顺序列出卡片此刻能推荐其连接器的应用，即 profile 未持有该连接器，或者已安装、可用但没有开启；没有这样的连接器时不写这个从句。第一次查询组成条目，之后的查询不论工作目录或作用域都沿用它，直到 Plugin Manager 在每次操作后发出的 `plugin-manager/changed` 把它丢弃，并让缓存的目录失效。列表读取失败的结果不会保留：这次查询不列出这个 skill，skill 注册表会记日志并把这次结果标为不完整，下一次查询重新读取列表。如果某次查询在共享的读取进行中被取消，这次查询会停下，读取本身照常完成，供其他查询使用。加载得到的定义带的是这次查询列出的条目。
+ 
+-本插件向共享的[操作卡片服务](../../interaction/action-cards/README.zh.md)注册 `enable_official_plugin` 种类：`details` 带插件的 `name`，动作 `enable` 和 `approve` 都需要全局 Remote 权限。卡片投影、「暂不需要」、Remote 操作和状态通知都由共享服务负责。本插件通过 Plugin Manager 启用指定插件；profile 未持有的连接器，则用 `installBundle` 按 `<name>@<DSH 版本>` 安装，保存确切版本，装上别的包或版本会被拒绝。之后记录 `enabled`、`already-enabled`、`failed` 或 `unconfirmed`；Plugin Manager 报告变更失败或已取消时记为 `failed`。只有当卡片最近一次决定是记录了 `pendingBuilds` 的失败时，才接受 `approve`；它只允许记录下来的这些脚本并重新安装，不采用浏览器发来的包名；如果这时 profile 已经持有这个连接器，它像 `enable` 一样启用连接器，不允许任何脚本。在连接器卡片上执行 `enable` 或 `approve` 之前，如果「连接器」标签页的 bundle 在列表里、可推荐且没有开启，本插件会先开启它；开启之后和开启之前一样再检查一次：本插件正在卸载时拒绝操作（`closing`），卡片所在的会话已不是活动的根会话时也拒绝（`not-live-root`）。`unconfirmed` 表示插件重载打断了启用或安装、没有拿到结果。这类卡片在每次操作前（包括「暂不需要」）都会检查 profile，发现插件已开启就记为 `enabled`，不再重试或记为忽略。未处理、失败和未确认的卡片可以记为「暂不需要」。
++本插件向共享的[操作卡片服务](../../interaction/action-cards/README.zh.md)注册 `enable_official_plugin` 种类：`details` 带插件的 `name`，动作 `enable` 和 `approve` 都需要全局 Remote 权限。卡片投影、「暂不需要」、Remote 操作和状态通知都由共享服务负责。本插件通过 Plugin Manager 启用指定插件；profile 未持有的连接器，则用 `installBundle` 按 `<name>@<DSH 版本>` 安装，保存确切版本，装上别的包或版本会被拒绝。之后记录 `enabled`、`already-enabled`、`failed` 或 `unconfirmed`；Plugin Manager 报告变更失败或已取消时记为 `failed`。只有当卡片最近一次决定是记录了 `pendingBuilds` 的失败时，才接受 `approve`；它只允许记录下来的这些脚本并重新安装，不采用浏览器发来的包名；如果这时 profile 已经持有这个连接器，它像 `enable` 一样启用连接器，不允许任何脚本。本插件正在卸载时拒绝操作（`closing`），卡片所在的会话已不是活动的根会话时也拒绝（`not-live-root`）。`unconfirmed` 表示插件重载打断了启用或安装、没有拿到结果。这类卡片在每次操作前（包括「暂不需要」）都会检查 profile，发现插件已开启就记为 `enabled`，不再重试或记为忽略。未处理、失败和未确认的卡片可以记为「暂不需要」。
+ 
+ 保存的选择要等重启才生效时，决定数据带 `application: restart-required`；变更失败时带插件管理的 `errorCode`，Plugin Manager 拒绝变更但没有给出代码时带 `operation-error`；pnpm 因安装脚本停止安装时（包失败类型为 `build-blocked`），等待允许的安装脚本记在 `pendingBuilds` 里，其他失败不记录，因为任何一次运行失败后，Plugin Manager 都会列出 profile 里所有尚未决定的脚本。状态通知只报告 `application` 和 `errorCode`。
+ 
+diff --git a/packages/extensions/plugin-recommendations/src/connectors.ts b/packages/extensions/plugin-recommendations/src/connectors.ts
+index c05d5206d39de791e602fe1a5a79e69750a8e7b5..1d088f4947aae8815cb1edb8ea6717c12de71db0 100644
+--- a/packages/extensions/plugin-recommendations/src/connectors.ts
++++ b/packages/extensions/plugin-recommendations/src/connectors.ts
+@@ -1,7 +1,7 @@
+ /**
+- * The Connectors tab bundle that a connector card switches on; `CONNECTOR_BUNDLES` of
++ * The Connectors tab bundle; `CONNECTOR_BUNDLES` of
+  * `@deepseek-ai/dsh-official-bundles` lists the connectors themselves.
+  */
+ 
+-/** Shipped optional bundle that adds the Connectors tab to Plugins; connectors run without it. */
++/** Shipped bundle that adds the Connectors tab to Plugins; Web and Desktop select it by default. */
+ export const CONNECTORS_TAB_BUNDLE = '@deepseek-ai/dsh-client-ui-connectors'
+diff --git a/packages/extensions/plugin-recommendations/src/index.ts b/packages/extensions/plugin-recommendations/src/index.ts
+index 425196dc7663199879ce8da0d6130774e93a1bbd..356e71ff4e74d476d41e4ce877b6cd6f3167015e 100644
+--- a/packages/extensions/plugin-recommendations/src/index.ts
++++ b/packages/extensions/plugin-recommendations/src/index.ts
+@@ -7,15 +7,13 @@ import { Service, type Context } from '@deepseek-ai/cordis'
+ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+ import type { Agent } from '@deepseek-ai/dsh-agent'
+ import { getDshRuntimeVersion } from '@deepseek-ai/dsh-app-boot'
+-import { CONNECTOR_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
+ import { assertNever } from '@deepseek-ai/dsh-util-values'
+ import { isPluginStopping } from '@deepseek-ai/dsh-action-cards'
+ import type { ActionCardDecision, ActionCardId, ActionCardProposalOf, ActionCardResult } from '@deepseek-ai/dsh-action-cards'
+ import type {} from '@deepseek-ai/dsh-plugin-manager'
+-import type { BundleInfo, ChangeResult } from '@deepseek-ai/dsh-plugin-manager/types'
++import type { ChangeResult } from '@deepseek-ai/dsh-plugin-manager/types'
+ import type {} from '@deepseek-ai/dsh-skill'
+-import { CONNECTORS_TAB_BUNDLE } from './connectors.ts'
+-import { eligible, registerOfficialPluginsSkill, targetOf } from './skill.ts'
++import { registerOfficialPluginsSkill, targetOf } from './skill.ts'
+ import type { PluginData, PluginDetails, PluginPhase, RecommendationDetails } from './types.ts'
+ export type * from './types.ts'
+ 
+@@ -184,16 +182,10 @@ export class PluginRecommendations extends TypertRemoteService {
+     if (verb === 'approve' && approvedBuilds === undefined) return refused('unavailable')
+     if (previous !== undefined && previous.phase !== 'failed' && previous.phase !== 'unconfirmed') return settled(previous)
+     const { name: packageName } = proposal.details
+-    const names = [packageName]
+-    if (CONNECTOR_BUNDLES.some(bundle => bundle === packageName)) names.push(CONNECTORS_TAB_BUNDLE)
+-    const bundles = await this.ctx.pluginManager.listBundles({ names })
++    const bundles = await this.ctx.pluginManager.listBundles({ names: [packageName] })
+     const target = targetOf(bundles, packageName)
+     if (target === undefined) return refused('unavailable')
+-    let refusal = this.changeRefusal(agent)
+-    if (refusal === undefined && target.connector !== undefined) {
+-      await this.showConnectorsTab(bundles)
+-      refusal = this.changeRefusal(agent)
+-    }
++    const refusal = this.changeRefusal(agent)
+     if (refusal !== undefined) return refusal
+     if (target.kind === 'enable') {
+       const { bundle } = target
+@@ -221,19 +213,6 @@ export class PluginRecommendations extends TypertRemoteService {
+     return undefined
+   }
+ 
+-  /** Switch on the Connectors tab before a connector action; a failure is logged and the action continues. */
+-  private async showConnectorsTab(bundles: readonly BundleInfo[]): Promise<void> {
+-    const tab = bundles.find(item => item.name === CONNECTORS_TAB_BUNDLE)
+-    if (tab === undefined || !eligible(tab) || tab.enabled) return
+-    try {
+-      // Like the card's own change, an unload ends only this wait; the caller then checks again that it may change the profile.
+-      const result = await Promise.race([this.ctx.pluginManager.setBundleEnabled(tab.name, true), this.stopped.promise])
+-      if (result?.application === 'failed') this.ctx.logger.warn('Switching on %s failed: %s', tab.name, result.error?.code)
+-    } catch (error) {
+-      this.ctx.logger.warn('Switching on %s was rejected: %s', tab.name, String(error))
+-    }
+-  }
+-
+   /** Wait for one profile change of the card's plugin and record its outcome; an unload while waiting records `unconfirmed`. */
+   private async settle(record: Recorder, name: string, change: () => Promise<ChangeResult>): Promise<ActionCardResult> {
+     let result: ChangeResult | undefined
+diff --git a/packages/extensions/plugin-recommendations/tests/connectors.spec.ts b/packages/extensions/plugin-recommendations/tests/connectors.spec.ts
+index 6236a22e2ca152b237973c2537fd90881cdf8b59..a9c8bdf29644d7850dc91c8b2126eca055459199 100644
+--- a/packages/extensions/plugin-recommendations/tests/connectors.spec.ts
++++ b/packages/extensions/plugin-recommendations/tests/connectors.spec.ts
+@@ -4,7 +4,6 @@ import { getDshRuntimeVersion } from '@deepseek-ai/dsh-app-boot'
+ import type { ActionCardFields } from '@deepseek-ai/dsh-action-cards'
+ import type { BundleInfo, ChangeResult, ListBundlesOptions, PluginInstallFailureKind } from '@deepseek-ai/dsh-plugin-manager/types'
+ import { HIDDEN_BUNDLES, OFFICIAL_CONNECTOR_CATALOG } from '@deepseek-ai/dsh-official-bundles'
+-import { CONNECTORS_TAB_BUNDLE } from '../src/connectors.ts'
+ import * as PluginRecommendations from '../src/index.ts'
+ import { ACTION, bundle, cardId, fixture } from './fixture.ts'
+ 
+@@ -19,8 +18,6 @@ const feishu: BundleInfo = {
+   name: FEISHU, official: false, optional: false, availability: 'profile', enabled: false, installed: true, removable: true,
+   rows: [], overrides: [], meta: { title: { en: 'Feishu', zh: '飞书' }, description: { en: 'Use Feishu documents.', zh: '使用飞书文档。' } },
+ }
+-/** The shipped optional bundle that adds the Connectors tab, switched off. */
+-const tab: BundleInfo = { ...bundle, name: CONNECTORS_TAB_BUNDLE }
+ const applied: ChangeResult = { application: 'applied', changed: true, stage: 'enable', target: FEISHU, enabled: true }
+ 
+ /** A failed installation whose last pnpm run failed as `kind`, with the undecided scripts the profile lists afterwards. */
+@@ -67,12 +64,11 @@ describe('official connector cards', () => {
+ 
+   it('appends every connector to the catalog with whether the profile holds and selects it', async () => {
+     const f = await fixture()
+-    f.manager.listBundles.mockResolvedValue([bundle, { ...feishu, enabled: true }, { ...feishu, name: NOTION }, tab])
++    f.manager.listBundles.mockResolvedValue([bundle, { ...feishu, enabled: true }, { ...feishu, name: NOTION }])
+     const skill = await f.ctx.skills.get('official-plugins')
+     const catalog: unknown = JSON.parse(skill!.content.split('## Official plugins\n\n')[1]!)
+     expect(catalog).toEqual([
+       { name: bundle.name, title: 'Search', description: 'Search past conversations.', enabled: false },
+-      { name: CONNECTORS_TAB_BUNDLE, title: 'Search', description: 'Search past conversations.', enabled: false },
+       ...OFFICIAL_CONNECTOR_CATALOG.map(({ packageName: name, meta: { title, description } }) => ({
+         name, title: title.en, description: description.en, enabled: name === FEISHU, installed: name === FEISHU || name === NOTION,
+       })),
+@@ -269,71 +265,6 @@ describe('official connector cards', () => {
+     expect(f.manager.installBundle).not.toHaveBeenCalled()
+   })
+ 
+-  it.each([
+-    ['switches the Connectors tab on first', [tab], true],
+-    ['leaves a Connectors tab that is on', [{ ...tab, enabled: true }], false],
+-    ['leaves a Connectors tab it cannot change', [{ ...tab, error: { code: 'unsupported-platform' } }], false],
+-    ['installs without a Connectors tab', [], false],
+-  ] as const)('%s before installing a connector', async (_case, listed, switched) => {
+-    const f = await connectorCard([...listed])
+-    expect(await f.act('enable')).toEqual(decision('enabled'))
+-    expect(f.manager.setBundleEnabled.mock.calls).toEqual(switched ? [[CONNECTORS_TAB_BUNDLE, true]] : [])
+-    if (switched) {
+-      expect(f.manager.setBundleEnabled.mock.invocationCallOrder[0]).toBeLessThan(f.manager.installBundle.mock.invocationCallOrder[0]!)
+-    }
+-    expect(f.manager.installBundle).toHaveBeenCalledOnce()
+-  })
+-
+-  it.each(['approve', 'enable'] as const)('switches the Connectors tab on before %s on a connector card', async (verb) => {
+-    const f = await connectorCard([tab, ...verb === 'enable' ? [feishu] : []])
+-    if (verb === 'approve') f.ctx.actionCards.record(f.agent, { cardId, action: ACTION, phase: 'failed', data: { pendingBuilds: BUILDS } })
+-    expect(await f.act(verb)).toEqual(decision('enabled'))
+-    expect(f.manager.listBundles).toHaveBeenCalledExactlyOnceWith({ names: [FEISHU, CONNECTORS_TAB_BUNDLE] })
+-    expect(f.manager.setBundleEnabled.mock.calls[0]).toEqual([CONNECTORS_TAB_BUNDLE, true])
+-  })
+-
+-  it.each([
+-    ['is rejected', (f: Awaited<ReturnType<typeof connectorCard>>) => { f.manager.setBundleEnabled.mockRejectedValueOnce(new Error('locked')) }],
+-    ['fails', (f: Awaited<ReturnType<typeof connectorCard>>) => {
+-      f.manager.setBundleEnabled.mockResolvedValueOnce({ ...applied, application: 'failed', target: CONNECTORS_TAB_BUNDLE, error: { code: 'operation-error' } })
+-    }],
+-  ] as const)('installs the connector when switching the Connectors tab on %s', async (_case, arrange) => {
+-    const f = await connectorCard([tab])
+-    arrange(f)
+-    expect(await f.act('enable')).toEqual(decision('enabled'))
+-    expect(f.manager.installBundle).toHaveBeenCalledOnce()
+-  })
+-
+-  it('refuses the action without installing when this plugin unloads while the Connectors tab switches on', async () => {
+-    const f = await connectorCard([tab])
+-    const entered = Promise.withResolvers<undefined>()
+-    const gate = Promise.withResolvers<ChangeResult>()
+-    onTestFinished(() => { gate.resolve(applied) })
+-    f.manager.setBundleEnabled.mockImplementationOnce(() => { entered.resolve(undefined); return gate.promise })
+-    const action = f.act('enable')
+-    await entered.promise
+-    await f.fiber.dispose()
+-    expect(await action).toEqual({ status: 'refused', reason: 'closing' })
+-    expect(f.card()).toBeUndefined()
+-    expect(f.manager.installBundle).not.toHaveBeenCalled()
+-  })
+-
+-  it('refuses the action without installing when its conversation closes while the Connectors tab switches on', async () => {
+-    const f = await connectorCard([tab])
+-    const entered = Promise.withResolvers<undefined>()
+-    const gate = Promise.withResolvers<ChangeResult>()
+-    onTestFinished(() => { gate.resolve(applied) })
+-    f.manager.setBundleEnabled.mockImplementationOnce(() => { entered.resolve(undefined); return gate.promise })
+-    const action = f.act('enable')
+-    await entered.promise
+-    await f.handle.dispose()
+-    gate.resolve({ ...applied, target: CONNECTORS_TAB_BUNDLE })
+-    expect(await action).toEqual({ status: 'refused', reason: 'not-live-root' })
+-    expect(f.card()).toBeUndefined()
+-    expect(f.manager.setBundleEnabled).toHaveBeenCalledExactlyOnceWith(CONNECTORS_TAB_BUNDLE, true)
+-    expect(f.manager.installBundle).not.toHaveBeenCalled()
+-  })
+-
+   it('records an installation an unload cut off as unconfirmed, then as enabled once the connector is on', async () => {
+     const f = await connectorCard()
+     const entered = Promise.withResolvers<undefined>()
+diff --git a/packages/mcp/mcp-manager/README.i18n.yaml b/packages/mcp/mcp-manager/README.i18n.yaml
+index ac2fffce1ba7852cce6f4de80b21dce8bb6fd6e0..cbf3fe5a4f97f261dd8d9255cd03bc21092ddbcd 100644
+--- a/packages/mcp/mcp-manager/README.i18n.yaml
++++ b/packages/mcp/mcp-manager/README.i18n.yaml
+@@ -63,8 +63,8 @@
+   en: 7a8d0bf11425040b
+   zh: b39181f89ba4fbe8
+ /deepseek-ai-dsh-mcp-manager/known-limitations-and-deferred-work:
+-  en: 723fd17f70901f57
+-  zh: a37ff8411e461520
++  en: d5faadff3633f765
++  zh: 152b1b107c651ad9
+ /deepseek-ai-dsh-mcp-manager/known-limitations-and-deferred-work/dev-note:
+   en: 2272617af014e5fd
+   zh: 76830af7fb3b1fbc
+diff --git a/packages/mcp/mcp-manager/README.md b/packages/mcp/mcp-manager/README.md
+index 7e25ffbaa0b827550598eb1be9e21a06aa98b847..359f28186c76a50a410a6bcf914af415f929efdf 100644
+--- a/packages/mcp/mcp-manager/README.md
++++ b/packages/mcp/mcp-manager/README.md
+@@ -236,7 +236,7 @@ These limits describe what you cannot do with this manager today. They are curre
+ - **Global plane only** — instances mounted by agent presets or static `cordis.yml` rows are neither listed nor governed; a static instance shows up only as a `serverName` collision when a managed entry tries to reuse its name.
+ - **A rebuild has a tool gap** — a changed entry is disposed and remounted, so its tools disappear from the model's set until the new instance finishes its initial sync; there is no keep-serving-until-replacement handover.
+ - **Registered entries are fixed by their plugin** — Settings cannot override a registered entry's budgets; the registering plugin exposes any tunable it needs in its own configuration.
+-- **Only the experimental Connectors tab edits server rows** — the [Connectors tab](../../experimental/client-ui-connectors/README.md), which shipped profiles leave disabled, adds, edits, switches, and removes server rows of the profile; without it, rows are edited in the composition files. Settings edits only the `servers` dictionary, and the manager's Remote has no method that writes a row.
++- **Only the experimental Connectors tab edits server rows** — the [Connectors tab](../../experimental/client-ui-connectors/README.md), selected by default in Web and Desktop while other shipped profiles leave it disabled, adds, edits, switches, and removes server rows of the profile; without it, rows are edited in the composition files. Settings edits only the `servers` dictionary, and the manager's Remote has no method that writes a row.
+ - **A switched-off row is not listed** — a row with `disabled: true` is unloaded, so the manager cannot list, probe, or authorize its server until the row loads again; a `servers` entry with `enabled: false` stays listed as `disabled`.
+ - **An invalid `servers` entry stops every server** — the dictionary is validated as one value when the manager starts, so the manager row fails and its server rows wait for it; an invalid server row fails alone.
+ - **Probe output is capped** — a probe defaults to 16 listing pages and 512 tool names, reporting truncation beyond those limits; callers can set `maxPages` and `maxToolNames`.
+diff --git a/packages/mcp/mcp-manager/README.zh.md b/packages/mcp/mcp-manager/README.zh.md
+index 67a6a366b546a365a06d99b8f39a62262bf5659c..693feb67c31e414ddb2088c97c7ce2ca4b523eba 100644
+--- a/packages/mcp/mcp-manager/README.zh.md
++++ b/packages/mcp/mcp-manager/README.zh.md
+@@ -236,7 +236,7 @@ export function apply(ctx: Context): void {
+ - **只治理全局面**——agent preset 或静态 `cordis.yml` 行挂载的实例既不被列出也不受治理；静态实例只在受管条目试图复用其名字时以 `serverName` 冲突现身。
+ - **重建存在工具空窗**——变更的条目先销毁再重挂，其工具会从模型工具集消失直到新实例完成初次同步；没有旧代继续服务到换代完成的交接。
+ - **注册条目由其插件固定**——Settings 无法覆盖注册条目的预算；注册插件需要的可调参数放在它自己的配置中。
+-- **只有实验性的“连接器”标签可以编辑服务器行**——[“连接器”标签](../../experimental/client-ui-connectors/README.zh.md)（随附的 profile 默认不启用）可以新增、编辑、开关和移除 profile 的服务器行；没有它时，行在组合文件中编辑。Settings 只编辑 `servers` 字典，管理器的 Remote 也没有写入行的方法。
++- **只有实验性的“连接器”标签可以编辑服务器行**——[“连接器”标签](../../experimental/client-ui-connectors/README.zh.md)（Web 和 Desktop 默认选择，其他随附 profile 默认不启用）可以新增、编辑、开关和移除 profile 的服务器行；没有它时，行在组合文件中编辑。Settings 只编辑 `servers` 字典，管理器的 Remote 也没有写入行的方法。
+ - **被关闭的行不被列出**——带 `disabled: true` 的行不会加载，因此在它重新加载之前，管理器无法列出、探测或授权它的服务器；`enabled: false` 的 `servers` 条目则仍以 `disabled` 状态列出。
+ - **一个无效的 `servers` 条目会让所有服务器都不启动**——字典在管理器启动时作为一个值整体校验，因此管理器行失败，它的服务器行也都在等待它；无效的服务器行只让自身失败。
+ - **探测输出有上限**——探测默认最多跟进 16 页列表、返回 512 个工具名，超出即报告截断；调用方可设置 `maxPages` 与 `maxToolNames`。
+diff --git a/scripts/check-workspace-constraints.spec.ts b/scripts/check-workspace-constraints.spec.ts
+index b02f5c0db3fbc922b48a8554449f49a262da5e89..e176d15118881eac908dd6a0bb462f3da0cc1453 100644
+--- a/scripts/check-workspace-constraints.spec.ts
++++ b/scripts/check-workspace-constraints.spec.ts
+@@ -173,7 +173,7 @@ describe('experimental workspace constraints', () => {
+     for (const dependencies of [{ [name]: 'workspace:*' }, { alias: `npm:${name}@1.0.0` }, { alias: `workspace:${name}@*` }]) {
+       expect(checkExperimentalDependencyIsolation([{
+         dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh', dependencies },
+-      }], [])).toEqual([expect.stringContaining('must not reference an experimental package')])
++      }], [], [])).toEqual([expect.stringContaining('must not reference an experimental package')])
+     }
+   })
+ 
+@@ -248,6 +248,26 @@ describe('experimental workspace constraints', () => {
+     ])
+   })
+ 
++  it('allows an explicitly promoted default bundle only as a root dependency', () => {
++    const promoted = '@deepseek-ai/dsh-experimental-prototype'
++    const installation = {
++      dir: 'apps/cli',
++      manifest: { name: '@deepseek-ai/dsh', dependencies: { [promoted]: 'workspace:^' } },
++    } satisfies WorkspaceManifest
++    expect(checkExperimentalDependencyIsolation([experimental, installation], [], [promoted])).toEqual([])
++    expect(checkExperimentalDependencyIsolation([experimental, installation], [], [])).toEqual([
++      `@deepseek-ai/dsh: dependencies.${promoted} must not reference an experimental package`,
++    ])
++
++    const consumer = {
++      dir: 'packages/core/consumer',
++      manifest: { name: '@deepseek-ai/dsh-consumer', dependencies: { [promoted]: 'workspace:^' } },
++    } satisfies WorkspaceManifest
++    expect(checkExperimentalDependencyIsolation([experimental, installation, consumer], [], [promoted])).toEqual([
++      `@deepseek-ai/dsh-consumer: dependencies.${promoted} must not reference an experimental package`,
++    ])
++  })
++
+   it('allows development and experimental consumers but rejects the Python release runtime', () => {
+     const manifests: WorkspaceManifest[] = [experimental, {
+       dir: 'packages/core/test-only',
+diff --git a/scripts/check-workspace-constraints.ts b/scripts/check-workspace-constraints.ts
+index e788eb7d8295b86ea1289c9d14858e2e2555446d..3f1fb21a4af614138818ff24765a5da9edc12fcb 100644
+--- a/scripts/check-workspace-constraints.ts
++++ b/scripts/check-workspace-constraints.ts
+@@ -22,7 +22,7 @@ import { hasTypertRemoteNavigation } from './publication-payload.ts'
+ import type { DshBundleManifest } from '../packages/util/package-manifest/src/types.ts'
+ import { detailPath } from '../packages/util/plugin-detail/src/document.ts'
+ import { bundlePatchFiles } from '../packages/boot/app-boot/src/profile.ts'
+-import { OPTIONAL_BUNDLES } from '../packages/util/official-bundles/src/bundles.ts'
++import { OPTIONAL_BUNDLES, PROMOTED_DEFAULT_BUNDLES } from '../packages/util/official-bundles/src/bundles.ts'
+ import {
+   PACKAGE_ASSET_EXPORT,
+   PACKAGE_ASSET_EXPORT_TARGET,
+@@ -701,14 +701,16 @@ const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peer
+ 
+ /**
+  * Prevent an official runtime from requiring an experimental package. The dsh installation's `dependencies`
+- * may hold the bundles the launcher's `OPTIONAL_BUNDLES` names: shipped switched off, they are not a requirement
++ * may hold bundles the launcher's `OPTIONAL_BUNDLES` names or explicitly promoted default bundles
+  * ([rationale](../.agents/notes/archived/process/2026-09-15-shipped-optional-bundles.md)).
+  * @param manifests - release, private experimental, and deployment-root manifests.
+  * @param optionalBundles - the bundles the installation ships switched off; the launcher's list by default.
++ * @param promotedBundles - experimental bundles explicitly promoted into the default shipped profiles.
+  * @returns One error for each forbidden runtime dependency.
+  */
+ export function checkExperimentalDependencyIsolation(
+   manifests: readonly WorkspaceManifest[], optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
++  promotedBundles: readonly string[] = PROMOTED_DEFAULT_BUNDLES,
+ ): string[] {
+   const experimentalNames = new Set(manifests
+     .filter(entry => experimentalPackageDirectory.test(entry.dir))
+@@ -717,7 +719,9 @@ export function checkExperimentalDependencyIsolation(
+   const errors: string[] = []
+   for (const { dir, manifest } of manifests) {
+     if (!standardReleaseMemberDirectory.test(dir) && dir !== 'python/sdk-runtime') continue
+-    const offered = manifest.name === '@deepseek-ai/dsh' ? new Set(optionalBundles) : new Set<string>()
++    const offered = manifest.name === '@deepseek-ai/dsh'
++      ? new Set([...optionalBundles, ...promotedBundles])
++      : new Set<string>()
+     for (const section of runtimeDependencySections) {
+       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
+         const experimental = experimentalNames.has(name) || isExperimentalPackageName(name)
+diff --git a/scripts/optional-bundles.spec.ts b/scripts/optional-bundles.spec.ts
+index 64e0a377699e0ec098b9daf89bc11e8f35d83488..b4dbf62e502b2fc0bddd57c0517d93374b2987e6 100644
+--- a/scripts/optional-bundles.spec.ts
++++ b/scripts/optional-bundles.spec.ts
+@@ -95,6 +95,12 @@ describe('optional bundles', () => {
+   })
+   const shipped = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'].map(name => bundle(name).patches)
+ 
++  it.each(['web', 'desktop'] as const)('includes the Connectors page in the default %s profile', (surface) => {
++    const rows = flattenRows(composeEntries(profileLayers(surface)))
++    expect(rows.filter(row => row.id === 'client-ui-connectors' && row.name === '@deepseek-ai/dsh-client-ui-connectors'))
++      .toHaveLength(1)
++  })
++
+   it('ships at least one bundle switched off', () => {
+     expect(OPTIONAL_BUNDLES.length).toBeGreaterThan(0)
+   })
+diff --git a/scripts/release/installed-product-isolation.spec.ts b/scripts/release/installed-product-isolation.spec.ts
+index f3eaf0e3f8dbb4677981fa1a2cecee6d9862652e..51e852dc9fdd20d353d03feb9f6ed96be00003c6 100644
+--- a/scripts/release/installed-product-isolation.spec.ts
++++ b/scripts/release/installed-product-isolation.spec.ts
+@@ -67,6 +67,19 @@ describe.each([experimental, ...Object.values(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIO
+     expect(() => verifyInstalledProductIsolation(missing, ['absent'])).toThrow('optional bundle is missing: @deepseek-ai/dsh-missing -> absent')
+   })
+ 
++  it('allows an explicitly promoted default bundle only from the installed entry package', () => {
++    const root = fixture()
++    const entry = writePackage(root, '@deepseek-ai/dsh', { dependencies: { [experimental]: '1.0.0' } })
++    writePackage(root, experimental, {})
++    expect(verifyInstalledProductIsolation(entry, [], [experimental])).toBe(2)
++
++    writeFileSync(join(entry, 'package.json'), `${JSON.stringify({
++      name: '@deepseek-ai/dsh', dependencies: { core: '1.0.0', [experimental]: '1.0.0' },
++    })}\n`)
++    writePackage(entry, 'core', { dependencies: { [experimental]: '1.0.0' } })
++    expect(() => verifyInstalledProductIsolation(entry, [], [experimental])).toThrow(experimental)
++  })
++
+   it('rejects experimental identities hidden behind an installed alias', () => {
+     const root = fixture()
+     const entry = writePackage(root, '@deepseek-ai/dsh', { dependencies: { safeName: 'file:../prototype' } })
+diff --git a/scripts/release/installed-product-isolation.ts b/scripts/release/installed-product-isolation.ts
+index 2322873a4d37740aef5f47ad33a4274df613b79b..3995b8eaa69aa2065f0d51a099573341ca6d5562 100644
+--- a/scripts/release/installed-product-isolation.ts
++++ b/scripts/release/installed-product-isolation.ts
+@@ -4,7 +4,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
+ import { createRequire } from 'node:module'
+ import { join } from 'node:path'
+ import { hasExperimentalPackageReference } from '../experimental-package-policy.ts'
+-import { OPTIONAL_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
++import { OPTIONAL_BUNDLES, PROMOTED_DEFAULT_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
+ 
+ interface InstalledManifest {
+   name: string
+@@ -18,25 +18,39 @@ interface InstalledManifest {
+  * Reject experimental dependencies reachable from one installed product entry.
+  * Other packages installed beside the entry and development dependencies do not join its graph.
+  * @param directory - installed entry package directory.
++ * @param optionalBundles - optional bundles installed beside the entry.
++ * @param promotedBundles - experimental bundles explicitly promoted into the default shipped profiles.
+  * @returns number of distinct installed packages visited.
+  */
+-export function verifyInstalledProductIsolation(directory: string, optionalBundles: readonly string[] = OPTIONAL_BUNDLES): number {
++export function verifyInstalledProductIsolation(
++  directory: string, optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
++  promotedBundles: readonly string[] = PROMOTED_DEFAULT_BUNDLES,
++): number {
+   const visited = new Set<string>()
+-  const queue = [{ directory, chain: [] as string[] }]
++  const queue: Array<{ directory: string; chain: string[]; promoted?: boolean }> = [{ directory, chain: [] }]
+   for (const item of queue) {
+     const canonical = realpathSync(item.directory)
+     if (visited.has(canonical)) continue
+     visited.add(canonical)
+     const manifest = JSON.parse(readFileSync(join(canonical, 'package.json'), 'utf8')) as InstalledManifest
+     const chain = [...item.chain, manifest.name]
+-    rejectExperimental(manifest.name, chain)
+-    // The bundles the entry package ships switched off are installed beside the product, not required by it.
+-    const offered = item.chain.length === 0 ? new Set(optionalBundles) : new Set<string>()
++    if (item.promoted !== true) rejectExperimental(manifest.name, chain)
++    // Bundles shipped beside the product are installed by the entry, not required transitively by its consumers.
++    const optional = new Set(optionalBundles)
++    const promoted = new Set(promotedBundles)
+     for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies'] as const) {
+       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
+-        if (section === 'dependencies' && offered.has(name)) {
+-          if (installedPackage(canonical, name) === undefined) throw new Error(`optional bundle is missing: ${[...chain, name].join(' -> ')}`)
+-          continue
++        if (item.chain.length === 0 && section === 'dependencies') {
++          const optionalBundle = optional.has(name)
++          if (optionalBundle || promoted.has(name)) {
++            const dependency = installedPackage(canonical, name)
++            if (dependency === undefined) {
++              const kind = optionalBundle ? 'optional bundle' : 'promoted default bundle'
++              throw new Error(`${kind} is missing: ${[...chain, name].join(' -> ')}`)
++            }
++            if (!optionalBundle) queue.push({ directory: dependency, chain, promoted: true })
++            continue
++          }
+         }
+         rejectExperimental(name, [...chain, name])
+         if (range.startsWith('npm:')) {
+diff --git a/scripts/verify-default-product-isolation.spec.ts b/scripts/verify-default-product-isolation.spec.ts
+index d385bbd9169d017b37f50a2054a6b194bd94bfcf..39e00bc67d10f8c25023a28ee3164327685db67e 100644
+--- a/scripts/verify-default-product-isolation.spec.ts
++++ b/scripts/verify-default-product-isolation.spec.ts
+@@ -113,6 +113,22 @@ describe('default product isolation', () => {
+     expect(verifyDefaultProductIsolation(root).failures).toEqual([])
+   })
+ 
++  it('allows an explicitly promoted default bundle in the shipped Web profile and CLI dependencies', () => {
++    const root = fixture()
++    write(root, 'packages/experimental/prototype/package.json', {
++      name: experimental,
++      dsh: { bundle: { patch: './cordis.patch.yml' } },
++    })
++    write(root, 'packages/experimental/prototype/cordis.patch.yml', [{ insert: [{ name: core }] }])
++    manifest(root, 'apps/cli/package.json', { dependencies: { [core]: 'workspace:^', [experimental]: 'workspace:^' } })
++    write(root, profile, `export const PROFILE_TEMPLATES = { web: { bundles: ['${base}', '${experimental}'] } }\n`
++      + `export const DEFAULT_PROFILE_BUNDLES = ['${base}']\n`
++      + 'export const OPTIONAL_BUNDLES = []\n'
++      + `export const PROMOTED_DEFAULT_BUNDLES = ['${experimental}']\n`)
++
++    expect(verifyDefaultProductIsolation(root).failures).toEqual([])
++  })
++
+   it.each([true, false])('ships an optional bundle switched off with legacy icon=%s', (legacy) => {
+     const root = fixture()
+     const layer = '@deepseek-ai/dsh-experimental-layer'
+diff --git a/scripts/verify-default-product-isolation.ts b/scripts/verify-default-product-isolation.ts
+index 022414eb19f6b7aa095e92097baf9dc1746cabab..f6b0c75d15c580467a2da3471ef77d1a9abcc1c2 100644
+--- a/scripts/verify-default-product-isolation.ts
++++ b/scripts/verify-default-product-isolation.ts
+@@ -1,7 +1,8 @@
+ /**
+  * Keep experimental packages outside default installations, runtime imports, and shipped compositions.
+  * The one declared exception is a bundle the launcher names in `OPTIONAL_BUNDLES`: shipped for the person to
+- * switch on, selected by no shipped template, its own dependency graph outside the default product's.
++ * switch on, selected by no shipped template, its own dependency graph outside the default product's. A bundle in
++ * `PROMOTED_DEFAULT_BUNDLES` is also allowed in the shipped composition and installation dependency graph.
+  */
+ 
+ import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
+@@ -86,6 +87,7 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
+   const profilePath = resolve(root, PROFILE_SOURCE)
+   const selection = existsSync(profilePath) ? profilePackages(readFileSync(profilePath, 'utf8')) : undefined
+   const optionalBundles = new Set(selection?.optionalBundles ?? [])
++  const promotedBundles = new Set(selection?.promotedBundles ?? [])
+   for (const name of optionalBundles) {
+     if (cli?.manifest.dependencies?.[name] === undefined) {
+       failures.push(`${PROFILE_SOURCE}: optional bundle ${name} must be a runtime dependency of apps/cli`)
+@@ -107,8 +109,8 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
+   const sources = new Set<string>()
+   const configs = new Set<string>()
+   let webPluginCount = 0
+-  const isExperimental = (pkg: Package): boolean => isExperimentalPackageName(pkg.manifest.name)
+-    || display(pkg.directory).startsWith('packages/experimental/')
++  const isExperimental = (pkg: Package): boolean => !promotedBundles.has(pkg.manifest.name)
++    && (isExperimentalPackageName(pkg.manifest.name) || display(pkg.directory).startsWith('packages/experimental/'))
+   const add = (pkg: Package, origin: string): void => {
+     if (isExperimental(pkg)) {
+       failures.push(`${origin} -> ${pkg.manifest.name}: default product must not include experimental packages`)
+@@ -136,7 +138,7 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
+       return
+     }
+     const packageName = barePackageName(name)
+-    if (isExperimentalPackageName(packageName)) {
++    if (isExperimentalPackageName(packageName) && !promotedBundles.has(packageName)) {
+       failures.push(`${origin} -> ${name}: default product must not include experimental packages`)
+       return
+     }
+@@ -356,16 +358,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
+ }
+ 
+ /** Read the literal package lists that define installation-owned profile defaults and the optional bundles it ships. */
+-function profilePackages(source: string): { packages: string[]; webBundles: string[]; optionalBundles: string[] } {
++function profilePackages(source: string): {
++  packages: string[]
++  webBundles: string[]
++  optionalBundles: string[]
++  promotedBundles: string[]
++} {
+   const file = ts.createSourceFile(PROFILE_SOURCE, source, ts.ScriptTarget.Latest, true)
+   const required = new Set(['PROFILE_TEMPLATES', 'DEFAULT_PROFILE_BUNDLES'])
+   const found = new Set<string>()
+   const packages: string[] = []
+   const webBundles: string[] = []
+   const optionalBundles: string[] = []
++  const promotedBundles: string[] = []
+   const literals = (node: ts.Node, path: string[]): void => {
+     if (ts.isStringLiteralLike(node)) {
+       if (path[0] === 'OPTIONAL_BUNDLES') optionalBundles.push(node.text)
++      else if (path[0] === 'PROMOTED_DEFAULT_BUNDLES') promotedBundles.push(node.text)
+       else if (node.text.startsWith('@')) packages.push(node.text)
+       if (path.join('.') === 'PROFILE_TEMPLATES.web.bundles') webBundles.push(node.text)
+     } else if (ts.isArrayLiteralExpression(node)) node.elements.forEach((child) => { literals(child, path) })
+@@ -385,19 +394,20 @@ function profilePackages(source: string): { packages: string[]; webBundles: stri
+     for (const declaration of statement.declarationList.declarations) {
+       if (!ts.isIdentifier(declaration.name)
+         || !required.has(declaration.name.text) && declaration.name.text !== 'INSTALLATION_OWNED_PROFILE_TUPLES'
+-        && declaration.name.text !== 'OPTIONAL_BUNDLES') continue
++        && declaration.name.text !== 'OPTIONAL_BUNDLES' && declaration.name.text !== 'PROMOTED_DEFAULT_BUNDLES') continue
+       if (declaration.initializer === undefined) continue
+       if (required.has(declaration.name.text)) found.add(declaration.name.text)
+       const before = packages.length
+       literals(declaration.initializer, [declaration.name.text])
+-      if (declaration.name.text !== 'OPTIONAL_BUNDLES' && packages.length === before) {
++      if (declaration.name.text !== 'OPTIONAL_BUNDLES' && declaration.name.text !== 'PROMOTED_DEFAULT_BUNDLES'
++        && packages.length === before) {
+         throw new Error(`${PROFILE_SOURCE}: ${declaration.name.text} has no default bundles`)
+       }
+     }
+   }
+   if (found.size !== required.size) throw new Error(`${PROFILE_SOURCE}: missing default profile declarations`)
+   if (webBundles.length === 0) throw new Error(`${PROFILE_SOURCE}: missing default Web bundle list`)
+-  return { packages, webBundles, optionalBundles }
++  return { packages, webBundles, optionalBundles, promotedBundles }
+ }
+ 
+ if (import.meta.main) {
+@@ -408,6 +418,6 @@ if (import.meta.main) {
+   } else {
+     console.log(`verify-default-product-isolation: ${String(result.packageCount)} packages, `
+       + `${String(result.sourceCount)} runtime sources, ${String(result.configCount)} configurations, `
+-      + `${String(result.webPluginCount)} composed Web plugins exclude experimental packages.`)
++      + `${String(result.webPluginCount)} composed Web plugins respect experimental isolation.`)
+   }
+ }

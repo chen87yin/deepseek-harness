@@ -13,7 +13,9 @@ import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import { applyEntryPatches, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import type { DshBundleManifest, DshPackageManifest } from '@deepseek-ai/dsh-package-manifest'
-import { INSTALLATION_OWNED_PROFILE_TUPLES, PROFILE_TEMPLATES, RETIRED_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
+import {
+  INSTALLATION_OWNED_PROFILE_TUPLES, PROFILE_TEMPLATES, PROMOTED_DEFAULT_BUNDLES, RETIRED_BUNDLES,
+} from '@deepseek-ai/dsh-official-bundles'
 import { migrateCuaBundle } from './migrate-cua.ts'
 import { assertBundlePlatform } from './bundle-platform.ts'
 import { evaluatePluginCompatibility, pluginCompatibilityWarning } from './plugin-compatibility.ts'
@@ -688,8 +690,11 @@ function normalizeShippedProfile(name: string, dir: string, manifest: ProfileMan
     : undefined
   const bundles = manifest.dsh?.profile?.bundles
   if (template === undefined || bundles === undefined) return manifest
+  if (sameBundles(bundles, template.bundles)) return manifest
   const isRetiredTuple = installationOwned !== undefined && sameBundles(bundles, installationOwned)
-  if (!isRetiredTuple) return manifest
+  const predecessor = template.bundles.filter(bundle => !PROMOTED_DEFAULT_BUNDLES.includes(bundle))
+  const isPromotedPredecessor = predecessor.length < template.bundles.length && sameBundles(bundles, predecessor)
+  if (!isRetiredTuple && !isPromotedPredecessor) return manifest
   const normalized = withBundles(manifest, template.bundles)
   writeProfileManifest(dir, normalized)
   return normalized

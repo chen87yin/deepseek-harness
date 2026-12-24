@@ -162,6 +162,7 @@
     { "path": "./packages/downstream/enterprise-media" },
     { "path": "./packages/downstream/enterprise-model-gateway" },
     { "path": "./packages/downstream/enterprise-model-startup" },
+    { "path": "./packages/downstream/profile-connector-sync" },
     { "path": "./packages/downstream/tool-enterprise-media" },
     { "path": "./packages/downstream/ecom-agent-bridge" },
     { "path": "./packages/downstream/enterprise-auth-bundle" },

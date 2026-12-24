@@ -4,7 +4,6 @@ import { getDshRuntimeVersion } from '@deepseek-ai/dsh-app-boot'
 import type { ActionCardFields } from '@deepseek-ai/dsh-action-cards'
 import type { BundleInfo, ChangeResult, ListBundlesOptions, PluginInstallFailureKind } from '@deepseek-ai/dsh-plugin-manager/types'
 import { HIDDEN_BUNDLES, OFFICIAL_CONNECTOR_CATALOG } from '@deepseek-ai/dsh-official-bundles'
-import { CONNECTORS_TAB_BUNDLE } from '../src/connectors.ts'
 import * as PluginRecommendations from '../src/index.ts'
 import { ACTION, bundle, cardId, fixture } from './fixture.ts'
 
@@ -19,8 +18,6 @@ const feishu: BundleInfo = {
   name: FEISHU, official: false, optional: false, availability: 'profile', enabled: false, installed: true, removable: true,
   rows: [], overrides: [], meta: { title: { en: 'Feishu', zh: '飞书' }, description: { en: 'Use Feishu documents.', zh: '使用飞书文档。' } },
 }
-/** The shipped optional bundle that adds the Connectors tab, switched off. */
-const tab: BundleInfo = { ...bundle, name: CONNECTORS_TAB_BUNDLE }
 const applied: ChangeResult = { application: 'applied', changed: true, stage: 'enable', target: FEISHU, enabled: true }
 
 /** A failed installation whose last pnpm run failed as `kind`, with the undecided scripts the profile lists afterwards. */
@@ -67,12 +64,11 @@ describe('official connector cards', () => {
 
   it('appends every connector to the catalog with whether the profile holds and selects it', async () => {
     const f = await fixture()
-    f.manager.listBundles.mockResolvedValue([bundle, { ...feishu, enabled: true }, { ...feishu, name: NOTION }, tab])
+    f.manager.listBundles.mockResolvedValue([bundle, { ...feishu, enabled: true }, { ...feishu, name: NOTION }])
     const skill = await f.ctx.skills.get('official-plugins')
     const catalog: unknown = JSON.parse(skill!.content.split('## Official plugins\n\n')[1]!)
     expect(catalog).toEqual([
       { name: bundle.name, title: 'Search', description: 'Search past conversations.', enabled: false },
-      { name: CONNECTORS_TAB_BUNDLE, title: 'Search', description: 'Search past conversations.', enabled: false },
       ...OFFICIAL_CONNECTOR_CATALOG.map(({ packageName: name, meta: { title, description } }) => ({
         name, title: title.en, description: description.en, enabled: name === FEISHU, installed: name === FEISHU || name === NOTION,
       })),
@@ -266,71 +262,6 @@ describe('official connector cards', () => {
     const broken = f.propose('card-connector-3', { title: '飞书', brief: '读取飞书日程。', details: { name: FEISHU } })
     expect(await f.ctx.actionCards.act(f.agent, broken, 'enable')).toEqual({ status: 'refused', reason: 'unavailable' })
     expect(f.manager.setBundleEnabled).toHaveBeenCalledOnce()
-    expect(f.manager.installBundle).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['switches the Connectors tab on first', [tab], true],
-    ['leaves a Connectors tab that is on', [{ ...tab, enabled: true }], false],
-    ['leaves a Connectors tab it cannot change', [{ ...tab, error: { code: 'unsupported-platform' } }], false],
-    ['installs without a Connectors tab', [], false],
-  ] as const)('%s before installing a connector', async (_case, listed, switched) => {
-    const f = await connectorCard([...listed])
-    expect(await f.act('enable')).toEqual(decision('enabled'))
-    expect(f.manager.setBundleEnabled.mock.calls).toEqual(switched ? [[CONNECTORS_TAB_BUNDLE, true]] : [])
-    if (switched) {
-      expect(f.manager.setBundleEnabled.mock.invocationCallOrder[0]).toBeLessThan(f.manager.installBundle.mock.invocationCallOrder[0]!)
-    }
-    expect(f.manager.installBundle).toHaveBeenCalledOnce()
-  })
-
-  it.each(['approve', 'enable'] as const)('switches the Connectors tab on before %s on a connector card', async (verb) => {
-    const f = await connectorCard([tab, ...verb === 'enable' ? [feishu] : []])
-    if (verb === 'approve') f.ctx.actionCards.record(f.agent, { cardId, action: ACTION, phase: 'failed', data: { pendingBuilds: BUILDS } })
-    expect(await f.act(verb)).toEqual(decision('enabled'))
-    expect(f.manager.listBundles).toHaveBeenCalledExactlyOnceWith({ names: [FEISHU, CONNECTORS_TAB_BUNDLE] })
-    expect(f.manager.setBundleEnabled.mock.calls[0]).toEqual([CONNECTORS_TAB_BUNDLE, true])
-  })
-
-  it.each([
-    ['is rejected', (f: Awaited<ReturnType<typeof connectorCard>>) => { f.manager.setBundleEnabled.mockRejectedValueOnce(new Error('locked')) }],
-    ['fails', (f: Awaited<ReturnType<typeof connectorCard>>) => {
-      f.manager.setBundleEnabled.mockResolvedValueOnce({ ...applied, application: 'failed', target: CONNECTORS_TAB_BUNDLE, error: { code: 'operation-error' } })
-    }],
-  ] as const)('installs the connector when switching the Connectors tab on %s', async (_case, arrange) => {
-    const f = await connectorCard([tab])
-    arrange(f)
-    expect(await f.act('enable')).toEqual(decision('enabled'))
-    expect(f.manager.installBundle).toHaveBeenCalledOnce()
-  })
-
-  it('refuses the action without installing when this plugin unloads while the Connectors tab switches on', async () => {
-    const f = await connectorCard([tab])
-    const entered = Promise.withResolvers<undefined>()
-    const gate = Promise.withResolvers<ChangeResult>()
-    onTestFinished(() => { gate.resolve(applied) })
-    f.manager.setBundleEnabled.mockImplementationOnce(() => { entered.resolve(undefined); return gate.promise })
-    const action = f.act('enable')
-    await entered.promise
-    await f.fiber.dispose()
-    expect(await action).toEqual({ status: 'refused', reason: 'closing' })
-    expect(f.card()).toBeUndefined()
-    expect(f.manager.installBundle).not.toHaveBeenCalled()
-  })
-
-  it('refuses the action without installing when its conversation closes while the Connectors tab switches on', async () => {
-    const f = await connectorCard([tab])
-    const entered = Promise.withResolvers<undefined>()
-    const gate = Promise.withResolvers<ChangeResult>()
-    onTestFinished(() => { gate.resolve(applied) })
-    f.manager.setBundleEnabled.mockImplementationOnce(() => { entered.resolve(undefined); return gate.promise })
-    const action = f.act('enable')
-    await entered.promise
-    await f.handle.dispose()
-    gate.resolve({ ...applied, target: CONNECTORS_TAB_BUNDLE })
-    expect(await action).toEqual({ status: 'refused', reason: 'not-live-root' })
-    expect(f.card()).toBeUndefined()
-    expect(f.manager.setBundleEnabled).toHaveBeenCalledExactlyOnceWith(CONNECTORS_TAB_BUNDLE, true)
     expect(f.manager.installBundle).not.toHaveBeenCalled()
   })
 
