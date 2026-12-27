@@ -19,7 +19,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 /** Services required before the Settings page registers. */
-export const inject = ['slots', 'locale', 'remote']
+export const inject = ['slots', 'locale', 'remote', 'remote.shopManagement']
 
 export type { ShopManagementSectionInjected }
 

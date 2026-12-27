@@ -6567,6 +6567,27 @@ index 37618aff9ac4373818279f9d43ac937539455334..2bd19f8bda867aa691fbe007bd346ec8
      screen.getByText(buildVersion)
    }
    // The compact layout dropped group session counts; the fixture workspace
+diff --git a/apps/web/tests/fixtures/shop-management.overlay.yml b/apps/web/tests/fixtures/shop-management.overlay.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..bc8ca8d5ba703c0c1cd7d259b32ac9be2bcd8f84
+--- /dev/null
++++ b/apps/web/tests/fixtures/shop-management.overlay.yml
+@@ -0,0 +1,15 @@
++- id: typert-loader
++  config:
++    packages:
++      - '@deepseek-ai/dsh-file-reference'
++      - '@deepseek-ai/dsh-shop-management'
++
++- insert:
++    - id: shop-management
++      name: '@deepseek-ai/dsh-shop-management'
++      config:
++        storeFile: !!js dshHomePath('shop-management', 'shops.json')
++        loginSkillName: !!js process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL
++
++    - id: shop-management-ui
++      name: '@deepseek-ai/dsh-shop-management-ui'
 diff --git a/apps/web/tests/minimal-preset.snapshot.ts b/apps/web/tests/minimal-preset.snapshot.ts
 index 4a55b4d6b3cf455f5ae60281a819e406255bde29..a66e6b42f7b2d59a8e0a99b8a4f4ad264b32670b 100644
 --- a/apps/web/tests/minimal-preset.snapshot.ts
@@ -7129,6 +7150,76 @@ index 063cad13ec7d272d89453ad0b8f5343f8a43445d..e9f1579e63a407508ed3138fe0a8587c
    } finally {
      await browser.close()
    }
+diff --git a/apps/web/tests/shop-management.e2e.ts b/apps/web/tests/shop-management.e2e.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6de2465b6bd079f2a94f2f3d3d95d805e463b979
+--- /dev/null
++++ b/apps/web/tests/shop-management.e2e.ts
+@@ -0,0 +1,64 @@
++/** Real Web composition for the multi-shop configuration Settings section. */
++import { fileURLToPath } from 'node:url'
++import { chromium, type Browser, type Page } from 'playwright'
++import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
++import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
++import { openSettings } from './support.ts'
++
++const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management/package.json', import.meta.url))
++const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management-ui/package.json', import.meta.url))
++const OVERLAY = fileURLToPath(new URL('./fixtures/shop-management.overlay.yml', import.meta.url))
++
++async function openShopSection(page: Page) {
++  await openSettings(page, 'en')
++  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
++  const sectionButton = dialog.getByRole('button', { name: 'Multi-shop configuration', exact: true })
++  await sectionButton.click()
++  await expect.poll(() => sectionButton.getAttribute('aria-current')).toBe('true')
++  await dialog.getByText('Multi-shop configuration', { exact: true }).waitFor()
++  return dialog
++}
++
++describe('web e2e: multi-shop configuration settings', () => {
++  let scaffold: WebScaffold
++  let browser: Browser
++  let page: Page
++  let tripwire: ReturnType<typeof watchConsole>
++  const previousLoginSkill = process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL
++
++  beforeAll(async () => {
++    process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = 'platform-login'
++    scaffold = await launchWebScaffold({
++      extraOverlayPath: OVERLAY,
++      extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE],
++    })
++    browser = await chromium.launch()
++    page = await browser.newPage({ viewport: { width: 390, height: 800 }, locale: 'en-US' })
++    tripwire = watchConsole(page)
++    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
++    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
++  }, 120_000)
++
++  afterAll(async () => {
++    await browser?.close()
++    await scaffold?.close()
++    if (previousLoginSkill === undefined) Reflect.deleteProperty(process.env, 'DSH_SHOP_MANAGEMENT_LOGIN_SKILL')
++    else process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = previousLoginSkill
++  })
++
++  it('activates the real Multi-shop configuration Settings section without console warnings', async () => {
++    onTestFailed(async () => {
++      await page.screenshot({ path: '.artifacts/shop-management-e2e-failure.png', fullPage: true })
++      console.log((await page.locator('body').innerText()).slice(0, 2000))
++      const failingDialog = page.getByRole('dialog', { name: 'Settings', exact: true })
++      console.log('dialog text', (await failingDialog.textContent())?.slice(0, 2000))
++      console.log('console tripwire', JSON.stringify(tripwire))
++    })
++
++    const dialog = await openShopSection(page)
++    await page.screenshot({ path: '.artifacts/shop-management-e2e-nav.png', fullPage: true })
++    expect(tripwire.warnings).toEqual([])
++    expect(tripwire.pageErrors).toEqual([])
++    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
++  })
++})
 diff --git a/apps/web/tests/smoke-real.e2e.ts b/apps/web/tests/smoke-real.e2e.ts
 index 5013e614a5366dda835f6ba46da855180308e2c8..ed2a6ecb59a39cdd65d233d88306d1690ba61263 100644
 --- a/apps/web/tests/smoke-real.e2e.ts
