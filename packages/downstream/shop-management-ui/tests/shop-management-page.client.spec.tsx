@@ -3,10 +3,13 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ShopManagementPage, type ShopManagementSectionProps } from '../src/client/ShopManagementPage.tsx'
 import type { ShopManagementPageState } from '../src/client/model.ts'
 
 afterEach(cleanup)
+
+const globalStandardProps = {} as GlobalStandardProps
 
 const zh = {
   'page.addAccount': '新增账号',
@@ -64,6 +67,7 @@ function state(overrides: Partial<ShopManagementPageState> = {}): ShopManagement
 
 function props(page: ShopManagementPageState, overrides: Partial<ShopManagementSectionProps> = {}): ShopManagementSectionProps {
   return {
+    ...globalStandardProps,
     usePage: ((selector: (value: ShopManagementPageState) => ShopManagementPageState) => selector(page)) as ShopManagementSectionProps['usePage'],
     t: (key: string) => (zh as Readonly<Record<string, string>>)[key] ?? key,
     close: () => {},

@@ -1,9 +1,8 @@
 /** Host-only login inspection boundary supplied by the independent login skill integration. */
 
-import type { AccountTypeId, ShopId, ShopPlatformId } from './types.ts'
+import type { AccountTypeId, ShopId, ShopLoginStatus, ShopPlatformId } from './types.ts'
 
-/** Read-only result of checking whether a configured shop is logged in. */
-export type ShopLoginStatus = 'logged-in' | 'login-required' | 'unavailable'
+export type { ShopLoginStatus }
 
 /** Non-secret inputs used to inspect one configured shop. */
 export interface ShopLoginInspectionInput {

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import {
   ACCOUNT_TYPE_MERCHANT,
   CATEGORY_PRODUCT_SALES,
@@ -14,9 +14,9 @@ import { ShopManagementError, ShopManagementService, type ShopSaveRequest } from
 import type { ShopId, ShopPlatformId } from '../src/types.ts'
 
 interface CredentialHarness {
-  readonly readRecord: ReturnType<typeof vi.fn>
-  readonly modifyRecord: ReturnType<typeof vi.fn>
-  readonly deleteRecord: ReturnType<typeof vi.fn>
+  readonly readRecord: Mock<(key: string) => Promise<unknown>>
+  readonly modifyRecord: Mock<(key: string, mutate: (current: unknown) => Promise<unknown>) => Promise<unknown>>
+  readonly deleteRecord: Mock<(key: string) => Promise<void>>
 }
 
 function credentialHarness(): CredentialHarness {
@@ -114,7 +114,7 @@ describe('ShopManagementService', () => {
         shopId = (error as ShopManagementError).shopId
       }
       expect(shopId).toBeTypeOf('string')
-      await service.saveShop({ ...request('retry-password'), id: shopId })
+      await service.saveShop({ ...request('retry-password'), ...shopId === undefined ? {} : { id: shopId } })
       await expect(service.resolveLoginAccount(shopId as ShopId)).resolves.toMatchObject({ password: 'retry-password' })
     } finally {
       storage.dispose()

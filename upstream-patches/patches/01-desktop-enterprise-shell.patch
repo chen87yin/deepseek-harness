@@ -1,6 +1,6 @@
 # Upstream patch: 01-desktop-enterprise-shell
 # Title: Desktop enterprise authentication shell
-# Concern: Enterprise admission, OIDC welcome flow, account-scoped Host restarts, and profile upgrade
+# Concern: Enterprise admission, OIDC welcome flow, account-scoped Host restarts, and profile upgrade with multi-shop configuration
 # Owner: apps/desktop
 # Reason: The Electron shell owns native login, account-scoped Host lifecycle, and platform URLs; the published Desktop package exposes no replacement service for these responsibilities.
 # Replaces: Enterprise profile bundle plus downstream account and startup plugins
@@ -941,10 +941,10 @@ index 4b011c30d67bcd92d318a2ae24e60c4d624c1a6e..9797d11176f3fdeb5ae722f246cb89b9
      if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)
    },
 diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
-index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c65125029a 100644
+index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f86bcdc7e 100644
 --- a/apps/desktop/src/project-manager.ts
 +++ b/apps/desktop/src/project-manager.ts
-@@ -22,19 +22,30 @@ import {
+@@ -22,19 +22,31 @@ import {
  import type { DesktopPaths } from './paths.ts'
  import type { DesktopRelease } from './release.ts'
  import { readDesktopRuntime } from './runtime-tree.ts'
@@ -961,6 +961,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c6
 +const DESKTOP_INSTALLATION_BUNDLES = [
 +  '@deepseek-ai/dsh-enterprise-auth-bundle',
 +  '@deepseek-ai/dsh-merchant-report-bundle',
++  '@deepseek-ai/dsh-shop-management-bundle',
 +  '@deepseek-ai/dsh-client-ui-connectors',
 +  '@deepseek-ai/dsh-desktop-host',
 +] as const
@@ -978,7 +979,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c6
  function workspaceFile(overrides: Readonly<Record<string, string>> = {}): string {
    const entries = Object.entries(overrides).sort(([left], [right]) => left.localeCompare(right))
    const overrideSection = entries.length === 0
-@@ -74,7 +85,7 @@ export class DesktopProjectManager {
+@@ -74,7 +86,7 @@ export class DesktopProjectManager {
     * @returns Backup path after the locked profile write, or undefined if the patch was absent.
     */
    async disableAllPlugins(): Promise<string | undefined> {
@@ -987,7 +988,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c6
    }
  
    /**
-@@ -86,6 +97,7 @@ export class DesktopProjectManager {
+@@ -86,6 +98,7 @@ export class DesktopProjectManager {
        readDesktopRuntime(this.runtime.dsh)
        migrateProfileSettings(this.paths.profile)
        createPluginProfile(this.paths.profile)
@@ -995,7 +996,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c6
        removeLinkProjections(this.paths.profile)
      })
    }
-@@ -139,7 +151,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
+@@ -139,7 +152,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
      private: true,
      version: '0.0.0',
      dependencies: desktopCorePackageOverrides(packageSet),
@@ -1004,7 +1005,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..34108e828eb0ae29f2f4b89dca7605c6
    }
    writeJson(join(projectDir, 'package.json'), manifest)
    writeFileSync(
-@@ -164,20 +176,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+@@ -164,20 +177,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
        [DSH_PACKAGE]: release.version,
        [DESKTOP_HOST_PACKAGE]: release.version,
      },
@@ -1529,10 +1530,10 @@ index 600ffbc69da26e819d4b0ac65ecafdb91c524bd8..d2c2fd1befd7d523aa5c18a872d821dd
  
    it.each(['http:', 'https:'] as const)('passes the %s Host cookie explicitly and attaches socket credentials only to the owned application origin and window', async (protocol) => {
 diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
-index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf19339a79e 100644
+index 91d98166ff953298ba8da77764312613922dc0a5..7aa3cdb09e8b193c5dd72f44719f0c73ffc988b7 100644
 --- a/apps/desktop/tests/project-manager.spec.ts
 +++ b/apps/desktop/tests/project-manager.spec.ts
-@@ -194,6 +194,63 @@ describe('desktop external plugin profile', () => {
+@@ -194,6 +194,66 @@ describe('desktop external plugin profile', () => {
      expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
    })
  
@@ -1555,6 +1556,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf1
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
 +      '@deepseek-ai/dsh-desktop-host',
 +    ])
@@ -1574,6 +1576,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf1
 +            '@deepseek-ai/dsh-web-app',
 +            '@deepseek-ai/dsh-enterprise-auth-bundle',
 +            '@deepseek-ai/dsh-merchant-report-bundle',
++            '@deepseek-ai/dsh-shop-management-bundle',
 +          ],
 +        },
 +      },
@@ -1588,6 +1591,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf1
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
 +      '@deepseek-ai/dsh-desktop-host',
 +    ])
@@ -1596,7 +1600,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf1
    it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {
      const { manager } = setup()
      await manager.applyRelease()
-@@ -332,7 +389,7 @@ describe('desktop link-backend projections', () => {
+@@ -332,7 +392,7 @@ describe('desktop link-backend projections', () => {
  })
  
  
@@ -1605,7 +1609,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..3d949eaf321ac9ae736bae7bae1f7cf1
    const root = temporaryRoot()
    createPluginProfile(root)
    const manifest = readProfileManifest('test', root)
-@@ -340,6 +397,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
+@@ -340,6 +400,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
    createPluginProfile(root)
    createPluginProfile(root)
    expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([

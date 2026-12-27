@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createShopManagementModel, type ShopManagementRemote } from '../src/client/model.ts'
+import { createShopManagementModel, type ChromeDetectionResult, type ShopManagementRemote } from '../src/client/model.ts'
 
 function remote(): {
   readonly api: ShopManagementRemote
@@ -10,7 +10,7 @@ function remote(): {
   const state = { shops: [], schedule: null }
   const getState = vi.fn(async () => state)
   const inspectLoginStatuses = vi.fn(async () => ({}))
-  const getChrome = vi.fn(async () => ({ installed: false }))
+  const getChrome = vi.fn(async (): Promise<ChromeDetectionResult> => ({ installed: false }))
   return {
     api: {
       getState,

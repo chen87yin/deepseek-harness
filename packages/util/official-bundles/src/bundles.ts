@@ -17,6 +17,7 @@ export const PROFILE_TEMPLATES = {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-shop-management-bundle',
       '@deepseek-ai/dsh-client-ui-connectors',
     ],
   },
@@ -26,6 +27,7 @@ export const PROFILE_TEMPLATES = {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-shop-management-bundle',
       '@deepseek-ai/dsh-client-ui-connectors',
       '@deepseek-ai/dsh-desktop-host',
     ],
@@ -51,9 +53,17 @@ export const PROFILE_TEMPLATES = {
  * Installation-owned bundle tuples that an earlier release wrote into a shipped profile; app-boot replaces an exact
  * match with the {@link PROFILE_TEMPLATES} entry of the same name and leaves every other list untouched.
  */
-export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
-  headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
-  web: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
+export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  headless: [['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless']],
+  web: [
+    ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
+    [
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-enterprise-auth-bundle',
+      '@deepseek-ai/dsh-merchant-report-bundle',
+    ],
+  ],
 }
 
 /** Bundles an earlier release shipped and the installation no longer carries; app-boot removes them from profiles. */

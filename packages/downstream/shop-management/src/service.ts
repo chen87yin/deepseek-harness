@@ -13,29 +13,32 @@ import {
 import {
   defaultChromeDiscoveryInternals,
   detectGoogleChrome,
-  type ChromeDetectionResult,
 } from './chrome.ts'
 import {
   parseShopPassword,
   shopPasswordKey,
   shopPasswordRecord,
 } from './credentials.ts'
-import type { ShopLoginStatus } from './login-integration.ts'
 import {
   buildCollectionPrompt,
   buildCollectionScheduleTaskRequest,
   collectionPromptShops,
   type CollectionScheduleBackend,
-  type SaveCollectionScheduleRequest,
 } from './schedule.ts'
 import { createShopStore, type ShopStore } from './store.ts'
 import type {
   AccountTypeId,
   CollectionCategoryId,
+  ChromeDetectionResult,
   CollectionScheduleRecord,
+  ResolvedLoginAccount,
+  SaveCollectionScheduleRequest,
   ShopId,
+  ShopLoginStatus,
+  ShopManagementState,
   ShopPlatformId,
   ShopRecord,
+  ShopSaveRequest,
 } from './types.ts'
 
 /** Local deployment settings for the shop-management service. */
@@ -44,48 +47,6 @@ export interface ShopManagementConfig {
   readonly storeFile: string
   /** Configured login skill name placed in collection trigger prompts. */
   readonly loginSkillName: string
-}
-
-/** Non-secret Client state produced by the service. */
-export interface ShopManagementState {
-  /** Configured shops. */
-  readonly shops: readonly ShopRecord[]
-  /** Shared schedule, or null while unconfigured. */
-  readonly schedule: CollectionScheduleRecord | null
-}
-
-/** Client request accepted when creating or replacing one shop. */
-export interface ShopSaveRequest {
-  /** Stable identity for update or retry; omitted for a new shop. */
-  readonly id?: ShopId
-  /** Supported platform identity. */
-  readonly platformId: ShopPlatformId
-  /** Platform account type identity. */
-  readonly accountTypeId: AccountTypeId
-  /** User-facing shop name. */
-  readonly shopName: string
-  /** Platform login account name. */
-  readonly loginAccount: string
-  /** New or replacement password; omitted on edits that keep the current value. */
-  readonly password?: string
-  /** Selected collection categories. */
-  readonly categories: readonly CollectionCategoryId[]
-  /** Whether scheduled collection is enabled. */
-  readonly scheduledCollection: boolean
-}
-
-/** Host-only login input resolved for the independent login skill. */
-export interface ResolvedLoginAccount {
-  /** The shop identity. */
-  readonly shopId: ShopId
-  /** Supported platform identity. */
-  readonly platformId: ShopPlatformId
-  /** Platform account type identity. */
-  readonly accountTypeId: AccountTypeId
-  /** Platform login account name. */
-  readonly loginAccount: string
-  /** The saved platform password; never returned through a Remote method. */
-  readonly password: string
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -382,7 +343,7 @@ export class ShopManagementService extends TypertRemoteService {
   }
 
   private get credentials(): CredentialProvider {
-    return this.ctx.credentials
+    return this.ctx.get('credentials') as CredentialProvider
   }
 
   private scheduleBackend(): CollectionScheduleBackend | undefined {
@@ -484,5 +445,7 @@ function validateScheduleTime(value: string): string {
   }
   return value
 }
+
+export type { ResolvedLoginAccount, ShopManagementState, ShopSaveRequest } from './types.ts'
 
 export default ShopManagementService

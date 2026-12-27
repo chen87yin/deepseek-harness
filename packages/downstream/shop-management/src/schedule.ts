@@ -1,6 +1,15 @@
 /** Shared Schedule task construction and structural backend boundary. */
 
-import type { CollectionCategoryId, CollectionScheduleRecord, ShopId, ShopPlatformId, ShopRecord } from './types.ts'
+import type {
+  CollectionCategoryId,
+  CollectionScheduleRecord,
+  SaveCollectionScheduleRequest,
+  ShopId,
+  ShopPlatformId,
+  ShopRecord,
+} from './types.ts'
+
+export type { SaveCollectionScheduleRequest }
 
 /** Non-secret shop input embedded in one collection trigger prompt. */
 export interface CollectionPromptShop {
@@ -68,18 +77,6 @@ export interface CollectionScheduleBackend {
    * @returns tasks with their identities and stored prompts.
    */
   list(): Promise<readonly { readonly id: string; readonly prompt?: string }[]>
-}
-
-/** Client request accepted when saving the shared collection schedule. */
-export interface SaveCollectionScheduleRequest {
-  /** Whether the shared schedule is enabled. */
-  readonly enabled: boolean
-  /** Locale-owned task title supplied by the Client. */
-  readonly title: string
-  /** Local wall-clock time in HH:mm form. */
-  readonly time: string
-  /** IANA time zone used by the schedule. */
-  readonly timeZone: string
 }
 
 /**

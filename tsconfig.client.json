@@ -167,6 +167,8 @@
     { "path": "./packages/downstream/enterprise-account-ui/tsconfig.client.json" },
     { "path": "./packages/downstream/merchant-report-ui" },
     { "path": "./packages/downstream/merchant-report/tsconfig.client.json" },
+    { "path": "./packages/downstream/shop-management-ui" },
+    { "path": "./packages/downstream/shop-management/tsconfig.client.json" },
     { "path": "./packages/downstream/enterprise-brand" },
     { "path": "./packages/downstream/enterprise-media-ui" },
     { "path": "./packages/client/ui-settings-agent-loop" },

@@ -691,7 +691,7 @@ function normalizeShippedProfile(name: string, dir: string, manifest: ProfileMan
   const bundles = manifest.dsh?.profile?.bundles
   if (template === undefined || bundles === undefined) return manifest
   if (sameBundles(bundles, template.bundles)) return manifest
-  const isRetiredTuple = installationOwned !== undefined && sameBundles(bundles, installationOwned)
+  const isRetiredTuple = (installationOwned ?? []).some(tuple => sameBundles(bundles, tuple))
   const predecessor = template.bundles.filter(bundle => !PROMOTED_DEFAULT_BUNDLES.includes(bundle))
   const isPromotedPredecessor = predecessor.length < template.bundles.length && sameBundles(bundles, predecessor)
   if (!isRetiredTuple && !isPromotedPredecessor) return manifest

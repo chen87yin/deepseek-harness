@@ -4,15 +4,13 @@ import { delimiter, join } from 'node:path'
 import { stat as statFile } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import type { ChromeDetectionResult } from './types.ts'
 
 const execFileAsync = promisify(execFile)
 const VERSION_TIMEOUT_MS = 5_000
 const VERSION_PATTERN = /^Google Chrome\s+(\d+(?:\.\d+){1,3})/u
 
-/** One installed Google Chrome executable result. */
-export type ChromeDetectionResult =
-  | { readonly installed: false }
-  | { readonly installed: true; readonly version: string }
+export type { ChromeDetectionResult }
 
 /** A completed version probe. */
 export interface ChromeVersionResult {

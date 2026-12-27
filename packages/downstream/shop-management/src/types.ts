@@ -12,6 +12,26 @@ export type AccountTypeId = Branded<'AccountTypeId'>
 /** Stable identity of one collection category. */
 export type CollectionCategoryId = Branded<'CollectionCategoryId'>
 
+/** One installed Google Chrome executable result. */
+export type ChromeDetectionResult =
+  | { readonly installed: false }
+  | { readonly installed: true; readonly version: string }
+
+/** Read-only result of checking whether a configured shop is logged in. */
+export type ShopLoginStatus = 'logged-in' | 'login-required' | 'unavailable'
+
+/** Client request accepted when saving the shared collection schedule. */
+export interface SaveCollectionScheduleRequest {
+  /** Whether the shared schedule is enabled. */
+  readonly enabled: boolean
+  /** Locale-owned task title supplied by the Client. */
+  readonly title: string
+  /** Local wall-clock time in HH:mm form. */
+  readonly time: string
+  /** IANA time zone used by the schedule. */
+  readonly timeZone: string
+}
+
 /** Non-secret configuration of one shop. */
 export interface ShopRecord {
   /** Generated stable identity. */
@@ -48,6 +68,48 @@ export interface CollectionScheduleRecord {
   readonly scheduleId?: string
   /** Durable reconciliation marker used while a Schedule task is being created or adopted. */
   readonly scheduleKey?: string
+}
+
+/** Non-secret Client state produced by the service. */
+export interface ShopManagementState {
+  /** Configured shops. */
+  readonly shops: readonly ShopRecord[]
+  /** Shared schedule, or null while unconfigured. */
+  readonly schedule: CollectionScheduleRecord | null
+}
+
+/** Client request accepted when creating or replacing one shop. */
+export interface ShopSaveRequest {
+  /** Stable identity for update or retry; omitted for a new shop. */
+  readonly id?: ShopId
+  /** Supported platform identity. */
+  readonly platformId: ShopPlatformId
+  /** Platform account type identity. */
+  readonly accountTypeId: AccountTypeId
+  /** User-facing shop name. */
+  readonly shopName: string
+  /** Platform login account name. */
+  readonly loginAccount: string
+  /** New or replacement password; omitted on edits that keep the current value. */
+  readonly password?: string
+  /** Selected collection categories. */
+  readonly categories: readonly CollectionCategoryId[]
+  /** Whether scheduled collection is enabled. */
+  readonly scheduledCollection: boolean
+}
+
+/** Host-only login input resolved for the independent login skill. */
+export interface ResolvedLoginAccount {
+  /** The shop identity. */
+  readonly shopId: ShopId
+  /** Supported platform identity. */
+  readonly platformId: ShopPlatformId
+  /** Platform account type identity. */
+  readonly accountTypeId: AccountTypeId
+  /** Platform login account name. */
+  readonly loginAccount: string
+  /** The saved platform password; never returned through a Remote method. */
+  readonly password: string
 }
 
 /** Complete persisted multi-shop configuration. */

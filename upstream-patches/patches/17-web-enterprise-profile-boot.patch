@@ -6,15 +6,16 @@
 # Replaces: No downstream plugin extension point exists before profile configuration evaluation or composition
 # Verify: pnpm exec vitest run apps/cli/tests/resolved-profile-boot.spec.ts packages/downstream/profile-connector-sync/tests/sync.spec.ts
 diff --git a/apps/cli/package.json b/apps/cli/package.json
-index 598b5dd6c7f1503bbdf0ae32c8bc3a204bf86845..2498d0b118761436e0e7e205f0351fa1e3344dfa 100644
+index 598b5dd6c7f1503bbdf0ae32c8bc3a204bf86845..d84bcd6b500f96f8020356abbeaa6169a227decb 100644
 --- a/apps/cli/package.json
 +++ b/apps/cli/package.json
-@@ -103,6 +103,9 @@
+@@ -103,6 +103,10 @@
      "@deepseek-ai/dsh-atomic-write": "workspace:*",
      "@deepseek-ai/dsh-agent-preset": "workspace:*",
      "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
 +    "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
 +    "@deepseek-ai/dsh-merchant-report-bundle": "workspace:*",
++    "@deepseek-ai/dsh-shop-management-bundle": "workspace:*",
 +    "@deepseek-ai/dsh-profile-connector-sync": "workspace:*",
      "@deepseek-ai/dsh-read-aloud-bundle": "workspace:*",
      "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",

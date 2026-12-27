@@ -453,6 +453,7 @@ describe('loadProfile', () => {
       '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
       '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
       '@deepseek-ai/dsh-merchant-report-bundle': { patch: '[]\n' },
+      '@deepseek-ai/dsh-shop-management-bundle': { patch: '[]\n' },
       '@deepseek-ai/dsh-client-ui-connectors': { patch: '[]\n' },
       '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
     })
@@ -465,6 +466,7 @@ describe('loadProfile', () => {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-shop-management-bundle',
       '@deepseek-ai/dsh-client-ui-connectors',
     ])
 
@@ -482,6 +484,7 @@ describe('loadProfile', () => {
       '@deepseek-ai/dsh-web-app',
       '@deepseek-ai/dsh-enterprise-auth-bundle',
       '@deepseek-ai/dsh-merchant-report-bundle',
+      '@deepseek-ai/dsh-shop-management-bundle',
       '@deepseek-ai/dsh-client-ui-connectors',
     ])
 

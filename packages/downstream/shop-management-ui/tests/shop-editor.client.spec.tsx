@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ShopRecord } from '../src/client/model.ts'
 import { ShopEditor, type ShopEditorProps } from '../src/client/ShopEditor.tsx'
 
 afterEach(cleanup)
@@ -20,10 +21,22 @@ const zh = {
   'editor.scheduledCollection': '登录成功后开启定时采集',
 } as const
 
+const shopRecord: ShopRecord = {
+  id: 'shop-1' as ShopRecord['id'],
+  platformId: 'douyin' as ShopRecord['platformId'],
+  accountTypeId: 'merchant' as ShopRecord['accountTypeId'],
+  shopName: '南窗物香',
+  loginAccount: 'login-account',
+  categories: ['product-sales' as ShopRecord['categories'][number]],
+  scheduledCollection: true,
+  createdAt: '2026-12-27T00:00:00.000Z',
+  updatedAt: '2026-12-27T00:00:00.000Z',
+}
+
 function props(overrides: Partial<ShopEditorProps> = {}): ShopEditorProps {
   return {
     t: (key: string) => (zh as Readonly<Record<string, string>>)[key] ?? key,
-    onSave: vi.fn(async () => ({})),
+    onSave: vi.fn(async () => shopRecord),
     onClose: vi.fn(),
     ...overrides,
   }
@@ -36,7 +49,7 @@ describe('ShopEditor', () => {
   })
 
   it('keeps password input local, saves it once, and clears it after success', async () => {
-    const onSave = vi.fn(async () => ({}))
+    const onSave = vi.fn(async () => shopRecord)
     render(<ShopEditor {...props({ onSave })} />)
     const user = userEvent.setup()
 

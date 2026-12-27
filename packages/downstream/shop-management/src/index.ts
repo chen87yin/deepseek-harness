@@ -26,19 +26,21 @@ export { createShopStore, type ShopStore } from './store.ts'
 export {
   ShopManagementError,
   ShopManagementService,
-  type ResolvedLoginAccount,
   type ShopManagementConfig,
-  type ShopManagementState,
-  type ShopSaveRequest,
 } from './service.ts'
 export type {
   AccountTypeId,
   CollectionCategoryId,
   CollectionScheduleRecord,
+  ResolvedLoginAccount,
   ShopDocument,
   ShopId,
+  ShopManagementState,
   ShopPlatformId,
   ShopRecord,
+  ShopSaveRequest,
+  SaveCollectionScheduleRequest,
+  ShopLoginStatus,
 } from './types.ts'
 
 export default ShopManagementService

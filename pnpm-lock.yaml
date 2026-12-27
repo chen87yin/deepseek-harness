@@ -558,6 +558,9 @@ importers:
       '@deepseek-ai/dsh-session-reference':
         specifier: workspace:*
         version: link:../../packages/context/session-reference
+      '@deepseek-ai/dsh-shop-management-bundle':
+        specifier: workspace:*
+        version: link:../../packages/downstream/shop-management-bundle
       '@deepseek-ai/dsh-skill':
         specifier: workspace:*
         version: link:../../packages/skill/skill
@@ -12054,6 +12057,28 @@ importers:
       '@deepseek-ai/dsh-typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
+  packages/downstream/shop-management-bundle:
+    dependencies:
+      '@deepseek-ai/dsh-enterprise-account':
+        specifier: workspace:*
+        version: link:../enterprise-account
+      '@deepseek-ai/dsh-file-reference':
+        specifier: workspace:*
+        version: link:../../context/file-reference
+      '@deepseek-ai/dsh-merchant-report':
+        specifier: workspace:*
+        version: link:../merchant-report
+      '@deepseek-ai/dsh-shop-management':
+        specifier: workspace:*
+        version: link:../shop-management
+      '@deepseek-ai/dsh-shop-management-ui':
+        specifier: workspace:*
+        version: link:../shop-management-ui
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

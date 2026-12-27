@@ -40,6 +40,9 @@ kind: "package-group"
 | [`merchant-report/`](merchant-report/README.zh.md) | 商户报表 HTTP 集成与生成的 Client Remote 贡献 |
 | [`merchant-report-ui/`](merchant-report-ui/README.zh.md) | 商户报表目录、生成表单与运行记录 UI |
 | [`merchant-report-bundle/`](merchant-report-bundle/README.zh.md) | 商户报表 Host 与 Client 插件的可安装 profile 层 |
+| [`shop-management/`](shop-management/README.zh.md) | 本机多店配置、密码、共享计划和触发提示词 |
+| [`shop-management-ui/`](shop-management-ui/README.zh.md) | 多店账号、采集内容、计划和 Chrome 检测的设置页 |
+| [`shop-management-bundle/`](shop-management-bundle/README.zh.md) | shop-management Host 与 Client 插件的可安装 profile 层 |
 
 -----
 

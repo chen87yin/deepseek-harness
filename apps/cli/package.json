@@ -105,6 +105,7 @@
     "@deepseek-ai/dsh-experimental-voice-input-bundle": "workspace:*",
     "@deepseek-ai/dsh-enterprise-auth-bundle": "workspace:*",
     "@deepseek-ai/dsh-merchant-report-bundle": "workspace:*",
+    "@deepseek-ai/dsh-shop-management-bundle": "workspace:*",
     "@deepseek-ai/dsh-profile-connector-sync": "workspace:*",
     "@deepseek-ai/dsh-read-aloud-bundle": "workspace:*",
     "@deepseek-ai/dsh-experimental-auto-review": "workspace:*",

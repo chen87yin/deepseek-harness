@@ -1,12 +1,12 @@
 # Upstream patch: 10-profile-integration
 # Title: Web and Desktop downstream profile integration
-# Concern: Compose and migrate Web and Desktop profiles with enterprise authentication, merchant reporting, Connectors, and the private Desktop Host
+# Concern: Compose and migrate Web and Desktop profiles with enterprise authentication, merchant reporting, multi-shop configuration, Connectors, and the private Desktop Host
 # Owner: packages/util/official-bundles
 # Reason: Web and Desktop initialize from the shared profile-template registry; extending a profile through configuration alone would leave first-run, profile-recovery, and default Web/Desktop composition inconsistent.
-# Replaces: Downstream enterprise-auth-bundle and merchant-report-bundle composition for runtime
+# Replaces: Downstream enterprise-auth-bundle, merchant-report-bundle, and shop-management-bundle composition for runtime
 # Verify: pnpm exec vitest run packages/util/official-bundles/tests/official-bundles.spec.ts packages/boot/app-boot/tests/profile.spec.ts apps/desktop/tests/project-manager.spec.ts
 diff --git a/packages/boot/app-boot/src/profile.ts b/packages/boot/app-boot/src/profile.ts
-index 11cc5d711a233d5211eb796e5c5ddcaca2967331..2e37c52a231cd73fe3946cc5dd3a89de40fbbb42 100644
+index 11cc5d711a233d5211eb796e5c5ddcaca2967331..5ca915e753fb54cbd8fbd1e8892006ba675bc3ce 100644
 --- a/packages/boot/app-boot/src/profile.ts
 +++ b/packages/boot/app-boot/src/profile.ts
 @@ -13,7 +13,9 @@ import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
@@ -24,9 +24,10 @@ index 11cc5d711a233d5211eb796e5c5ddcaca2967331..2e37c52a231cd73fe3946cc5dd3a89de
      : undefined
    const bundles = manifest.dsh?.profile?.bundles
    if (template === undefined || bundles === undefined) return manifest
-+  if (sameBundles(bundles, template.bundles)) return manifest
-   const isRetiredTuple = installationOwned !== undefined && sameBundles(bundles, installationOwned)
+-  const isRetiredTuple = installationOwned !== undefined && sameBundles(bundles, installationOwned)
 -  if (!isRetiredTuple) return manifest
++  if (sameBundles(bundles, template.bundles)) return manifest
++  const isRetiredTuple = (installationOwned ?? []).some(tuple => sameBundles(bundles, tuple))
 +  const predecessor = template.bundles.filter(bundle => !PROMOTED_DEFAULT_BUNDLES.includes(bundle))
 +  const isPromotedPredecessor = predecessor.length < template.bundles.length && sameBundles(bundles, predecessor)
 +  if (!isRetiredTuple && !isPromotedPredecessor) return manifest
@@ -34,10 +35,10 @@ index 11cc5d711a233d5211eb796e5c5ddcaca2967331..2e37c52a231cd73fe3946cc5dd3a89de
    writeProfileManifest(dir, normalized)
    return normalized
 diff --git a/packages/boot/app-boot/tests/profile.spec.ts b/packages/boot/app-boot/tests/profile.spec.ts
-index 084c7347b0ef5431cbda91abf702775f5573f8c0..242adbaa462d659d3b07274537dc336473d14895 100644
+index 084c7347b0ef5431cbda91abf702775f5573f8c0..248658ff31074b561388c934a33b5a48e6c4361e 100644
 --- a/packages/boot/app-boot/tests/profile.spec.ts
 +++ b/packages/boot/app-boot/tests/profile.spec.ts
-@@ -447,6 +447,59 @@ describe('loadProfile', () => {
+@@ -447,6 +447,62 @@ describe('loadProfile', () => {
      ])
    })
  
@@ -47,6 +48,7 @@ index 084c7347b0ef5431cbda91abf702775f5573f8c0..242adbaa462d659d3b07274537dc3364
 +      '@deepseek-ai/dsh-web-app': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-enterprise-auth-bundle': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-merchant-report-bundle': { patch: '[]\n' },
++      '@deepseek-ai/dsh-shop-management-bundle': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-client-ui-connectors': { patch: '[]\n' },
 +      '@deepseek-ai/dsh-experimental-voice-input-bundle': { patch: '[]\n' },
 +    })
@@ -59,6 +61,7 @@ index 084c7347b0ef5431cbda91abf702775f5573f8c0..242adbaa462d659d3b07274537dc3364
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
 +    ])
 +
@@ -76,6 +79,7 @@ index 084c7347b0ef5431cbda91abf702775f5573f8c0..242adbaa462d659d3b07274537dc3364
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
 +    ])
 +
@@ -209,10 +213,10 @@ index cf8e87cdc730fda83d8fbfc714db236960989fdb..490fe8da6b6f3d8d061046209939daa8
  | [`src/catalog.generated.ts`](src/catalog.generated.ts) | 按需组合包和连接器组合包的生成离线元信息 |
  | [`src/index.ts`](src/index.ts) | 公开导出与目录条目类型 |
 diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
-index ec898c500578de1f6c4910b9efc5baf68dec03a8..5251c1a2149ecaf285f0a18c8580f0a754f6fec1 100644
+index ec898c500578de1f6c4910b9efc5baf68dec03a8..ab8e60d3966388bb3b2582eca542ffa83e015e01 100644
 --- a/packages/util/official-bundles/src/bundles.ts
 +++ b/packages/util/official-bundles/src/bundles.ts
-@@ -12,7 +12,23 @@ export const PROFILE_TEMPLATES = {
+@@ -12,7 +12,25 @@ export const PROFILE_TEMPLATES = {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'],
    },
    web: {
@@ -222,6 +226,7 @@ index ec898c500578de1f6c4910b9efc5baf68dec03a8..5251c1a2149ecaf285f0a18c8580f0a7
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
 +    ],
 +  },
@@ -231,21 +236,34 @@ index ec898c500578de1f6c4910b9efc5baf68dec03a8..5251c1a2149ecaf285f0a18c8580f0a7
 +      '@deepseek-ai/dsh-web-app',
 +      '@deepseek-ai/dsh-enterprise-auth-bundle',
 +      '@deepseek-ai/dsh-merchant-report-bundle',
++      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
 +      '@deepseek-ai/dsh-desktop-host',
 +    ],
    },
    headless: {
      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
-@@ -37,6 +53,7 @@ export const PROFILE_TEMPLATES = {
+@@ -35,8 +53,17 @@ export const PROFILE_TEMPLATES = {
+  * Installation-owned bundle tuples that an earlier release wrote into a shipped profile; app-boot replaces an exact
+  * match with the {@link PROFILE_TEMPLATES} entry of the same name and leaves every other list untouched.
   */
- export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
-   headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
-+  web: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
+-export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
+-  headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
++export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly (readonly string[])[]>> = {
++  headless: [['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless']],
++  web: [
++    ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
++    [
++      '@deepseek-ai/dsh-base',
++      '@deepseek-ai/dsh-web-app',
++      '@deepseek-ai/dsh-enterprise-auth-bundle',
++      '@deepseek-ai/dsh-merchant-report-bundle',
++    ],
++  ],
  }
  
  /** Bundles an earlier release shipped and the installation no longer carries; app-boot removes them from profiles. */
-@@ -57,6 +74,11 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
+@@ -57,6 +84,11 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
  /** The bundle list a `dsh plugin` init uses for a name with no shipped template. */
  export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base']
  
@@ -257,7 +275,7 @@ index ec898c500578de1f6c4910b9efc5baf68dec03a8..5251c1a2149ecaf285f0a18c8580f0a7
  /**
   * The bundles the dsh installation ships for a person to switch on: each a
   * runtime dependency of the installation that declares `dsh.bundle.patch`,
-@@ -82,7 +104,6 @@ export const OPTIONAL_BUNDLES = [
+@@ -82,7 +114,6 @@ export const OPTIONAL_BUNDLES = [
    '@deepseek-ai/dsh-experimental-tool-worktree',
    '@deepseek-ai/dsh-experimental-forge-bundle',
    '@deepseek-ai/dsh-session-auto-resume',
@@ -279,24 +297,25 @@ index a2673976a79b367862dfd49be8246c4f88908f37..b8b557ce3e7a283542d06a47feafa7c8
  export { DESKTOP_ONLY_BUNDLES, EXPERIMENTAL_BUNDLES, EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES, PROTECTED_PLUGINS } from './plugin-manager.ts'
  
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
-index 525b17025082148cd0608a9dc8e6db364c021cc1..0d077e91b03eed7c86f2f72664d371e9dd6512fa 100644
+index 525b17025082148cd0608a9dc8e6db364c021cc1..07c4711956f60e23f799a1c5dc2a69e4edb9280d 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
-@@ -25,6 +25,9 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
+@@ -25,6 +25,10 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
  export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
    '@deepseek-ai/dsh-base',
    '@deepseek-ai/dsh-web-app',
 +  '@deepseek-ai/dsh-enterprise-auth-bundle',
 +  '@deepseek-ai/dsh-merchant-report-bundle',
++  '@deepseek-ai/dsh-shop-management-bundle',
 +  '@deepseek-ai/dsh-client-ui-connectors',
    '@deepseek-ai/dsh-desktop-host',
    '@deepseek-ai/dsh-headless',
    '@deepseek-ai/dsh-sdk-app',
 diff --git a/packages/util/official-bundles/tests/official-bundles.spec.ts b/packages/util/official-bundles/tests/official-bundles.spec.ts
-index 54d97566ef16be2f9b870f785673f9f006f73aec..8aba1e4e1cffed32164201d6c002b518ea3efa10 100644
+index 54d97566ef16be2f9b870f785673f9f006f73aec..3c234560433d6a2f559d221dd4397350a2028bd3 100644
 --- a/packages/util/official-bundles/tests/official-bundles.spec.ts
 +++ b/packages/util/official-bundles/tests/official-bundles.spec.ts
-@@ -44,7 +44,25 @@ describe('Shipped profile templates', () => {
+@@ -44,7 +44,27 @@ describe('Shipped profile templates', () => {
    it('stack each mode bundle on base except the standalone minimal SDK and Computer Use MCP trees, and the preset roster on the SDK app', () => {
      expect(PROFILE_TEMPLATES).toEqual({
        acp: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'] },
@@ -307,6 +326,7 @@ index 54d97566ef16be2f9b870f785673f9f006f73aec..8aba1e4e1cffed32164201d6c002b518
 +          '@deepseek-ai/dsh-web-app',
 +          '@deepseek-ai/dsh-enterprise-auth-bundle',
 +          '@deepseek-ai/dsh-merchant-report-bundle',
++          '@deepseek-ai/dsh-shop-management-bundle',
 +          '@deepseek-ai/dsh-client-ui-connectors',
 +        ],
 +      },
@@ -316,6 +336,7 @@ index 54d97566ef16be2f9b870f785673f9f006f73aec..8aba1e4e1cffed32164201d6c002b518
 +          '@deepseek-ai/dsh-web-app',
 +          '@deepseek-ai/dsh-enterprise-auth-bundle',
 +          '@deepseek-ai/dsh-merchant-report-bundle',
++          '@deepseek-ai/dsh-shop-management-bundle',
 +          '@deepseek-ai/dsh-client-ui-connectors',
 +          '@deepseek-ai/dsh-desktop-host',
 +        ],

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/downstream/shop-management-bundle/README.md
+/:
+  en: eae8678684a170c7
+  zh: ee687b7fde7ad6d4
+/deepseek-ai-dsh-shop-management-bundle:
+  en: ac90e577cad3104b
+  zh: 027016a4f4960daa
+/deepseek-ai-dsh-shop-management-bundle/summary:
+  en: 440c0c0000f0bf5f
+  zh: 6d5e5b8cd73eb571
+/deepseek-ai-dsh-shop-management-bundle/table-of-contents:
+  en: b563e4ec4727d0de
+  zh: 0b283b30acc898ed
+/deepseek-ai-dsh-shop-management-bundle/use-this-package:
+  en: 9c14abe5c2e521cf
+  zh: adc43660e46997be
+/deepseek-ai-dsh-shop-management-bundle/understand-the-implementation:
+  en: 39146ce47d06dc4d
+  zh: 2c82825fb06df7a4
+/deepseek-ai-dsh-shop-management-bundle/further-exploration:
+  en: 452cd9082fb11635
+  zh: f9421f33791dd349
+/deepseek-ai-dsh-shop-management-bundle/model-experience:
+  en: ea73e8e3d539a19f
+  zh: 57c2e07daa9e1c53
+/deepseek-ai-dsh-shop-management-bundle/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 549ab4bd42766195
+/deepseek-ai-dsh-shop-management-bundle/known-limitations-and-deferred-work:
+  en: 2a35d30d0d7ace32
+  zh: 5afccc5fae70cfc4
+/deepseek-ai-dsh-shop-management-bundle/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

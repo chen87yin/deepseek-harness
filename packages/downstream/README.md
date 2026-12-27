@@ -40,6 +40,9 @@ This group contains integrations owned by downstream deployments. The Desktop pr
 | [`merchant-report/`](merchant-report/README.md) | Merchant report HTTP integration and generated Client Remote contribution |
 | [`merchant-report-ui/`](merchant-report-ui/README.md) | Merchant report catalog, generation form, and run-history UI |
 | [`merchant-report-bundle/`](merchant-report-bundle/README.md) | Installable profile layer for the merchant report Host and Client plugins |
+| [`shop-management/`](shop-management/README.md) | Local multi-shop configuration, passwords, shared scheduling, and trigger prompts |
+| [`shop-management-ui/`](shop-management-ui/README.md) | Settings page for multi-shop accounts, collection categories, schedule, and Chrome detection |
+| [`shop-management-bundle/`](shop-management-bundle/README.md) | Installable profile layer for the shop-management Host and Client plugins |
 
 -----
 

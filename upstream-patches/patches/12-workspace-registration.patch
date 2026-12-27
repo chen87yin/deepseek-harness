@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility
 # Verify: pnpm run typecheck
 diff --git a/tsconfig.base.json b/tsconfig.base.json
-index 354afe6289f42c511e78f0ef830c104536087b54..0b84d650a540b31f24506c284b539225c43c5acb 100644
+index 354afe6289f42c511e78f0ef830c104536087b54..8a965a74b1b3357190c2a5347efb2c72de3ec97f 100644
 --- a/tsconfig.base.json
 +++ b/tsconfig.base.json
 @@ -110,6 +110,21 @@
@@ -59,27 +59,39 @@ index 354afe6289f42c511e78f0ef830c104536087b54..0b84d650a540b31f24506c284b539225
        "@deepseek-ai/dsh-message-feedback": ["./packages/feedback/message-feedback/src"],
        "@deepseek-ai/dsh-message-quotes": ["./packages/session/message-quotes/src"],
        "@deepseek-ai/dsh-native-command": ["./packages/util/native-command/src"],
+@@ -708,6 +730,9 @@
+       "@deepseek-ai/dsh-settings": ["./packages/settings/settings/src"],
+       "@deepseek-ai/dsh-shared-texture": ["./packages/shared-texture/shared-texture/src"],
+       "@deepseek-ai/dsh-shell": ["./packages/shell/shell/src"],
++      "@deepseek-ai/dsh-shop-management": ["./packages/downstream/shop-management/src"],
++      "@deepseek-ai/dsh-shop-management-bundle": ["./packages/downstream/shop-management-bundle/src"],
++      "@deepseek-ai/dsh-shop-management-ui": ["./packages/downstream/shop-management-ui/src"],
+       "@deepseek-ai/dsh-skill": ["./packages/skill/skill/src"],
+       "@deepseek-ai/dsh-skill-badge": ["./packages/experimental/skill-badge/src"],
+       "@deepseek-ai/dsh-skill-filesystem": ["./packages/skill/skill-filesystem/src"],
 diff --git a/tsconfig.client.json b/tsconfig.client.json
-index baa8976012507de1c84352ec757130d1f0d0db5f..8166b9eefb4ecf7785340ba1ce8a8620df1ea141 100644
+index baa8976012507de1c84352ec757130d1f0d0db5f..30d163b83efefaeaa82a0e71e847969893556da7 100644
 --- a/tsconfig.client.json
 +++ b/tsconfig.client.json
-@@ -164,6 +164,11 @@
+@@ -164,6 +164,13 @@
      { "path": "./packages/client/ui-permission-presets" },
      { "path": "./packages/client/ui-plan" },
      { "path": "./packages/client/ui-settings-shell" },
 +    { "path": "./packages/downstream/enterprise-account-ui/tsconfig.client.json" },
 +    { "path": "./packages/downstream/merchant-report-ui" },
 +    { "path": "./packages/downstream/merchant-report/tsconfig.client.json" },
++    { "path": "./packages/downstream/shop-management-ui" },
++    { "path": "./packages/downstream/shop-management/tsconfig.client.json" },
 +    { "path": "./packages/downstream/enterprise-brand" },
 +    { "path": "./packages/downstream/enterprise-media-ui" },
      { "path": "./packages/client/ui-settings-agent-loop" },
      { "path": "./packages/computer-use/cua/tsconfig.client.json" },
      { "path": "./packages/experimental/timeline/tsconfig.client.json" },
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index ef7554925c4953003d67a06a7373f5caf8cf9c27..27f92ac3471c35c23833b484f9c4dd2b5790a252 100644
+index ef7554925c4953003d67a06a7373f5caf8cf9c27..43219bbc864a69cecf2a0c4971b08c24f1aed70c 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -155,6 +155,19 @@
+@@ -155,6 +155,21 @@
  
      { "path": "./packages/account/deepseek-account" },
      { "path": "./packages/account/deepseek-auth" },
@@ -87,6 +99,7 @@ index ef7554925c4953003d67a06a7373f5caf8cf9c27..27f92ac3471c35c23833b484f9c4dd2b
 +    { "path": "./packages/downstream/enterprise-account" },
 +    { "path": "./packages/downstream/enterprise-auth-session" },
 +    { "path": "./packages/downstream/merchant-report/tsconfig.host.json" },
++    { "path": "./packages/downstream/shop-management/tsconfig.host.json" },
 +    { "path": "./packages/downstream/enterprise-media" },
 +    { "path": "./packages/downstream/enterprise-model-gateway" },
 +    { "path": "./packages/downstream/enterprise-model-startup" },
@@ -95,6 +108,7 @@ index ef7554925c4953003d67a06a7373f5caf8cf9c27..27f92ac3471c35c23833b484f9c4dd2b
 +    { "path": "./packages/downstream/ecom-agent-bridge" },
 +    { "path": "./packages/downstream/enterprise-auth-bundle" },
 +    { "path": "./packages/downstream/merchant-report-bundle" },
++    { "path": "./packages/downstream/shop-management-bundle" },
 +    { "path": "./packages/downstream/enterprise-account-ui/tsconfig.host.json" },
      { "path": "./packages/client/ui-deliverables/tsconfig.host.json" },
      { "path": "./packages/client/ui-device-info/tsconfig.host.json" },
