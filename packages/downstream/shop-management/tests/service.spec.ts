@@ -11,7 +11,7 @@ import {
 } from '../src/catalog.ts'
 import { createShopStore, type ShopStore } from '../src/store.ts'
 import { ShopManagementError, ShopManagementService, type ShopSaveRequest } from '../src/service.ts'
-import type { ShopId } from '../src/types.ts'
+import type { ShopId, ShopPlatformId } from '../src/types.ts'
 
 interface CredentialHarness {
   readonly readRecord: ReturnType<typeof vi.fn>
@@ -116,6 +116,48 @@ describe('ShopManagementService', () => {
       expect(shopId).toBeTypeOf('string')
       await service.saveShop({ ...request('retry-password'), id: shopId })
       await expect(service.resolveLoginAccount(shopId as ShopId)).resolves.toMatchObject({ password: 'retry-password' })
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('does not write a password when a create request has invalid non-secret fields', async () => {
+    const storage = temporaryStore()
+    const credentials = credentialHarness()
+    const service = serviceWithStore(storage.store, credentials)
+    try {
+      await expect(service.saveShop({
+        ...request('never-written'),
+        platformId: 'invalid' as ShopPlatformId,
+      })).rejects.toBeInstanceOf(ShopManagementError)
+      expect(credentials.modifyRecord).not.toHaveBeenCalled()
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('keeps a shop visible when its durable removal write fails before credential deletion', async () => {
+    const storage = temporaryStore()
+    const credentials = credentialHarness()
+    const service = serviceWithStore(storage.store, credentials)
+    try {
+      const created = await service.saveShop(request('delete-password'))
+      let fail = true
+      const failingStore: ShopStore = {
+        load: storage.store.load,
+        save: async (document) => {
+          if (fail) {
+            fail = false
+            throw new Error('delete write failed')
+          }
+          await storage.store.save(document)
+        },
+      }
+      const retryService = serviceWithStore(failingStore, credentials)
+
+      await expect(retryService.deleteShop(created.id)).rejects.toThrow('delete write failed')
+      expect((await retryService.getState()).shops).toContainEqual(created)
+      await expect(credentials.readRecord(credentialKey('shop-management', created.id))).resolves.toBeDefined()
     } finally {
       storage.dispose()
     }

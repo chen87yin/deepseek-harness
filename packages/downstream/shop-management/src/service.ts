@@ -132,10 +132,6 @@ export class ShopManagementService extends TypertRemoteService {
   @Remote
   async saveShop(request: ShopSaveRequest): Promise<ShopRecord> {
     const id = request.id ?? newShopId()
-    if (request.id === undefined && request.password === undefined) {
-      throw new ShopManagementError('新增店铺必须填写密码', id)
-    }
-    const password = await this.coordinatePassword(id, request.password)
     const now = new Date().toISOString()
     const record: ShopRecord = {
       id,
@@ -148,15 +144,16 @@ export class ShopManagementService extends TypertRemoteService {
       createdAt: now,
       updatedAt: now,
     }
+    const document = await this.store.load()
+    const existing = document.shops.find(shop => shop.id === id)
+    if (existing === undefined && request.password === undefined) {
+      throw new ShopManagementError('店铺不存在或缺少密码', id)
+    }
+    if (request.id === undefined && existing !== undefined) {
+      throw new ShopManagementError('店铺标识冲突，请重试', id)
+    }
+    await this.coordinatePassword(id, request.password)
     try {
-      const document = await this.store.load()
-      const existing = document.shops.find(shop => shop.id === id)
-      if (existing === undefined && password === undefined) {
-        throw new ShopManagementError('店铺不存在', id)
-      }
-      if (request.id === undefined && existing !== undefined) {
-        throw new ShopManagementError('店铺标识冲突，请重试', id)
-      }
       await this.store.save({
         ...document,
         shops: upsertShop(document.shops, {
@@ -178,9 +175,11 @@ export class ShopManagementService extends TypertRemoteService {
   @Remote
   async deleteShop(id: ShopId): Promise<void> {
     const document = await this.store.load()
-    if (!document.shops.some(shop => shop.id === id)) throw new ShopManagementError('店铺不存在', id)
+    const remaining = document.shops.filter(shop => shop.id !== id)
+    if (remaining.length !== document.shops.length) {
+      await this.store.save({ ...document, shops: remaining })
+    }
     await this.credentials.deleteRecord(shopPasswordKey(id))
-    await this.store.save({ ...document, shops: document.shops.filter(shop => shop.id !== id) })
   }
 
   /**
