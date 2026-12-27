@@ -37,7 +37,7 @@ function credentialHarness(): CredentialHarness {
 function serviceWithStore(store: ShopStore, credentials: CredentialHarness): ShopManagementService {
   const ctx = new Context()
   ctx.provide('credentials', credentials as never)
-  return new ShopManagementService(ctx, { storeFile: join(tmpdir(), 'shops.json') }, store)
+  return new ShopManagementService(ctx, { storeFile: join(tmpdir(), 'shops.json'), loginSkillName: 'platform-login' }, store)
 }
 
 function request(password: string): ShopSaveRequest {
@@ -95,7 +95,7 @@ describe('ShopManagementService', () => {
     const credentials = credentialHarness()
     let fail = true
     const store: ShopStore = {
-      load: storage.store.load,
+      load: async () => storage.store.load(),
       save: async (document) => {
         if (fail) {
           fail = false
@@ -144,7 +144,7 @@ describe('ShopManagementService', () => {
       const created = await service.saveShop(request('delete-password'))
       let fail = true
       const failingStore: ShopStore = {
-        load: storage.store.load,
+        load: async () => storage.store.load(),
         save: async (document) => {
           if (fail) {
             fail = false

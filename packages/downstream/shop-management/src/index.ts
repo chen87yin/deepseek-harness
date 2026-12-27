@@ -1,3 +1,5 @@
+import ShopManagementService from './service.ts'
+
 export {
   ACCOUNT_TYPE_IDS,
   ACCOUNT_TYPE_MERCHANT,

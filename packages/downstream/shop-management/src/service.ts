@@ -15,6 +15,14 @@ import {
   shopPasswordKey,
   shopPasswordRecord,
 } from './credentials.ts'
+import type { ShopLoginStatus } from './login-integration.ts'
+import {
+  buildCollectionPrompt,
+  buildCollectionScheduleTaskRequest,
+  collectionPromptShops,
+  type CollectionScheduleBackend,
+  type SaveCollectionScheduleRequest,
+} from './schedule.ts'
 import { createShopStore, type ShopStore } from './store.ts'
 import type {
   AccountTypeId,
@@ -29,6 +37,8 @@ import type {
 export interface ShopManagementConfig {
   /** Absolute path of the durable shop document. */
   readonly storeFile: string
+  /** Configured login skill name placed in collection trigger prompts. */
+  readonly loginSkillName: string
 }
 
 /** Non-secret Client state produced by the service. */
@@ -83,7 +93,7 @@ declare module '@deepseek-ai/cordis' {
 /** Stable failure with the retry identity of an in-progress create or edit. */
 export class ShopManagementError extends Error {
   /** Shop identity to reuse on the retry request. */
-  readonly shopId?: ShopId
+  readonly shopId?: ShopId | undefined
 
   /**
    * @param message - safe diagnostic without credential values.
@@ -100,6 +110,7 @@ export class ShopManagementError extends Error {
 export class ShopManagementService extends TypertRemoteService {
   static inject = ['credentials']
   private readonly store: ShopStore
+  private readonly loginSkillName: string
 
   /**
    * @param ctx - Host context with the credential service.
@@ -111,7 +122,11 @@ export class ShopManagementService extends TypertRemoteService {
     if (config.storeFile.trim().length === 0) {
       throw new TypeError('shop-management: storeFile must not be empty')
     }
+    if (config.loginSkillName.trim().length === 0) {
+      throw new TypeError('shop-management: loginSkillName must not be empty')
+    }
     this.store = store
+    this.loginSkillName = config.loginSkillName.trim()
   }
 
   /**
@@ -140,7 +155,7 @@ export class ShopManagementService extends TypertRemoteService {
       shopName: validateNonEmpty(request.shopName, '店铺名'),
       loginAccount: validateNonEmpty(request.loginAccount, '登录账号'),
       categories: validateCategories(request.categories),
-      scheduledCollection: request.scheduledCollection === true,
+      scheduledCollection: request.scheduledCollection,
       createdAt: now,
       updatedAt: now,
     }
@@ -154,13 +169,17 @@ export class ShopManagementService extends TypertRemoteService {
     }
     await this.coordinatePassword(id, request.password)
     try {
-      await this.store.save({
+      const nextDocument = {
         ...document,
         shops: upsertShop(document.shops, {
           ...record,
           createdAt: existing?.createdAt ?? now,
         }),
+      }
+      await this.store.save({
+        ...nextDocument,
       })
+      await this.syncSchedulePrompt(nextDocument)
     } catch (error) {
       if (error instanceof ShopManagementError) throw error
       throw new ShopManagementError('保存店铺失败，请重试', id)
@@ -180,6 +199,97 @@ export class ShopManagementService extends TypertRemoteService {
       await this.store.save({ ...document, shops: remaining })
     }
     await this.credentials.deleteRecord(shopPasswordKey(id))
+  }
+
+  /**
+   * Inspect each shop's transient login state without invoking login.
+   * @returns one status per shop; unavailable when the inspector is absent or fails.
+   */
+  @Remote
+  async inspectLoginStatuses(): Promise<Readonly<Record<string, ShopLoginStatus>>> {
+    const document = await this.store.load()
+    const inspector = this.ctx.get('shopLoginInspector')
+    const result: Record<string, ShopLoginStatus> = {}
+    for (const shop of document.shops) {
+      if (inspector === undefined) {
+        result[shop.id] = 'unavailable'
+        continue
+      }
+      try {
+        result[shop.id] = await inspector.inspect({
+          shopId: shop.id,
+          platformId: shop.platformId,
+          accountTypeId: shop.accountTypeId,
+          loginAccount: shop.loginAccount,
+        })
+      } catch {
+        result[shop.id] = 'unavailable'
+      }
+    }
+    return result
+  }
+
+  /**
+   * Build an immediate collection prompt for the selected shops.
+   * @param shopIds - shop identities to include.
+   * @returns the trigger prompt without passwords or login accounts.
+   */
+  @Remote
+  async resolveCollectionPrompt(shopIds: readonly ShopId[]): Promise<string> {
+    const document = await this.store.load()
+    const selected = document.shops.filter(shop => shopIds.includes(shop.id))
+    return buildCollectionPrompt({
+      loginSkillName: this.loginSkillName,
+      shops: selected.map(shop => ({
+        id: shop.id,
+        platformId: shop.platformId,
+        categories: shop.categories,
+      })),
+    })
+  }
+
+  /**
+   * Create or update one shared Schedule task for enabled shops.
+   * @param request - enabled state, local time, and IANA time zone.
+   * @returns the persisted schedule record.
+   */
+  @Remote
+  async saveCollectionSchedule(request: SaveCollectionScheduleRequest): Promise<CollectionScheduleRecord> {
+    const time = validateScheduleTime(request.time)
+    const timeZone = validateNonEmpty(request.timeZone, '时区')
+    const enabled = request.enabled
+    const document = await this.store.load()
+    const backend = this.scheduleBackend()
+    const schedule: { readonly enabled: boolean; readonly time: string; readonly timeZone: string; scheduleId?: string } = {
+      enabled,
+      time,
+      timeZone,
+      ...document.schedule?.scheduleId === undefined ? {} : { scheduleId: document.schedule.scheduleId },
+    }
+    if (enabled) {
+      if (backend === undefined) throw new ShopManagementError('定时服务不可用')
+      const task = buildCollectionScheduleTaskRequest({
+        time,
+        timeZone,
+        loginSkillName: this.loginSkillName,
+        shops: collectionPromptShops(document.shops),
+      })
+      if (schedule.scheduleId === undefined) {
+        const created = await backend.create(task)
+        schedule.scheduleId = created.id
+      } else {
+        await backend.edit({
+          id: schedule.scheduleId,
+          action: 'update',
+          patch: { title: task.title, prompt: task.prompt, timing: task.timing, active: true },
+        })
+      }
+    } else if (schedule.scheduleId !== undefined) {
+      if (backend === undefined) throw new ShopManagementError('定时服务不可用')
+      await backend.edit({ id: schedule.scheduleId, action: 'update', patch: { active: false } })
+    }
+    await this.store.save({ ...document, schedule })
+    return schedule
   }
 
   /**
@@ -203,6 +313,36 @@ export class ShopManagementService extends TypertRemoteService {
 
   private get credentials(): CredentialProvider {
     return this.ctx.credentials
+  }
+
+  private scheduleBackend(): CollectionScheduleBackend | undefined {
+    return this.ctx.get('schedule') as CollectionScheduleBackend | undefined
+  }
+
+  private async syncSchedulePrompt(document: {
+    readonly shops: readonly ShopRecord[]
+    readonly schedule: CollectionScheduleRecord | null
+  }): Promise<void> {
+    const schedule = document.schedule
+    if (schedule?.scheduleId === undefined || !schedule.enabled) return
+    const backend = this.scheduleBackend()
+    if (backend === undefined) throw new ShopManagementError('店铺已保存，但采集计划同步服务不可用')
+    const task = buildCollectionScheduleTaskRequest({
+      time: schedule.time,
+      timeZone: schedule.timeZone,
+      loginSkillName: this.loginSkillName,
+      shops: collectionPromptShops(document.shops),
+    })
+    try {
+      await backend.edit({
+        id: schedule.scheduleId,
+        action: 'update',
+        patch: { title: task.title, prompt: task.prompt },
+      })
+    } catch (error) {
+      if (error instanceof ShopManagementError) throw error
+      throw new ShopManagementError('店铺已保存，但采集计划同步失败，请重试')
+    }
   }
 
   private async coordinatePassword(id: ShopId, password: string | undefined): Promise<string | undefined> {
@@ -251,3 +391,12 @@ function validatePassword(value: string): string {
   if (value.length === 0) throw new ShopManagementError('密码不能为空')
   return value
 }
+
+function validateScheduleTime(value: string): string {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(value)) {
+    throw new ShopManagementError('采集时间无效')
+  }
+  return value
+}
+
+export default ShopManagementService
