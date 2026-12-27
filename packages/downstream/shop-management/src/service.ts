@@ -33,6 +33,7 @@ import type {
   CollectionScheduleRecord,
   ResolvedLoginAccount,
   SaveCollectionScheduleRequest,
+  ShopDocument,
   ShopId,
   ShopLoginStatus,
   ShopManagementState,
@@ -78,6 +79,7 @@ export class ShopManagementService extends TypertRemoteService {
   private readonly store: ShopStore
   private readonly loginSkillName: string
   private readonly chromeDetect: typeof detectGoogleChrome
+  private mutationQueue: Promise<unknown> = Promise.resolve()
 
   /**
    * @param ctx - Host context with the credential service.
@@ -100,6 +102,13 @@ export class ShopManagementService extends TypertRemoteService {
     this.store = store
     this.loginSkillName = config.loginSkillName.trim()
     this.chromeDetect = chromeDetect
+    ctx.effect(() => {
+      void this.mutate(() => this.reconcilePendingState()).catch((error: unknown) => {
+        this.ctx.logger.warn('shop-management: startup reconciliation failed')
+        this.ctx.logger.warn(error)
+      })
+      return () => {}
+    }, 'shop-management: pending-state reconciliation')
   }
 
   /**
@@ -119,45 +128,62 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async saveShop(request: ShopSaveRequest): Promise<ShopRecord> {
-    const id = request.id ?? newShopId()
-    const now = new Date().toISOString()
-    const record: ShopRecord = {
-      id,
-      platformId: validatePlatform(request.platformId),
-      accountTypeId: validateAccountType(request.accountTypeId),
-      shopName: validateNonEmpty(request.shopName, '店铺名'),
-      loginAccount: validateNonEmpty(request.loginAccount, '登录账号'),
-      categories: validateCategories(request.categories),
-      scheduledCollection: request.scheduledCollection,
-      createdAt: now,
-      updatedAt: now,
-    }
-    const document = await this.store.load()
-    const existing = document.shops.find(shop => shop.id === id)
-    if (existing === undefined && request.password === undefined) {
-      throw new ShopManagementError('店铺不存在或缺少密码', id)
-    }
-    if (request.id === undefined && existing !== undefined) {
-      throw new ShopManagementError('店铺标识冲突，请重试', id)
-    }
-    await this.coordinatePassword(id, request.password)
-    try {
-      const nextDocument = {
-        ...document,
-        shops: upsertShop(document.shops, {
-          ...record,
-          createdAt: existing?.createdAt ?? now,
-        }),
+    return await this.mutate(async (): Promise<ShopRecord> => {
+      const id = request.id ?? newShopId()
+      const now = new Date().toISOString()
+      const record: ShopRecord = {
+        id,
+        platformId: validatePlatform(request.platformId),
+        accountTypeId: validateAccountType(request.accountTypeId),
+        shopName: validateNonEmpty(request.shopName, '店铺名'),
+        loginAccount: validateNonEmpty(request.loginAccount, '登录账号'),
+        categories: validateCategories(request.categories),
+        scheduledCollection: request.scheduledCollection,
+        createdAt: now,
+        updatedAt: now,
       }
-      await this.store.save({
-        ...nextDocument,
-      })
-      await this.syncSchedulePrompt(nextDocument)
-    } catch (error) {
-      if (error instanceof ShopManagementError) throw error
-      throw new ShopManagementError('保存店铺失败，请重试', id)
-    }
-    return record
+      const document = await this.store.load()
+      await this.cleanupOrphanCredentials(document)
+      const existing = document.shops.find(shop => shop.id === id)
+      if (existing === undefined && request.password === undefined) {
+        throw new ShopManagementError('店铺不存在或缺少密码', id)
+      }
+      if (request.id === undefined && existing !== undefined) {
+        throw new ShopManagementError('店铺标识冲突，请重试', id)
+      }
+      await this.coordinatePassword(id, request.password)
+      let nextDocument: ShopDocument
+      try {
+        nextDocument = {
+          ...document,
+          shops: upsertShop(document.shops, {
+            ...record,
+            createdAt: existing?.createdAt ?? now,
+          }),
+        }
+        await this.store.save(nextDocument)
+      } catch (error) {
+        if (error instanceof ShopManagementError) throw error
+        await this.cleanupCredential(id)
+        throw new ShopManagementError('保存店铺失败，请重试', id)
+      }
+      try {
+        await this.syncSchedulePrompt(nextDocument)
+        if (nextDocument.scheduleDirty === true) {
+          await this.store.save({ ...nextDocument, scheduleDirty: false })
+        }
+      } catch (error) {
+        this.ctx.logger.warn('shop-management: schedule prompt sync failed after shop save')
+        this.ctx.logger.warn(error)
+        try {
+          await this.store.save({ ...nextDocument, scheduleDirty: true })
+        } catch (saveError) {
+          this.ctx.logger.warn('shop-management: could not persist schedule dirty state')
+          this.ctx.logger.warn(saveError)
+        }
+      }
+      return record
+    })
   }
 
   /**
@@ -166,12 +192,38 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async deleteShop(id: ShopId): Promise<void> {
-    const document = await this.store.load()
-    const remaining = document.shops.filter(shop => shop.id !== id)
-    if (remaining.length !== document.shops.length) {
-      await this.store.save({ ...document, shops: remaining })
-    }
-    await this.credentials.deleteRecord(shopPasswordKey(id))
+    await this.mutate(async (): Promise<void> => {
+      const document = await this.store.load()
+      const existing = document.shops.find(shop => shop.id === id)
+      if (existing === undefined) {
+        await this.cleanupCredential(id)
+        return
+      }
+      if (existing.deleting !== true) {
+        await this.store.save({
+          ...document,
+          shops: document.shops.map(shop => shop.id === id
+            ? { ...shop, deleting: true as const, updatedAt: new Date().toISOString() }
+            : shop),
+        })
+      }
+      await this.credentials.deleteRecord(shopPasswordKey(id))
+      const nextDocument: ShopDocument = {
+        ...await this.store.load(),
+        shops: (await this.store.load()).shops.filter(shop => shop.id !== id),
+      }
+      await this.store.save(nextDocument)
+      try {
+        await this.syncSchedulePrompt(nextDocument)
+        if (nextDocument.scheduleDirty === true) {
+          await this.store.save({ ...nextDocument, scheduleDirty: false })
+        }
+      } catch (error) {
+        this.ctx.logger.warn('shop-management: schedule prompt sync failed after shop delete')
+        this.ctx.logger.warn(error)
+        await this.store.save({ ...nextDocument, scheduleDirty: true })
+      }
+    })
   }
 
   /**
@@ -184,6 +236,7 @@ export class ShopManagementService extends TypertRemoteService {
     const inspector = this.ctx.get('shopLoginInspector')
     const result: Record<string, ShopLoginStatus> = {}
     for (const shop of document.shops) {
+      if (shop.deleting === true) continue
       if (inspector === undefined) {
         result[shop.id] = 'unavailable'
         continue
@@ -214,7 +267,7 @@ export class ShopManagementService extends TypertRemoteService {
     const byId = new Map(document.shops.map(shop => [shop.id, shop]))
     const selected = shopIds.map((shopId) => {
       const shop = byId.get(shopId)
-      if (shop === undefined || !shop.scheduledCollection) {
+      if (shop === undefined || shop.deleting === true || !shop.scheduledCollection) {
         throw new ShopManagementError('SHOP_MANAGEMENT_SHOP_NOT_FOUND_OR_DISABLED')
       }
       return shop
@@ -236,82 +289,84 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async saveCollectionSchedule(request: SaveCollectionScheduleRequest): Promise<CollectionScheduleRecord> {
-    const title = validateNonEmpty(request.title, '任务名称')
-    const time = validateScheduleTime(request.time)
-    const timeZone = validateNonEmpty(request.timeZone, '时区')
-    const enabled = request.enabled
-    const document = await this.store.load()
-    const backend = this.scheduleBackend()
-    const previous = document.schedule
-    let schedule: CollectionScheduleRecord = {
-      enabled,
-      title,
-      time,
-      timeZone,
-      ...previous?.scheduleId === undefined ? {} : { scheduleId: previous.scheduleId },
-      ...previous?.scheduleKey === undefined ? {} : { scheduleKey: previous.scheduleKey },
-    }
-    if (enabled) {
-      if (backend === undefined) throw new ShopManagementError('定时服务不可用')
-      if (schedule.scheduleId === undefined) {
-        const scheduleKey = schedule.scheduleKey ?? newScheduleKey()
-        schedule = { ...schedule, scheduleKey }
-        await this.store.save({ ...document, schedule })
-        const task = buildCollectionScheduleTaskRequest({
-          title,
-          time,
-          timeZone,
-          loginSkillName: this.loginSkillName,
-          shops: collectionPromptShops(document.shops),
-          scheduleKey,
-        })
-        const orphan = await this.findOrphanedTask(backend, scheduleKey)
-        if (orphan === undefined) {
-          const created = await backend.create(task)
-          schedule = { ...schedule, scheduleId: created.id }
+    return await this.mutate(async (): Promise<CollectionScheduleRecord> => {
+      const title = validateNonEmpty(request.title, '任务名称')
+      const time = validateScheduleTime(request.time)
+      const timeZone = validateNonEmpty(request.timeZone, '时区')
+      const enabled = request.enabled
+      const document = await this.store.load()
+      const backend = this.scheduleBackend()
+      const previous = document.schedule
+      let schedule: CollectionScheduleRecord = {
+        enabled,
+        title,
+        time,
+        timeZone,
+        ...previous?.scheduleId === undefined ? {} : { scheduleId: previous.scheduleId },
+        ...previous?.scheduleKey === undefined ? {} : { scheduleKey: previous.scheduleKey },
+      }
+      if (enabled) {
+        if (backend === undefined) throw new ShopManagementError('定时服务不可用')
+        if (schedule.scheduleId === undefined) {
+          const scheduleKey = schedule.scheduleKey ?? newScheduleKey()
+          schedule = { ...schedule, scheduleKey }
+          await this.store.save({ ...document, schedule, scheduleDirty: false })
+          const task = buildCollectionScheduleTaskRequest({
+            title,
+            time,
+            timeZone,
+            loginSkillName: this.loginSkillName,
+            shops: collectionPromptShops(document.shops),
+            scheduleKey,
+          })
+          const orphan = await this.findOrphanedTask(backend, scheduleKey)
+          if (orphan === undefined) {
+            const created = await backend.create(task)
+            schedule = { ...schedule, scheduleId: created.id }
+          } else {
+            await backend.edit({
+              id: orphan.id,
+              action: 'update',
+              patch: { title: task.title, prompt: task.prompt, timing: task.timing, active: true },
+            })
+            schedule = { ...schedule, scheduleId: orphan.id }
+          }
         } else {
+          const task = buildCollectionScheduleTaskRequest({
+            title,
+            time,
+            timeZone,
+            loginSkillName: this.loginSkillName,
+            shops: collectionPromptShops(document.shops),
+          })
           await backend.edit({
-            id: orphan.id,
+            id: schedule.scheduleId,
             action: 'update',
             patch: { title: task.title, prompt: task.prompt, timing: task.timing, active: true },
           })
-          schedule = { ...schedule, scheduleId: orphan.id }
         }
-      } else {
-        const task = buildCollectionScheduleTaskRequest({
-          title,
-          time,
-          timeZone,
-          loginSkillName: this.loginSkillName,
-          shops: collectionPromptShops(document.shops),
-        })
-        await backend.edit({
-          id: schedule.scheduleId,
-          action: 'update',
-          patch: { title: task.title, prompt: task.prompt, timing: task.timing, active: true },
-        })
+      } else if (schedule.scheduleId !== undefined) {
+        if (backend === undefined) throw new ShopManagementError('定时服务不可用')
+        await backend.edit({ id: schedule.scheduleId, action: 'update', patch: { active: false } })
+      } else if (backend !== undefined && schedule.scheduleKey !== undefined) {
+        const orphan = await this.findOrphanedTask(backend, schedule.scheduleKey)
+        if (orphan !== undefined) await backend.edit({ id: orphan.id, action: 'delete' })
       }
-    } else if (schedule.scheduleId !== undefined) {
-      if (backend === undefined) throw new ShopManagementError('定时服务不可用')
-      await backend.edit({ id: schedule.scheduleId, action: 'update', patch: { active: false } })
-    } else if (backend !== undefined && schedule.scheduleKey !== undefined) {
-      const orphan = await this.findOrphanedTask(backend, schedule.scheduleKey)
-      if (orphan !== undefined) await backend.edit({ id: orphan.id, action: 'delete' })
-    }
-    try {
-      await this.store.save({ ...document, schedule })
-    } catch (error) {
-      if (schedule.scheduleId !== undefined && document.schedule?.scheduleId === undefined) {
-        try {
-          await backend?.edit({ id: schedule.scheduleId, action: 'delete' })
-        } catch {
-          throw new ShopManagementError('保存采集计划失败，且未能清理已创建的定时任务，请重试')
+      try {
+        await this.store.save({ ...document, schedule, scheduleDirty: false })
+      } catch (error) {
+        if (schedule.scheduleId !== undefined && document.schedule?.scheduleId === undefined) {
+          try {
+            await backend?.edit({ id: schedule.scheduleId, action: 'delete' })
+          } catch {
+            throw new ShopManagementError('保存采集计划失败，且未能清理已创建的定时任务，请重试')
+          }
         }
+        if (error instanceof ShopManagementError) throw error
+        throw new ShopManagementError('保存采集计划失败，请重试')
       }
-      if (error instanceof ShopManagementError) throw error
-      throw new ShopManagementError('保存采集计划失败，请重试')
-    }
-    return schedule
+      return schedule
+    })
   }
 
   /**
@@ -321,7 +376,7 @@ export class ShopManagementService extends TypertRemoteService {
    */
   async resolveLoginAccount(shopId: ShopId): Promise<ResolvedLoginAccount | undefined> {
     const shop = (await this.store.load()).shops.find(item => item.id === shopId)
-    if (shop === undefined) return undefined
+    if (shop === undefined || shop.deleting === true) return undefined
     const password = parseShopPassword(await this.credentials.readRecord(shopPasswordKey(shopId)))
     if (password === undefined) return undefined
     return {
@@ -344,6 +399,47 @@ export class ShopManagementService extends TypertRemoteService {
 
   private get credentials(): CredentialProvider {
     return this.ctx.get('credentials') as CredentialProvider
+  }
+
+  private mutate<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.mutationQueue.then(operation, operation)
+    this.mutationQueue = result.then(() => undefined, () => undefined)
+    return result
+  }
+
+  private async cleanupOrphanCredentials(document: ShopDocument): Promise<void> {
+    const shopIds = new Set<string>(document.shops.map(shop => shop.id))
+    for (const entry of await this.credentials.listRecords()) {
+      const separator = entry.key.indexOf('/')
+      if (separator < 0) continue
+      if (entry.key.slice(0, separator) !== 'shop-management') continue
+      if (!shopIds.has(entry.key.slice(separator + 1))) await this.credentials.deleteRecord(entry.key)
+    }
+  }
+
+  private async cleanupCredential(id: ShopId): Promise<void> {
+    try {
+      await this.credentials.deleteRecord(shopPasswordKey(id))
+    } catch (error) {
+      this.ctx.logger.warn('shop-management: could not clean orphan credential')
+      this.ctx.logger.warn(error)
+    }
+  }
+
+  private async reconcilePendingState(): Promise<void> {
+    const document = await this.store.load()
+    await this.cleanupOrphanCredentials(document)
+    if (document.scheduleDirty !== true) return
+    if (document.schedule?.enabled === true) {
+      try {
+        await this.syncSchedulePrompt(document)
+      } catch (error) {
+        this.ctx.logger.warn('shop-management: could not reconcile dirty schedule prompt')
+        this.ctx.logger.warn(error)
+        return
+      }
+    }
+    await this.store.save({ ...document, scheduleDirty: false })
   }
 
   private scheduleBackend(): CollectionScheduleBackend | undefined {

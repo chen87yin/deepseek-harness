@@ -52,6 +52,8 @@ export interface ShopRecord {
   readonly createdAt: string
   /** Canonical ISO latest update time. */
   readonly updatedAt: string
+  /** True while a deletion is awaiting credential cleanup. */
+  readonly deleting?: true
 }
 
 /** One shared daily collection schedule. */
@@ -120,4 +122,6 @@ export interface ShopDocument {
   readonly shops: readonly ShopRecord[]
   /** Shared schedule, or null while unconfigured. */
   readonly schedule: CollectionScheduleRecord | null
+  /** True while a saved shop changed but its Schedule prompt has not synced. */
+  readonly scheduleDirty?: boolean
 }

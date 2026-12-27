@@ -126,7 +126,7 @@ export function buildCollectionScheduleTaskRequest(input: {
 /** Project enabled shops into prompt-only inputs. */
 export function collectionPromptShops(shops: readonly ShopRecord[]): readonly CollectionPromptShop[] {
   return shops
-    .filter(shop => shop.scheduledCollection)
+    .filter(shop => shop.scheduledCollection && shop.deleting !== true)
     .map(shop => ({
       id: shop.id,
       platformId: shop.platformId,

@@ -20,6 +20,7 @@ interface CredentialHarness {
   readonly readRecord: ReturnType<typeof vi.fn>
   readonly modifyRecord: ReturnType<typeof vi.fn>
   readonly deleteRecord: ReturnType<typeof vi.fn>
+  readonly listRecords: ReturnType<typeof vi.fn>
 }
 
 interface ScheduleHarness {
@@ -40,6 +41,7 @@ function credentialHarness(): CredentialHarness {
     deleteRecord: vi.fn(async (key: string) => {
       records.delete(key)
     }),
+    listRecords: vi.fn(async () => [...records.keys()].map(key => ({ key }))),
   }
 }
 

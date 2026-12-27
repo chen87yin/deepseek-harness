@@ -37,6 +37,9 @@ function parseShop(value: unknown): ShopRecord {
   if (typeof record.scheduledCollection !== 'boolean') {
     throw new Error('shop-management: invalid scheduled collection flag')
   }
+  if (record.deleting !== undefined && record.deleting !== true) {
+    throw new Error('shop-management: invalid deleting flag')
+  }
   const createdAt = parseTimestamp(record.createdAt, 'createdAt')
   const updatedAt = parseTimestamp(record.updatedAt, 'updatedAt')
   return {
@@ -49,6 +52,7 @@ function parseShop(value: unknown): ShopRecord {
     scheduledCollection: record.scheduledCollection,
     createdAt,
     updatedAt,
+    ...record.deleting === true ? { deleting: true as const } : {},
   }
 }
 
@@ -103,10 +107,14 @@ function parseDocument(text: string): ShopDocument {
   const document = value as Record<string, unknown>
   if (document.version !== 1) throw new Error('shop-management: unsupported document version')
   if (!Array.isArray(document.shops)) throw new Error('shop-management: invalid shop list')
+  if (document.scheduleDirty !== undefined && typeof document.scheduleDirty !== 'boolean') {
+    throw new Error('shop-management: invalid schedule dirty flag')
+  }
   return {
     version: 1,
     shops: document.shops.map(parseShop),
     schedule: parseSchedule(document.schedule),
+    ...document.scheduleDirty === true ? { scheduleDirty: true as const } : {},
   }
 }
 
