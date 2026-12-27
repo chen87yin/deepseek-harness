@@ -22,12 +22,12 @@ const zh = {
 } as const
 
 const shopRecord: ShopRecord = {
-  id: 'shop-1' as ShopRecord['id'],
-  platformId: 'douyin' as ShopRecord['platformId'],
-  accountTypeId: 'merchant' as ShopRecord['accountTypeId'],
+  id: 'shop-1',
+  platformId: 'douyin',
+  accountTypeId: 'merchant',
   shopName: '南窗物香',
   loginAccount: 'login-account',
-  categories: ['product-sales' as ShopRecord['categories'][number]],
+  categories: ['product-sales'],
   scheduledCollection: true,
   createdAt: '2026-12-27T00:00:00.000Z',
   updatedAt: '2026-12-27T00:00:00.000Z',

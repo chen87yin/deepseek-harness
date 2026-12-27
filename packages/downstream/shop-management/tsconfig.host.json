@@ -5,7 +5,17 @@
     "outDir": "lib/types",
     "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
   },
-  "include": ["src"],
+  "files": [
+    "src/index.ts",
+    "src/service.ts",
+    "src/types.ts",
+    "src/catalog.ts",
+    "src/store.ts",
+    "src/credentials.ts",
+    "src/login-integration.ts",
+    "src/schedule.ts",
+    "src/chrome.ts"
+  ],
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../credentials/credentials" },

@@ -1,7 +1,7 @@
 /* oxlint-disable react-perf/jsx-no-new-function-as-prop */
 /** Multi-shop configuration Settings page. */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   IconClockOutlineRegular,
@@ -70,7 +70,8 @@ export function ShopManagementPage({
   const [collectionError, setCollectionError] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
 
-  useEffect(() => { void enter() }, [enter])
+  const initialEnter = useRef(enter)
+  useEffect(() => { void initialEnter.current() }, [initialEnter])
 
   const platforms = useMemo(() => [...new Set(page.shops.map(shop => shop.platformId))], [page.shops])
   const filtered = useMemo(() => page.shops.filter(shop => (tab === 'all' || shop.platformId === tab)

@@ -20,13 +20,13 @@ describe('shop management settings plugin', () => {
     ctx.provide('locale', locale)
     new RemoteStub(ctx)
     ctx.provide('remote.shopManagement', {
-      getState: async () => ({ shops: [], schedule: null }),
-      saveShop: async () => undefined,
-      deleteShop: async () => undefined,
-      inspectLoginStatuses: async () => ({}),
-      resolveCollectionPrompt: async () => 'prompt',
-      saveCollectionSchedule: async () => undefined,
-      getChrome: async () => ({ installed: false }),
+      getState: async () => ({ ok: true, value: { shops: [], schedule: null } }),
+      saveShop: async () => ({ ok: true, value: undefined }),
+      deleteShop: async () => ({ ok: true, value: undefined }),
+      inspectLoginStatuses: async () => ({ ok: true, value: {} }),
+      resolveCollectionPrompt: async () => ({ ok: true, value: 'prompt' }),
+      saveCollectionSchedule: async () => ({ ok: true, value: undefined }),
+      getChrome: async () => ({ ok: true, value: { installed: false } }),
     } as never)
     const owner = ctx.slots.register({
       name: 'root',

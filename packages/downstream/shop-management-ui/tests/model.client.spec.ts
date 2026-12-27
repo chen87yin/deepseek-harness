@@ -8,9 +8,9 @@ function remote(): {
   readonly getChrome: ReturnType<typeof vi.fn>
 } {
   const state = { shops: [], schedule: null }
-  const getState = vi.fn(async () => state)
-  const inspectLoginStatuses = vi.fn(async () => ({}))
-  const getChrome = vi.fn(async (): Promise<ChromeDetectionResult> => ({ installed: false }))
+  const getState = vi.fn(async () => ({ ok: true as const, value: state }))
+  const inspectLoginStatuses = vi.fn(async () => ({ ok: true as const, value: {} }))
+  const getChrome = vi.fn(async () => ({ ok: true as const, value: { installed: false } as ChromeDetectionResult }))
   return {
     api: {
       getState,
@@ -48,13 +48,13 @@ describe('shop management page model', () => {
 
   it('resets transient login statuses on every page entry', async () => {
     const { api, inspectLoginStatuses } = remote()
-    inspectLoginStatuses.mockResolvedValue({ 'shop-1': 'logged-in' })
+    inspectLoginStatuses.mockResolvedValue({ ok: true as const, value: { 'shop-1': 'logged-in' } })
     const model = createShopManagementModel(api)
 
     await model.enter()
     expect(model.store.getSnapshot().loginStatuses).toEqual({ 'shop-1': 'logged-in' })
 
-    inspectLoginStatuses.mockResolvedValue({ 'shop-1': 'login-required' })
+    inspectLoginStatuses.mockResolvedValue({ ok: true as const, value: { 'shop-1': 'login-required' } })
     await model.enter()
 
     expect(inspectLoginStatuses).toHaveBeenCalledTimes(2)

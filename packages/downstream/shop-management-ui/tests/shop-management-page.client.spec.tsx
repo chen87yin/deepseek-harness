@@ -128,4 +128,12 @@ describe('ShopManagementPage', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: '立即采集' }))
     expect(await screen.findByText('无法开始采集，请重试。')).toBeTruthy()
   })
+
+  it('does not re-enter when the projection supplies a new enter function', () => {
+    const firstEnter = vi.fn(async () => {})
+    const secondEnter = vi.fn(async () => {})
+    const { rerender } = render(<ShopManagementPage {...props(state({ status: 'loading' }), { enter: firstEnter })} />)
+    rerender(<ShopManagementPage {...props(state({ status: 'loading' }), { enter: secondEnter })} />)
+    expect(secondEnter).not.toHaveBeenCalled()
+  })
 })

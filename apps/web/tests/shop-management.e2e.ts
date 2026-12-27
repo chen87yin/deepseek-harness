@@ -9,14 +9,27 @@ const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-ma
 const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management-ui/package.json', import.meta.url))
 const OVERLAY = fileURLToPath(new URL('./fixtures/shop-management.overlay.yml', import.meta.url))
 
-async function openShopSection(page: Page) {
+async function openShopSection(page: Page, palette: 'Light' | 'Dark') {
   await openSettings(page, 'en')
   const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+  await dialog.getByRole('button', { name: palette, exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(palette === 'Dark')
   const sectionButton = dialog.getByRole('button', { name: 'Multi-shop configuration', exact: true })
   await sectionButton.click()
   await expect.poll(() => sectionButton.getAttribute('aria-current')).toBe('true')
-  await dialog.getByText('Multi-shop configuration', { exact: true }).waitFor()
+  await expect.poll(() => dialog.getByText('No shop accounts configured', { exact: true }).count(), { timeout: 15_000 }).toBe(1)
   return dialog
+}
+
+async function assertNoOverflow(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+  const viewport = page.viewportSize()
+  expect(viewport).not.toBeNull()
+  const box = await dialog.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width + 1)
+  expect(await dialog.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(await dialog.evaluate(node => node.clientWidth) + 1)
 }
 
 describe('web e2e: multi-shop configuration settings', () => {
@@ -46,7 +59,7 @@ describe('web e2e: multi-shop configuration settings', () => {
     else process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = previousLoginSkill
   })
 
-  it('activates the real Multi-shop configuration Settings section without console warnings', async () => {
+  it('renders and operates the real Multi-shop configuration Settings section at both themes and widths', async () => {
     onTestFailed(async () => {
       await page.screenshot({ path: '.artifacts/shop-management-e2e-failure.png', fullPage: true })
       console.log((await page.locator('body').innerText()).slice(0, 2000))
@@ -55,10 +68,39 @@ describe('web e2e: multi-shop configuration settings', () => {
       console.log('console tripwire', JSON.stringify(tripwire))
     })
 
-    const dialog = await openShopSection(page)
-    await page.screenshot({ path: '.artifacts/shop-management-e2e-nav.png', fullPage: true })
+    for (const palette of ['Light', 'Dark'] as const) {
+      for (const width of [390, 1680]) {
+        await page.setViewportSize({ width, height: 900 })
+        const dialog = await openShopSection(page, palette)
+        await dialog.getByRole('region', { name: 'User browser', exact: true }).waitFor({ timeout: 15_000 })
+        await dialog.getByText('Google Chrome', { exact: true }).waitFor({ timeout: 15_000 })
+        await dialog.getByRole('button', { name: 'Rescan', exact: true }).waitFor({ timeout: 15_000 })
+        await assertNoOverflow(page)
+
+        await dialog.getByRole('button', { name: 'Add account', exact: true }).click()
+        await dialog.getByRole('heading', { name: 'Add account', exact: true }).waitFor({ timeout: 15_000 })
+        const password = dialog.getByLabel('Password', { exact: true })
+        await password.waitFor({ timeout: 15_000 })
+        await password.focus()
+        await expect.poll(() => password.evaluate(node => document.activeElement === node)).toBe(true)
+        await dialog.getByRole('button', { name: 'Save account', exact: true }).waitFor({ timeout: 15_000 })
+        expect(await dialog.getByRole('button', { name: 'Collect now', exact: true }).count()).toBe(0)
+        await assertNoOverflow(page)
+        await dialog.getByRole('button', { name: 'Back', exact: true }).click()
+
+        await dialog.getByRole('button', { name: 'Adjust collection task', exact: true }).click()
+        const scheduleDialog = page.getByRole('dialog', { name: 'Adjust collection task', exact: true })
+        await scheduleDialog.waitFor({ timeout: 15_000 })
+        await scheduleDialog.getByRole('button', { name: 'Save schedule', exact: true }).waitFor({ timeout: 15_000 })
+        await scheduleDialog.getByRole('button', { name: 'Cancel', exact: true }).last().click()
+
+        await page.screenshot({ path: `.artifacts/shop-management-e2e-${palette.toLowerCase()}-${width}.png`, fullPage: true })
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+      }
+    }
+
     expect(tripwire.warnings).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   })
 })

@@ -2,6 +2,11 @@
 
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 
+/** Generated Remote outcome envelope. */
+export type ShopRemoteResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: { readonly message: string } }
+
 /** Read-only login inspection result. */
 export type ShopLoginStatus = 'logged-in' | 'login-required' | 'unavailable'
 
@@ -61,13 +66,13 @@ export type ChromeDetectionResult =
 
 /** Host shop-management methods consumed by the Settings page. */
 export interface ShopManagementRemote {
-  getState(): Promise<ShopManagementState>
-  saveShop(request: ShopSaveRequest): Promise<ShopRecord>
-  deleteShop(id: string): Promise<void>
-  inspectLoginStatuses(): Promise<Readonly<Record<string, ShopLoginStatus>>>
-  resolveCollectionPrompt(shopIds: readonly string[]): Promise<string>
-  saveCollectionSchedule(request: SaveCollectionScheduleRequest): Promise<CollectionScheduleRecord>
-  getChrome(): Promise<ChromeDetectionResult>
+  getState(): Promise<ShopRemoteResult<ShopManagementState>>
+  saveShop(request: ShopSaveRequest): Promise<ShopRemoteResult<ShopRecord>>
+  deleteShop(id: string): Promise<ShopRemoteResult<void>>
+  inspectLoginStatuses(): Promise<ShopRemoteResult<Readonly<Record<string, ShopLoginStatus>>>>
+  resolveCollectionPrompt(shopIds: readonly string[]): Promise<ShopRemoteResult<string>>
+  saveCollectionSchedule(request: SaveCollectionScheduleRequest): Promise<ShopRemoteResult<CollectionScheduleRecord>>
+  getChrome(): Promise<ShopRemoteResult<ChromeDetectionResult>>
 }
 
 /** Observable page state with no persisted login status. */
@@ -107,17 +112,18 @@ export function createShopManagementModel(remote: ShopManagementRemote): {
       loginStatuses: {},
     })
     try {
-      const [state, loginStatuses, chrome] = await Promise.all([
+      const [stateResult, loginStatusesResult, chromeResult] = await Promise.all([
         remote.getState(),
         remote.inspectLoginStatuses(),
         remote.getChrome(),
       ])
       if (request !== revision) return
+      if (!stateResult.ok || !loginStatusesResult.ok || !chromeResult.ok) throw new Error('shop management remote failed')
       store.set({
-        shops: state.shops,
-        schedule: state.schedule,
-        loginStatuses,
-        chrome,
+        shops: stateResult.value.shops,
+        schedule: stateResult.value.schedule,
+        loginStatuses: loginStatusesResult.value,
+        chrome: chromeResult.value,
         status: 'ready',
       })
     } catch {

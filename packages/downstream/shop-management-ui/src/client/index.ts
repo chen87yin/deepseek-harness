@@ -8,7 +8,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { NS, en, zh, type ShopManagementCopyKey } from './locales.ts'
-import { createShopManagementModel, type ShopManagementRemote } from './model.ts'
+import { createShopManagementModel, type ShopManagementRemote, type ShopRemoteResult } from './model.ts'
 import { ShopManagementPage, type ShopManagementSectionInjected } from './ShopManagementPage.tsx'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -35,6 +35,11 @@ interface ShopWorkspace {
   ): void
 }
 
+function unwrapRemote<T>(result: ShopRemoteResult<T>): T {
+  if (!result.ok) throw new Error(result.error.message)
+  return result.value
+}
+
 /**
  * Register the Multi-shop configuration Settings section.
  * @param ctx - browser context with slots, locale, and the mounted Remote.
@@ -45,29 +50,30 @@ export function apply(ctx: ClientContext): void {
   if (remote === undefined) return
   const model = createShopManagementModel(remote)
   const workspace = ctx.get('uiWorkspace') as ShopWorkspace | undefined
+  const enter = (): Promise<void> => model.enter()
   const injected = (): ShopManagementSectionInjected => ({
     hooks: { page: model.store },
-    enter: () => model.enter(),
+    enter,
     saveShop: async (request) => {
-      const saved = await remote.saveShop(request)
+      const saved = unwrapRemote(await remote.saveShop(request))
       await model.enter()
       return saved
     },
     deleteShop: async (id) => {
-      await remote.deleteShop(id)
+      unwrapRemote(await remote.deleteShop(id))
       await model.enter()
     },
     startCollection: async (shopId) => {
-      const prompt = await remote.resolveCollectionPrompt([shopId])
+      const prompt = unwrapRemote(await remote.resolveCollectionPrompt([shopId]))
       workspace?.startSession(undefined, { prompt })
     },
     saveSchedule: async (request) => {
-      const saved = await remote.saveCollectionSchedule(request)
+      const saved = unwrapRemote(await remote.saveCollectionSchedule(request))
       await model.enter()
       return saved
     },
     rescanChrome: async () => {
-      const chrome = await remote.getChrome()
+      const chrome = unwrapRemote(await remote.getChrome())
       model.store.set({ ...model.store.getSnapshot(), chrome })
     },
   })
