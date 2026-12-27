@@ -77,7 +77,7 @@ export interface ShopManagementPageState {
   readonly loginStatuses: Readonly<Record<string, ShopLoginStatus>>
   readonly chrome: ChromeDetectionResult
   readonly status: 'idle' | 'loading' | 'ready' | 'error'
-  readonly error?: string
+  readonly error?: 'load-failed'
 }
 
 const initialPageState: ShopManagementPageState = {
@@ -120,12 +120,12 @@ export function createShopManagementModel(remote: ShopManagementRemote): {
         chrome,
         status: 'ready',
       })
-    } catch (error) {
+    } catch {
       if (request !== revision) return
       store.set({
         ...store.getSnapshot(),
         status: 'error',
-        error: error instanceof Error ? error.message : 'Failed to load shop configuration',
+        error: 'load-failed',
       })
     }
   }

@@ -60,4 +60,18 @@ describe('shop management page model', () => {
     expect(inspectLoginStatuses).toHaveBeenCalledTimes(2)
     expect(model.store.getSnapshot().loginStatuses).toEqual({ 'shop-1': 'login-required' })
   })
+
+  it('stores a stable load failure without exposing the Remote rejection text', async () => {
+    const { api, getState } = remote()
+    getState.mockRejectedValueOnce(new Error('host-internal-secret-detail'))
+    const model = createShopManagementModel(api)
+
+    await model.enter()
+
+    expect(model.store.getSnapshot()).toMatchObject({
+      status: 'error',
+      error: 'load-failed',
+    })
+    expect(JSON.stringify(model.store.getSnapshot())).not.toContain('host-internal-secret-detail')
+  })
 })

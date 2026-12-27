@@ -36,8 +36,7 @@ interface ShopManagementRemoteCarrier {
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'shop-management-ui: copy dictionaries')
-  const carrier = ctx.remote as unknown as ShopManagementRemoteCarrier
-  const remote = carrier.shopManagement
+  const remote = (ctx.remote as ShopManagementRemoteCarrier).shopManagement
   if (remote === undefined) return
   const model = createShopManagementModel(remote)
   const injected = (): ShopManagementSectionInjected => ({
