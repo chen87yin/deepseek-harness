@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for 2026-12-27-multi-shop-configuration-design.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/superpowers/specs/2026-12-27-multi-shop-configuration-design.md
+/multi-shop-configuration-design:
+  en: 57e9e8e09fe92488
+  zh: 13ae05ec9acb4b09
+/multi-shop-configuration-design/summary:
+  en: f39f684cc5314a86
+  zh: 351ad8a961c915f3
+/multi-shop-configuration-design/intent:
+  en: 0d696cdc839bcd37
+  zh: 6d299b14af48a87a
+/multi-shop-configuration-design/goals:
+  en: 4081bed0029324c1
+  zh: 84dbc8b6aa93c804
+/multi-shop-configuration-design/non-goals:
+  en: 370f61687c2b7582
+  zh: 31336f8f345a9dfa
+/multi-shop-configuration-design/responsibilities:
+  en: bf8b66a9074a3f0c
+  zh: 5c7bd20b94c0d3c3
+/multi-shop-configuration-design/responsibilities/multi-shop-configuration:
+  en: 3f4d993bf692df22
+  zh: ec38dadce864c8e4
+/multi-shop-configuration-design/responsibilities/independent-login-skill:
+  en: e80247ded624bda2
+  zh: e16068c4e2fcbaec
+/multi-shop-configuration-design/responsibilities/dsh-chrome:
+  en: 4fa0ebafba499a4d
+  zh: 8231c82799f88e1a
+/multi-shop-configuration-design/responsibilities/schedule-service:
+  en: 35b2bbc17b180ff6
+  zh: 5f821351c31f658d
+/multi-shop-configuration-design/user-experience:
+  en: 4c27eb6b9b71512f
+  zh: ff89f29ea303fe17
+/multi-shop-configuration-design/user-experience/settings-page:
+  en: a5332024c3eb260a
+  zh: dd58a0464890dbb2
+/multi-shop-configuration-design/user-experience/add-and-edit-shop:
+  en: 48f06b0ebebad3a0
+  zh: b46aa34599629746
+/multi-shop-configuration-design/user-experience/triggering-collection:
+  en: 6bda1e57c2a13b6b
+  zh: e7f8028d6fc5498f
+/multi-shop-configuration-design/user-experience/google-chrome-detection:
+  en: b7607ccbbf7ffee2
+  zh: 2014d99c1d6505c2
+/multi-shop-configuration-design/data-and-ownership:
+  en: 7009bb61f2939d29
+  zh: eb42bc49ef9d6718
+/multi-shop-configuration-design/failure-behavior:
+  en: d627564849db27a8
+  zh: 61f97fb0ebc65d4c
+/multi-shop-configuration-design/acceptance-criteria:
+  en: 06817bb97be6578b
+  zh: 28752fb840ab3255

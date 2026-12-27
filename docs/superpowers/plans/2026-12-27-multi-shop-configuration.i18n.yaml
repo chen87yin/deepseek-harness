@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for 2026-12-27-multi-shop-configuration.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/superpowers/plans/2026-12-27-multi-shop-configuration.md
+/multi-shop-configuration-implementation-plan:
+  en: 381c6105b683b99f
+  zh: 6c2298809a3d2477
+/multi-shop-configuration-implementation-plan/global-constraints:
+  en: 2923b56c9e5bb3c3
+  zh: 3f09c0d2a1d5c3bc
+/multi-shop-configuration-implementation-plan/review-focus:
+  en: 77b239552eb58890
+  zh: a1943ebac79ca05d
+/multi-shop-configuration-implementation-plan/review-focus/task-1-host-domain-catalog-and-durable-shop-store:
+  en: 31f3c0d089215877
+  zh: 8779e5d56a877107
+/multi-shop-configuration-implementation-plan/review-focus/task-2-password-storage-host-service-and-safe-remote-methods:
+  en: 26952f774d00cca6
+  zh: 49bddaa034416505
+/multi-shop-configuration-implementation-plan/review-focus/task-3-login-skill-boundary-and-schedule-integration:
+  en: b8dc0eaa4371b4b1
+  zh: 13486813c4afb521
+/multi-shop-configuration-implementation-plan/review-focus/task-4-google-chrome-discovery:
+  en: b56e26e1a93d1f48
+  zh: 9c1f762c11f23cf9
+/multi-shop-configuration-implementation-plan/review-focus/task-5-settings-package-and-transient-page-model:
+  en: 43e147a84320510f
+  zh: 0109c80d206892b7
+/multi-shop-configuration-implementation-plan/review-focus/task-6-settings-page-shop-editor-schedule-dialog-and-chrome-card:
+  en: b95e7d34beb28fac
+  zh: 970ffff96907b76f
+/multi-shop-configuration-implementation-plan/review-focus/task-7-bundle-profile-composition-documentation-and-final-verification:
+  en: 798f4464c884973e
+  zh: ff5f8147eaa563ac
