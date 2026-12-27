@@ -6,8 +6,10 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { NS, en, zh, type ShopManagementCopyKey } from './locales.ts'
 import { createShopManagementModel, type ShopManagementRemote } from './model.ts'
+import { ShopManagementPage, type ShopManagementSectionInjected } from './ShopManagementPage.tsx'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -19,15 +21,18 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 /** Services required before the Settings page registers. */
 export const inject = ['slots', 'locale', 'remote']
 
-/** Injected face consumed by the placeholder section and Task 6 controls. */
-export interface ShopManagementSectionInjected {
-  readonly hooks: { readonly page: ReturnType<typeof createShopManagementModel>['store'] }
-  enter(): Promise<void>
-}
+export type { ShopManagementSectionInjected }
 
 /** Browser carrier shape for the generated shop-management Remote. */
 interface ShopManagementRemoteCarrier {
   readonly shopManagement?: ShopManagementRemote
+}
+
+interface ShopWorkspace {
+  startSession(
+    workspaceId: undefined,
+    options: { readonly prompt: string },
+  ): void
 }
 
 /**
@@ -39,9 +44,42 @@ export function apply(ctx: ClientContext): void {
   const remote = (ctx.remote as ShopManagementRemoteCarrier).shopManagement
   if (remote === undefined) return
   const model = createShopManagementModel(remote)
+  const workspace = ctx.get('uiWorkspace') as ShopWorkspace | undefined
   const injected = (): ShopManagementSectionInjected => ({
     hooks: { page: model.store },
     enter: () => model.enter(),
+    saveShop: async (request) => {
+      const saved = await remote.saveShop(request)
+      await model.enter()
+      return saved
+    },
+    deleteShop: async (id) => {
+      await remote.deleteShop(id)
+      await model.enter()
+    },
+    startCollection: (shopId) => {
+      void remote.resolveCollectionPrompt([shopId]).then((prompt) => {
+        workspace?.startSession(undefined, { prompt })
+      })
+    },
+    loginShop: (shopId) => {
+      workspace?.startSession(undefined, {
+        prompt: [
+          'Use the configured independent platform login skill for exactly this shop.',
+          'Log in only; do not call platform data queries or collection tools.',
+          `shopId: ${JSON.stringify(shopId)}`,
+        ].join('\n'),
+      })
+    },
+    saveSchedule: async (request) => {
+      const saved = await remote.saveCollectionSchedule(request)
+      await model.enter()
+      return saved
+    },
+    rescanChrome: async () => {
+      const chrome = await remote.getChrome()
+      model.store.set({ ...model.store.getSnapshot(), chrome })
+    },
   })
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
@@ -50,5 +88,5 @@ export function apply(ctx: ClientContext): void {
     label: () => ctx.locale.bind(NS)('nav'),
     locale: NS,
     inject: injected,
-  }, () => null))
+  }, ShopManagementPage))
 }

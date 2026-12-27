@@ -9,9 +9,12 @@
     { "path": "../../../vendor/cordis" },
     { "path": "../../api/remotes/tsconfig.client.json" },
     { "path": "../../client/locale/tsconfig.client.json" },
+    { "path": "../../client/ui-primitives" },
     { "path": "../../client/store" },
     { "path": "../../client/ui-renderer" },
     { "path": "../../client/ui-settings/tsconfig.client.json" },
-    { "path": "../../client/ui-slots" }
+    { "path": "../../client/ui-slots" },
+    { "path": "../../client/ui-workspace/tsconfig.client.json" },
+    { "path": "../../downstream/shop-management/tsconfig.client.json" }
   ]
 }
