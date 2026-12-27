@@ -158,6 +158,10 @@ describe('ShopManagementService', () => {
       await expect(retryService.deleteShop(created.id)).rejects.toThrow('delete write failed')
       expect((await retryService.getState()).shops).toContainEqual(created)
       await expect(credentials.readRecord(credentialKey('shop-management', created.id))).resolves.toBeDefined()
+
+      await retryService.deleteShop(created.id)
+      expect((await retryService.getState()).shops).not.toContainEqual(created)
+      await expect(credentials.readRecord(credentialKey('shop-management', created.id))).resolves.toBeUndefined()
     } finally {
       storage.dispose()
     }
