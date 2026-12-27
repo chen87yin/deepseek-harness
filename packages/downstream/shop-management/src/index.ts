@@ -1,6 +1,13 @@
 import ShopManagementService from './service.ts'
 
 export {
+  defaultChromeDiscoveryInternals,
+  detectGoogleChrome,
+  type ChromeDetectionResult,
+  type ChromeDiscoveryInternals,
+  type ChromeVersionResult,
+} from './chrome.ts'
+export {
   ACCOUNT_TYPE_IDS,
   ACCOUNT_TYPE_MERCHANT,
   CATEGORY_ADVERTISING_MARKETING,

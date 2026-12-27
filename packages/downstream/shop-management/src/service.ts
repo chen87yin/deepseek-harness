@@ -11,6 +11,11 @@ import {
   SHOP_PLATFORM_IDS,
 } from './catalog.ts'
 import {
+  defaultChromeDiscoveryInternals,
+  detectGoogleChrome,
+  type ChromeDetectionResult,
+} from './chrome.ts'
+import {
   parseShopPassword,
   shopPasswordKey,
   shopPasswordRecord,
@@ -111,13 +116,19 @@ export class ShopManagementService extends TypertRemoteService {
   static inject = ['credentials']
   private readonly store: ShopStore
   private readonly loginSkillName: string
+  private readonly chromeDetect: typeof detectGoogleChrome
 
   /**
    * @param ctx - Host context with the credential service.
    * @param config - local store path.
    * @param store - durable store override for tests.
    */
-  constructor(ctx: Context, config: ShopManagementConfig, store: ShopStore = createShopStore(config.storeFile)) {
+  constructor(
+    ctx: Context,
+    config: ShopManagementConfig,
+    store: ShopStore = createShopStore(config.storeFile),
+    chromeDetect: typeof detectGoogleChrome = detectGoogleChrome,
+  ) {
     super(ctx, 'shopManagement')
     if (config.storeFile.trim().length === 0) {
       throw new TypeError('shop-management: storeFile must not be empty')
@@ -127,6 +138,7 @@ export class ShopManagementService extends TypertRemoteService {
     }
     this.store = store
     this.loginSkillName = config.loginSkillName.trim()
+    this.chromeDetect = chromeDetect
   }
 
   /**
@@ -358,6 +370,15 @@ export class ShopManagementService extends TypertRemoteService {
       loginAccount: shop.loginAccount,
       password,
     }
+  }
+
+  /**
+   * Detect whether Google Chrome is installed and report its version.
+   * @returns a read-only host discovery result.
+   */
+  @Remote
+  async getChrome(): Promise<ChromeDetectionResult> {
+    return await this.chromeDetect(defaultChromeDiscoveryInternals())
   }
 
   private get credentials(): CredentialProvider {
