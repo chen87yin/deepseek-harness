@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ShopManagementPage, type ShopManagementSectionProps } from '../src/client/ShopManagementPage.tsx'
@@ -23,14 +23,22 @@ const zh = {
   'page.saveSettings': '保存店铺设置',
   'page.allChangesSaved': '所有修改已保存',
   'page.unsavedChanges': '有未保存修改',
+  'page.collectionFailed': '无法开始采集，请重试。',
+  'editor.cancel': '取消',
   'status.logged-in': '已登录',
   'status.login-required': '未登录',
   'status.unavailable': '无法检测',
   'status.loading': '检测中',
+  'platform.jd': '京东',
+  'accountType.merchant': '商家账号',
   'chrome.installed': '已安装',
   'chrome.missing': '未安装',
   'chrome.version': '版本',
   'chrome.rescan': '重新扫描',
+  'schedule.save': '保存计划',
+  'schedule.taskTitle': '店铺数据采集',
+  'delete.confirm': '删除',
+  'delete.failed': '删除失败，请重试。',
 } as const
 
 function state(overrides: Partial<ShopManagementPageState> = {}): ShopManagementPageState {
@@ -62,8 +70,7 @@ function props(page: ShopManagementPageState, overrides: Partial<ShopManagementS
     enter: vi.fn(),
     saveShop: vi.fn(),
     deleteShop: vi.fn(),
-    startCollection: vi.fn(),
-    loginShop: vi.fn(),
+    startCollection: vi.fn(async () => {}),
     saveSchedule: vi.fn(),
     rescanChrome: vi.fn(),
     ...overrides,
@@ -71,19 +78,50 @@ function props(page: ShopManagementPageState, overrides: Partial<ShopManagementS
 }
 
 describe('ShopManagementPage', () => {
-  it('shows unavailable login state without starting login', async () => {
-    const loginShop = vi.fn()
-    render(<ShopManagementPage {...props(state(), { loginShop })} />)
+  it('shows unavailable login state without offering a login control', () => {
+    render(<ShopManagementPage {...props(state())} />)
     expect(screen.getByText('无法检测')).toBeTruthy()
-    expect(loginShop).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: '登录' })).toBeNull()
   })
 
   it('starts immediate collection with shop identifiers and no password', async () => {
-    const startCollection = vi.fn()
+    const startCollection = vi.fn(async () => {})
     render(<ShopManagementPage {...props(state(), { startCollection })} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: '立即采集' }))
     expect(startCollection).toHaveBeenCalledWith('shop-1')
     expect(JSON.stringify(startCollection.mock.calls)).not.toContain('saved-password')
+  })
+
+  it('searches localized platform and account-type labels', async () => {
+    render(<ShopManagementPage {...props(state())} />)
+    await userEvent.setup().type(screen.getByLabelText('搜索店铺'), '京东')
+    expect(screen.getByText('测试店铺')).toBeTruthy()
+  })
+
+  it('keeps the delete dialog open and reports localized failure', async () => {
+    const deleteShop = vi.fn(async () => { throw new Error('delete failed') })
+    render(<ShopManagementPage {...props(state(), { deleteShop })} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '删除' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '删除' }))
+    expect(await screen.findByText('删除失败，请重试。')).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('supplies a locale-owned title when creating the first schedule', async () => {
+    const saveSchedule = vi.fn(async () => ({ enabled: true, title: '店铺数据采集', time: '09:00', timeZone: 'Asia/Shanghai' }))
+    render(<ShopManagementPage {...props(state({ schedule: null }), { saveSchedule })} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '调整采集任务' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '保存计划' }))
+    expect(saveSchedule).toHaveBeenCalledWith(expect.objectContaining({ title: '店铺数据采集' }))
+  })
+
+  it('reports immediate-collection failure without an unhandled rejection', async () => {
+    const startCollection = vi.fn(async () => { throw new Error('collect failed') })
+    render(<ShopManagementPage {...props(state(), { startCollection })} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: '立即采集' }))
+    expect(await screen.findByText('无法开始采集，请重试。')).toBeTruthy()
   })
 })

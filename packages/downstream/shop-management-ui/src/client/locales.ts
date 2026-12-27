@@ -13,7 +13,6 @@ export const en = {
   'page.loginStatus': 'Login status',
   'page.actions': 'Actions',
   'page.immediateCollection': 'Collect now',
-  'page.login': 'Log in',
   'page.edit': 'Edit',
   'page.delete': 'Delete',
   'page.adjustSchedule': 'Adjust collection task',
@@ -22,6 +21,7 @@ export const en = {
   'page.unsavedChanges': 'Unsaved changes',
   'page.saveFailed': 'Could not save changes. Try again.',
   'page.loadFailed': 'Could not load shop configuration.',
+  'page.collectionFailed': 'Could not start collection. Try again.',
   'page.emptyTitle': 'No shop accounts configured',
   'page.emptyDescription': 'Add a platform account to start scheduled collection.',
   'platform.taobaoTmall': 'Taobao / Tmall',
@@ -67,10 +67,12 @@ export const en = {
   'schedule.enabled': 'Enable scheduled collection',
   'schedule.save': 'Save schedule',
   'schedule.cancel': 'Cancel',
+  'schedule.taskTitle': 'Multi-shop collection',
   'schedule.saveFailed': 'Could not save the schedule. Try again.',
   'delete.title': 'Delete shop account?',
   'delete.message': 'The saved platform password for this shop will also be removed.',
   'delete.confirm': 'Delete',
+  'delete.failed': 'Could not delete the shop. Try again.',
 } as const
 
 export const zh = {
@@ -84,7 +86,6 @@ export const zh = {
   'page.loginStatus': '登录状态',
   'page.actions': '操作',
   'page.immediateCollection': '立即采集',
-  'page.login': '登录',
   'page.edit': '编辑',
   'page.delete': '删除',
   'page.adjustSchedule': '调整采集任务',
@@ -93,6 +94,7 @@ export const zh = {
   'page.unsavedChanges': '有未保存修改',
   'page.saveFailed': '保存失败，请重试。',
   'page.loadFailed': '无法加载店铺配置。',
+  'page.collectionFailed': '无法开始采集，请重试。',
   'page.emptyTitle': '还没有店铺账号',
   'page.emptyDescription': '新增一个平台账号后即可开始定时采集。',
   'platform.taobaoTmall': '淘宝天猫',
@@ -138,10 +140,12 @@ export const zh = {
   'schedule.enabled': '启用定时采集',
   'schedule.save': '保存计划',
   'schedule.cancel': '取消',
+  'schedule.taskTitle': '店铺数据采集',
   'schedule.saveFailed': '保存失败，请重试。',
   'delete.title': '删除店铺账号？',
   'delete.message': '该店铺保存的平台登录密码也会一并删除。',
   'delete.confirm': '删除',
+  'delete.failed': '删除失败，请重试。',
 } as const
 
 /** Dictionary keys supplied to localized registrations. */

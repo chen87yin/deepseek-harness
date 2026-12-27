@@ -17,6 +17,7 @@ const zh = {
   'editor.passwordUnchanged': '留空表示不修改',
   'editor.save': '保存账号',
   'editor.cancel': '取消',
+  'editor.scheduledCollection': '登录成功后开启定时采集',
 } as const
 
 function props(overrides: Partial<ShopEditorProps> = {}): ShopEditorProps {
@@ -29,6 +30,11 @@ function props(overrides: Partial<ShopEditorProps> = {}): ShopEditorProps {
 }
 
 describe('ShopEditor', () => {
+  it('shows the scheduled-collection label exactly once', () => {
+    render(<ShopEditor {...props()} />)
+    expect(screen.getByRole('switch', { name: '登录成功后开启定时采集' })).toBeTruthy()
+  })
+
   it('keeps password input local, saves it once, and clears it after success', async () => {
     const onSave = vi.fn(async () => ({}))
     render(<ShopEditor {...props({ onSave })} />)

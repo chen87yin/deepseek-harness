@@ -35,8 +35,7 @@ export interface ShopManagementSectionInjected {
   enter(): Promise<void>
   saveShop(request: ShopSaveRequest): Promise<ShopRecord>
   deleteShop(id: string): Promise<void>
-  startCollection(shopId: string): void
-  loginShop(shopId: string): void
+  startCollection(shopId: string): Promise<void>
   saveSchedule(request: SaveCollectionScheduleRequest): Promise<CollectionScheduleRecord>
   rescanChrome(): Promise<void>
 }
@@ -56,7 +55,6 @@ export function ShopManagementPage({
   saveShop,
   deleteShop,
   startCollection,
-  loginShop,
   saveSchedule,
   rescanChrome,
 }: ShopManagementSectionProps) {
@@ -69,12 +67,19 @@ export function ShopManagementPage({
   const [toggles, setToggles] = useState<Readonly<Record<string, boolean>>>({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
+  const [collectionError, setCollectionError] = useState(false)
+  const [deleteFailed, setDeleteFailed] = useState(false)
 
   useEffect(() => { void enter() }, [enter])
 
   const platforms = useMemo(() => [...new Set(page.shops.map(shop => shop.platformId))], [page.shops])
   const filtered = useMemo(() => page.shops.filter(shop => (tab === 'all' || shop.platformId === tab)
-    && `${shop.shopName} ${shop.loginAccount}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())), [page.shops, query, tab])
+    && [
+      shop.shopName,
+      shop.loginAccount,
+      t(`platform.${shop.platformId}` as ShopManagementCopyKey),
+      t(`accountType.${shop.accountTypeId}` as ShopManagementCopyKey),
+    ].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())), [page.shops, query, tab, t])
 
   const toggleFor = (shop: ShopRecord): boolean => toggles[shop.id] ?? shop.scheduledCollection
   const dirty = page.shops.some(shop => toggleFor(shop) !== shop.scheduledCollection)
@@ -175,8 +180,11 @@ export function ShopManagementPage({
                 </span>
                 <span role="cell" className={css.status}>{t(`status.${page.loginStatuses[shop.id] ?? 'loading'}`)}</span>
                 <span role="cell" className={css.actions}>
-                  <Button size="sm" icon={<IconPlayOutlineRegular />} aria-label={t('page.immediateCollection')} disabled={!toggleFor(shop)} onClick={() => { startCollection(shop.id) }} />
-                  <Button size="sm" icon={<IconEditOutlineRegular />} aria-label={t('page.login')} onClick={() => { loginShop(shop.id) }} />
+                  <Button size="sm" icon={<IconPlayOutlineRegular />} aria-label={t('page.immediateCollection')} disabled={!toggleFor(shop)}
+                    onClick={() => {
+                      setCollectionError(false)
+                      void startCollection(shop.id).catch(() => { setCollectionError(true) })
+                    }} />
                   <Button size="sm" icon={<IconEditOutlineRegular />} aria-label={t('page.edit')} onClick={() => { setEditing(shop) }} />
                   <Button size="sm" icon={<IconTrashOutlineRegular />} aria-label={t('page.delete')} onClick={() => { setDeleting(shop) }} />
                 </span>
@@ -188,7 +196,7 @@ export function ShopManagementPage({
       <ChromeCard chrome={page.chrome} t={t} onRescan={rescanChrome} />
 
       <footer className={css.footer}>
-        <span>{error ? t('page.saveFailed') : dirty ? t('page.unsavedChanges') : t('page.allChangesSaved')}</span>
+        <span>{collectionError ? t('page.collectionFailed') : error ? t('page.saveFailed') : dirty ? t('page.unsavedChanges') : t('page.allChangesSaved')}</span>
         <Button variant="primary" disabled={!dirty || saving} onClick={() => { void saveAll() }}>{t('page.saveSettings')}</Button>
       </footer>
 
@@ -202,14 +210,20 @@ export function ShopManagementPage({
       )}
       <Modal
         open={deleting !== null}
-        onClose={() => { setDeleting(null) }}
+        onClose={() => { setDeleteFailed(false); setDeleting(null) }}
         closeLabel={t('editor.cancel')}
         title={t('delete.title')}
-        description={t('delete.message')}
+        description={deleteFailed ? t('delete.failed') : t('delete.message')}
         footer={(
           <>
-            <Button variant="outline" onClick={() => { setDeleting(null) }}>{t('editor.cancel')}</Button>
-            <Button variant="primary" onClick={() => { if (deleting !== null) void deleteShop(deleting.id).then(() => { setDeleting(null) }) }}>{t('delete.confirm')}</Button>
+            <Button variant="outline" onClick={() => { setDeleteFailed(false); setDeleting(null) }}>{t('editor.cancel')}</Button>
+            <Button variant="primary" onClick={() => {
+              if (deleting === null) return
+              setDeleteFailed(false)
+              void deleteShop(deleting.id)
+                .then(() => { setDeleting(null) })
+                .catch(() => { setDeleteFailed(true) })
+            }}>{t('delete.confirm')}</Button>
           </>
         )}
       />

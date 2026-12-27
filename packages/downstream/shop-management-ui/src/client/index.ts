@@ -57,19 +57,9 @@ export function apply(ctx: ClientContext): void {
       await remote.deleteShop(id)
       await model.enter()
     },
-    startCollection: (shopId) => {
-      void remote.resolveCollectionPrompt([shopId]).then((prompt) => {
-        workspace?.startSession(undefined, { prompt })
-      })
-    },
-    loginShop: (shopId) => {
-      workspace?.startSession(undefined, {
-        prompt: [
-          'Use the configured independent platform login skill for exactly this shop.',
-          'Log in only; do not call platform data queries or collection tools.',
-          `shopId: ${JSON.stringify(shopId)}`,
-        ].join('\n'),
-      })
+    startCollection: async (shopId) => {
+      const prompt = await remote.resolveCollectionPrompt([shopId])
+      workspace?.startSession(undefined, { prompt })
     },
     saveSchedule: async (request) => {
       const saved = await remote.saveCollectionSchedule(request)

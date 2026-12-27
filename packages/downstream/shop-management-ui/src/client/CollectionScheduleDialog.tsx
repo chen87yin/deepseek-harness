@@ -36,7 +36,7 @@ export function CollectionScheduleDialog({ schedule, t, onSave, onClose }: Colle
     setSaving(true)
     setError(false)
     try {
-      await onSave({ enabled, title: schedule?.title || '', time, timeZone })
+      await onSave({ enabled, title: schedule?.title || t('schedule.taskTitle'), time, timeZone })
       onClose()
     } catch {
       setError(true)

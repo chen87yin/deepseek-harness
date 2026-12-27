@@ -162,7 +162,6 @@ export function ShopEditor({ initial, t, onSave, onClose }: ShopEditorProps) {
         </fieldset>
         <div className={css.editorSwitch}>
           <Switch checked={scheduledCollection} onChange={setScheduledCollection} label={t('editor.scheduledCollection')} />
-          <span>{t('editor.scheduledCollection')}</span>
         </div>
         {error && <p className={css.error} role="alert">{categories.length === 0 ? t('editor.validationCategory') : t('editor.saveFailed')}</p>}
         <div className={css.editorActions}>
