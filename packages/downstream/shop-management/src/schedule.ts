@@ -63,6 +63,11 @@ export interface CollectionScheduleBackend {
     readonly action: 'update' | 'delete'
     readonly patch?: CollectionSchedulePatch
   }): Promise<unknown>
+  /**
+   * List Host Schedule tasks for orphan reconciliation.
+   * @returns tasks with their identities and stored prompts.
+   */
+  list(): Promise<readonly { readonly id: string; readonly prompt?: string }[]>
 }
 
 /** Client request accepted when saving the shared collection schedule. */
@@ -107,10 +112,12 @@ export function buildCollectionScheduleTaskRequest(input: {
   readonly timeZone: string
   readonly loginSkillName: string
   readonly shops: readonly CollectionPromptShop[]
+  readonly scheduleKey?: string
 }): CollectionScheduleTaskRequest {
+  const prompt = buildCollectionPrompt({ loginSkillName: input.loginSkillName, shops: input.shops })
   return {
     title: input.title,
-    prompt: buildCollectionPrompt({ loginSkillName: input.loginSkillName, shops: input.shops }),
+    prompt: input.scheduleKey === undefined ? prompt : `${prompt}\nscheduleKey: ${input.scheduleKey}`,
     timing: {
       kind: 'daily',
       daily: { time: `${input.time}:00`, time_zone: input.timeZone },

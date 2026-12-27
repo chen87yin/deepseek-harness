@@ -46,6 +46,8 @@ export interface CollectionScheduleRecord {
   readonly timeZone: string
   /** Existing Schedule task identity, populated by the Schedule integration. */
   readonly scheduleId?: string
+  /** Durable reconciliation marker used while a Schedule task is being created or adopted. */
+  readonly scheduleKey?: string
 }
 
 /** Complete persisted multi-shop configuration. */

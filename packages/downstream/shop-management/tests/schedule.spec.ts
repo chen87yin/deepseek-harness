@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -24,6 +25,7 @@ interface CredentialHarness {
 interface ScheduleHarness {
   readonly create: ReturnType<typeof vi.fn>
   readonly edit: ReturnType<typeof vi.fn>
+  readonly list: ReturnType<typeof vi.fn>
 }
 
 function credentialHarness(): CredentialHarness {
@@ -52,6 +54,7 @@ function scheduleHarness(): ScheduleHarness {
       id: request.id,
       code: 'schedule_not_found',
     })),
+    list: vi.fn(async () => []),
   }
 }
 
@@ -135,12 +138,13 @@ describe('collection schedule', () => {
         if (request.action === 'delete') deleted.push(request.id)
         return { id: request.id, code: 'ok' }
       }),
+      list: vi.fn(async () => []),
     }
     let fail = true
     const store: ShopStore = {
       load: async () => storage.store.load(),
       save: async (document) => {
-        if (fail) {
+        if (fail && document.schedule?.scheduleId !== undefined) {
           fail = false
           throw new Error('schedule write failed')
         }
@@ -166,6 +170,84 @@ describe('collection schedule', () => {
       expect(saved.scheduleId).toBe('schedule-second')
       expect(schedule.create).toHaveBeenCalledTimes(2)
       expect((await service.getState()).schedule?.scheduleId).toBe('schedule-second')
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('recovers an orphaned Schedule task by durable marker when rollback deletion fails', async () => {
+    const storage = temporaryStore()
+    const credentials = credentialHarness()
+    const created: Array<{ readonly id: string; readonly prompt: string }> = []
+    const schedule: ScheduleHarness = {
+      create: vi.fn(async (request: { readonly prompt: string }) => {
+        const id = `schedule-${created.length + 1}`
+        created.push({ id, prompt: request.prompt })
+        return { id }
+      }),
+      edit: vi.fn(async (request: { readonly action: string }) => {
+        if (request.action === 'delete') throw new Error('rollback unavailable')
+        return { id: 'orphan', code: 'ok' }
+      }),
+      list: vi.fn(async () => created),
+    }
+    let failIdSave = true
+    const store: ShopStore = {
+      load: async () => storage.store.load(),
+      save: async (document) => {
+        if (failIdSave && document.schedule?.scheduleId !== undefined) {
+          failIdSave = false
+          throw new Error('schedule id save failed')
+        }
+        await storage.store.save(document)
+      },
+    }
+    const service = serviceWithStore(store, credentials, schedule)
+    try {
+      await expect(service.saveCollectionSchedule({
+        enabled: true,
+        time: '09:00',
+        timeZone: 'Asia/Shanghai',
+        title: '店铺数据采集',
+      })).rejects.toBeInstanceOf(ShopManagementError)
+
+      const recovered = serviceWithStore(storage.store, credentials, schedule)
+      const saved = await recovered.saveCollectionSchedule({
+        enabled: true,
+        time: '09:00',
+        timeZone: 'Asia/Shanghai',
+        title: '店铺数据采集',
+      })
+      expect(saved.scheduleId).toBe('schedule-1')
+      expect(schedule.create).toHaveBeenCalledOnce()
+      expect(schedule.list).toHaveBeenCalled()
+      expect(schedule.edit).toHaveBeenCalledWith(expect.objectContaining({ action: 'update' }))
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('reads a previous same-version schedule that has no title', async () => {
+    const storage = temporaryStore()
+    try {
+      await writeFile(storage.file, JSON.stringify({
+        version: 1,
+        shops: [],
+        schedule: {
+          enabled: true,
+          time: '09:00',
+          timeZone: 'Asia/Shanghai',
+          scheduleId: 'schedule-legacy',
+        },
+      }))
+      const document = await storage.store.load()
+      expect(document.schedule).toMatchObject({
+        enabled: true,
+        time: '09:00',
+        timeZone: 'Asia/Shanghai',
+        scheduleId: 'schedule-legacy',
+        title: '',
+      })
     } finally {
       storage.dispose()
     }

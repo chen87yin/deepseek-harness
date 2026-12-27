@@ -236,13 +236,13 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async resolveCollectionPrompt(shopIds: readonly ShopId[]): Promise<string> {
-    if (shopIds.length === 0) throw new ShopManagementError('至少选择一家店铺')
+    if (shopIds.length === 0) throw new ShopManagementError('SHOP_MANAGEMENT_NO_SHOPS_SELECTED')
     const document = await this.store.load()
     const byId = new Map(document.shops.map(shop => [shop.id, shop]))
     const selected = shopIds.map((shopId) => {
       const shop = byId.get(shopId)
       if (shop === undefined || !shop.scheduledCollection) {
-        throw new ShopManagementError('所选店铺不存在或未启用定时采集')
+        throw new ShopManagementError('SHOP_MANAGEMENT_SHOP_NOT_FOUND_OR_DISABLED')
       }
       return shop
     })
@@ -269,32 +269,49 @@ export class ShopManagementService extends TypertRemoteService {
     const enabled = request.enabled
     const document = await this.store.load()
     const backend = this.scheduleBackend()
-    const schedule: {
-      readonly enabled: boolean
-      readonly title: string
-      readonly time: string
-      readonly timeZone: string
-      scheduleId?: string
-    } = {
+    const previous = document.schedule
+    let schedule: CollectionScheduleRecord = {
       enabled,
       title,
       time,
       timeZone,
-      ...document.schedule?.scheduleId === undefined ? {} : { scheduleId: document.schedule.scheduleId },
+      ...previous?.scheduleId === undefined ? {} : { scheduleId: previous.scheduleId },
+      ...previous?.scheduleKey === undefined ? {} : { scheduleKey: previous.scheduleKey },
     }
     if (enabled) {
       if (backend === undefined) throw new ShopManagementError('定时服务不可用')
-      const task = buildCollectionScheduleTaskRequest({
-        title,
-        time,
-        timeZone,
-        loginSkillName: this.loginSkillName,
-        shops: collectionPromptShops(document.shops),
-      })
       if (schedule.scheduleId === undefined) {
-        const created = await backend.create(task)
-        schedule.scheduleId = created.id
+        const scheduleKey = schedule.scheduleKey ?? newScheduleKey()
+        schedule = { ...schedule, scheduleKey }
+        await this.store.save({ ...document, schedule })
+        const task = buildCollectionScheduleTaskRequest({
+          title,
+          time,
+          timeZone,
+          loginSkillName: this.loginSkillName,
+          shops: collectionPromptShops(document.shops),
+          scheduleKey,
+        })
+        const orphan = await this.findOrphanedTask(backend, scheduleKey)
+        if (orphan === undefined) {
+          const created = await backend.create(task)
+          schedule = { ...schedule, scheduleId: created.id }
+        } else {
+          await backend.edit({
+            id: orphan.id,
+            action: 'update',
+            patch: { title: task.title, prompt: task.prompt, timing: task.timing, active: true },
+          })
+          schedule = { ...schedule, scheduleId: orphan.id }
+        }
       } else {
+        const task = buildCollectionScheduleTaskRequest({
+          title,
+          time,
+          timeZone,
+          loginSkillName: this.loginSkillName,
+          shops: collectionPromptShops(document.shops),
+        })
         await backend.edit({
           id: schedule.scheduleId,
           action: 'update',
@@ -304,6 +321,9 @@ export class ShopManagementService extends TypertRemoteService {
     } else if (schedule.scheduleId !== undefined) {
       if (backend === undefined) throw new ShopManagementError('定时服务不可用')
       await backend.edit({ id: schedule.scheduleId, action: 'update', patch: { active: false } })
+    } else if (backend !== undefined && schedule.scheduleKey !== undefined) {
+      const orphan = await this.findOrphanedTask(backend, schedule.scheduleKey)
+      if (orphan !== undefined) await backend.edit({ id: orphan.id, action: 'delete' })
     }
     try {
       await this.store.save({ ...document, schedule })
@@ -367,12 +387,23 @@ export class ShopManagementService extends TypertRemoteService {
       await backend.edit({
         id: schedule.scheduleId,
         action: 'update',
-        patch: { title: task.title, prompt: task.prompt },
+        patch: {
+          ...schedule.title.length === 0 ? {} : { title: task.title },
+          prompt: task.prompt,
+        },
       })
     } catch (error) {
       if (error instanceof ShopManagementError) throw error
       throw new ShopManagementError('店铺已保存，但采集计划同步失败，请重试')
     }
+  }
+
+  private async findOrphanedTask(
+    backend: CollectionScheduleBackend,
+    scheduleKey: string,
+  ): Promise<{ readonly id: string } | undefined> {
+    const tasks = await backend.list()
+    return tasks.find(task => task.prompt?.includes(`scheduleKey: ${scheduleKey}`))
   }
 
   private async coordinatePassword(id: ShopId, password: string | undefined): Promise<string | undefined> {
@@ -385,6 +416,10 @@ export class ShopManagementService extends TypertRemoteService {
 
 function newShopId(): ShopId {
   return brandString<ShopId>(`shop-${randomUUID()}`)
+}
+
+function newScheduleKey(): string {
+  return `schedule-${randomUUID()}`
 }
 
 function upsertShop(shops: readonly ShopRecord[], next: ShopRecord): readonly ShopRecord[] {

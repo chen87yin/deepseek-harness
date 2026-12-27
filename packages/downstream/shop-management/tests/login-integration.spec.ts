@@ -99,4 +99,27 @@ describe('login status inspection', () => {
       storage.dispose()
     }
   })
+
+  it('rejects an empty immediate collection prompt with a stable non-localized code', async () => {
+    const storage = temporaryStore()
+    const service = serviceWithStore(storage.store, credentialHarness())
+    try {
+      await expect(service.resolveCollectionPrompt([]))
+        .rejects.toMatchObject({ message: 'SHOP_MANAGEMENT_NO_SHOPS_SELECTED' })
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('reports a disabled shop selection with a stable non-localized code', async () => {
+    const storage = temporaryStore()
+    const service = serviceWithStore(storage.store, credentialHarness())
+    try {
+      const shop = await service.saveShop({ ...request(), scheduledCollection: false })
+      await expect(service.resolveCollectionPrompt([shop.id]))
+        .rejects.toMatchObject({ message: 'SHOP_MANAGEMENT_SHOP_NOT_FOUND_OR_DISABLED' })
+    } finally {
+      storage.dispose()
+    }
+  })
 })
