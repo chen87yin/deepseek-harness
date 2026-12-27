@@ -8,6 +8,9 @@ type DetectionResult = { installed: false } | { installed: true; version: string
 interface FakeChromeInternals {
   readonly platform: NodeJS.Platform
   readonly candidatePath: string
+  readonly searchPath: string
+  readonly baseCandidates: readonly string[]
+  readonly expectedCandidates: readonly string[]
   readonly candidateExists: boolean
   readonly versionOutput: string
   readonly versionExitCode: number
@@ -21,12 +24,23 @@ function fakeChrome(overrides: Partial<FakeChromeInternals> = {}): {
   const options: FakeChromeInternals = {
     platform: 'win32',
     candidatePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    searchPath: '',
+    baseCandidates: [],
+    expectedCandidates: [],
     candidateExists: true,
     versionOutput: 'Google Chrome 139.0.7258.67',
     versionExitCode: 0,
     ...overrides,
   }
-  const stat = vi.fn(async () => options.candidateExists ? { isFile: () => true } : undefined)
+  const resolvedBase = options.baseCandidates.length > 0
+    ? options.baseCandidates
+    : [options.candidatePath]
+  const stat = vi.fn(async (candidate: string) => {
+    const expected = options.expectedCandidates.length > 0
+      ? options.expectedCandidates
+      : resolvedBase
+    return options.candidateExists && expected.includes(candidate) ? { isFile: () => true } : undefined
+  })
   const runVersion = vi.fn(async () => ({
     stdout: options.versionOutput,
     code: options.versionExitCode,
@@ -36,7 +50,10 @@ function fakeChrome(overrides: Partial<FakeChromeInternals> = {}): {
     runVersion,
     internals: {
       platform: options.platform,
-      path: () => options.candidatePath,
+      path: () => options.searchPath,
+      baseCandidates: () => options.baseCandidates.length > 0
+        ? options.baseCandidates
+        : options.expectedCandidates.length > 0 ? [] : [options.candidatePath],
       stat,
       runVersion,
     },
@@ -58,6 +75,20 @@ describe('Google Chrome discovery', () => {
       versionOutput: 'Chromium 138.0.7204.0',
     })
     await expect(detectGoogleChrome(internals)).resolves.toEqual({ installed: false })
+  })
+
+  it('finds Chrome through PATH directories by joining the platform executable name', async () => {
+    const { internals } = fakeChrome({
+      platform: 'win32',
+      candidatePath: 'C:\\tools\\unrelated.exe',
+      searchPath: 'C:\\bin;D:\\tools',
+      baseCandidates: [],
+      expectedCandidates: ['C:\\bin\\chrome.exe'],
+    })
+    await expect(detectGoogleChrome(internals)).resolves.toEqual({
+      installed: true,
+      version: '139.0.7258.67',
+    })
   })
 
   it('exposes Chrome discovery through getChrome with injected internals', async () => {

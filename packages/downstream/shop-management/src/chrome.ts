@@ -28,6 +28,8 @@ export interface ChromeDiscoveryInternals {
   readonly platform: NodeJS.Platform
   /** Search path used for PATH-resolved candidates. */
   path(): string
+  /** Platform install-location candidates, resolved outside the function. */
+  baseCandidates(platform: NodeJS.Platform): readonly string[]
   /** Resolve one candidate; undefined means the executable is absent. */
   stat(candidate: string): Promise<{ isFile(): boolean } | undefined>
   /** Run one candidate with `--version`; implementations capture failures as non-zero codes. */
@@ -42,6 +44,7 @@ export function defaultChromeDiscoveryInternals(): ChromeDiscoveryInternals {
   return {
     platform: process.platform,
     path: () => process.env.PATH ?? '',
+    baseCandidates: knownCandidates,
     stat: async (candidate) => {
       try {
         return await statFile(candidate)
@@ -85,8 +88,16 @@ export async function detectGoogleChrome(internals: ChromeDiscoveryInternals): P
 }
 
 function chromeCandidates(internals: ChromeDiscoveryInternals): readonly string[] {
-  const pathCandidates = internals.path().length === 0 ? [] : internals.path().split(delimiter)
-  return [...knownCandidates(internals.platform), ...pathCandidates]
+  const pathCandidates = internals.path().length === 0
+    ? []
+    : internals.path().split(delimiter).flatMap(directory => pathExecutables(internals.platform).map(name => join(directory, name)))
+  return [...new Set([...internals.baseCandidates(internals.platform), ...pathCandidates])]
+}
+
+function pathExecutables(platform: NodeJS.Platform): readonly string[] {
+  if (platform === 'win32') return ['chrome.exe']
+  if (platform === 'darwin') return ['Google Chrome']
+  return ['google-chrome', 'google-chrome-stable', 'chrome']
 }
 
 function knownCandidates(platform: NodeJS.Platform): readonly string[] {
