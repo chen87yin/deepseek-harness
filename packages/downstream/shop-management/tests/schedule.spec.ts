@@ -11,7 +11,7 @@ import {
   PLATFORM_JD,
 } from '../src/catalog.ts'
 import { createShopStore, type ShopStore } from '../src/store.ts'
-import { ShopManagementService, type ShopSaveRequest } from '../src/service.ts'
+import { ShopManagementError, ShopManagementService, type ShopSaveRequest } from '../src/service.ts'
 import { buildCollectionPrompt } from '../src/schedule.ts'
 import type { CollectionCategoryId, ShopId } from '../src/types.ts'
 
@@ -109,11 +109,63 @@ describe('collection schedule', () => {
     const service = serviceWithStore(storage.store, credentials, schedule)
     try {
       const created = await service.saveShop(request())
-      await service.saveCollectionSchedule({ enabled: true, time: '09:00', timeZone: 'Asia/Shanghai' })
+      await service.saveCollectionSchedule({
+        enabled: true,
+        time: '09:00',
+        timeZone: 'Asia/Shanghai',
+        title: '店铺数据采集',
+      })
       expect(schedule.create).toHaveBeenCalledOnce()
+      expect(schedule.create).toHaveBeenCalledWith(expect.objectContaining({ title: '店铺数据采集' }))
 
       await service.saveShop({ ...request(), id: created.id, shopName: '改名店铺' })
       expect(schedule.edit).toHaveBeenCalledWith(expect.objectContaining({ action: 'update' }))
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('removes a newly created Schedule task when the local schedule save fails and succeeds on retry', async () => {
+    const storage = temporaryStore()
+    const credentials = credentialHarness()
+    const deleted: string[] = []
+    const schedule: ScheduleHarness = {
+      create: vi.fn(async () => ({ id: deleted.length === 0 ? 'schedule-first' : 'schedule-second' })),
+      edit: vi.fn(async (request: { readonly id: string; readonly action: string }) => {
+        if (request.action === 'delete') deleted.push(request.id)
+        return { id: request.id, code: 'ok' }
+      }),
+    }
+    let fail = true
+    const store: ShopStore = {
+      load: async () => storage.store.load(),
+      save: async (document) => {
+        if (fail) {
+          fail = false
+          throw new Error('schedule write failed')
+        }
+        await storage.store.save(document)
+      },
+    }
+    const service = serviceWithStore(store, credentials, schedule)
+    try {
+      await expect(service.saveCollectionSchedule({
+        enabled: true,
+        time: '09:00',
+        timeZone: 'Asia/Shanghai',
+        title: '店铺数据采集',
+      })).rejects.toBeInstanceOf(ShopManagementError)
+      expect(deleted).toEqual(['schedule-first'])
+
+      const saved = await service.saveCollectionSchedule({
+        enabled: true,
+        time: '09:00',
+        timeZone: 'Asia/Shanghai',
+        title: '店铺数据采集',
+      })
+      expect(saved.scheduleId).toBe('schedule-second')
+      expect(schedule.create).toHaveBeenCalledTimes(2)
+      expect((await service.getState()).schedule?.scheduleId).toBe('schedule-second')
     } finally {
       storage.dispose()
     }

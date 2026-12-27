@@ -66,6 +66,9 @@ function parseSchedule(value: unknown): CollectionScheduleRecord | null {
   if (typeof value !== 'object') throw new Error('shop-management: invalid schedule')
   const record = value as Record<string, unknown>
   if (typeof record.enabled !== 'boolean') throw new Error('shop-management: invalid schedule enabled flag')
+  if (typeof record.title !== 'string' || record.title.trim().length === 0) {
+    throw new Error('shop-management: invalid schedule title')
+  }
   if (typeof record.time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(record.time)) {
     throw new Error('shop-management: invalid schedule time')
   }
@@ -77,6 +80,7 @@ function parseSchedule(value: unknown): CollectionScheduleRecord | null {
   }
   return {
     enabled: record.enabled,
+    title: record.title,
     time: record.time,
     timeZone: record.timeZone,
     ...record.scheduleId === undefined ? {} : { scheduleId: record.scheduleId },

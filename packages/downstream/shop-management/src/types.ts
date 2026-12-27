@@ -38,6 +38,8 @@ export interface ShopRecord {
 export interface CollectionScheduleRecord {
   /** Whether the shared schedule is enabled. */
   readonly enabled: boolean
+  /** Locale-owned task title supplied by the Client. */
+  readonly title: string
   /** Local wall-clock time in HH:mm form. */
   readonly time: string
   /** IANA time zone used by the schedule. */

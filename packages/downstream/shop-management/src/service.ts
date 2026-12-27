@@ -236,8 +236,16 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async resolveCollectionPrompt(shopIds: readonly ShopId[]): Promise<string> {
+    if (shopIds.length === 0) throw new ShopManagementError('至少选择一家店铺')
     const document = await this.store.load()
-    const selected = document.shops.filter(shop => shopIds.includes(shop.id))
+    const byId = new Map(document.shops.map(shop => [shop.id, shop]))
+    const selected = shopIds.map((shopId) => {
+      const shop = byId.get(shopId)
+      if (shop === undefined || !shop.scheduledCollection) {
+        throw new ShopManagementError('所选店铺不存在或未启用定时采集')
+      }
+      return shop
+    })
     return buildCollectionPrompt({
       loginSkillName: this.loginSkillName,
       shops: selected.map(shop => ({
@@ -255,13 +263,21 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async saveCollectionSchedule(request: SaveCollectionScheduleRequest): Promise<CollectionScheduleRecord> {
+    const title = validateNonEmpty(request.title, '任务名称')
     const time = validateScheduleTime(request.time)
     const timeZone = validateNonEmpty(request.timeZone, '时区')
     const enabled = request.enabled
     const document = await this.store.load()
     const backend = this.scheduleBackend()
-    const schedule: { readonly enabled: boolean; readonly time: string; readonly timeZone: string; scheduleId?: string } = {
+    const schedule: {
+      readonly enabled: boolean
+      readonly title: string
+      readonly time: string
+      readonly timeZone: string
+      scheduleId?: string
+    } = {
       enabled,
+      title,
       time,
       timeZone,
       ...document.schedule?.scheduleId === undefined ? {} : { scheduleId: document.schedule.scheduleId },
@@ -269,6 +285,7 @@ export class ShopManagementService extends TypertRemoteService {
     if (enabled) {
       if (backend === undefined) throw new ShopManagementError('定时服务不可用')
       const task = buildCollectionScheduleTaskRequest({
+        title,
         time,
         timeZone,
         loginSkillName: this.loginSkillName,
@@ -288,7 +305,19 @@ export class ShopManagementService extends TypertRemoteService {
       if (backend === undefined) throw new ShopManagementError('定时服务不可用')
       await backend.edit({ id: schedule.scheduleId, action: 'update', patch: { active: false } })
     }
-    await this.store.save({ ...document, schedule })
+    try {
+      await this.store.save({ ...document, schedule })
+    } catch (error) {
+      if (schedule.scheduleId !== undefined && document.schedule?.scheduleId === undefined) {
+        try {
+          await backend?.edit({ id: schedule.scheduleId, action: 'delete' })
+        } catch {
+          throw new ShopManagementError('保存采集计划失败，且未能清理已创建的定时任务，请重试')
+        }
+      }
+      if (error instanceof ShopManagementError) throw error
+      throw new ShopManagementError('保存采集计划失败，请重试')
+    }
     return schedule
   }
 
@@ -328,6 +357,7 @@ export class ShopManagementService extends TypertRemoteService {
     const backend = this.scheduleBackend()
     if (backend === undefined) throw new ShopManagementError('店铺已保存，但采集计划同步服务不可用')
     const task = buildCollectionScheduleTaskRequest({
+      title: schedule.title,
       time: schedule.time,
       timeZone: schedule.timeZone,
       loginSkillName: this.loginSkillName,

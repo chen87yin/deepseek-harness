@@ -60,8 +60,8 @@ export interface CollectionScheduleBackend {
    */
   edit(request: {
     readonly id: string
-    readonly action: 'update'
-    readonly patch: CollectionSchedulePatch
+    readonly action: 'update' | 'delete'
+    readonly patch?: CollectionSchedulePatch
   }): Promise<unknown>
 }
 
@@ -69,6 +69,8 @@ export interface CollectionScheduleBackend {
 export interface SaveCollectionScheduleRequest {
   /** Whether the shared schedule is enabled. */
   readonly enabled: boolean
+  /** Locale-owned task title supplied by the Client. */
+  readonly title: string
   /** Local wall-clock time in HH:mm form. */
   readonly time: string
   /** IANA time zone used by the schedule. */
@@ -100,13 +102,14 @@ export function buildCollectionPrompt(input: CollectionPromptInput): string {
  * @returns a `new`-target daily task request.
  */
 export function buildCollectionScheduleTaskRequest(input: {
+  readonly title: string
   readonly time: string
   readonly timeZone: string
   readonly loginSkillName: string
   readonly shops: readonly CollectionPromptShop[]
 }): CollectionScheduleTaskRequest {
   return {
-    title: '店铺数据采集',
+    title: input.title,
     prompt: buildCollectionPrompt({ loginSkillName: input.loginSkillName, shops: input.shops }),
     timing: {
       kind: 'daily',

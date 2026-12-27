@@ -9,7 +9,7 @@ import {
   PLATFORM_DOUYIN,
 } from '../src/catalog.ts'
 import { createShopStore, type ShopStore } from '../src/store.ts'
-import { ShopManagementService, type ShopSaveRequest } from '../src/service.ts'
+import { ShopManagementError, ShopManagementService, type ShopSaveRequest } from '../src/service.ts'
 
 interface CredentialHarness {
   readonly readRecord: ReturnType<typeof vi.fn>
@@ -84,6 +84,17 @@ describe('login status inspection', () => {
       await expect(service.inspectLoginStatuses()).resolves.toEqual({ [shop.id]: 'login-required' })
       expect((await service.getState()).shops).toContainEqual(shop)
       expect(inspector.inspect).toHaveBeenCalledOnce()
+    } finally {
+      storage.dispose()
+    }
+  })
+
+  it('rejects an immediate collection prompt that includes a disabled shop', async () => {
+    const storage = temporaryStore()
+    const service = serviceWithStore(storage.store, credentialHarness())
+    try {
+      const shop = await service.saveShop({ ...request(), scheduledCollection: false })
+      await expect(service.resolveCollectionPrompt([shop.id])).rejects.toBeInstanceOf(ShopManagementError)
     } finally {
       storage.dispose()
     }
