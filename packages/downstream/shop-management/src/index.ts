@@ -14,6 +14,14 @@ export {
   SHOP_PLATFORM_IDS,
 } from './catalog.ts'
 export { createShopStore, type ShopStore } from './store.ts'
+export {
+  ShopManagementError,
+  ShopManagementService,
+  type ResolvedLoginAccount,
+  type ShopManagementConfig,
+  type ShopManagementState,
+  type ShopSaveRequest,
+} from './service.ts'
 export type {
   AccountTypeId,
   CollectionCategoryId,
@@ -23,3 +31,5 @@ export type {
   ShopPlatformId,
   ShopRecord,
 } from './types.ts'
+
+export default ShopManagementService
