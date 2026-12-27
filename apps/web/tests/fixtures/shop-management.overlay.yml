@@ -1,15 +1,9 @@
-- id: typert-loader
-  config:
-    packages:
-      - '@deepseek-ai/dsh-file-reference'
-      - '@deepseek-ai/dsh-shop-management'
-
 - insert:
     - id: shop-management
       name: '@deepseek-ai/dsh-shop-management'
       config:
         storeFile: !!js dshHomePath('shop-management', 'shops.json')
-        loginSkillName: !!js process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL
+        loginSkillName: !!js "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'"
 
     - id: shop-management-ui
       name: '@deepseek-ai/dsh-shop-management-ui'

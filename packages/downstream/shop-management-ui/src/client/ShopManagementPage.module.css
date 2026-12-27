@@ -29,6 +29,11 @@
   min-width: 0;
 }
 
+.headerAction {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .title,
 .editorTitle {
   margin: 0;

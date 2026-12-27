@@ -30,24 +30,14 @@ describe('shop management bundle', () => {
       readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8'),
       { schema },
     ))
-    expect(patch).toContainEqual(expect.objectContaining({
-      id: 'typert-loader',
-      config: {
-        packages: [
-          '@deepseek-ai/dsh-file-reference',
-          '@deepseek-ai/dsh-enterprise-account',
-          '@deepseek-ai/dsh-merchant-report',
-          '@deepseek-ai/dsh-shop-management',
-        ],
-      },
-    }))
+    expect(patch.find(row => row.id === 'typert-loader')).toBeUndefined()
     const inserted = patch.flatMap(row => row.insert ?? [])
     expect(inserted).toContainEqual(expect.objectContaining({
       id: 'shop-management',
       name: '@deepseek-ai/dsh-shop-management',
       config: {
         storeFile: "dshHomePath('shop-management', 'shops.json')",
-        loginSkillName: 'process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL',
+        loginSkillName: "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'",
       },
     }))
     expect(inserted).toContainEqual(expect.objectContaining({
@@ -56,14 +46,11 @@ describe('shop management bundle', () => {
     }))
   })
 
-  it('declares every mounted and Typert package as a bundle dependency', () => {
+  it('declares only shop packages as bundle dependencies', () => {
     const manifest: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'))
     expect(manifest).toMatchObject({
       dsh: { bundle: { patch: './cordis.patch.yml' } },
       dependencies: {
-        '@deepseek-ai/dsh-enterprise-account': 'workspace:*',
-        '@deepseek-ai/dsh-file-reference': 'workspace:*',
-        '@deepseek-ai/dsh-merchant-report': 'workspace:*',
         '@deepseek-ai/dsh-shop-management': 'workspace:*',
         '@deepseek-ai/dsh-shop-management-ui': 'workspace:*',
       },

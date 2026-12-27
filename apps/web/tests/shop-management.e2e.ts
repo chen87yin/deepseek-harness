@@ -1,9 +1,9 @@
 /** Real Web composition for the multi-shop configuration Settings section. */
 import { fileURLToPath } from 'node:url'
-import { chromium, type Browser, type Page } from 'playwright'
+import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { openSettings } from './support.ts'
+import { openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
 const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management/package.json', import.meta.url))
 const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management-ui/package.json', import.meta.url))
@@ -19,6 +19,12 @@ async function openShopSection(page: Page, palette: 'Light' | 'Dark') {
   await expect.poll(() => sectionButton.getAttribute('aria-current')).toBe('true')
   await expect.poll(() => dialog.getByText('No shop accounts configured', { exact: true }).count(), { timeout: 15_000 }).toBe(1)
   return dialog
+}
+
+async function assertSingleLine(locator: Locator): Promise<void> {
+  const height = await locator.evaluate(node => node.scrollHeight)
+  const clientHeight = await locator.evaluate(node => node.clientHeight)
+  expect(height).toBeLessThanOrEqual(clientHeight)
 }
 
 async function assertNoOverflow(page: Page) {
@@ -37,10 +43,7 @@ describe('web e2e: multi-shop configuration settings', () => {
   let browser: Browser
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
-  const previousLoginSkill = process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL
-
   beforeAll(async () => {
-    process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = 'platform-login'
     scaffold = await launchWebScaffold({
       extraOverlayPath: OVERLAY,
       extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE],
@@ -55,8 +58,6 @@ describe('web e2e: multi-shop configuration settings', () => {
   afterAll(async () => {
     await browser?.close()
     await scaffold?.close()
-    if (previousLoginSkill === undefined) Reflect.deleteProperty(process.env, 'DSH_SHOP_MANAGEMENT_LOGIN_SKILL')
-    else process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = previousLoginSkill
   })
 
   it('renders and operates the real Multi-shop configuration Settings section at both themes and widths', async () => {
@@ -75,9 +76,11 @@ describe('web e2e: multi-shop configuration settings', () => {
         await dialog.getByRole('region', { name: 'User browser', exact: true }).waitFor({ timeout: 15_000 })
         await dialog.getByText('Google Chrome', { exact: true }).waitFor({ timeout: 15_000 })
         await dialog.getByRole('button', { name: 'Rescan', exact: true }).waitFor({ timeout: 15_000 })
+        const addAccount = dialog.getByRole('button', { name: 'Add account', exact: true })
+        await assertSingleLine(addAccount)
         await assertNoOverflow(page)
 
-        await dialog.getByRole('button', { name: 'Add account', exact: true }).click()
+        await addAccount.click()
         await dialog.getByRole('heading', { name: 'Add account', exact: true }).waitFor({ timeout: 15_000 })
         const password = dialog.getByLabel('Password', { exact: true })
         await password.waitFor({ timeout: 15_000 })
@@ -102,5 +105,18 @@ describe('web e2e: multi-shop configuration settings', () => {
 
     expect(tripwire.warnings).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
+  })
+
+  it('keeps the Chinese Add account label on one line at 1680px', async () => {
+    const zhPage = await browser.newPage({ viewport: { width: 1680, height: 900 }, locale: ZH_BROWSER_LOCALE })
+    await zhPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await zhPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await openSettings(zhPage, 'zh')
+    const dialog = zhPage.getByRole('dialog', { name: '设置', exact: true })
+    await dialog.getByRole('button', { name: '多店配置', exact: true }).click()
+    const addAccount = dialog.getByRole('button', { name: '新增账号', exact: true })
+    await addAccount.waitFor({ timeout: 15_000 })
+    await assertSingleLine(addAccount)
+    await zhPage.close()
   })
 })

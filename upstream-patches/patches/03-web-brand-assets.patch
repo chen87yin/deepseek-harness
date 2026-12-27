@@ -6569,22 +6569,16 @@ index 37618aff9ac4373818279f9d43ac937539455334..2bd19f8bda867aa691fbe007bd346ec8
    // The compact layout dropped group session counts; the fixture workspace
 diff --git a/apps/web/tests/fixtures/shop-management.overlay.yml b/apps/web/tests/fixtures/shop-management.overlay.yml
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc8ca8d5ba703c0c1cd7d259b32ac9be2bcd8f84
+index 0000000000000000000000000000000000000000..71bdb1c7943589cc076ec385393b730d1340400b
 --- /dev/null
 +++ b/apps/web/tests/fixtures/shop-management.overlay.yml
-@@ -0,0 +1,15 @@
-+- id: typert-loader
-+  config:
-+    packages:
-+      - '@deepseek-ai/dsh-file-reference'
-+      - '@deepseek-ai/dsh-shop-management'
-+
+@@ -0,0 +1,9 @@
 +- insert:
 +    - id: shop-management
 +      name: '@deepseek-ai/dsh-shop-management'
 +      config:
 +        storeFile: !!js dshHomePath('shop-management', 'shops.json')
-+        loginSkillName: !!js process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL
++        loginSkillName: !!js "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'"
 +
 +    - id: shop-management-ui
 +      name: '@deepseek-ai/dsh-shop-management-ui'
@@ -7152,16 +7146,16 @@ index 063cad13ec7d272d89453ad0b8f5343f8a43445d..e9f1579e63a407508ed3138fe0a8587c
    }
 diff --git a/apps/web/tests/shop-management.e2e.ts b/apps/web/tests/shop-management.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..0af59f532c094568f47d4a00348ea8dd2f23ea4b
+index 0000000000000000000000000000000000000000..2a3c6fe4a981c721eb56f5d2d5401db3e70cf69a
 --- /dev/null
 +++ b/apps/web/tests/shop-management.e2e.ts
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,122 @@
 +/** Real Web composition for the multi-shop configuration Settings section. */
 +import { fileURLToPath } from 'node:url'
-+import { chromium, type Browser, type Page } from 'playwright'
++import { chromium, type Browser, type Locator, type Page } from 'playwright'
 +import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 +import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-+import { openSettings } from './support.ts'
++import { openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 +
 +const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management/package.json', import.meta.url))
 +const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management-ui/package.json', import.meta.url))
@@ -7177,6 +7171,12 @@ index 0000000000000000000000000000000000000000..0af59f532c094568f47d4a00348ea8dd
 +  await expect.poll(() => sectionButton.getAttribute('aria-current')).toBe('true')
 +  await expect.poll(() => dialog.getByText('No shop accounts configured', { exact: true }).count(), { timeout: 15_000 }).toBe(1)
 +  return dialog
++}
++
++async function assertSingleLine(locator: Locator): Promise<void> {
++  const height = await locator.evaluate(node => node.scrollHeight)
++  const clientHeight = await locator.evaluate(node => node.clientHeight)
++  expect(height).toBeLessThanOrEqual(clientHeight)
 +}
 +
 +async function assertNoOverflow(page: Page) {
@@ -7195,10 +7195,7 @@ index 0000000000000000000000000000000000000000..0af59f532c094568f47d4a00348ea8dd
 +  let browser: Browser
 +  let page: Page
 +  let tripwire: ReturnType<typeof watchConsole>
-+  const previousLoginSkill = process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL
-+
 +  beforeAll(async () => {
-+    process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = 'platform-login'
 +    scaffold = await launchWebScaffold({
 +      extraOverlayPath: OVERLAY,
 +      extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE],
@@ -7213,8 +7210,6 @@ index 0000000000000000000000000000000000000000..0af59f532c094568f47d4a00348ea8dd
 +  afterAll(async () => {
 +    await browser?.close()
 +    await scaffold?.close()
-+    if (previousLoginSkill === undefined) Reflect.deleteProperty(process.env, 'DSH_SHOP_MANAGEMENT_LOGIN_SKILL')
-+    else process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL = previousLoginSkill
 +  })
 +
 +  it('renders and operates the real Multi-shop configuration Settings section at both themes and widths', async () => {
@@ -7233,9 +7228,11 @@ index 0000000000000000000000000000000000000000..0af59f532c094568f47d4a00348ea8dd
 +        await dialog.getByRole('region', { name: 'User browser', exact: true }).waitFor({ timeout: 15_000 })
 +        await dialog.getByText('Google Chrome', { exact: true }).waitFor({ timeout: 15_000 })
 +        await dialog.getByRole('button', { name: 'Rescan', exact: true }).waitFor({ timeout: 15_000 })
++        const addAccount = dialog.getByRole('button', { name: 'Add account', exact: true })
++        await assertSingleLine(addAccount)
 +        await assertNoOverflow(page)
 +
-+        await dialog.getByRole('button', { name: 'Add account', exact: true }).click()
++        await addAccount.click()
 +        await dialog.getByRole('heading', { name: 'Add account', exact: true }).waitFor({ timeout: 15_000 })
 +        const password = dialog.getByLabel('Password', { exact: true })
 +        await password.waitFor({ timeout: 15_000 })
@@ -7260,6 +7257,19 @@ index 0000000000000000000000000000000000000000..0af59f532c094568f47d4a00348ea8dd
 +
 +    expect(tripwire.warnings).toEqual([])
 +    expect(tripwire.pageErrors).toEqual([])
++  })
++
++  it('keeps the Chinese Add account label on one line at 1680px', async () => {
++    const zhPage = await browser.newPage({ viewport: { width: 1680, height: 900 }, locale: ZH_BROWSER_LOCALE })
++    await zhPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
++    await zhPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
++    await openSettings(zhPage, 'zh')
++    const dialog = zhPage.getByRole('dialog', { name: '设置', exact: true })
++    await dialog.getByRole('button', { name: '多店配置', exact: true }).click()
++    const addAccount = dialog.getByRole('button', { name: '新增账号', exact: true })
++    await addAccount.waitFor({ timeout: 15_000 })
++    await assertSingleLine(addAccount)
++    await zhPage.close()
 +  })
 +})
 diff --git a/apps/web/tests/smoke-real.e2e.ts b/apps/web/tests/smoke-real.e2e.ts

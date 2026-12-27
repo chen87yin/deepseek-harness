@@ -124,7 +124,7 @@ export function ShopManagementPage({
           <h2 className={css.title}>{t('nav')}</h2>
           <p className={css.intro}>{t('page.intro')}</p>
         </div>
-        <Button variant="primary" icon={<IconPlusOutlineRegular />} onClick={() => { setEditing('new') }}>
+        <Button className={css.headerAction} variant="primary" icon={<IconPlusOutlineRegular />} onClick={() => { setEditing('new') }}>
           {t('page.addAccount')}
         </Button>
       </header>
