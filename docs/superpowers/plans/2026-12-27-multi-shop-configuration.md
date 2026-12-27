@@ -384,7 +384,7 @@ git commit -m "feat(shop-ui): add multi-shop configuration settings"
 **Interfaces:**
 - Consumes: Tasks 1-6 packages.
 - Produces: installable `@deepseek-ai/dsh-shop-management-bundle`, included in new and upgraded shipped Web and Desktop profiles through audited upstream ownership.
-- Config fields: `storePath`, `loginSkillName`, and `chromeExecutableCandidates?`; the bundle supplies deployment defaults through profile expressions.
+- Config fields: `storeFile` and `loginSkillName`; the bundle supplies deployment defaults through profile expressions.
 
 - [ ] **Step 1: Write a failing bundle composition test**
 

@@ -384,7 +384,7 @@ git commit -m "feat(shop-ui): add multi-shop configuration settings"
 **接口：**
 - 消费：任务 1-6 的包。
 - 产出可安装的 `@deepseek-ai/dsh-shop-management-bundle`，并通过有审计归属的上游补丁加入新建和升级后的随附 Web 与 Desktop profile。
-- 配置字段：`storePath`、`loginSkillName` 和可选 `chromeExecutableCandidates`；bundle 通过 profile 表达式提供部署默认值。
+- 配置字段：`storeFile` 和 `loginSkillName`；bundle 通过 profile 表达式提供部署默认值。
 
 - [ ] **步骤 1：编写会失败的 bundle 组合测试**
 

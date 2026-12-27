@@ -1530,10 +1530,10 @@ index 600ffbc69da26e819d4b0ac65ecafdb91c524bd8..d2c2fd1befd7d523aa5c18a872d821dd
  
    it.each(['http:', 'https:'] as const)('passes the %s Host cookie explicitly and attaches socket credentials only to the owned application origin and window', async (protocol) => {
 diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
-index 91d98166ff953298ba8da77764312613922dc0a5..7aa3cdb09e8b193c5dd72f44719f0c73ffc988b7 100644
+index 91d98166ff953298ba8da77764312613922dc0a5..35fe4feb823dfcb1039ed8db30e67a4b1981eeb1 100644
 --- a/apps/desktop/tests/project-manager.spec.ts
 +++ b/apps/desktop/tests/project-manager.spec.ts
-@@ -194,6 +194,66 @@ describe('desktop external plugin profile', () => {
+@@ -194,6 +194,65 @@ describe('desktop external plugin profile', () => {
      expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
    })
  
@@ -1576,7 +1576,6 @@ index 91d98166ff953298ba8da77764312613922dc0a5..7aa3cdb09e8b193c5dd72f44719f0c73
 +            '@deepseek-ai/dsh-web-app',
 +            '@deepseek-ai/dsh-enterprise-auth-bundle',
 +            '@deepseek-ai/dsh-merchant-report-bundle',
-+            '@deepseek-ai/dsh-shop-management-bundle',
 +          ],
 +        },
 +      },
@@ -1600,7 +1599,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..7aa3cdb09e8b193c5dd72f44719f0c73
    it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {
      const { manager } = setup()
      await manager.applyRelease()
-@@ -332,7 +392,7 @@ describe('desktop link-backend projections', () => {
+@@ -332,7 +391,7 @@ describe('desktop link-backend projections', () => {
  })
  
  
@@ -1609,7 +1608,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..7aa3cdb09e8b193c5dd72f44719f0c73
    const root = temporaryRoot()
    createPluginProfile(root)
    const manifest = readProfileManifest('test', root)
-@@ -340,6 +400,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
+@@ -340,6 +399,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
    createPluginProfile(root)
    createPluginProfile(root)
    expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([

@@ -233,7 +233,6 @@ describe('desktop external plugin profile', () => {
             '@deepseek-ai/dsh-web-app',
             '@deepseek-ai/dsh-enterprise-auth-bundle',
             '@deepseek-ai/dsh-merchant-report-bundle',
-            '@deepseek-ai/dsh-shop-management-bundle',
           ],
         },
       },
