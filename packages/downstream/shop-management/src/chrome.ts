@@ -102,9 +102,12 @@ function pathExecutables(platform: NodeJS.Platform): readonly string[] {
 
 function knownCandidates(platform: NodeJS.Platform): readonly string[] {
   if (platform === 'darwin') {
+    const home = process.env.HOME
     return [
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      join(process.env.HOME ?? '', 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'),
+      ...home === undefined || home.trim().length === 0
+        ? []
+        : [join(home, 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome')],
     ]
   }
   if (platform === 'linux') {

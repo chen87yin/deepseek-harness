@@ -1,6 +1,10 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { detectGoogleChrome, type ChromeDiscoveryInternals } from '../src/chrome.ts'
+import {
+  defaultChromeDiscoveryInternals,
+  detectGoogleChrome,
+  type ChromeDiscoveryInternals,
+} from '../src/chrome.ts'
 import { ShopManagementService } from '../src/service.ts'
 
 type DetectionResult = { installed: false } | { installed: true; version: string }
@@ -108,5 +112,16 @@ describe('Google Chrome discovery', () => {
     )
     await expect(service.getChrome()).resolves.toEqual(result)
     expect(detect).toHaveBeenCalledOnce()
+  })
+
+  it('does not emit a relative personal Applications candidate when HOME is absent', () => {
+    vi.stubEnv('HOME', '')
+    try {
+      const internals = defaultChromeDiscoveryInternals()
+      const candidates = internals.baseCandidates('darwin')
+      expect(candidates.some(candidate => candidate.startsWith('Applications'))).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
