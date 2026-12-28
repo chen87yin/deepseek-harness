@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { zh as actualZh } from '../src/client/locales.ts'
 import type { ShopRecord } from '../src/client/model.ts'
 import { ShopEditor, type ShopEditorProps } from '../src/client/ShopEditor.tsx'
 
@@ -43,6 +44,12 @@ function props(overrides: Partial<ShopEditorProps> = {}): ShopEditorProps {
 }
 
 describe('ShopEditor', () => {
+  it('renders the Taobao/Tmall platform label from the real locale dictionary', () => {
+    render(<ShopEditor {...props({ t: key => actualZh[key] })} />)
+    expect(screen.getByRole('button', { name: '平台' }).textContent).toContain('淘宝天猫')
+    expect(screen.queryByText('platform.taobao-tmall')).toBeNull()
+  })
+
   it('shows the scheduled-collection label exactly once', () => {
     render(<ShopEditor {...props()} />)
     expect(screen.getByRole('switch', { name: '登录成功后开启定时采集' })).toBeTruthy()

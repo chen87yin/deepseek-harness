@@ -138,7 +138,7 @@ export function ShopManagementPage({
       </section>
 
       <div className={css.toolbar}>
-        <div className={css.tabs} role="tablist" aria-label={t('platform.taobaoTmall')}>
+        <div className={css.tabs} role="tablist" aria-label={t('platform.taobao-tmall')}>
           <button type="button" role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? css.tabActive : css.tab} onClick={() => { setTab('all') }}>{t('page.all')}</button>
           {platforms.map(platform => (
             <button key={platform} type="button" role="tab" aria-selected={tab === platform} className={tab === platform ? css.tabActive : css.tab} onClick={() => { setTab(platform) }}>
