@@ -62,7 +62,8 @@ Set the command timeout to at least 180 seconds. The runner:
 - reuses the foreground Chrome window and the user's normal Chrome profile, so the existing `dsh-chrome` extension and session cookies remain available, and starts Chrome when no browser window is open;
 - reuses a matching tab or opens one tab for every requested backend;
 - reuses an already authenticated tab without entering credentials;
-- fills and submits the selected shop's saved credentials only when a platform login form is present;
+- enters credentials only when a platform login form is present: moves the pointer along short curved paths, clicks with a realistic press duration, types the account and password one character at a time with 20-50 ms delays, and presses Escape after the account to dismiss Chrome's saved-account popup;
+- never fills the account or password with UI Automation value assignment and never invokes the login button through UI Automation;
 - verifies the expected platform origin after submission;
 - detects visible CAPTCHA, slider, SMS-code, device-confirmation, or other human-verification UI;
 - stops immediately, keeps the affected backend tab selected, and returns `human-verification-required` without trying another backend or bypassing the check.

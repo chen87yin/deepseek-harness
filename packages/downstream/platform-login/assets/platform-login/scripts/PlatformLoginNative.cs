@@ -16,6 +16,15 @@ public static class PlatformLoginNative
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct KEYBDINPUT
     {
         public ushort wVk;
@@ -48,6 +57,20 @@ public static class PlatformLoginNative
     {
         public uint type;
         public INPUTUNION U;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GUITHREADINFO
+    {
+        public uint cbSize;
+        public uint flags;
+        public IntPtr hwndActive;
+        public IntPtr hwndFocus;
+        public IntPtr hwndCapture;
+        public IntPtr hwndMenuOwner;
+        public IntPtr hwndMoveSize;
+        public IntPtr hwndCaret;
+        public RECT rcCaret;
     }
 
     [DllImport("user32.dll")]
@@ -98,11 +121,20 @@ public static class PlatformLoginNative
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr window);
 
+    [DllImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
+    private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr window, StringBuilder text, int count);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetGUIThreadInfo(uint threadId, ref GUITHREADINFO info);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetFocus(IntPtr window);
 
     static readonly Random Rnd = new Random();
 
@@ -143,20 +175,41 @@ public static class PlatformLoginNative
         Thread.Sleep(180);
     }
 
-    public static int ClickAt(int targetX, int targetY, int holdMs)
+    public static void SmoothMove(int targetX, int targetY)
     {
         POINT start;
         GetCursorPos(out start);
-        for (int step = 1; step <= 4; step++)
+        int deltaX = targetX - start.X;
+        int deltaY = targetY - start.Y;
+        double distance = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
+        int steps = Math.Max(3, Math.Min(9, (int)Math.Round(distance / 90.0)));
+        double bend = (Rnd.NextDouble() - 0.5) * Math.Min(70.0, distance * 0.2);
+        double normalX = -deltaY / (distance == 0 ? 1.0 : distance);
+        double normalY = deltaX / (distance == 0 ? 1.0 : distance);
+        double controlX = start.X + deltaX * 0.5 + normalX * bend;
+        double controlY = start.Y + deltaY * 0.5 + normalY * bend;
+
+        for (int step = 1; step <= steps; step++)
         {
-            double amount = step / 4.0;
-            int x = (int)Math.Round(start.X + (targetX - start.X) * amount);
-            int y = (int)Math.Round(start.Y + (targetY - start.Y) * amount);
+            double amount = (double)step / steps;
+            double remaining = 1.0 - amount;
+            int x = (int)Math.Round(remaining * remaining * start.X
+                + 2.0 * remaining * amount * controlX
+                + amount * amount * targetX);
+            int y = (int)Math.Round(remaining * remaining * start.Y
+                + 2.0 * remaining * amount * controlY
+                + amount * amount * targetY);
             SetCursorPos(x, y);
-            Thread.Sleep(18);
+            Thread.Sleep(10 + Rnd.Next(0, 15));
         }
         SetCursorPos(targetX, targetY);
-        Thread.Sleep(45);
+        Thread.Sleep(50);
+    }
+
+    public static int ClickAt(int targetX, int targetY, int holdMs)
+    {
+        SetCursorPos(targetX, targetY);
+        Thread.Sleep(35);
         mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
         Thread.Sleep(holdMs);
         mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
@@ -176,6 +229,38 @@ public static class PlatformLoginNative
             inputs[1].U.ki.wScan = character;
             inputs[1].U.ki.dwFlags = 0x0006;
             if (SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT))) == 2) typed++;
+            Thread.Sleep(Rnd.Next(minDelayMs, maxDelayMs + 1));
+        }
+        return typed;
+    }
+
+    private static IntPtr InputRecipient(IntPtr window)
+    {
+        uint processId;
+        uint threadId = GetWindowThreadProcessId(window, out processId);
+        uint currentThread = GetCurrentThreadId();
+        AttachThreadInput(currentThread, threadId, true);
+        try
+        {
+            SetFocus(window);
+            GUITHREADINFO info = new GUITHREADINFO();
+            info.cbSize = (uint)Marshal.SizeOf(typeof(GUITHREADINFO));
+            if (GetGUIThreadInfo(threadId, ref info) && info.hwndFocus != IntPtr.Zero) return info.hwndFocus;
+            return window;
+        }
+        finally
+        {
+            AttachThreadInput(currentThread, threadId, false);
+        }
+    }
+
+    public static int PostText(IntPtr window, string text, int minDelayMs, int maxDelayMs)
+    {
+        int typed = 0;
+        foreach (char character in text)
+        {
+            IntPtr recipient = InputRecipient(window);
+            if (PostMessage(recipient, 0x0102, (IntPtr)(ushort)character, (IntPtr)1)) typed++;
             Thread.Sleep(Rnd.Next(minDelayMs, maxDelayMs + 1));
         }
         return typed;

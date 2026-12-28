@@ -141,6 +141,15 @@ describe('platform-login skill', () => {
     expect(runner).toContain('samePlatformShopCount')
     expect(runner).toContain("Status 'shop-selection-required'")
     expect(helper).toContain('public static int TypeText')
+    expect(helper).toContain('public static void SmoothMove(int targetX, int targetY)')
+    expect(helper).toContain('public static int PostText(IntPtr window, string text, int minDelayMs, int maxDelayMs)')
+    expect(runner).toContain('function Invoke-HumanClick')
+    expect(runner).toContain('[PlatformLoginNative]::PostText($script:windowHandle, $loginAccount, 20, 50)')
+    expect(runner).toContain('[PlatformLoginNative]::TypeText($passwordText, 20, 50)')
+    expect(runner).toContain('Invoke-HumanClick -Center $buttonCenter -HoldMs 70')
+    expect(runner).not.toContain('$accountPattern.SetValue([string]$script:credentialRecord.loginAccount)')
+    expect(runner).not.toContain('$passwordPattern.SetValue($passwordText)')
+    expect(runner).not.toContain('InvokePattern]::Pattern).Invoke()')
   })
 
   it.skipIf(process.platform !== 'win32')('requires explicit confirmation before using a same-platform shop selection', async () => {

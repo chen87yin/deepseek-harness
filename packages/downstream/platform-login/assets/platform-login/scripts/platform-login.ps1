@@ -498,6 +498,16 @@ function Get-ControlCenter {
   }
 }
 
+function Invoke-HumanClick {
+  param(
+    [Parameter(Mandatory = $true)][pscustomobject]$Center,
+    [ValidateRange(35, 150)]
+    [int]$HoldMs = 65
+  )
+  [PlatformLoginNative]::SmoothMove($Center.X, $Center.Y) | Out-Null
+  [PlatformLoginNative]::ClickAt($Center.X, $Center.Y, $HoldMs) | Out-Null
+}
+
 function Find-LoginButton {
   param(
     [Parameter(Mandatory = $true)][System.Windows.Automation.AutomationElement]$Root,
@@ -597,48 +607,46 @@ function Submit-LoginForm {
     [Parameter(Mandatory = $true)][System.Windows.Automation.AutomationElement]$Account,
     [Parameter(Mandatory = $true)][System.Windows.Automation.AutomationElement]$Password
   )
+  $loginAccount = [string]$script:credentialRecord.loginAccount
   $accountPattern = $Account.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-  $accountPattern.SetValue([string]$script:credentialRecord.loginAccount)
-  Start-Sleep -Milliseconds 300
-  if ($accountPattern.Current.Value -ne [string]$script:credentialRecord.loginAccount) {
+  $accountPattern.SetValue('')
+  Start-Sleep -Milliseconds 80
+
+  $accountCenter = Get-ControlCenter -Element $Account
+  Invoke-HumanClick -Center $accountCenter -HoldMs 65
+  Start-Sleep -Milliseconds 120
+  $typedAccount = [PlatformLoginNative]::PostText($script:windowHandle, $loginAccount, 20, 50)
+  if ($typedAccount -ne $loginAccount.Length) {
+    throw '登录账号未能完整输入'
+  }
+  Start-Sleep -Milliseconds 80
+
+  $accountAfter = $Account.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+  if ($accountAfter.Current.Value -ne $loginAccount) {
     throw '登录账号未能写入登录表单'
   }
 
-  [PlatformLoginNative]::Focus($script:windowHandle) | Out-Null
   [PlatformLoginNative]::PressVk(0x1B) | Out-Null
-  Start-Sleep -Milliseconds 220
+  Start-Sleep -Milliseconds 180
 
   $passwordField = Find-ByAutomationId -Root $Root -AutomationId 'fm-login-password'
   if ($null -eq $passwordField) {
     throw '密码输入框已消失'
   }
   $passwordText = [string]$script:credentialRecord.password
-  $passwordValueSet = $false
-  try {
-    $passwordPattern = $passwordField.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    $passwordPattern.SetValue($passwordText)
-    $passwordValueSet = $true
-  } catch {
-    $null = $_
+  $passwordCenter = Get-ControlCenter -Element $passwordField
+  Invoke-HumanClick -Center $passwordCenter -HoldMs 65
+  Start-Sleep -Milliseconds 110
+  $typedPassword = [PlatformLoginNative]::TypeText($passwordText, 20, 50)
+  if ($typedPassword -ne $passwordText.Length) {
+    throw '登录密码未能完整输入'
   }
-  if (-not $passwordValueSet) {
-    $center = Get-ControlCenter -Element $passwordField
-    [PlatformLoginNative]::ClickAt($center.X, $center.Y, 65) | Out-Null
-    Start-Sleep -Milliseconds 120
-    $typed = [PlatformLoginNative]::TypeText($passwordText, 55, 95)
-    if ($typed -ne $passwordText.Length) {
-      throw '登录密码未能完整输入'
-    }
-  }
+  Start-Sleep -Milliseconds 100
 
   $button = Find-LoginButton -Root $Root -Password $passwordField
   if ($null -ne $button) {
-    try {
-      $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    } catch {
-      $buttonCenter = Get-ControlCenter -Element $button
-      [PlatformLoginNative]::ClickAt($buttonCenter.X, $buttonCenter.Y, 70) | Out-Null
-    }
+    $buttonCenter = Get-ControlCenter -Element $button
+    Invoke-HumanClick -Center $buttonCenter -HoldMs 70
   } else {
     [PlatformLoginNative]::PressVk(0x0D) | Out-Null
   }
