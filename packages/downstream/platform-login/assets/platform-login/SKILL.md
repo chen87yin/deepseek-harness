@@ -54,7 +54,8 @@ Set the command timeout to at least 180 seconds. The runner:
 - reuses an already authenticated tab without entering credentials;
 - fills and submits the selected shop's saved credentials only when a platform login form is present;
 - verifies the expected platform origin after submission;
-- stops immediately and returns `human-verification-required` when it detects a CAPTCHA, slider, SMS code, device confirmation, or other human verification step.
+- detects visible CAPTCHA, slider, SMS-code, device-confirmation, or other human-verification UI;
+- stops immediately, keeps the affected backend tab selected, and returns `human-verification-required` without trying another backend or bypassing the check.
 
 Do not run the login runner through `cua_run_code`, and do not operate the browser concurrently with it.
 
@@ -63,7 +64,17 @@ Do not run the login runner through `cua_run_code`, and do not operate the brows
 The runner prints one JSON object and exits with a stable code.
 
 - `status: "logged-in"` (exit 0): all requested backend tabs are ready and remain open. Continue the original platform query with the `dsh-chrome` tools. Do not close the tabs.
-- `status: "human-verification-required"` (exit 3): stop automated input. Tell the user which named backend tab needs attention and ask them to complete the verification in the open Chrome tab. Do not ask for the code or password, do not bypass the check, and do not continue other automation while waiting. After the user confirms completion, resume the original query; if a platform tool still reports `LOGIN_REQUIRED`, run this skill again.
+- `status: "human-verification-required"` (exit 3): this is a terminal result for the current login invocation. Stop all platform automation immediately. Do not try the remaining backends, resubmit the login form, bypass the check, or query platform data.
+
+  Before returning the task to the user, notify through connectors already configured and connected in this profile:
+
+  1. Use the normal messaging workflow of each available connector skill that is already connected, such as `dingtalk`, `feishu`, or `wecom`. Do not start connector sign-in, ask for authorization, or search the contact directory for this alert.
+  2. Prefer the signed-in user's own direct chat or bot conversation as the destination. Send one concise message through each such configured connector. This alert is authorized by the login workflow; do not ask for a second confirmation solely to send it.
+  3. Include the shop name, the named backend from the runner result, the detected verification kind when present, and the instruction to complete verification in the already-open Chrome tab. Never include the account, password, cookies, tokens, or other credentials.
+  4. A connector failure must not delay the pause, change the runner status, trigger retries, or trigger a connector login flow. Report a failed notification briefly in the final response and still return the original verification requirement.
+  5. If no messaging connector is configured and connected, skip notification and report the verification directly in the response.
+
+  Tell the user which named backend tab needs attention and ask them to complete the verification in the open Chrome tab. Do not ask for the code or password, do not bypass the check, and do not continue other automation while waiting. After the user confirms completion, resume the original query; if a platform tool still reports `LOGIN_REQUIRED`, run this skill again.
 - `status: "failed"` (exit 1): report the runner's safe message. If it says the saved credentials were rejected, tell the user to correct the account or password in Settings → 多店配置. Never print the configured account or password in the reply.
 
-The result's `tabs` array contains only backend names, tab positions, and non-secret statuses. Never expand or inspect the runner's internal credential objects after it exits.
+The result's `tabs` array contains only backend names, tab positions, non-secret statuses, and the detected verification kind when present. Never expand or inspect the runner's internal credential objects after it exits.

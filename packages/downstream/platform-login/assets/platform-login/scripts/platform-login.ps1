@@ -38,7 +38,24 @@ $script:backendDefinitions = [ordered]@{
     TitleTokens = @('百灵')
   }
 }
-$script:challengePattern = '请完成验证|拖动滑块|滑动验证|安全验证|身份验证|设备确认|手机确认|短信验证码已发送|请输入验证码|输入验证码|captcha|verify you are human'
+$script:challengePatterns = @(
+  [pscustomobject]@{
+    Kind = 'slider'
+    Pattern = '按住滑块|拖动滑块|向右滑动|滑动验证|滑块验证|完成拼图'
+  },
+  [pscustomobject]@{
+    Kind = 'sms'
+    Pattern = '短信验证码已发送|验证码已发送至|请输入短信验证码|请输入验证码|输入验证码'
+  },
+  [pscustomobject]@{
+    Kind = 'device-confirmation'
+    Pattern = '设备确认|设备校验|手机确认|手机端确认|请在手机上确认|请使用手机.*确认'
+  },
+  [pscustomobject]@{
+    Kind = 'captcha'
+    Pattern = '请完成.*验证|安全验证|身份验证|人机验证|captcha|verify you are human'
+  }
+)
 $script:loginErrorPattern = '账号或密码错误|账号名或密码错误|用户名或密码错误|密码不正确|密码错误|账号不存在|登录失败'
 
 function Write-LoginResult {
@@ -297,6 +314,53 @@ function Test-TextPattern {
   return $false
 }
 
+function Get-HumanVerificationKind {
+  param([Parameter(Mandatory = $true)][System.Windows.Automation.AutomationElement]$Root)
+  $elements = $Root.FindAll(
+    [System.Windows.Automation.TreeScope]::Descendants,
+    [System.Windows.Automation.Condition]::TrueCondition
+  )
+  $visibleNames = [System.Collections.Generic.List[string]]::new()
+  for ($i = 0; $i -lt $elements.Count; $i++) {
+    $element = $elements.Item($i)
+    try {
+      $current = $element.Current
+      $name = [string]$current.Name
+      $isOffscreen = [bool]$current.IsOffscreen
+      $rect = $current.BoundingRectangle
+    } catch [System.Windows.Automation.ElementNotAvailableException] {
+      # The page changed between enumeration and reading an element; there is no text left to classify.
+      continue
+    }
+    if ([string]::IsNullOrWhiteSpace($name) -or $isOffscreen) {
+      continue
+    }
+    if ($rect.IsEmpty -or $rect.Width -le 0 -or $rect.Height -le 0) {
+      continue
+    }
+    $visibleNames.Add($name)
+  }
+  foreach ($definition in $script:challengePatterns) {
+    foreach ($name in $visibleNames) {
+      if ($name -match $definition.Pattern) {
+        return $definition.Kind
+      }
+    }
+  }
+  return $null
+}
+
+function Get-HumanVerificationLabel {
+  param([AllowNull()][AllowEmptyString()][string]$Kind)
+  switch ($Kind) {
+    'slider' { return '滑块验证' }
+    'sms' { return '短信验证' }
+    'device-confirmation' { return '设备确认' }
+    'captcha' { return '验证码或安全验证' }
+    default { return '人工验证' }
+  }
+}
+
 function Test-BackendUrl {
   param(
     [Parameter(Mandatory = $true)][pscustomobject]$Definition,
@@ -479,8 +543,13 @@ function Wait-BackendReady {
   $deadline = [DateTimeOffset]::UtcNow.AddSeconds($TimeoutSeconds)
   $successSince = $null
   while ([DateTimeOffset]::UtcNow -lt $deadline) {
-    if (Test-TextPattern -Root $Root -Pattern $script:challengePattern) {
-      return [pscustomobject]@{ State = 'human-verification-required'; Form = $null }
+    $verificationKind = Get-HumanVerificationKind -Root $Root
+    if ($null -ne $verificationKind) {
+      return [pscustomobject]@{
+        State = 'human-verification-required'
+        Form = $null
+        Verification = $verificationKind
+      }
     }
 
     $form = Get-LoginForm -Root $Root
@@ -488,12 +557,12 @@ function Wait-BackendReady {
       $successSince = $null
       if ($AfterSubmit) {
         if (Test-TextPattern -Root $Root -Pattern $script:loginErrorPattern) {
-          return [pscustomobject]@{ State = 'rejected'; Form = $null }
+          return [pscustomobject]@{ State = 'rejected'; Form = $null; Verification = $null }
         }
         Start-Sleep -Milliseconds 400
         continue
       }
-      return [pscustomobject]@{ State = 'login-form'; Form = $form }
+      return [pscustomobject]@{ State = 'login-form'; Form = $form; Verification = $null }
     }
 
     $url = Get-AddressValue -Root $Root
@@ -505,7 +574,7 @@ function Wait-BackendReady {
       } elseif (([DateTimeOffset]::UtcNow - $successSince).TotalSeconds -ge 2.0) {
         $formAfterWait = Get-LoginForm -Root $Root
         if ($null -eq $formAfterWait) {
-          return [pscustomobject]@{ State = 'logged-in'; Form = $null }
+          return [pscustomobject]@{ State = 'logged-in'; Form = $null; Verification = $null }
         }
       }
     } else {
@@ -513,11 +582,11 @@ function Wait-BackendReady {
     }
 
     if (Test-TextPattern -Root $Root -Pattern $script:loginErrorPattern) {
-      return [pscustomobject]@{ State = 'rejected'; Form = $null }
+      return [pscustomobject]@{ State = 'rejected'; Form = $null; Verification = $null }
     }
     Start-Sleep -Milliseconds 400
   }
-  return [pscustomobject]@{ State = 'timeout'; Form = $null }
+  return [pscustomobject]@{ State = 'timeout'; Form = $null; Verification = $null }
 }
 
 function Submit-LoginForm {
@@ -597,6 +666,7 @@ function Invoke-BackendLogin {
       label = $Definition.Label
       tabIndex = $tabIndex
       status = 'human-verification-required'
+      verification = $ready.Verification
     }
   }
   if ($ready.State -eq 'rejected') {
@@ -629,6 +699,7 @@ function Invoke-BackendLogin {
     label = $Definition.Label
     tabIndex = $tabIndex
     status = $status
+    verification = $outcome.Verification
   }
 }
 
@@ -703,7 +774,8 @@ try {
     if ($result.status -ieq 'human-verification-required') {
       Select-Tab -Root $root -Index $result.tabIndex
       [PlatformLoginNative]::Focus($script:windowHandle) | Out-Null
-      Write-LoginResult -Status 'human-verification-required' -Message "请在 Chrome 的$($definition.Label)标签页完成验证后继续" -Tabs $results -ExitCode 3
+      $verificationLabel = Get-HumanVerificationLabel -Kind $result.verification
+      Write-LoginResult -Status 'human-verification-required' -Message "请在 Chrome 的$($definition.Label)标签页完成$verificationLabel后继续" -Tabs $results -ExitCode 3
     }
     if ($result.status -ieq 'credentials-rejected') {
       Write-LoginResult -Status 'failed' -Message '多店配置中的账号或密码被平台拒绝，请检查后重试' -Tabs $results -ExitCode 1

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package registers the bundled `platform-login` skill. The skill opens Google Chrome when needed, ensures one tab for each required platform data backend, and signs in with the selected shop's account from multi-shop settings. It keeps credentials out of model-visible output and leaves the authenticated tabs open for the separate `dsh-chrome` platform tools.
+This package registers the bundled `platform-login` skill. The skill opens Google Chrome when needed, ensures one tab for each required platform data backend, and signs in with the selected shop's account from multi-shop settings. It keeps credentials out of model-visible output, pauses on manual verification, and alerts through already-connected messaging connectors when one is configured. Authenticated tabs remain open for the separate `dsh-chrome` platform tools.
 
 ## Table of Contents
 
@@ -32,7 +32,7 @@ The shipped `@deepseek-ai/dsh-shop-management-bundle` mounts this provider as th
       name: '@deepseek-ai/dsh-platform-login'
 ```
 
-The skill applies after a platform data tool reports `BROWSER_TARGET_REQUIRED` or `LOGIN_REQUIRED`, or when the user explicitly requests platform backend login. It reads the selected shop from the multi-shop SQLite store, detects Google Chrome, and runs the packaged Windows login runner. The runner reuses the foreground Chrome window when one exists, ensures one tab per requested Taobao/Tmall backend, signs in only when a login form is present, and pauses without bypassing CAPTCHA, SMS, or device confirmation.
+The skill applies after a platform data tool reports `BROWSER_TARGET_REQUIRED` or `LOGIN_REQUIRED`, or when the user explicitly requests platform backend login. It reads the selected shop from the multi-shop SQLite store, detects Google Chrome, and runs the packaged Windows login runner. The runner reuses the foreground Chrome window when one exists, ensures one tab per requested Taobao/Tmall backend, and signs in only when a login form is present. On visible CAPTCHA, slider, SMS-code, or device-confirmation UI, it stops immediately without trying another backend or bypassing the check. The skill then sends one credential-free alert through each already-connected messaging connector, such as DingTalk, Feishu, or WeCom, when one is available. A connector failure does not delay the pause or hide the verification requirement.
 
 The provider has no configuration. Configure shops and passwords through **Settings → 多店配置**. Keep the `dsh-chrome` extension installed in the same Chrome profile so the authenticated tabs are available to platform query tools.
 
@@ -41,7 +41,7 @@ The provider has no configuration. Configure shops and passwords through **Setti
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The plugin contributes one immutable bundled-rank skill candidate and exposes the packaged skill directory as its resource base. The skill body names the runner interface, backend mapping, and error handling. `scripts/shop-store.mjs` reads the `shop_management` SQLite record directly; its `list` command omits login accounts and passwords, while `resolve` is reserved for the runner. `scripts/platform-login.ps1` enumerates actual Chrome browser windows, reuses matching backend tabs or opens missing tabs in the foreground window, uses Windows UI Automation to identify the Taobao login fields and page state, and invokes `PlatformLoginNative.cs` for foreground focus and password input.
+The plugin contributes one immutable bundled-rank skill candidate and exposes the packaged skill directory as its resource base. The skill body names the runner interface, backend mapping, connector alert, and error handling. `scripts/shop-store.mjs` reads the `shop_management` SQLite record directly; its `list` command omits login accounts and passwords, while `resolve` is reserved for the runner. `scripts/platform-login.ps1` enumerates actual Chrome browser windows, reuses matching backend tabs or opens missing tabs in the foreground window, uses Windows UI Automation to identify the Taobao login fields and visible verification kind, and invokes `PlatformLoginNative.cs` for foreground focus and password input.
 
 ### Source map
 
@@ -69,7 +69,7 @@ The plugin contributes one immutable bundled-rank skill candidate and exposes th
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through `dsh-tool-skill`, the `platform-login` catalog entry and loaded workflow tell the model when to invoke the packaged runner and how to handle manual verification.
+Indirectly, through `dsh-tool-skill`, the `platform-login` catalog entry and loaded workflow tell the model when to invoke the packaged runner, how to pause on manual verification, and when to alert through an already-connected messaging connector.
 
 #### KV Cache effect
 
@@ -81,6 +81,7 @@ Installing the provider adds the `platform-login` catalog entry; loading the ski
 - **Taobao/Tmall backend map only** — the current runner maps `taobao-tmall` to 生意参谋, 万相台无界, and 百灵. Shops on other configured platforms need platform-specific backend definitions before login automation is available.
 - **One account per platform per Chrome profile** — open tabs share Chrome's cookies. Different shops on the same platform require separate Chrome profiles or a sequential login switch outside this skill.
 - **Browser tabs remain open** — the runner reuses the foreground Chrome window when one exists, preserves existing tabs, and does not persist login state or close the backend tabs later.
+- **Connector alerts require an existing connection** — the skill uses only a messaging connector already configured and connected in the profile. It does not authenticate a connector or choose a contact. A failed alert still returns the manual-verification result.
 
 ### Dev Note
 
