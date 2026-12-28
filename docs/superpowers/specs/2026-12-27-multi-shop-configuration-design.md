@@ -6,7 +6,7 @@ Status: approved.
 
 ## Summary
 
-Add a `Multi-shop configuration` section to Settings so collection tasks know which shop account to use and which business data to collect. It stores shop selection, collection configuration, and each platform login password in the local credential service. At task trigger time, the task invokes the existing independent login skill and then invokes the existing `dsh-chrome` platform queries after login succeeds.
+Add a `Multi-shop configuration` section to Settings so collection tasks know which shop account to use and which business data to collect. It stores shop selection, collection configuration, platform password, and schedule together in one SQLite-backed storage-domain record. At task trigger time, the task invokes the existing independent login skill and then invokes the existing `dsh-chrome` platform queries after login succeeds.
 
 ## Intent
 
@@ -16,7 +16,7 @@ Platform queries already use `dsh-chrome`, but the operator currently opens the 
 
 - Add, edit, enable, disable, and delete shop configurations used by collection tasks.
 - Store platform, account type, shop name, login account, selected collection categories, and enabled state.
-- Save each platform login password in the operating-system credential manager and never return it to the Client after submission.
+- Save each platform login password in the SQLite-backed shop record and never return it to the Client after submission.
 - Filter and search the configured shops by platform, shop name, account, and account type.
 - Configure which supported collection categories a shop task requests.
 - Let manual and scheduled task triggers invoke the login skill first and the existing `dsh-chrome` queries only after login succeeds.
@@ -37,7 +37,7 @@ Platform queries already use `dsh-chrome`, but the operator currently opens the 
 
 Multi-shop configuration owns the local list of shop entries, the selection of collection categories, and the saved platform password. It provides one stable lookup model for the collection-trigger flow. It does not persist login status and does not run login when a config is saved or edited.
 
-The form writes a new or replacement password directly to the local credential service and never reads it back. At collection trigger time, the Host passes the selected shop's saved account and password to the independent login skill. Ordinary shop records exclude the password.
+The form writes a new or replacement password into the same SQLite-backed shop record and never reads it back into the editor. At collection trigger time, the Host passes the selected shop's saved account and password to the independent login skill. Client projections exclude the password.
 
 ### Independent login skill
 
@@ -81,9 +81,9 @@ The page detects whether Google Chrome is installed and reads its version. It li
 
 ## Data and ownership
 
-A shop record contains only a generated ID, platform ID, account-type ID, shop name, login account, selected category IDs, enabled state, and timestamps. It never contains a password, Cookie, Token, login status, browser target, or query result. The password is a separate credential record addressed by the shop ID.
+A stored shop record contains a generated ID, platform ID, account-type ID, shop name, login account, password, selected category IDs, enabled state, and timestamps. Client projections omit the password; no Cookie, Token, login status, browser target, or query result is stored.
 
-The shop document is local Host data owned by the multi-shop configuration package and uses versioned validation and atomic replacement. `ctx.credentials` owns durable password storage in the operating-system credential manager. The Schedule service owns the schedule record. The login skill owns the current login attempt and browser session. `dsh-chrome` owns browser, platform, and query state.
+The complete shop state is one versioned, schema-validated `shop_management` storage-domain record routed to SQLite in normal single-Host deployments. Writes replace that record atomically and are serialized by the domain write chain and service mutation queue. The Schedule service owns external task persistence. The login skill owns the current login attempt and browser session. `dsh-chrome` owns browser, platform, and query state.
 
 Collection output remains the ordinary output of the existing `dsh-chrome` tools and the conversation or task that invoked them. This feature adds no result database.
 
@@ -101,7 +101,7 @@ Collection output remains the ordinary output of the existing `dsh-chrome` tools
 
 - Settings contains one `Multi-shop configuration` section and no new main-panel entry.
 - Users can add, edit, enable, disable, search, filter, and delete shop configuration records.
-- Platform passwords are stored in the operating-system credential manager, can be replaced without reading the old value, and are excluded from normal shop records, Client responses, logs, Sessions, and error messages.
+- Platform passwords are stored in the SQLite-backed shop record, can be replaced without reading the old value, and are excluded from Client responses, logs, Sessions, and error messages.
 - Saved shop records contain no password, login state, Cookie, Token, browser target, or query result.
 - Entering the Settings page performs one read-only login-status check per visible shop; the result is not persisted and no login is triggered.
 - The page detects whether Google Chrome is installed and its version, with an explicit rescan action.

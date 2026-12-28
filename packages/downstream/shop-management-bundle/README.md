@@ -30,7 +30,7 @@ The shipped Desktop and Web profiles include this bundle. Add it to another prof
 dsh plugin --profile desktop add @deepseek-ai/dsh-shop-management-bundle
 ```
 
-Set `DSH_SHOP_MANAGEMENT_LOGIN_SKILL` to the independent login skill name. The shop document defaults to `dshHomePath('shop-management', 'shops.json')`.
+Set `DSH_SHOP_MANAGEMENT_LOGIN_SKILL` to the independent login skill name. The bundle routes the `shop_management` domain to SQLite under `dshHomePath('storages', 'shop-management.sqlite')`.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

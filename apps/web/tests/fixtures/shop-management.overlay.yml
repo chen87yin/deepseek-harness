@@ -1,8 +1,18 @@
+- id: storage-domain
+  config:
+    backend: json
+    routes:
+      shop_management: sqlite
+
 - insert:
+    - id: storage-sqlite
+      name: '@deepseek-ai/dsh-storage-sqlite'
+      config:
+        path: ':memory:'
+
     - id: shop-management
       name: '@deepseek-ai/dsh-shop-management'
       config:
-        storeFile: !!js dshHomePath('shop-management', 'shops.json')
         loginSkillName: !!js "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'"
 
     - id: shop-management-ui

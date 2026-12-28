@@ -452,6 +452,19 @@ index 78c98ef3f5c98a016aea36c04bebc0c6a7d0833b..0f0fd2f989353ba50e8f8180ac1a5f42
    {
      pkg: '@deepseek-ai/dsh-tool-present',
      dir: 'tool-present',
+diff --git a/scripts/package-dependency-policy.ts b/scripts/package-dependency-policy.ts
+index 204519be7961537dbbd0bdd29fe7f9d9d667e2d4..aec7aa5b21eb25a9d03d003ed7728faf2313920c 100644
+--- a/scripts/package-dependency-policy.ts
++++ b/scripts/package-dependency-policy.ts
+@@ -100,7 +100,7 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
+   '@deepseek-ai/dsh-session-format': ['sessionFormatLogFilename'],
+   // A string constant: the error code a kernel read reports for an unregistered state key.
+   '@deepseek-ai/dsh-session-data': ['SESSION_STATE_UNREGISTERED'],
+-  '@deepseek-ai/dsh-storage-domain': ['defineDomain'],
++  '@deepseek-ai/dsh-storage-domain': ['defineDomain', 'domainTable'],
+   '@deepseek-ai/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
+   // Both operate only on the caller's subprocess service and handle; the module memoizes only the binary path.
+   '@deepseek-ai/dsh-util-ripgrep': ['readRipgrepLines', 'spawnRipgrep'],
 diff --git a/scripts/project-doc-site.spec.ts b/scripts/project-doc-site.spec.ts
 index 6d1d2e83e219c4429da09a8ca6ba626777f9af43..e7608e9cd2c1202e31af4dc57fba9adb916d3657 100644
 --- a/scripts/project-doc-site.spec.ts

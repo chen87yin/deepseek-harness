@@ -99,14 +99,9 @@ describe('Google Chrome discovery', () => {
     const result: DetectionResult = { installed: true, version: '139.0.7258.67' }
     const detect = vi.fn(async () => result)
     const ctx = new Context()
-    ctx.provide('credentials', {
-      readRecord: vi.fn(),
-      modifyRecord: vi.fn(),
-      deleteRecord: vi.fn(),
-    })
     const service = new ShopManagementService(
       ctx,
-      { storeFile: 'C:\\tmp\\shops.json', loginSkillName: 'platform-login' },
+      { loginSkillName: 'platform-login' },
       { load: async () => ({ version: 1 as const, shops: [], schedule: null }), save: vi.fn() },
       detect,
     )

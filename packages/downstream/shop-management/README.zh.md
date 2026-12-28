@@ -1,5 +1,5 @@
 ---
-description: "为设置页保存本机多店登录配置、密码、共享采集计划，以及一次性登录与 Chrome 状态。"
+description: "把本机多店登录配置、平台密码、共享采集计划，以及一次性登录与 Chrome 状态保存在一条 SQLite 域记录中。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用本包保存本机店铺资料、加密的平台密码、一个共享的每日采集计划，以及采集任务使用的触发提示词。它通过生成的 Typert Remote 方法暴露非秘密店铺状态，而 `resolveLoginAccount` 仅供独立登录 Skill 在 Host 侧使用。
+使用本包保存本机店铺资料、平台密码、一个共享的每日采集计划，以及采集任务使用的触发提示词。完整状态是路由到 SQLite 的一条 schema 校验过的 `shop_management` 存储域记录；`getState` 通过生成的 Typert Remote 方法暴露非秘密店铺状态，而 `resolveLoginAccount` 仅供独立登录 Skill 在 Host 侧使用。
 
 ## 目录
 
@@ -24,14 +24,13 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在已有凭据服务和 Schedule 服务的组合中挂载本包。
+在已有 `ctx.storageDomain` 和 Schedule 服务的组合中挂载本包。
 
 | 字段 | 必填 | 含义 |
 |---|---|---|
-| `storeFile` | 是 | 版本化本机店铺文档的绝对路径。 |
 | `loginSkillName` | 是 | 写入采集触发提示词的已配置独立登录 Skill。 |
 
-Client 读取 `getState`、`saveShop`、`deleteShop`、`resolveCollectionPrompt`、`saveCollectionSchedule`、`inspectLoginStatuses` 和 `getChrome`。密码只出现在新增或替换请求中，并保存为所有者作用域的凭据记录。
+Client 读取 `getState`、`saveShop`、`deleteShop`、`resolveCollectionPrompt`、`saveCollectionSchedule`、`inspectLoginStatuses` 和 `getChrome`。密码只出现在新增或替换请求中，并保存在同一条 SQLite 状态记录里。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现

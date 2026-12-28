@@ -1,9 +1,8 @@
-/** Host multi-shop configuration service over the local durable store. */
+/** Host multi-shop configuration service over the SQLite-backed storage domain. */
 
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import {
   ACCOUNT_TYPE_IDS,
@@ -15,37 +14,31 @@ import {
   detectGoogleChrome,
 } from './chrome.ts'
 import {
-  parseShopPassword,
-  shopPasswordKey,
-  shopPasswordRecord,
-} from './credentials.ts'
-import {
   buildCollectionPrompt,
   buildCollectionScheduleTaskRequest,
   collectionPromptShops,
   type CollectionScheduleBackend,
 } from './schedule.ts'
-import { createShopStore, type ShopStore } from './store.ts'
+import { createShopStore, publicDocument, type ShopStore } from './store.ts'
 import type {
   AccountTypeId,
-  CollectionCategoryId,
   ChromeDetectionResult,
+  CollectionCategoryId,
   CollectionScheduleRecord,
   ResolvedLoginAccount,
   SaveCollectionScheduleRequest,
-  ShopDocument,
   ShopId,
   ShopLoginStatus,
   ShopManagementState,
   ShopPlatformId,
   ShopRecord,
   ShopSaveRequest,
+  StoredShopDocument,
+  StoredShopRecord,
 } from './types.ts'
 
 /** Local deployment settings for the shop-management service. */
 export interface ShopManagementConfig {
-  /** Absolute path of the durable shop document. */
-  readonly storeFile: string
   /** Configured login skill name placed in collection trigger prompts. */
   readonly loginSkillName: string
 }
@@ -75,31 +68,31 @@ export class ShopManagementError extends Error {
 
 /** Host multi-shop configuration capability exposed to the Client through Remote methods. */
 export class ShopManagementService extends TypertRemoteService {
-  static inject = ['credentials']
+  static inject = ['storageDomain']
   private readonly store: ShopStore
   private readonly loginSkillName: string
   private readonly chromeDetect: typeof detectGoogleChrome
+  private readonly ownsStore: boolean
   private mutationQueue: Promise<unknown> = Promise.resolve()
 
   /**
-   * @param ctx - Host context with the credential service.
-   * @param config - local store path.
+   * @param ctx - Host context with `ctx.storageDomain`.
+   * @param config - login skill and storage behavior.
    * @param store - durable store override for tests.
+   * @param chromeDetect - Chrome discovery override for tests.
    */
   constructor(
     ctx: Context,
     config: ShopManagementConfig,
-    store: ShopStore = createShopStore(config.storeFile),
+    store?: ShopStore,
     chromeDetect: typeof detectGoogleChrome = detectGoogleChrome,
   ) {
     super(ctx, 'shopManagement')
-    if (config.storeFile.trim().length === 0) {
-      throw new TypeError('shop-management: storeFile must not be empty')
-    }
     if (config.loginSkillName.trim().length === 0) {
       throw new TypeError('shop-management: loginSkillName must not be empty')
     }
-    this.store = store
+    this.ownsStore = store === undefined
+    this.store = store ?? createShopStore(ctx)
     this.loginSkillName = config.loginSkillName.trim()
     this.chromeDetect = chromeDetect
     ctx.effect(() => {
@@ -107,7 +100,9 @@ export class ShopManagementService extends TypertRemoteService {
         this.ctx.logger.warn('shop-management: startup reconciliation failed')
         this.ctx.logger.warn(error)
       })
-      return () => {}
+      return async () => {
+        if (this.ownsStore) await this.store.close?.()
+      }
     }, 'shop-management: pending-state reconciliation')
   }
 
@@ -117,112 +112,76 @@ export class ShopManagementService extends TypertRemoteService {
    */
   @Remote
   async getState(): Promise<ShopManagementState> {
-    const document = await this.store.load()
-    return { shops: [...document.shops], schedule: document.schedule }
+    return publicDocument(await this.store.load())
   }
 
   /**
-   * Create or replace one shop and coordinate its stored password.
-   * @param request - non-secret shop fields and optional password.
-   * @returns the accepted shop record.
+   * Create or replace one shop and its platform login password in the same
+   * durable database record.
+   * @param request - shop fields and optional replacement password.
+   * @returns the accepted non-secret shop record.
    */
   @Remote
   async saveShop(request: ShopSaveRequest): Promise<ShopRecord> {
     return await this.mutate(async (): Promise<ShopRecord> => {
       const id = request.id ?? newShopId()
       const now = new Date().toISOString()
-      const record: ShopRecord = {
+      const document = await this.store.load()
+      const existing = document.shops.find(shop => shop.id === id)
+      if (request.id === undefined && existing !== undefined) {
+        throw new ShopManagementError('店铺标识冲突，请重试', id)
+      }
+      const password = request.password ?? existing?.password
+      if (password === undefined) {
+        throw new ShopManagementError('店铺不存在或缺少密码', id)
+      }
+      const record: StoredShopRecord = {
         id,
         platformId: validatePlatform(request.platformId),
         accountTypeId: validateAccountType(request.accountTypeId),
         shopName: validateNonEmpty(request.shopName, '店铺名'),
         loginAccount: validateNonEmpty(request.loginAccount, '登录账号'),
+        password: validatePassword(password),
         categories: validateCategories(request.categories),
         scheduledCollection: request.scheduledCollection,
-        createdAt: now,
+        createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       }
-      const document = await this.store.load()
-      await this.cleanupOrphanCredentials(document)
-      const existing = document.shops.find(shop => shop.id === id)
-      if (existing === undefined && request.password === undefined) {
-        throw new ShopManagementError('店铺不存在或缺少密码', id)
+      const next: StoredShopDocument = {
+        ...document,
+        shops: upsertStoredShop(document.shops, record),
       }
-      if (request.id === undefined && existing !== undefined) {
-        throw new ShopManagementError('店铺标识冲突，请重试', id)
-      }
-      await this.coordinatePassword(id, request.password)
-      let nextDocument: ShopDocument
       try {
-        nextDocument = {
-          ...document,
-          shops: upsertShop(document.shops, {
-            ...record,
-            createdAt: existing?.createdAt ?? now,
-          }),
-        }
-        await this.store.save(nextDocument)
+        await this.store.save(next)
       } catch (error) {
         if (error instanceof ShopManagementError) throw error
-        await this.cleanupCredential(id)
         throw new ShopManagementError('保存店铺失败，请重试', id)
       }
-      try {
-        await this.syncSchedulePrompt(nextDocument)
-        if (nextDocument.scheduleDirty === true) {
-          await this.store.save({ ...nextDocument, scheduleDirty: false })
-        }
-      } catch (error) {
-        this.ctx.logger.warn('shop-management: schedule prompt sync failed after shop save')
-        this.ctx.logger.warn(error)
-        try {
-          await this.store.save({ ...nextDocument, scheduleDirty: true })
-        } catch (saveError) {
-          this.ctx.logger.warn('shop-management: could not persist schedule dirty state')
-          this.ctx.logger.warn(saveError)
-        }
-      }
-      return record
+      await this.syncScheduleAfterMutation(next)
+      return toPublicShop(record)
     })
   }
 
   /**
-   * Delete one shop and its stored password.
+   * Delete one shop and its stored password in one durable database record.
    * @param id - shop to delete.
    */
   @Remote
   async deleteShop(id: ShopId): Promise<void> {
     await this.mutate(async (): Promise<void> => {
       const document = await this.store.load()
-      const existing = document.shops.find(shop => shop.id === id)
-      if (existing === undefined) {
-        await this.cleanupCredential(id)
-        return
+      if (!document.shops.some(shop => shop.id === id)) return
+      const next: StoredShopDocument = {
+        ...document,
+        shops: document.shops.filter(shop => shop.id !== id),
       }
-      if (existing.deleting !== true) {
-        await this.store.save({
-          ...document,
-          shops: document.shops.map(shop => shop.id === id
-            ? { ...shop, deleting: true as const, updatedAt: new Date().toISOString() }
-            : shop),
-        })
-      }
-      await this.credentials.deleteRecord(shopPasswordKey(id))
-      const nextDocument: ShopDocument = {
-        ...await this.store.load(),
-        shops: (await this.store.load()).shops.filter(shop => shop.id !== id),
-      }
-      await this.store.save(nextDocument)
       try {
-        await this.syncSchedulePrompt(nextDocument)
-        if (nextDocument.scheduleDirty === true) {
-          await this.store.save({ ...nextDocument, scheduleDirty: false })
-        }
+        await this.store.save(next)
       } catch (error) {
-        this.ctx.logger.warn('shop-management: schedule prompt sync failed after shop delete')
-        this.ctx.logger.warn(error)
-        await this.store.save({ ...nextDocument, scheduleDirty: true })
+        if (error instanceof ShopManagementError) throw error
+        throw new ShopManagementError('删除店铺失败，请重试', id)
       }
+      await this.syncScheduleAfterMutation(next)
     })
   }
 
@@ -377,14 +336,12 @@ export class ShopManagementService extends TypertRemoteService {
   async resolveLoginAccount(shopId: ShopId): Promise<ResolvedLoginAccount | undefined> {
     const shop = (await this.store.load()).shops.find(item => item.id === shopId)
     if (shop === undefined || shop.deleting === true) return undefined
-    const password = parseShopPassword(await this.credentials.readRecord(shopPasswordKey(shopId)))
-    if (password === undefined) return undefined
     return {
       shopId: shop.id,
       platformId: shop.platformId,
       accountTypeId: shop.accountTypeId,
       loginAccount: shop.loginAccount,
-      password,
+      password: shop.password,
     }
   }
 
@@ -397,38 +354,14 @@ export class ShopManagementService extends TypertRemoteService {
     return await this.chromeDetect(defaultChromeDiscoveryInternals())
   }
 
-  private get credentials(): CredentialProvider {
-    return this.ctx.get('credentials') as CredentialProvider
-  }
-
   private mutate<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.mutationQueue.then(operation, operation)
     this.mutationQueue = result.then(() => undefined, () => undefined)
     return result
   }
 
-  private async cleanupOrphanCredentials(document: ShopDocument): Promise<void> {
-    const shopIds = new Set<string>(document.shops.map(shop => shop.id))
-    for (const entry of await this.credentials.listRecords()) {
-      const separator = entry.key.indexOf('/')
-      if (separator < 0) continue
-      if (entry.key.slice(0, separator) !== 'shop-management') continue
-      if (!shopIds.has(entry.key.slice(separator + 1))) await this.credentials.deleteRecord(entry.key)
-    }
-  }
-
-  private async cleanupCredential(id: ShopId): Promise<void> {
-    try {
-      await this.credentials.deleteRecord(shopPasswordKey(id))
-    } catch (error) {
-      this.ctx.logger.warn('shop-management: could not clean orphan credential')
-      this.ctx.logger.warn(error)
-    }
-  }
-
   private async reconcilePendingState(): Promise<void> {
     const document = await this.store.load()
-    await this.cleanupOrphanCredentials(document)
     if (document.scheduleDirty !== true) return
     if (document.schedule?.enabled === true) {
       try {
@@ -442,14 +375,29 @@ export class ShopManagementService extends TypertRemoteService {
     await this.store.save({ ...document, scheduleDirty: false })
   }
 
+  private async syncScheduleAfterMutation(document: StoredShopDocument): Promise<void> {
+    try {
+      await this.syncSchedulePrompt(document)
+      if (document.scheduleDirty === true) {
+        await this.store.save({ ...document, scheduleDirty: false })
+      }
+    } catch (error) {
+      this.ctx.logger.warn('shop-management: schedule prompt sync failed after mutation')
+      this.ctx.logger.warn(error)
+      try {
+        await this.store.save({ ...document, scheduleDirty: true })
+      } catch (saveError) {
+        this.ctx.logger.warn('shop-management: could not persist schedule dirty state')
+        this.ctx.logger.warn(saveError)
+      }
+    }
+  }
+
   private scheduleBackend(): CollectionScheduleBackend | undefined {
     return this.ctx.get('schedule') as CollectionScheduleBackend | undefined
   }
 
-  private async syncSchedulePrompt(document: {
-    readonly shops: readonly ShopRecord[]
-    readonly schedule: CollectionScheduleRecord | null
-  }): Promise<void> {
+  private async syncSchedulePrompt(document: StoredShopDocument): Promise<void> {
     const schedule = document.schedule
     if (schedule?.scheduleId === undefined || !schedule.enabled) return
     const backend = this.scheduleBackend()
@@ -461,19 +409,14 @@ export class ShopManagementService extends TypertRemoteService {
       loginSkillName: this.loginSkillName,
       shops: collectionPromptShops(document.shops),
     })
-    try {
-      await backend.edit({
-        id: schedule.scheduleId,
-        action: 'update',
-        patch: {
-          ...schedule.title.length === 0 ? {} : { title: task.title },
-          prompt: task.prompt,
-        },
-      })
-    } catch (error) {
-      if (error instanceof ShopManagementError) throw error
-      throw new ShopManagementError('店铺已保存，但采集计划同步失败，请重试')
-    }
+    await backend.edit({
+      id: schedule.scheduleId,
+      action: 'update',
+      patch: {
+        ...schedule.title.length === 0 ? {} : { title: task.title },
+        prompt: task.prompt,
+      },
+    })
   }
 
   private async findOrphanedTask(
@@ -482,13 +425,6 @@ export class ShopManagementService extends TypertRemoteService {
   ): Promise<{ readonly id: string } | undefined> {
     const tasks = await backend.list()
     return tasks.find(task => task.prompt?.includes(`scheduleKey: ${scheduleKey}`))
-  }
-
-  private async coordinatePassword(id: ShopId, password: string | undefined): Promise<string | undefined> {
-    if (password === undefined) return undefined
-    const validated = validatePassword(password)
-    await this.credentials.modifyRecord(shopPasswordKey(id), () => Promise.resolve(shopPasswordRecord(validated)))
-    return validated
   }
 }
 
@@ -500,9 +436,13 @@ function newScheduleKey(): string {
   return `schedule-${randomUUID()}`
 }
 
-function upsertShop(shops: readonly ShopRecord[], next: ShopRecord): readonly ShopRecord[] {
-  const remaining = shops.filter(shop => shop.id !== next.id)
-  return [...remaining, next]
+function upsertStoredShop(shops: readonly StoredShopRecord[], next: StoredShopRecord): readonly StoredShopRecord[] {
+  return [...shops.filter(shop => shop.id !== next.id), next]
+}
+
+function toPublicShop(shop: StoredShopRecord): ShopRecord {
+  const { password: _password, ...record } = shop
+  return record
 }
 
 function validatePlatform(value: ShopPlatformId): ShopPlatformId {

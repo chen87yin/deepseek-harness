@@ -30,7 +30,7 @@ kind: "package-bundle"
 dsh plugin --profile desktop add @deepseek-ai/dsh-shop-management-bundle
 ```
 
-将 `DSH_SHOP_MANAGEMENT_LOGIN_SKILL` 设置为独立登录 Skill 名称。店铺文档默认位于 `dshHomePath('shop-management', 'shops.json')`。
+将 `DSH_SHOP_MANAGEMENT_LOGIN_SKILL` 设置为独立登录 Skill 名称。bundle 将 `shop_management` 域路由到 SQLite，数据库默认位于 `dshHomePath('storages', 'shop-management.sqlite')`。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现

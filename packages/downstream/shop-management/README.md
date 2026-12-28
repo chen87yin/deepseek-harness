@@ -1,5 +1,5 @@
 ---
-description: "Store local multi-shop login configuration, passwords, shared collection scheduling, and one-time login and Chrome state for the Settings page."
+description: "Store local multi-shop login configuration, platform passwords, shared collection scheduling, and one-time login and Chrome state in one SQLite-backed domain record."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to keep local shop profiles, encrypted platform passwords, one shared daily collection schedule, and the trigger prompt consumed by collection tasks. It exposes non-secret shop state through generated Typert Remote methods, while `resolveLoginAccount` remains Host-only for the independent login skill.
+Use this package to keep local shop profiles, platform passwords, one shared daily collection schedule, and the trigger prompt consumed by collection tasks. The complete state is one schema-validated `shop_management` storage-domain record routed to SQLite; `getState` exposes non-secret state through generated Typert Remote methods, while `resolveLoginAccount` remains Host-only for the independent login skill.
 
 ## Table of Contents
 
@@ -24,14 +24,13 @@ Use this package to keep local shop profiles, encrypted platform passwords, one 
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the package with the credential service and the Schedule service already available.
+Mount the package with `ctx.storageDomain` and the Schedule service already available.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `storeFile` | yes | Absolute path of the versioned local shop document. |
 | `loginSkillName` | yes | Configured independent login skill named in collection trigger prompts. |
 
-The Client reads `getState`, `saveShop`, `deleteShop`, `resolveCollectionPrompt`, `saveCollectionSchedule`, `inspectLoginStatuses`, and `getChrome`. Passwords travel only in create or replacement requests and are stored as owner-scoped credential records.
+The Client reads `getState`, `saveShop`, `deleteShop`, `resolveCollectionPrompt`, `saveCollectionSchedule`, `inspectLoginStatuses`, and `getChrome`. Passwords travel only in create or replacement requests and are stored inside the same SQLite-backed state record.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
@@ -39,7 +38,7 @@ The Client reads `getState`, `saveShop`, `deleteShop`, `resolveCollectionPrompt`
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The service owns atomic local persistence, credential coordination, schedule reconciliation, and strict Google Chrome discovery. Collection prompts contain only stable shop IDs, platform and category IDs, and the login skill name. Login inspection is transient and optional; no login state is written back to the durable document.
+The service owns one SQLite-backed storage-domain record, schedule reconciliation, and strict Google Chrome discovery. Collection prompts contain only stable shop IDs, platform and category IDs, and the login skill name. Login inspection is transient and optional; no login state is written back to the durable record.
 
 </details>
 

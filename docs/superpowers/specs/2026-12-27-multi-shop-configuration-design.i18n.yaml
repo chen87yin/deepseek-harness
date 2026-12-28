@@ -6,14 +6,14 @@
   en: 57e9e8e09fe92488
   zh: 13ae05ec9acb4b09
 /multi-shop-configuration-design/summary:
-  en: f39f684cc5314a86
-  zh: 351ad8a961c915f3
+  en: 5d615199f5d83c3a
+  zh: a9250d3ff6c00581
 /multi-shop-configuration-design/intent:
   en: 0d696cdc839bcd37
   zh: 6d299b14af48a87a
 /multi-shop-configuration-design/goals:
-  en: 4081bed0029324c1
-  zh: 84dbc8b6aa93c804
+  en: 1cafd5e8e4f8be5b
+  zh: 159e5fdd31d9a320
 /multi-shop-configuration-design/non-goals:
   en: 370f61687c2b7582
   zh: 31336f8f345a9dfa
@@ -21,8 +21,8 @@
   en: bf8b66a9074a3f0c
   zh: 5c7bd20b94c0d3c3
 /multi-shop-configuration-design/responsibilities/multi-shop-configuration:
-  en: 3f4d993bf692df22
-  zh: ec38dadce864c8e4
+  en: fcfd17eb6e3da1b8
+  zh: 7b552b8c8f838c07
 /multi-shop-configuration-design/responsibilities/independent-login-skill:
   en: e80247ded624bda2
   zh: e16068c4e2fcbaec
@@ -48,11 +48,11 @@
   en: b7607ccbbf7ffee2
   zh: 2014d99c1d6505c2
 /multi-shop-configuration-design/data-and-ownership:
-  en: 7009bb61f2939d29
-  zh: eb42bc49ef9d6718
+  en: cb74d279d9136212
+  zh: 9f6a72ec23070e05
 /multi-shop-configuration-design/failure-behavior:
   en: d627564849db27a8
   zh: 61f97fb0ebc65d4c
 /multi-shop-configuration-design/acceptance-criteria:
-  en: 06817bb97be6578b
-  zh: 28752fb840ab3255
+  en: dc6358f275afd5cb
+  zh: 4bfda39d4fc074d3

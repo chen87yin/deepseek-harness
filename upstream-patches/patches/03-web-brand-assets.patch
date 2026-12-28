@@ -6569,15 +6569,25 @@ index 37618aff9ac4373818279f9d43ac937539455334..2bd19f8bda867aa691fbe007bd346ec8
    // The compact layout dropped group session counts; the fixture workspace
 diff --git a/apps/web/tests/fixtures/shop-management.overlay.yml b/apps/web/tests/fixtures/shop-management.overlay.yml
 new file mode 100644
-index 0000000000000000000000000000000000000000..71bdb1c7943589cc076ec385393b730d1340400b
+index 0000000000000000000000000000000000000000..44ab07b77110f273cd4e5b1e2ef25943faeb7ba4
 --- /dev/null
 +++ b/apps/web/tests/fixtures/shop-management.overlay.yml
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,19 @@
++- id: storage-domain
++  config:
++    backend: json
++    routes:
++      shop_management: sqlite
++
 +- insert:
++    - id: storage-sqlite
++      name: '@deepseek-ai/dsh-storage-sqlite'
++      config:
++        path: ':memory:'
++
 +    - id: shop-management
 +      name: '@deepseek-ai/dsh-shop-management'
 +      config:
-+        storeFile: !!js dshHomePath('shop-management', 'shops.json')
 +        loginSkillName: !!js "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'"
 +
 +    - id: shop-management-ui
@@ -7146,10 +7156,10 @@ index 063cad13ec7d272d89453ad0b8f5343f8a43445d..e9f1579e63a407508ed3138fe0a8587c
    }
 diff --git a/apps/web/tests/shop-management.e2e.ts b/apps/web/tests/shop-management.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a3c6fe4a981c721eb56f5d2d5401db3e70cf69a
+index 0000000000000000000000000000000000000000..ab71704e4a963e3d99cdbee57a2c127b4a59a49c
 --- /dev/null
 +++ b/apps/web/tests/shop-management.e2e.ts
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,123 @@
 +/** Real Web composition for the multi-shop configuration Settings section. */
 +import { fileURLToPath } from 'node:url'
 +import { chromium, type Browser, type Locator, type Page } from 'playwright'
@@ -7159,6 +7169,7 @@ index 0000000000000000000000000000000000000000..2a3c6fe4a981c721eb56f5d2d5401db3
 +
 +const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management/package.json', import.meta.url))
 +const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management-ui/package.json', import.meta.url))
++const SQLITE_PACKAGE = fileURLToPath(new URL('../../../packages/storage/storage-sqlite/package.json', import.meta.url))
 +const OVERLAY = fileURLToPath(new URL('./fixtures/shop-management.overlay.yml', import.meta.url))
 +
 +async function openShopSection(page: Page, palette: 'Light' | 'Dark') {
@@ -7198,7 +7209,7 @@ index 0000000000000000000000000000000000000000..2a3c6fe4a981c721eb56f5d2d5401db3
 +  beforeAll(async () => {
 +    scaffold = await launchWebScaffold({
 +      extraOverlayPath: OVERLAY,
-+      extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE],
++      extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE, SQLITE_PACKAGE],
 +    })
 +    browser = await chromium.launch()
 +    page = await browser.newPage({ viewport: { width: 390, height: 800 }, locale: 'en-US' })

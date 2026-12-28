@@ -7,6 +7,7 @@ import { openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
 const HOST_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management/package.json', import.meta.url))
 const UI_PACKAGE = fileURLToPath(new URL('../../../packages/downstream/shop-management-ui/package.json', import.meta.url))
+const SQLITE_PACKAGE = fileURLToPath(new URL('../../../packages/storage/storage-sqlite/package.json', import.meta.url))
 const OVERLAY = fileURLToPath(new URL('./fixtures/shop-management.overlay.yml', import.meta.url))
 
 async function openShopSection(page: Page, palette: 'Light' | 'Dark') {
@@ -46,7 +47,7 @@ describe('web e2e: multi-shop configuration settings', () => {
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
       extraOverlayPath: OVERLAY,
-      extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE],
+      extraInstallAnchors: [HOST_PACKAGE, UI_PACKAGE, SQLITE_PACKAGE],
     })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 390, height: 800 }, locale: 'en-US' })

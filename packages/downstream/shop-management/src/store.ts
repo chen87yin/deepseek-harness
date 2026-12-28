@@ -1,5 +1,14 @@
-import { readFile } from 'node:fs/promises'
-import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
+/** SQLite-backed single-record multi-shop state.
+ *
+ * One domain table row contains every shop, platform password, collection
+ * category selection, shared schedule, and schedule-dirty flag. The domain
+ * write chain serializes record writes and commits to the SQLite backend
+ * before changing memory, so a save is either fully applied or not applied.
+ */
+
+import type { Context } from '@deepseek-ai/cordis'
+import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
+import { z } from 'zod'
 import { ACCOUNT_TYPE_IDS, COLLECTION_CATEGORY_IDS, SHOP_PLATFORM_IDS } from './catalog.ts'
 import type {
   AccountTypeId,
@@ -9,143 +18,122 @@ import type {
   ShopId,
   ShopPlatformId,
   ShopRecord,
+  StoredShopDocument,
+  StoredShopRecord,
 } from './types.ts'
 
-const EMPTY_DOCUMENT: ShopDocument = Object.freeze({ version: 1, shops: [], schedule: null })
+/** Stable table key for the single complete state record. */
+export const SHOP_STATE_KEY = 'current' as const
 
-/** Validate and normalize one shop record read from the durable document. */
-function parseShop(value: unknown): ShopRecord {
-  if (typeof value !== 'object' || value === null) throw new Error('shop-management: invalid shop record')
-  const record = value as Record<string, unknown>
-  if (typeof record.id !== 'string' || record.id.length === 0) throw new Error('shop-management: invalid shop id')
-  if (!SHOP_PLATFORM_IDS.includes(record.platformId as ShopPlatformId)) {
-    throw new Error('shop-management: unsupported platform id')
-  }
-  if (!ACCOUNT_TYPE_IDS.includes(record.accountTypeId as AccountTypeId)) {
-    throw new Error('shop-management: unsupported account type id')
-  }
-  if (typeof record.shopName !== 'string' || record.shopName.trim().length === 0) {
-    throw new Error('shop-management: invalid shop name')
-  }
-  if (typeof record.loginAccount !== 'string' || record.loginAccount.trim().length === 0) {
-    throw new Error('shop-management: invalid login account')
-  }
-  if (!Array.isArray(record.categories)
-    || record.categories.some(category => !COLLECTION_CATEGORY_IDS.includes(category as CollectionCategoryId))) {
-    throw new Error('shop-management: invalid collection category id')
-  }
-  if (typeof record.scheduledCollection !== 'boolean') {
-    throw new Error('shop-management: invalid scheduled collection flag')
-  }
-  if (record.deleting !== undefined && record.deleting !== true) {
-    throw new Error('shop-management: invalid deleting flag')
-  }
-  const createdAt = parseTimestamp(record.createdAt, 'createdAt')
-  const updatedAt = parseTimestamp(record.updatedAt, 'updatedAt')
-  return {
-    id: record.id as ShopId,
-    platformId: record.platformId as ShopPlatformId,
-    accountTypeId: record.accountTypeId as AccountTypeId,
-    shopName: record.shopName,
-    loginAccount: record.loginAccount,
-    categories: [...record.categories as readonly CollectionCategoryId[]],
-    scheduledCollection: record.scheduledCollection,
-    createdAt,
-    updatedAt,
-    ...record.deleting === true ? { deleting: true as const } : {},
-  }
-}
+/** Canonical millisecond UTC timestamp. */
+const timestampSchema = z.string().refine((value) => {
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) && new Date(value).toISOString() === value
+}, 'Expected a canonical ISO timestamp')
 
-/** Validate one canonical ISO timestamp. */
-function parseTimestamp(value: unknown, field: string): string {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) {
-    throw new Error(`shop-management: invalid ${field}`)
-  }
-  return value
-}
+const platformSchema = z.string().refine(value => SHOP_PLATFORM_IDS.includes(value as ShopPlatformId))
+const accountTypeSchema = z.string().refine(value => ACCOUNT_TYPE_IDS.includes(value as AccountTypeId))
+const categorySchema = z.string().refine(value => COLLECTION_CATEGORY_IDS.includes(value as CollectionCategoryId))
 
-/** Validate one shared schedule record read from the durable document. */
-function parseSchedule(value: unknown): CollectionScheduleRecord | null {
-  if (value === null) return null
-  if (typeof value !== 'object') throw new Error('shop-management: invalid schedule')
-  const record = value as Record<string, unknown>
-  if (typeof record.enabled !== 'boolean') throw new Error('shop-management: invalid schedule enabled flag')
-  if (record.title !== undefined && (typeof record.title !== 'string' || record.title.trim().length === 0)) {
-    throw new Error('shop-management: invalid schedule title')
-  }
-  if (typeof record.time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(record.time)) {
-    throw new Error('shop-management: invalid schedule time')
-  }
-  if (typeof record.timeZone !== 'string' || record.timeZone.trim().length === 0) {
-    throw new Error('shop-management: invalid schedule time zone')
-  }
-  if (record.scheduleId !== undefined && (typeof record.scheduleId !== 'string' || record.scheduleId.length === 0)) {
-    throw new Error('shop-management: invalid schedule id')
-  }
-  if (record.scheduleKey !== undefined && (typeof record.scheduleKey !== 'string' || record.scheduleKey.length === 0)) {
-    throw new Error('shop-management: invalid schedule key')
-  }
-  return {
-    enabled: record.enabled,
-    title: record.title === undefined ? '' : record.title,
-    time: record.time,
-    timeZone: record.timeZone,
-    ...record.scheduleId === undefined ? {} : { scheduleId: record.scheduleId },
-    ...record.scheduleKey === undefined ? {} : { scheduleKey: record.scheduleKey },
-  }
-}
+/** Complete stored state, including platform login passwords. */
+export const shopStateSchema = z.object({
+  version: z.literal(1),
+  shops: z.array(z.object({
+    id: z.string().min(1),
+    platformId: platformSchema,
+    accountTypeId: accountTypeSchema,
+    shopName: z.string().min(1),
+    loginAccount: z.string().min(1),
+    password: z.string().min(1),
+    categories: z.array(categorySchema).min(1),
+    scheduledCollection: z.boolean(),
+    createdAt: timestampSchema,
+    updatedAt: timestampSchema,
+    deleting: z.literal(true).optional(),
+  }).strict()),
+  schedule: z.object({
+    enabled: z.boolean(),
+    title: z.string(),
+    time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u),
+    timeZone: z.string().min(1),
+    scheduleId: z.string().min(1).optional(),
+    scheduleKey: z.string().min(1).optional(),
+  }).strict().nullable(),
+  scheduleDirty: z.boolean().optional(),
+}).strict()
 
-/** Parse and validate the complete durable document. */
-function parseDocument(text: string): ShopDocument {
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch (error) {
-    throw new Error('shop-management: invalid JSON document', { cause: error })
-  }
-  if (typeof value !== 'object' || value === null) throw new Error('shop-management: invalid document')
-  const document = value as Record<string, unknown>
-  if (document.version !== 1) throw new Error('shop-management: unsupported document version')
-  if (!Array.isArray(document.shops)) throw new Error('shop-management: invalid shop list')
-  if (document.scheduleDirty !== undefined && typeof document.scheduleDirty !== 'boolean') {
-    throw new Error('shop-management: invalid schedule dirty flag')
-  }
-  return {
-    version: 1,
-    shops: document.shops.map(parseShop),
-    schedule: parseSchedule(document.schedule),
-    ...document.scheduleDirty === true ? { scheduleDirty: true as const } : {},
-  }
-}
+/** Validated complete stored state. */
+export type ShopState = z.infer<typeof shopStateSchema>
 
-/** Durable multi-shop configuration reader and writer. */
+/** The single shop-management storage domain. */
+export const shopManagementDomain = defineDomain({
+  name: 'shop_management',
+  version: 1,
+  tables: {
+    state: domainTable<typeof SHOP_STATE_KEY, StoredShopDocument>(shopStateSchema as unknown as z.ZodType<StoredShopDocument>),
+  },
+})
+
+/** Durable complete-state reader and writer used by the service. */
 export interface ShopStore {
-  /** Read the current document, or an empty document when none exists. */
-  load(): Promise<ShopDocument>
-  /** Atomically replace the document after validation. */
-  save(document: ShopDocument): Promise<void>
+  /** Read the current complete state, or an empty state when none exists. */
+  load(): Promise<StoredShopDocument>
+  /** Replace the current complete state in one durable domain write. */
+  save(document: StoredShopDocument): Promise<void>
+  /** Close the underlying domain when the store owns its lifecycle. */
+  close?(): Promise<void>
 }
+
+const EMPTY_STATE: StoredShopDocument = Object.freeze({ version: 1, shops: [], schedule: null })
 
 /**
- * Open the atomic JSON store for one file.
- * @param file - absolute path to the shop document.
- * @returns the durable store.
+ * Open the shop-management domain lazily and expose one complete-state
+ * read/write surface. The domain handle is owned by the returned store.
+ * @param ctx - Host context mounting `ctx.storageDomain`.
+ * @returns a SQLite-backed `ShopStore`.
  */
-export function createShopStore(file: string): ShopStore {
+export function createShopStore(ctx: Context): ShopStore {
+  let open: Promise<Domain<typeof shopManagementDomain>> | undefined
+  let handle: Domain<typeof shopManagementDomain> | undefined
+  const domain = (): Promise<Domain<typeof shopManagementDomain>> => {
+    open ??= ctx.storageDomain.open(shopManagementDomain).then((value) => {
+      handle = value
+      return value
+    })
+    return open
+  }
   return {
     async load() {
-      let text: string
-      try {
-        text = await readFile(file, 'utf8')
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return EMPTY_DOCUMENT
-        throw error
-      }
-      return parseDocument(text)
+      const table = (await domain()).table('state')
+      return toStoredState(table.get(SHOP_STATE_KEY) ?? EMPTY_STATE)
     },
     async save(document) {
-      const parsed = parseDocument(JSON.stringify(document))
-      await writeFileAtomic(file, `${JSON.stringify(parsed, null, 2)}\n`, { mode: 0o600, dirMode: 0o700 })
+      const table = (await domain()).table('state')
+      const value = toStoredState(document)
+      if (table.get(SHOP_STATE_KEY) === undefined) {
+        await table.put(SHOP_STATE_KEY, value)
+      } else {
+        await table.update(SHOP_STATE_KEY, () => value)
+      }
+    },
+    async close() {
+      await handle?.close()
     },
   }
 }
+
+/** Project stored state to a Client-safe view without passwords. */
+export function publicDocument(document: StoredShopDocument): ShopDocument {
+  return {
+    version: document.version,
+    shops: document.shops.map(({ password: _password, ...shop }) => shop),
+    schedule: document.schedule,
+  }
+}
+
+function toStoredState(value: StoredShopDocument | ShopState): StoredShopDocument {
+  const result = shopStateSchema.parse(value)
+  return result as unknown as StoredShopDocument
+}
+
+export type { CollectionScheduleRecord, ShopDocument, ShopId, ShopPlatformId, ShopRecord, StoredShopRecord }

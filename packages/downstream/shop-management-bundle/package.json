@@ -37,7 +37,8 @@
   },
   "dependencies": {
     "@deepseek-ai/dsh-shop-management": "workspace:*",
-    "@deepseek-ai/dsh-shop-management-ui": "workspace:*"
+    "@deepseek-ai/dsh-shop-management-ui": "workspace:*",
+    "@deepseek-ai/dsh-storage-sqlite": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

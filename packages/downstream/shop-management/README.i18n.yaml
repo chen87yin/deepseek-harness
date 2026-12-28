@@ -3,22 +3,22 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/downstream/shop-management/README.md
 /:
-  en: 1741830f65dc20fb
-  zh: f40fda428639e0a5
+  en: f47fc8fe519c04ef
+  zh: 9ba24467ea7efab0
 /deepseek-ai-dsh-shop-management:
   en: f6ed4eefe2ca1796
   zh: 85b65b13b9378f1a
 /deepseek-ai-dsh-shop-management/summary:
-  en: aa171bc2b0691be8
-  zh: 3dbd43c00fb4ef6e
+  en: 250f55a935497fd9
+  zh: 64c7bf35161de7de
 /deepseek-ai-dsh-shop-management/table-of-contents:
   en: b563e4ec4727d0de
   zh: 0b283b30acc898ed
 /deepseek-ai-dsh-shop-management/use-this-package:
-  en: 5dbc206ddbd40a4e
-  zh: db808381389e9b48
+  en: fe0ffc719aaff474
+  zh: c4a236dd64b58283
 /deepseek-ai-dsh-shop-management/understand-the-implementation:
-  en: 43da82f29601b476
+  en: 977e1328b1da7389
   zh: 73c8969478192f59
 /deepseek-ai-dsh-shop-management/further-exploration:
   en: 8460ddfe711bc2b2

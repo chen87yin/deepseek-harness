@@ -11,15 +11,13 @@
     "src/types.ts",
     "src/catalog.ts",
     "src/store.ts",
-    "src/credentials.ts",
     "src/login-integration.ts",
     "src/schedule.ts",
     "src/chrome.ts"
   ],
   "references": [
     { "path": "../../../vendor/cordis" },
-    { "path": "../../credentials/credentials" },
-    { "path": "../../util/atomic-write" },
+    { "path": "../../storage/storage-domain" },
     { "path": "../../util/brand" },
     { "path": "../../typert/protocol" }
   ]

@@ -56,6 +56,12 @@ export interface ShopRecord {
   readonly deleting?: true
 }
 
+/** Complete persisted shop record, including the platform login password. */
+export interface StoredShopRecord extends ShopRecord {
+  /** Platform login password; never projected to Client Remote results. */
+  readonly password: string
+}
+
 /** One shared daily collection schedule. */
 export interface CollectionScheduleRecord {
   /** Whether the shared schedule is enabled. */
@@ -115,6 +121,18 @@ export interface ResolvedLoginAccount {
 }
 
 /** Complete persisted multi-shop configuration. */
+export interface StoredShopDocument {
+  /** Persisted document version. */
+  readonly version: 1
+  /** Configured shops. */
+  readonly shops: readonly StoredShopRecord[]
+  /** Shared schedule, or null while unconfigured. */
+  readonly schedule: CollectionScheduleRecord | null
+  /** True while a saved shop changed but its Schedule prompt has not synced. */
+  readonly scheduleDirty?: boolean
+}
+
+/** Client-safe document projected from stored state. */
 export interface ShopDocument {
   /** Persisted document version. */
   readonly version: 1

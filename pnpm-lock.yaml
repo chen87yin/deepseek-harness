@@ -12045,12 +12045,12 @@ importers:
 
   packages/downstream/shop-management:
     dependencies:
-      '@deepseek-ai/dsh-atomic-write':
-        specifier: workspace:*
-        version: link:../../util/atomic-write
       '@deepseek-ai/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@deepseek-ai/dsh-storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
       '@deepseek-ai/dsh-typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
@@ -12064,9 +12064,6 @@ importers:
       '@deepseek-ai/dsh-api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes
-      '@deepseek-ai/dsh-credentials':
-        specifier: workspace:*
-        version: link:../../credentials/credentials
 
   packages/downstream/shop-management-bundle:
     dependencies:
@@ -12076,6 +12073,9 @@ importers:
       '@deepseek-ai/dsh-shop-management-ui':
         specifier: workspace:*
         version: link:../shop-management-ui
+      '@deepseek-ai/dsh-storage-sqlite':
+        specifier: workspace:*
+        version: link:../../storage/storage-sqlite
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

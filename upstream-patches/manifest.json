@@ -223,7 +223,8 @@
         "scripts/project-doc-site.spec.ts",
         "scripts/rescope-vendor.ts",
         "scripts/translation-pairing.manifest.json",
-        "scripts/verify-package-readme-model-experience.ts"
+        "scripts/verify-package-readme-model-experience.ts",
+        "scripts/package-dependency-policy.ts"
       ],
       "exclude": []
     },

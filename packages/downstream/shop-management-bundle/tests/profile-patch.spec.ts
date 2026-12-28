@@ -31,12 +31,20 @@ describe('shop management bundle', () => {
       { schema },
     ))
     expect(patch.find(row => row.id === 'typert-loader')).toBeUndefined()
+    expect(patch.find(row => row.id === 'storage-domain')?.config).toMatchObject({
+      backend: 'json',
+      routes: { shop_management: 'sqlite' },
+    })
     const inserted = patch.flatMap(row => row.insert ?? [])
+    expect(inserted).toContainEqual(expect.objectContaining({
+      id: 'storage-sqlite',
+      name: '@deepseek-ai/dsh-storage-sqlite',
+      config: { path: "dshHomePath('storages', 'shop-management.sqlite')" },
+    }))
     expect(inserted).toContainEqual(expect.objectContaining({
       id: 'shop-management',
       name: '@deepseek-ai/dsh-shop-management',
       config: {
-        storeFile: "dshHomePath('shop-management', 'shops.json')",
         loginSkillName: "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'",
       },
     }))
@@ -46,13 +54,14 @@ describe('shop management bundle', () => {
     }))
   })
 
-  it('declares only shop packages as bundle dependencies', () => {
+  it('declares the shop packages and the SQLite backend as bundle dependencies', () => {
     const manifest: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'))
     expect(manifest).toMatchObject({
       dsh: { bundle: { patch: './cordis.patch.yml' } },
       dependencies: {
         '@deepseek-ai/dsh-shop-management': 'workspace:*',
         '@deepseek-ai/dsh-shop-management-ui': 'workspace:*',
+        '@deepseek-ai/dsh-storage-sqlite': 'workspace:*',
       },
     })
   })
