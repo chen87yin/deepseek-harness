@@ -7,6 +7,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import { defineDomain, type Domain } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod'
 import { ACCOUNT_TYPE_IDS, COLLECTION_CATEGORY_IDS, SHOP_PLATFORM_IDS } from './catalog.ts'
@@ -31,15 +32,22 @@ const timestampSchema = z.string().refine((value) => {
   return Number.isFinite(parsed) && new Date(value).toISOString() === value
 }, 'Expected a canonical ISO timestamp')
 
-const platformSchema = z.string().refine(value => SHOP_PLATFORM_IDS.includes(value as ShopPlatformId))
-const accountTypeSchema = z.string().refine(value => ACCOUNT_TYPE_IDS.includes(value as AccountTypeId))
-const categorySchema = z.string().refine(value => COLLECTION_CATEGORY_IDS.includes(value as CollectionCategoryId))
+const shopIdSchema = z.string().min(1).transform(brandString<ShopId>)
+const platformSchema = z.string()
+  .refine(value => SHOP_PLATFORM_IDS.includes(value as ShopPlatformId))
+  .transform(brandString<ShopPlatformId>)
+const accountTypeSchema = z.string()
+  .refine(value => ACCOUNT_TYPE_IDS.includes(value as AccountTypeId))
+  .transform(brandString<AccountTypeId>)
+const categorySchema = z.string()
+  .refine(value => COLLECTION_CATEGORY_IDS.includes(value as CollectionCategoryId))
+  .transform(brandString<CollectionCategoryId>)
 
 /** Complete stored state, including platform login passwords. */
-export const shopStateSchema = z.object({
+const shopStateObjectSchema = z.object({
   version: z.literal(1),
   shops: z.array(z.object({
-    id: z.string().min(1),
+    id: shopIdSchema,
     platformId: platformSchema,
     accountTypeId: accountTypeSchema,
     shopName: z.string().min(1),
@@ -62,14 +70,31 @@ export const shopStateSchema = z.object({
 }).strict()
 
 /** Validated complete stored state. */
-export type ShopState = z.infer<typeof shopStateSchema>
+export type ShopState = StoredShopDocument
+
+/** Validated persisted state, normalized to the Host-owned document type. */
+export const shopStateSchema: z.ZodType<StoredShopDocument> = shopStateObjectSchema.transform(value => ({
+  version: value.version,
+  shops: value.shops,
+  schedule: value.schedule === null
+    ? null
+    : {
+      enabled: value.schedule.enabled,
+      title: value.schedule.title,
+      time: value.schedule.time,
+      timeZone: value.schedule.timeZone,
+      ...value.schedule.scheduleId === undefined ? {} : { scheduleId: value.schedule.scheduleId },
+      ...value.schedule.scheduleKey === undefined ? {} : { scheduleKey: value.schedule.scheduleKey },
+    },
+  ...value.scheduleDirty === undefined ? {} : { scheduleDirty: value.scheduleDirty },
+}))
 
 /** The single shop-management storage domain. */
 export const shopManagementDomain = defineDomain({
   name: 'shop_management',
   version: 1,
   tables: {
-    state: { valueSchema: shopStateSchema as unknown as z.ZodType<StoredShopDocument> },
+    state: { valueSchema: shopStateSchema },
   },
 })
 
@@ -130,9 +155,8 @@ export function publicDocument(document: StoredShopDocument): ShopDocument {
   }
 }
 
-function toStoredState(value: StoredShopDocument | ShopState): StoredShopDocument {
-  const result = shopStateSchema.parse(value)
-  return result as unknown as StoredShopDocument
+function toStoredState(value: StoredShopDocument): StoredShopDocument {
+  return shopStateSchema.parse(value)
 }
 
 export type { CollectionScheduleRecord, ShopDocument, ShopId, ShopPlatformId, ShopRecord, StoredShopRecord }
