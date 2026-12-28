@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package registers the bundled `platform-login` skill. The skill opens Google Chrome when needed, ensures one tab for each required platform data backend, and signs in with the selected shop's account from multi-shop settings. It keeps credentials out of model-visible output, pauses on manual verification, and alerts through already-connected messaging connectors when one is configured. Authenticated tabs remain open for the separate `dsh-chrome` platform tools.
+This package registers the bundled `platform-login` skill. The skill opens Google Chrome when needed, ensures one tab for each required platform data backend, and signs in with the selected shop's account from multi-shop settings. It keeps credentials out of model-visible output, pauses on manual verification, and alerts through already-connected messaging connectors when one is configured. Authenticated tabs remain open for the separate `dsh-chrome` platform tools. A packaged Windows Desktop application that includes the Chrome Platform install kit also exposes the bundled `dsh-chrome-platform-install` skill from that kit.
 
 ## Table of Contents
 
@@ -36,14 +36,14 @@ The skill applies after a platform data tool reports `BROWSER_TARGET_REQUIRED` o
 
 Before opening Chrome, the skill reads the non-secret shop catalog. When a requested platform has multiple configured shops, it asks the user which shop to use unless that user explicitly selected one for the current task. The runner repeats this check and returns `shop-selection-required` without opening Chrome when the caller omits the confirmation switch. A single configured shop on the requested platform needs no selection prompt.
 
-The provider has no configuration. Configure shops and passwords through **Settings → 多店配置**. Keep the `dsh-chrome` extension installed in the same Chrome profile so the authenticated tabs are available to platform query tools.
+The provider has no user configuration. Packaged Windows Desktop builds set `DSH_CHROME_PLATFORM_SKILL_ROOT` to the validated install-kit skills directory; direct custom profiles can set the same absolute directory when they package the kit. Configure shops and passwords through **Settings → 多店配置**. Keep the `dsh-chrome` extension installed in the same Chrome profile so the authenticated tabs are available to platform query tools.
 
 ## Understand the implementation
 
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The plugin contributes one immutable bundled-rank skill candidate and exposes the packaged skill directory as its resource base. The skill body names the shop-selection rule, runner interface, backend mapping, connector alert, and error handling. `scripts/shop-store.mjs` reads the `shop_management` SQLite record directly; its `list` command omits login accounts and passwords, while `resolve` is reserved for the runner and includes the non-secret same-platform shop count. `scripts/platform-login.ps1` rejects an unconfirmed multi-shop selection before opening Chrome, enumerates actual Chrome browser windows, reuses matching backend tabs or opens missing tabs in the foreground window, uses Windows UI Automation to locate the Taobao login fields and visible verification kind, and invokes `PlatformLoginNative.cs` for foreground focus, curved pointer movement, real clicks, and per-character Unicode input.
+The plugin contributes one immutable bundled-rank skill candidate and exposes the packaged skill directory as its resource base. When `DSH_CHROME_PLATFORM_SKILL_ROOT` names an absolute skills directory, it registers a second bundled provider that reads `dsh-chrome-platform-install/SKILL.md` and exposes that directory as its resource base. The platform login skill body names the shop-selection rule, runner interface, backend mapping, connector alert, and error handling. `scripts/shop-store.mjs` reads the `shop_management` SQLite record directly; its `list` command omits login accounts and passwords, while `resolve` is reserved for the runner and includes the non-secret same-platform shop count. `scripts/platform-login.ps1` rejects an unconfirmed multi-shop selection before opening Chrome, enumerates actual Chrome browser windows, reuses matching backend tabs or opens missing tabs in the foreground window, uses Windows UI Automation to locate the Taobao login fields and visible verification kind, and invokes `PlatformLoginNative.cs` for foreground focus, curved pointer movement, real clicks, and per-character Unicode input.
 
 ### Source map
 
@@ -71,11 +71,11 @@ The plugin contributes one immutable bundled-rank skill candidate and exposes th
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through `dsh-tool-skill`, the `platform-login` catalog entry and loaded workflow tell the model when to invoke the packaged runner, when to ask the user to choose among same-platform shops, how to pause on manual verification, and when to alert through an already-connected messaging connector.
+Indirectly, through `dsh-tool-skill`, the `platform-login` catalog entry and loaded workflow tell the model when to invoke the packaged runner, when to ask the user to choose among same-platform shops, how to pause on manual verification, and when to alert through an already-connected messaging connector. Packaged Windows Desktop builds also contribute the `dsh-chrome-platform-install` entry and its installation workflow.
 
 #### KV Cache effect
 
-Installing the provider adds the `platform-login` catalog entry; loading the skill appends its workflow at that point in the session. The provider has no other model-visible input.
+Installing the provider adds the `platform-login` catalog entry; packaged Windows Desktop builds also add `dsh-chrome-platform-install`. Loading either skill appends its workflow at that point in the session. The provider has no other model-visible input.
 
 ## Known Limitations and Deferred Work
 
@@ -85,6 +85,7 @@ Installing the provider adds the `platform-login` catalog entry; loading the ski
 - **Browser tabs remain open** — the runner reuses the foreground Chrome window when one exists, preserves existing tabs, and does not persist login state or close the backend tabs later.
 - **Multi-shop selection requires explicit confirmation** — the runner cannot infer whether a shop was chosen by the user. After an explicit user selection on a platform with multiple configured shops, the caller must pass `-ShopSelectionConfirmed`; otherwise the runner returns `shop-selection-required` before opening Chrome.
 - **Connector alerts require an existing connection** — the skill uses only a messaging connector already configured and connected in the profile. It does not authenticate a connector or choose a contact. A failed alert still returns the manual-verification result.
+- **Installation skill depends on packaged resources** — `dsh-chrome-platform-install` appears only when the Host receives the validated Desktop install-kit skills directory. A profile without that resource continues to expose only `platform-login`.
 
 ### Dev Note
 

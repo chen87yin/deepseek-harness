@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-本包注册随包提供的 `platform-login` Skill。该 Skill 按需打开 Google Chrome，为每个需要的平台数据后台确保存在一个标签页，并使用多店配置中选定店铺的账号登录。它不把凭据放入模型可见输出，在遇到人工验证时暂停；如果已配置消息连接器，还会通过已连接的连接器发送提醒。已登录的标签页会保留给独立 `dsh-chrome` 平台工具继续查询。
+本包注册随包提供的 `platform-login` Skill。该 Skill 按需打开 Google Chrome，为每个需要的平台数据后台确保存在一个标签页，并使用多店配置中选定店铺的账号登录。它不把凭据放入模型可见输出，在遇到人工验证时暂停；如果已配置消息连接器，还会通过已连接的连接器发送提醒。已登录的标签页会保留给独立 `dsh-chrome` 平台工具继续查询。包含 Chrome Platform 安装套件的 Windows Desktop 安装包还会提供随包 `dsh-chrome-platform-install` Skill。
 
 ## 目录
 
@@ -36,7 +36,7 @@ kind: "package-reference"
 
 打开 Chrome 前，Skill 会读取不含凭据的店铺目录。只要目标平台配置了多个店铺，且用户没有为当前任务明确选择其中一个，Skill 就会先询问使用哪个店铺。运行器会再次执行这项检查；调用方未传入确认开关时，运行器会在打开 Chrome 前返回 `shop-selection-required`。目标平台只配置了一个店铺时无需询问。
 
-本提供方没有配置项。请通过 **设置 → 多店配置** 配置店铺和密码。`dsh-chrome` 扩展必须安装在同一个 Chrome 配置文件中，平台查询工具才能使用已登录的标签页。
+本提供方没有用户配置项。打包后的 Windows Desktop 会把 `DSH_CHROME_PLATFORM_SKILL_ROOT` 设为已验证安装套件的 skills 目录；直接使用自定义 profile 时，也可以在随包提供该套件时设置同一个绝对目录。请通过 **设置 → 多店配置** 配置店铺和密码。`dsh-chrome` 扩展必须安装在同一个 Chrome 配置文件中，平台查询工具才能使用已登录的标签页。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现
@@ -44,7 +44,7 @@ kind: "package-reference"
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-插件贡献一个不可变的 bundled 级别 Skill 候选，并把打包的 Skill 目录暴露为资源根目录。Skill 正文声明店铺选择规则、脚本入口、后台映射、连接器提醒和结果处理。`scripts/shop-store.mjs` 直接读取 `shop_management` SQLite 记录；其中 `list` 命令不包含登录账号和密码，`resolve` 仅供登录脚本调用，并包含不含凭据的同平台店铺数量。`scripts/platform-login.ps1` 会在打开 Chrome 前拒绝未经确认的多个店铺选择，枚举实际的 Chrome 浏览器窗口，在前台窗口中复用匹配的后台标签页或打开缺失标签页，使用 Windows UI Automation 定位淘宝登录字段和可见验证类型，并通过 `PlatformLoginNative.cs` 完成窗口聚焦、弧线指针移动、真实点击和逐字 Unicode 输入。
+插件贡献一个不可变的 bundled 级别 Skill 候选，并把打包的 Skill 目录暴露为资源根目录。当 `DSH_CHROME_PLATFORM_SKILL_ROOT` 指向绝对 skills 目录时，插件还会注册第二个 bundled 提供方，读取 `dsh-chrome-platform-install/SKILL.md` 并把该目录暴露为资源根目录。平台登录 Skill 正文声明店铺选择规则、脚本入口、后台映射、连接器提醒和结果处理。`scripts/shop-store.mjs` 直接读取 `shop_management` SQLite 记录；其中 `list` 命令不包含登录账号和密码，`resolve` 仅供登录脚本调用，并包含不含凭据的同平台店铺数量。`scripts/platform-login.ps1` 会在打开 Chrome 前拒绝未经确认的多个店铺选择，枚举实际的 Chrome 浏览器窗口，在前台窗口中复用匹配的后台标签页或打开缺失标签页，使用 Windows UI Automation 定位淘宝登录字段和可见验证类型，并通过 `PlatformLoginNative.cs` 完成窗口聚焦、弧线指针移动、真实点击和逐字 Unicode 输入。
 
 ### 源码映射
 
@@ -72,11 +72,11 @@ kind: "package-reference"
 <a id="model-experience"></a>
 ## 模型体验
 
-通过 `dsh-tool-skill` 间接提供：`platform-login` 目录项和加载后的工作流告诉模型何时调用打包脚本、何时让用户选择同平台的店铺、遇到人工验证时如何暂停，以及何时通过已经连接的消息连接器发送提醒。
+通过 `dsh-tool-skill` 间接提供：`platform-login` 目录项和加载后的工作流告诉模型何时调用打包脚本、何时让用户选择同平台的店铺、遇到人工验证时如何暂停，以及何时通过已经连接的消息连接器发送提醒。打包后的 Windows Desktop 还会提供 `dsh-chrome-platform-install` 目录项及其安装工作流。
 
 #### KV Cache 影响
 
-安装本提供方会增加 `platform-login` 目录项；加载 Skill 时会在该会话位置追加工作流。本提供方没有其他模型可见输入。
+安装本提供方会增加 `platform-login` 目录项；打包后的 Windows Desktop 还会增加 `dsh-chrome-platform-install`。加载任一 Skill 时会在该会话位置追加其工作流。本提供方没有其他模型可见输入。
 
 <a id="known-limitations-and-deferred-work"></a>
 ## 已知限制与后续工作
@@ -87,6 +87,7 @@ kind: "package-reference"
 - **浏览器标签页保持打开** — 已有 Chrome 窗口时脚本会复用它并保留已有标签页；脚本不持久化登录状态，也不再关闭这些后台标签页。
 - **多店选择必须明确确认** — 运行器无法自行判断店铺是否由用户选择。目标平台配置了多个店铺时，调用方必须在用户明确选择后传入 `-ShopSelectionConfirmed`；否则运行器会在打开 Chrome 前返回 `shop-selection-required`。
 - **连接器提醒依赖已有连接** — Skill 只使用 profile 中已经配置且连接的消息连接器，不会为提醒去登录连接器或选择联系人。提醒发送失败时仍会返回人工验证结果。
+- **安装 Skill 依赖随包资源** — 只有 Host 收到已验证的 Desktop 安装套件 skills 目录时，`dsh-chrome-platform-install` 才会出现。没有该资源的 profile 仍只提供 `platform-login`。
 
 ### 开发备注
 

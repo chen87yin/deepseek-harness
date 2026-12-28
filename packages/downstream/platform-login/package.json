@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-platform-login",
-  "description": "Packaged platform-login skill for opening and authenticating Chrome data backends",
+  "description": "Packaged platform login and Chrome extension installation skills",
   "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
@@ -30,6 +30,9 @@
     "src"
   ],
   "license": "MIT",
+  "dependencies": {
+    "yaml": "^2.4.2"
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-skill": "workspace:*"

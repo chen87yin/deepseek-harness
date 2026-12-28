@@ -1,9 +1,9 @@
 /** Prepare Desktop resources and publish their versions after every preparation stage succeeds. */
 
 import { execFileSync } from 'node:child_process'
-import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { downloadArtifact } from '@electron/get'
 import extractZip from 'extract-zip'
@@ -21,12 +21,24 @@ type DesktopTarget = ReturnType<typeof desktopTargetPlatform>
 
 /** Extract the target Electron distribution and return its embedded Node version. */
 async function prepareElectron({ platform, arch }: DesktopTarget): Promise<string> {
-  const require = createRequire(import.meta.url)
-  const { version } = require('electron/package.json') as { version: string }
-  const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
-    () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
-  rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
-  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
+  const localSource = process.env.DSH_DESKTOP_ELECTRON_DIR?.trim()
+  if (localSource !== undefined && localSource !== '') {
+    if (!isAbsolute(localSource) || !existsSync(localSource) || !lstatSync(localSource).isDirectory()) {
+      throw new Error('desktop runtime: DSH_DESKTOP_ELECTRON_DIR must be an existing absolute directory')
+    }
+    const source = resolve(localSource)
+    if (source !== resolve(BUILD_PATHS.electron)) {
+      rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
+      cpSync(source, BUILD_PATHS.electron, { recursive: true, dereference: true })
+    }
+  } else {
+    const require = createRequire(import.meta.url)
+    const { version } = require('electron/package.json') as { version: string }
+    const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
+      () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
+    rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
+    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
+  }
   const executable = preparedElectronExecutable(BUILD_PATHS.electron, platform)
   return execFileSync(executable, ['-p', 'process.versions.node'], {
     encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
@@ -53,8 +65,19 @@ async function main(): Promise<void> {
   const target = desktopTargetPlatform(resolveDesktopBuildTarget())
   rmSync(RUNTIME_ROOT, { recursive: true, force: true })
   mkdirSync(RUNTIME_ROOT, { recursive: true })
-  const preparePrimary = () => packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:primary-runtime',
-    () => preparePrimaryRuntime({ deferSmoke: values['defer-primary-runtime-smoke'] }))
+  const preparePrimary = () => {
+    const localSource = process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR?.trim()
+    if (localSource !== undefined && localSource !== '') {
+      if (!isAbsolute(localSource) || !existsSync(join(localSource, 'runtime.json'))
+        || !lstatSync(localSource).isDirectory()) {
+        throw new Error('desktop runtime: DSH_DESKTOP_PRIMARY_RUNTIME_DIR must be an existing absolute prepared runtime directory')
+      }
+      cpSync(resolve(localSource), join(RUNTIME_ROOT, 'primary-runtime'), { recursive: true, dereference: true })
+      return Promise.resolve()
+    }
+    return packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:primary-runtime',
+      () => preparePrimaryRuntime({ deferSmoke: values['defer-primary-runtime-smoke'] }))
+  }
   let nodeVersion: string
   if (target.platform === 'win32') {
     const [electron, primary] = await Promise.allSettled([prepareElectron(target), preparePrimary()])

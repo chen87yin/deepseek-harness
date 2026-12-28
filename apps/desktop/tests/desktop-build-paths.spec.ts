@@ -22,6 +22,7 @@ describe('desktop build paths', () => {
       'unnotarizedArtifacts',
       'runtime',
       'packageSet',
+      'chromePlatform',
       'dsh',
       'dshPnpm',
       'electron',

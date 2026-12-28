@@ -40,6 +40,8 @@ For Linux x64 Actions, map the runner name to `dsh-linux-package` and `linux-x64
 
 Set `DSH_DESKTOP_PACKAGE_CACHE_DIR` to an absolute build-cache directory for reuse across checkouts; see [cache configuration and lifecycle](#desktop-runtime-preparation).
 
+A Windows package that ships the Chrome Platform extension install kit sets `DSH_CHROME_PLATFORM_SOURCE_DIR` to the `dsh-chrome-platform` checkout before running the package command. `prepare:chrome-platform` validates `extension-install.json`, the fixed six-file unpacked extension, its public key and derived Extension ID, the Native Host executable, registration scripts, and installation skill before staging them under `resources/chrome-platform`. Desktop passes that directory's `skills` root to the Host, where the downstream `platform-login` provider exposes `dsh-chrome-platform-install` without accepting another resource path from the model. The packaged resource is verified again before launch. For local offline packaging, the optional `DSH_DESKTOP_ELECTRON_DIR` and `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` variables can supply already extracted Electron and Primary Runtime directories; their defaults remain the locked release downloads.
+
 <a id="release-versions"></a>
 
 ## Release versions

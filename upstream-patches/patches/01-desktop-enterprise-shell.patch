@@ -31,10 +31,18 @@ index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..d331c3ce5d29dd587e49c20273e342bc
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index 9538c68fef82c55c421dcd9883bce3356c8c1a1f..78ad6ddba4d08926d304de81a4a30834e5433bfc 100644
+index 9538c68fef82c55c421dcd9883bce3356c8c1a1f..c7010b91fa3ce688e81e52bcb26b11a20e533d90 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -56,6 +56,7 @@
+@@ -25,6 +25,7 @@
+     "sign:primary-runtime": "tsx scripts/sign-primary-runtime.ts",
+     "cache:windows-signatures": "node scripts/manage-windows-signature-cache.mjs",
+     "prepare:packages": "tsx scripts/prepare-package-set.ts",
++    "prepare:chrome-platform": "tsx scripts/prepare-chrome-platform.ts",
+     "prepare:dsh": "tsx scripts/prepare-dsh.ts",
+     "prepare:package": "tsx scripts/package-target.ts --prepare-only",
+     "verify:mac-signature": "node scripts/verify-macos-signature.mjs",
+@@ -56,6 +57,7 @@
      "semver": "^7.8.5",
      "ws": "^8.21.3",
      "@deepseek-ai/dsh-api-gateway": "workspace:*",
@@ -668,10 +676,18 @@ index db280ba3ee31f797bafe7ead78586dc7299ed582..af2a651ac057bcd748df36132abb5bf9
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f002b305b2 100644
+index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803b3662ace 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -53,6 +53,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+@@ -7,6 +7,7 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
+ import { isDesktopUpdateChannel } from './settings-file.ts'
+ import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
+ import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
++import { existsSync } from 'node:fs'
+ import { access, readFile, writeFile } from 'node:fs/promises'
+ import { isAbsolute, join } from 'node:path'
+ import { adoptMovedAppImage, installLinuxAppImageEntry } from './linux-appimage-entry.ts'
+@@ -53,6 +54,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
  import { openWelcomeWindow } from './welcome-window.ts'
  import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
  import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
@@ -679,10 +695,17 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
  import { DesktopUpdateJournal } from './update-journal.ts'
  import { DesktopUpdatePreparationError } from './update-error.ts'
  import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
-@@ -418,6 +419,32 @@ async function main(): Promise<void> {
+@@ -418,6 +420,39 @@ async function main(): Promise<void> {
    const resources = runtimeResources()
    const paths = resolveDesktopPaths()
    const development = !app.isPackaged
++  const chromePlatformResources = development
++    ? process.env.DSH_CHROME_PLATFORM_RESOURCES_DIR?.trim() || undefined
++    : process.platform === 'win32' ? join(process.resourcesPath, 'chrome-platform') : undefined
++  const chromePlatformSkillRoot = chromePlatformResources === undefined
++    || !existsSync(join(chromePlatformResources, 'extension-install.json'))
++    ? undefined
++    : join(chromePlatformResources, 'skills')
 +  const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
 +  const environmentMerchantReportApiBase = process.env.DSH_MERCHANT_REPORT_API_BASE
 +  const packagedManifest: unknown = development
@@ -712,7 +735,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
    const primaryRuntime = development
      ? developmentPrimaryRuntime()
      : join(process.resourcesPath, 'runtime', 'primary-runtime')
-@@ -434,7 +461,16 @@ async function main(): Promise<void> {
+@@ -434,7 +469,17 @@ async function main(): Promise<void> {
      return result.environment
    })
    let hostEnvironment: NodeJS.ProcessEnv = process.env
@@ -725,12 +748,13 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
 +      ...(enterpriseIssuer === undefined ? {} : { DSH_ENTERPRISE_ISSUER: enterpriseIssuer }),
 +      ...(merchantReportApiBase === undefined ? {} : { DSH_MERCHANT_REPORT_API_BASE: merchantReportApiBase }),
 +      ...(activeAccountScope === undefined ? {} : { DSH_ACCOUNT_SCOPE: activeAccountScope }),
++      ...(chromePlatformSkillRoot === undefined ? {} : { DSH_CHROME_PLATFORM_SKILL_ROOT: chromePlatformSkillRoot }),
 +    }
 +  }
    let quitting = false
    let startup: Promise<void> | undefined
    let workspaceRecovery: Promise<void> | undefined
-@@ -539,6 +575,44 @@ async function main(): Promise<void> {
+@@ -539,6 +584,44 @@ async function main(): Promise<void> {
    let returnedAttempt: string | undefined
    let pendingWelcomeNotice: WelcomeNotice | undefined
    let previousAccountStatus: string | undefined
@@ -775,7 +799,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
    const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
      assertDesktopSender(event, ['app'])
      if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
-@@ -607,38 +681,11 @@ async function main(): Promise<void> {
+@@ -607,38 +690,11 @@ async function main(): Promise<void> {
          if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
          stopAccount?.()
          const accountBackend = welcomeBackend.account
@@ -816,7 +840,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
              pendingWelcomeNotice = 'session-expired'
              if (enteredWorkspace) {
                enteredWorkspace = false
-@@ -671,6 +718,18 @@ async function main(): Promise<void> {
+@@ -671,6 +727,18 @@ async function main(): Promise<void> {
      if (state.phase === 'error') reportFatal(state.failure, 'host')
      else if (!shuttingDown) backendReady = state.phase === 'ready'
    })
@@ -835,7 +859,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
  
    const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
    const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
-@@ -1276,7 +1335,7 @@ async function main(): Promise<void> {
+@@ -1276,7 +1344,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -844,7 +868,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1333,9 +1392,6 @@ async function main(): Promise<void> {
+@@ -1333,9 +1401,6 @@ async function main(): Promise<void> {
          click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
        : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
      { type: 'separator' },
@@ -854,7 +878,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
      { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
      ...process.platform === 'darwin' || process.platform === 'win32'
        || (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE && process.getuid?.() !== 0)
-@@ -1578,9 +1634,13 @@ async function main(): Promise<void> {
+@@ -1578,9 +1643,13 @@ async function main(): Promise<void> {
      })
      return window
    }
@@ -869,7 +893,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
      await navigateMain(applicationUrl)
      if (isQuitting() || recovery.active || window.isDestroyed()) return
      if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
-@@ -1614,6 +1674,7 @@ async function main(): Promise<void> {
+@@ -1614,6 +1683,7 @@ async function main(): Promise<void> {
      }
      openingWelcome ??= (async () => {
        welcomeWindow = await openWelcomeWindow(locale, {
@@ -877,7 +901,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
          analytics: track,
          analyticsEnabled: () => Promise.resolve(analyticsEnabled),
          takeNotice: () => {
-@@ -1623,10 +1684,30 @@ async function main(): Promise<void> {
+@@ -1623,10 +1693,30 @@ async function main(): Promise<void> {
          },
          startSignIn: async () => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -910,7 +934,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..25dc80235ffa294c4b3c1aedf86d52f0
            return welcomeBackend.account.cancel(id)
          },
          copySignInLink: async (id) => {
-@@ -1675,11 +1756,13 @@ async function main(): Promise<void> {
+@@ -1675,11 +1765,13 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()

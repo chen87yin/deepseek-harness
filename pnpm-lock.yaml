@@ -12026,6 +12026,10 @@ importers:
         version: 19.3.1(react@19.3.1)
 
   packages/downstream/platform-login:
+    dependencies:
+      yaml:
+        specifier: ^2.4.2
+        version: 2.9.0
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

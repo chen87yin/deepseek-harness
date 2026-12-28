@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -41,6 +41,52 @@ describe('platform-login skill', () => {
 
     await fiber.dispose()
     expect(await ctx.skills.list()).toEqual([])
+  })
+
+  it('registers the packaged Chrome Platform installation skill from the Desktop resource root', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-install-skill-'))
+    const skillRoot = join(directory, 'skills')
+    const skillDirectory = join(skillRoot, 'dsh-chrome-platform-install')
+    const previous = process.env.DSH_CHROME_PLATFORM_SKILL_ROOT
+    await mkdir(skillDirectory, { recursive: true })
+    await writeFile(join(skillDirectory, 'SKILL.md'), [
+      '---',
+      'name: dsh-chrome-platform-install',
+      'description: Install the packaged Chrome Platform extension.',
+      '---',
+      '',
+      '# Install',
+      '',
+      'Use the packaged resources.',
+      '',
+    ].join('\n'), 'utf8')
+    process.env.DSH_CHROME_PLATFORM_SKILL_ROOT = skillRoot
+    try {
+      const ctx = new Context()
+      await ctx.plugin(SkillRegistry)
+      const fiber = await ctx.plugin(PlatformLogin)
+
+      expect((await ctx.skills.list()).map(skill => skill.name)).toEqual([
+        'dsh-chrome-platform-install',
+        'platform-login',
+      ])
+      const loaded = await ctx.skills.get('dsh-chrome-platform-install')
+      expect(loaded).toMatchObject({
+        name: 'dsh-chrome-platform-install',
+        description: 'Install the packaged Chrome Platform extension.',
+        provider: 'chrome-platform-install',
+        source: 'bundled',
+        resourceBase: { kind: 'directory', path: skillDirectory },
+        content: '# Install\n\nUse the packaged resources.',
+      })
+
+      await fiber.dispose()
+      expect((await ctx.skills.list()).map(skill => skill.name)).toEqual([])
+    } finally {
+      if (previous === undefined) delete process.env.DSH_CHROME_PLATFORM_SKILL_ROOT
+      else process.env.DSH_CHROME_PLATFORM_SKILL_ROOT = previous
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 
   it('lists shops without credentials and resolves credentials only for private callers', async () => {

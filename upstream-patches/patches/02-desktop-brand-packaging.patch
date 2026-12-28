@@ -4415,10 +4415,18 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
 diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
-index 5ed29e3e290800cc582a6273d784020c89757909..5aea32a737f0641e02072f65a97756c2dfdeb3fc 100644
+index 5ed29e3e290800cc582a6273d784020c89757909..037f6768c2d25974a0e4dbce9bb361b03b2a7990 100644
 --- a/apps/desktop/packaging/README.i18n.yaml
 +++ b/apps/desktop/packaging/README.i18n.yaml
-@@ -21,8 +21,8 @@
+@@ -15,14 +15,14 @@
+   en: b0f12f6df70ce59e
+   zh: ebdce941d926e9f3
+ /desktop-packaging/choose-a-build-path:
+-  en: e265dc8301fbee0a
+-  zh: 03ca888f5feab3db
++  en: e483a53b991eb6d1
++  zh: 73a526f3b82fff45
+ /desktop-packaging/release-versions:
    en: bd8a3a8dbb8dc607
    zh: 8ab206905804ee93
  /desktop-packaging/configuration-and-local-builds:
@@ -4441,10 +4449,19 @@ index 5ed29e3e290800cc582a6273d784020c89757909..5aea32a737f0641e02072f65a97756c2
    en: 1146bbc11be43960
    zh: 7c13543a0513c059
 diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
-index 56148ab239469000cd55e232991f5ee1e2387bc3..43a4f39b8fe38ab15a4576f83801aeeb6c6d8664 100644
+index 56148ab239469000cd55e232991f5ee1e2387bc3..f1bf30454fe753ff6c2019fcec9cc5d629e10b6c 100644
 --- a/apps/desktop/packaging/README.md
 +++ b/apps/desktop/packaging/README.md
-@@ -75,7 +75,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`stable` by default, or `deve
+@@ -40,6 +40,8 @@ For Linux x64 Actions, map the runner name to `dsh-linux-package` and `linux-x64
+ 
+ Set `DSH_DESKTOP_PACKAGE_CACHE_DIR` to an absolute build-cache directory for reuse across checkouts; see [cache configuration and lifecycle](#desktop-runtime-preparation).
+ 
++A Windows package that ships the Chrome Platform extension install kit sets `DSH_CHROME_PLATFORM_SOURCE_DIR` to the `dsh-chrome-platform` checkout before running the package command. `prepare:chrome-platform` validates `extension-install.json`, the fixed six-file unpacked extension, its public key and derived Extension ID, the Native Host executable, registration scripts, and installation skill before staging them under `resources/chrome-platform`. Desktop passes that directory's `skills` root to the Host, where the downstream `platform-login` provider exposes `dsh-chrome-platform-install` without accepting another resource path from the model. The packaged resource is verified again before launch. For local offline packaging, the optional `DSH_DESKTOP_ELECTRON_DIR` and `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` variables can supply already extracted Electron and Primary Runtime directories; their defaults remain the locked release downloads.
++
+ <a id="release-versions"></a>
+ 
+ ## Release versions
+@@ -75,7 +77,7 @@ The installer embeds `DSH_DESKTOP_UPDATE_CHANNEL` (`stable` by default, or `deve
  
  ## Configuration and local builds
  
@@ -4453,7 +4470,7 @@ index 56148ab239469000cd55e232991f5ee1e2387bc3..43a4f39b8fe38ab15a4576f83801aeeb
  
  Set `DSH_PACKAGING_CONFIG_DIR` to the absolute machine configuration directory and `DSH_PACKAGING_PRESET` to `test` or `production` for local Windows commands. The loader reads `presets/<preset>.env`; signed commands additionally read `secrets/windows-signing.env`. Relative certificate and SignTool paths resolve beside the file declaring them. Public presets reject credentials, and the signing file cannot override public settings. Missing configuration fails without falling back to `.env.windows`; commands without a preset retain the existing dotenv behavior. Unsigned and preparation-only presets never read the signing file. Cache maintenance also reads only public preset settings. Test signed packages also require the existing download origin and release ID, but no upload credentials. Local preset commands with `--build-version auto` number from local artifacts only; Actions uses its run number and attempt.
  
-@@ -195,7 +195,7 @@ On Windows x64, use the complete unsigned packaging command for local installati
+@@ -195,7 +197,7 @@ On Windows x64, use the complete unsigned packaging command for local installati
  pnpm run package:desktop:win:x64:unsigned
  ```
  
@@ -4463,10 +4480,19 @@ index 56148ab239469000cd55e232991f5ee1e2387bc3..43a4f39b8fe38ab15a4576f83801aeeb
  Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
  
 diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
-index c7199da58daf7e093b9bdb5e1a717cdd2e8c1ae6..89c4a6945d70c4b82b928903a7bd1be3eac29485 100644
+index c7199da58daf7e093b9bdb5e1a717cdd2e8c1ae6..3815fb17c2c9134a4cb2baf46f83c9b83aebcdf7 100644
 --- a/apps/desktop/packaging/README.zh.md
 +++ b/apps/desktop/packaging/README.zh.md
-@@ -75,7 +75,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
+@@ -40,6 +40,8 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作
+ 
+ 将 `DSH_DESKTOP_PACKAGE_CACHE_DIR` 设为绝对构建缓存目录以跨 checkout 复用；详见[缓存配置与生命周期](#desktop-runtime-preparation)。
+ 
++需要随包交付 Chrome Platform 扩展安装套件的 Windows 包会在运行打包命令前把 `DSH_CHROME_PLATFORM_SOURCE_DIR` 设置为 `dsh-chrome-platform` checkout。`prepare:chrome-platform` 会先校验 `extension-install.json`、固定的六文件未打包扩展、其公钥与推导出的 Extension ID、Native Host 可执行文件、注册脚本和安装技能，再暂存到 `resources/chrome-platform`。Desktop 会把该目录的 `skills` 根目录传给 Host，由下游 `platform-login` 提供方暴露 `dsh-chrome-platform-install`，且不接受模型提供的其他资源路径。打包资源会在应用启动前再次验证。本地离线打包时，可选的 `DSH_DESKTOP_ELECTRON_DIR` 和 `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` 变量可提供已解压的 Electron 和 Primary Runtime 目录；默认仍使用锁定版本的发布下载。
++
+ <a id="release-versions"></a>
+ 
+ ## 发布版本
+@@ -75,7 +77,7 @@ production 发布使用产品版本本身，不传 `--build-version`。其上传
  
  ## 配置与本地构建
  
@@ -4475,7 +4501,7 @@ index c7199da58daf7e093b9bdb5e1a717cdd2e8c1ae6..89c4a6945d70c4b82b928903a7bd1be3
  
  本地 Windows 命令通过 `DSH_PACKAGING_CONFIG_DIR` 指定机器配置绝对目录，通过 `DSH_PACKAGING_PRESET` 选择 `test` 或 `production`。加载器读取 `presets/<preset>.env`；签名命令另读 `secrets/windows-signing.env`。相对证书和 SignTool 路径以声明它们的文件所在目录为基准。公开 preset 拒绝凭据，签名文件不能覆盖公开配置。配置缺失立即失败，不回退到 `.env.windows`；不选择 preset 的命令保留原 dotenv 行为。未签名和仅准备 preset 不读取签名文件。缓存维护也只读取公开 preset 配置。签名测试包还需现有下载 origin 和 release ID，但无需上传凭据。本地 preset 命令使用 `--build-version auto` 时仅按本地产物编号；Actions 使用运行编号和重试次数。
  
-@@ -195,7 +195,7 @@ bash apps/desktop/scripts/macos-runner-service.sh status "$HOME/dsh-ci/runner"
+@@ -195,7 +197,7 @@ bash apps/desktop/scripts/macos-runner-service.sh status "$HOME/dsh-ci/runner"
  pnpm run package:desktop:win:x64:unsigned
  ```
  
@@ -25352,11 +25378,40 @@ index 0000000000000000000000000000000000000000..db65b049a86a166e68d4c54184d2c8bd
 +<circle cx="6.7" cy="17.3" r="3.3" stroke="none"/><circle cx="17.3" cy="17.3" r="3.3" stroke="none"/>
 +</g></svg>
 \ No newline at end of file
+diff --git a/apps/desktop/scripts/desktop-build-paths.d.mts b/apps/desktop/scripts/desktop-build-paths.d.mts
+index 6addd6209b5bb5cefce48b72b414806aed18d3b5..e364cfbb83154787796a285d3a192903817fe3a4 100644
+--- a/apps/desktop/scripts/desktop-build-paths.d.mts
++++ b/apps/desktop/scripts/desktop-build-paths.d.mts
+@@ -11,6 +11,7 @@ export interface DesktopTargetBuildPaths {
+   readonly unnotarizedArtifacts: string
+   readonly runtime: string
+   readonly packageSet: string
++  readonly chromePlatform: string
+   readonly dsh: string
+   readonly dshPnpm: string
+   readonly electron: string
 diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
-index ee631a782b1e34b0834f23d7bae501dd02642356..4104497d268f5b0ea011a206c42b49c28141a422 100644
+index ee631a782b1e34b0834f23d7bae501dd02642356..478a085abaa058966e224909715bdead94382095 100644
 --- a/apps/desktop/scripts/desktop-build-paths.mjs
 +++ b/apps/desktop/scripts/desktop-build-paths.mjs
-@@ -109,10 +109,10 @@ export function unpackedDesktopPaths(artifacts, target) {
+@@ -39,7 +39,7 @@ function assertSupportedTarget(target) {
+  * Return the mutable preparation and artifact directories owned by one release target.
+  * @param {'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64'} target - Supported Desktop target name.
+  * @param {NodeJS.ProcessEnv} environment - Packaging environment with an optional absolute cache directory.
+- * @returns {{ root: string, artifacts: string, unsignedArtifacts: string, unnotarizedArtifacts: string, runtime: string, packageSet: string, dsh: string, dshPnpm: string, electron: string, packedDsh: string, packedVendor: string, packedLandlock: string, downloads: string, pnpmStore: string }} Target paths plus shared download and package caches.
++ * @returns {{ root: string, artifacts: string, unsignedArtifacts: string, unnotarizedArtifacts: string, runtime: string, packageSet: string, chromePlatform: string, dsh: string, dshPnpm: string, electron: string, packedDsh: string, packedVendor: string, packedLandlock: string, downloads: string, pnpmStore: string }} Target paths plus shared download and package caches.
+  */
+ export function desktopTargetBuildPaths(target, environment = process.env) {
+   assertSupportedTarget(target)
+@@ -56,6 +56,7 @@ export function desktopTargetBuildPaths(target, environment = process.env) {
+     unnotarizedArtifacts: join(root, 'unnotarized-artifacts'),
+     runtime: join(root, 'runtime'),
+     packageSet: join(root, 'package-set'),
++    chromePlatform: join(root, 'chrome-platform'),
+     dsh: join(root, 'dsh'),
+     dshPnpm: join(root, 'dsh-pnpm'),
+     electron: join(root, 'electron'),
+@@ -109,10 +110,10 @@ export function unpackedDesktopPaths(artifacts, target) {
    if (target === 'win-x64' || target === 'linux-x64') {
      const windows = target === 'win-x64'
      const root = join(artifacts, windows ? 'win-unpacked' : 'linux-unpacked')
@@ -25403,9 +25458,18 @@ index ff09b8b783952179ceb1e9bed7e4aee989176005..20d8fbb9c61e55b83fb5af79e7523cd9
      for (const [key, value] of Object.entries(values)) {
        execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..43553a280e8ffb4422a82e5a0cc2beb92b9a7d39 100644
+index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..1baf84f017f8c85d1d946f1eec990c6aea99ff38 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
+ import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
+ import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
+ import { X509Certificate } from 'node:crypto'
+-import { readFileSync } from 'node:fs'
++import { existsSync, readFileSync } from 'node:fs'
+ import { readFile, writeFile } from 'node:fs/promises'
+ import { join, relative, sep } from 'node:path'
+ import { fileURLToPath } from 'node:url'
 @@ -39,6 +39,35 @@ import {
    writeMacOSAppUpdateConfig,
  } from './macos-app-update-config.mjs'
@@ -25442,7 +25506,18 @@ index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..43553a280e8ffb4422a82e5a0cc2beb9
  /**
   * Create electron-builder configuration from one release environment.
   * @param {NodeJS.ProcessEnv} env - Packaging environment.
-@@ -115,21 +144,26 @@ export function createElectronBuilderConfig(
+@@ -73,6 +102,10 @@ export function createElectronBuilderConfig(
+   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
+   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
+   const buildPaths = desktopTargetBuildPaths(resolveDesktopBuildTarget(env, hostPlatform, hostArch), env)
++  const includesChromePlatformInstallKit = packagesWindows
++    && env.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() !== undefined
++    && env.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() !== ''
++    && existsSync(join(buildPaths.chromePlatform, 'extension-install.json'))
+   const output = desktopArtifactOutput(buildPaths, { unsigned, skipNotarization })
+   let primaryRuntimeDestination
+   let dshDestination
+@@ -115,21 +148,26 @@ export function createElectronBuilderConfig(
    const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
    const buildVersion = resolveDesktopBuildVersion(env, productVersion)
    const packaged = resolveDesktopBuildCommit(env)
@@ -25472,7 +25547,15 @@ index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..43553a280e8ffb4422a82e5a0cc2beb9
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -181,7 +215,7 @@ export function createElectronBuilderConfig(
+@@ -174,6 +212,7 @@ export function createElectronBuilderConfig(
+       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      ...(includesChromePlatformInstallKit ? [{ from: buildPaths.chromePlatform, to: 'chrome-platform' }] : []),
+     ],
+     mac: {
+       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+@@ -181,7 +220,7 @@ export function createElectronBuilderConfig(
        // macOS matches the application locale against this bundle, not Electron Framework resources.
        extendInfo: {
          CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
@@ -25481,6 +25564,17 @@ index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..43553a280e8ffb4422a82e5a0cc2beb9
        },
        // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
        identity: unsigned ? '-' : macOSSigning?.signingIdentity,
+@@ -224,6 +263,10 @@ export function createElectronBuilderConfig(
+       await verifyDesktopRuntime(buildPaths.dsh, productVersion, { platform: resolvedPlatform, arch: resolvedArch })
+       // Unsigned Windows builds skip electron-builder's afterSign hook.
+       if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
++      if (includesChromePlatformInstallKit) {
++        const { verifyChromePlatformInstallKit } = await import('../lib/types/chrome-platform-install-kit.js')
++        await verifyChromePlatformInstallKit(join(resourcesDir, 'chrome-platform'))
++      }
+     },
+     afterSign: async context => {
+       if (windowsSigner !== undefined) {
 diff --git a/apps/desktop/scripts/package-macos.ts b/apps/desktop/scripts/package-macos.ts
 index 23087c72e6f324e3625db6410773d30619bb0a24..e52ab8b6259bf0cb3d985cffbf44028dabb22902 100644
 --- a/apps/desktop/scripts/package-macos.ts
@@ -25495,10 +25589,23 @@ index 23087c72e6f324e3625db6410773d30619bb0a24..e52ab8b6259bf0cb3d985cffbf44028d
    const zipApp = join(root, 'zip', basename(appPath))
    const dmgApp = join(root, 'dmg', basename(appPath))
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index 0142f9d7458ce122debbc3feb37e514b49d188eb..987bc5c945f97a353ef208277536a6080addbadc 100644
+index 0142f9d7458ce122debbc3feb37e514b49d188eb..13eed70d13e599f36291ad503917fa93877c1266 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
-@@ -574,13 +574,13 @@ export async function packageTarget(
+@@ -552,6 +552,12 @@ export async function packageTarget(
+   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime'], electronBuilderEnv)
+   await execute(['run', 'prepare:packages'], targetEnv)
+   await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
++  const chromePlatformSource = target.platform === 'win32' ? environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() : undefined
++  if (chromePlatformSource !== undefined && chromePlatformSource !== '') {
++    await execute(['run', 'prepare:chrome-platform'], { ...targetEnv, DSH_CHROME_PLATFORM_SOURCE_DIR: chromePlatformSource })
++  } else {
++    rmSync(buildPaths.chromePlatform, { recursive: true, force: true })
++  }
+   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)
+   if (invocation.prepareOnly) return
+   const buildMacArtifact = (artifact: DesktopPrepackagedArtifact) => execute(
+@@ -574,13 +580,13 @@ export async function packageTarget(
    } else if (target.platform === 'darwin' && !invocation.unsigned && !invocation.skipNotarization) {
      await execute([...desktopElectronBuilderArguments(target, true), '--config.mac.notarize=false'], electronBuilderEnv)
      await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts'], targetEnv)
@@ -25514,6 +25621,188 @@ index 0142f9d7458ce122debbc3feb37e514b49d188eb..987bc5c945f97a353ef208277536a608
        for (const format of ['dmg', 'zip'] as const) {
          await buildMacArtifact({ format, appPath, output: artifactsRoot })
        }
+diff --git a/apps/desktop/scripts/prepare-chrome-platform.ts b/apps/desktop/scripts/prepare-chrome-platform.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ea8cb76130ffd67d8f6bf9e5778a7146a343165
+--- /dev/null
++++ b/apps/desktop/scripts/prepare-chrome-platform.ts
+@@ -0,0 +1,107 @@
++/** Stage the versioned Chrome Platform extension install kit into the Windows Desktop target resources. */
++
++import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
++import { dirname, join, resolve } from 'node:path'
++import { parseArgs } from 'node:util'
++import {
++  CHROME_PLATFORM_EXTENSION_FILES,
++  readChromePlatformInstallKit,
++  verifyChromePlatformInstallKit,
++} from '../src/chrome-platform-install-kit.ts'
++import { resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
++
++const SOURCE_ENV = 'DSH_CHROME_PLATFORM_SOURCE_DIR'
++const RESOURCE_GUIDE = [
++  '## Harness 随包资源路径',
++  '',
++  '执行时以本 Skill 的 `resourceBase` 为起点，只使用以下随包文件：',
++  '',
++  '- 安装清单：`../../extension-install.json`',
++  '- 未打包扩展：`../../extension/`',
++  '- Native Host：`../../native-host.exe`',
++  '- Native Host 注册脚本：`../../register-native-host.ps1`',
++  '- Native Host 卸载脚本：`../../unregister-native-host.ps1`',
++  '',
++  '将上述相对路径解析为绝对路径；下文的 `$installManifest`、`$nativeHost` 和 `$registerNativeHost` 分别指这里的安装清单、Native Host 和注册脚本。不要搜索其他安装目录。',
++].join('\n')
++
++/** Insert the installation resource locations into the copied skill without changing its source frontmatter. */
++function addResourceGuide(skill: string): string {
++  const packaged = skill.replaceAll(
++    '`deployment/installer/windows/register-native-host.ps1`',
++    '`register-native-host.ps1`',
++  )
++  const heading = /^# .+$/mu.exec(packaged)
++  if (heading === null) throw new Error('chrome platform install skill has no level-one heading')
++  const lineEnd = packaged.indexOf('\n', heading.index)
++  if (lineEnd < 0) return `${packaged}\n\n${RESOURCE_GUIDE}\n`
++  return `${packaged.slice(0, lineEnd + 1)}\n${RESOURCE_GUIDE}\n${packaged.slice(lineEnd + 1)}`
++}
++
++async function copyFileFromSource(source: string, destination: string): Promise<void> {
++  await mkdir(dirname(destination), { recursive: true })
++  await copyFile(source, destination)
++}
++
++/**
++ * Stage one validated `dsh-chrome-platform` checkout into the Desktop target.
++ * @param sourceRoot - `dsh-chrome-platform` checkout containing built extension and Native Host artifacts.
++ * @param outputRoot - Destination desktop resource directory.
++ * @returns validated install manifest and staged directory.
++ */
++export async function prepareChromePlatformInstallKit(
++  sourceRoot: string,
++  outputRoot: string,
++): Promise<Awaited<ReturnType<typeof readChromePlatformInstallKit>> & { directory: string }> {
++  const source = resolve(sourceRoot)
++  const output = resolve(outputRoot)
++  const installKit = join(source, 'apps', 'chrome-extension', 'install-kit')
++  const metadata = await readChromePlatformInstallKit(installKit)
++
++  await rm(output, { recursive: true, force: true })
++  await mkdir(join(output, 'extension'), { recursive: true })
++  await copyFileFromSource(join(installKit, 'extension-install.json'), join(output, 'extension-install.json'))
++  for (const file of CHROME_PLATFORM_EXTENSION_FILES) {
++    await copyFileFromSource(join(installKit, 'extension', file), join(output, 'extension', file))
++  }
++  const nativeHost = join(source, 'apps', 'native-host', 'dist', 'native-host.exe')
++  await copyFileFromSource(nativeHost, join(output, 'native-host.exe'))
++  for (const script of ['register-native-host.ps1', 'unregister-native-host.ps1']) {
++    await copyFileFromSource(
++      join(source, 'deployment', 'installer', 'windows', script),
++      join(output, script),
++    )
++  }
++  const sourceSkill = await readFile(
++    join(source, 'skills', 'dsh-chrome-platform-install', 'SKILL.md'),
++    'utf8',
++  )
++  const stagedSkill = join(output, 'skills', 'dsh-chrome-platform-install', 'SKILL.md')
++  await mkdir(dirname(stagedSkill), { recursive: true })
++  await writeFile(
++    stagedSkill,
++    addResourceGuide(sourceSkill),
++    'utf8',
++  )
++  await verifyChromePlatformInstallKit(output)
++  return { ...metadata, directory: output }
++}
++
++async function main(): Promise<void> {
++  const { values } = parseArgs({
++    options: {
++      source: { type: 'string' },
++      out: { type: 'string' },
++    },
++    allowPositionals: false,
++  })
++  const source = values.source ?? process.env[SOURCE_ENV]
++  if (source === undefined || source.trim() === '') {
++    throw new Error(`desktop chrome platform: set ${SOURCE_ENV} or pass --source`)
++  }
++  const output = values.out ?? resolveDesktopTargetBuildPaths().chromePlatform
++  const metadata = await prepareChromePlatformInstallKit(source, output)
++  process.stdout.write(`${JSON.stringify(metadata)}\n`)
++}
++
++if (import.meta.main) await main()
+diff --git a/apps/desktop/scripts/prepare-runtime.ts b/apps/desktop/scripts/prepare-runtime.ts
+index 26a1d34b1c149606738b4639981e1e712962a7dd..90f815511a8cb37aecaa45b92eb4807c322646dd 100644
+--- a/apps/desktop/scripts/prepare-runtime.ts
++++ b/apps/desktop/scripts/prepare-runtime.ts
+@@ -1,9 +1,9 @@
+ /** Prepare Desktop resources and publish their versions after every preparation stage succeeds. */
+ 
+ import { execFileSync } from 'node:child_process'
+-import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
++import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+ import { createRequire } from 'node:module'
+-import { join } from 'node:path'
++import { isAbsolute, join, resolve } from 'node:path'
+ import { parseArgs } from 'node:util'
+ import { downloadArtifact } from '@electron/get'
+ import extractZip from 'extract-zip'
+@@ -21,12 +21,24 @@ type DesktopTarget = ReturnType<typeof desktopTargetPlatform>
+ 
+ /** Extract the target Electron distribution and return its embedded Node version. */
+ async function prepareElectron({ platform, arch }: DesktopTarget): Promise<string> {
+-  const require = createRequire(import.meta.url)
+-  const { version } = require('electron/package.json') as { version: string }
+-  const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
+-    () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
+-  rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
+-  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
++  const localSource = process.env.DSH_DESKTOP_ELECTRON_DIR?.trim()
++  if (localSource !== undefined && localSource !== '') {
++    if (!isAbsolute(localSource) || !existsSync(localSource) || !lstatSync(localSource).isDirectory()) {
++      throw new Error('desktop runtime: DSH_DESKTOP_ELECTRON_DIR must be an existing absolute directory')
++    }
++    const source = resolve(localSource)
++    if (source !== resolve(BUILD_PATHS.electron)) {
++      rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
++      cpSync(source, BUILD_PATHS.electron, { recursive: true, dereference: true })
++    }
++  } else {
++    const require = createRequire(import.meta.url)
++    const { version } = require('electron/package.json') as { version: string }
++    const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
++      () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
++    rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
++    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
++  }
+   const executable = preparedElectronExecutable(BUILD_PATHS.electron, platform)
+   return execFileSync(executable, ['-p', 'process.versions.node'], {
+     encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+@@ -53,8 +65,19 @@ async function main(): Promise<void> {
+   const target = desktopTargetPlatform(resolveDesktopBuildTarget())
+   rmSync(RUNTIME_ROOT, { recursive: true, force: true })
+   mkdirSync(RUNTIME_ROOT, { recursive: true })
+-  const preparePrimary = () => packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:primary-runtime',
+-    () => preparePrimaryRuntime({ deferSmoke: values['defer-primary-runtime-smoke'] }))
++  const preparePrimary = () => {
++    const localSource = process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR?.trim()
++    if (localSource !== undefined && localSource !== '') {
++      if (!isAbsolute(localSource) || !existsSync(join(localSource, 'runtime.json'))
++        || !lstatSync(localSource).isDirectory()) {
++        throw new Error('desktop runtime: DSH_DESKTOP_PRIMARY_RUNTIME_DIR must be an existing absolute prepared runtime directory')
++      }
++      cpSync(resolve(localSource), join(RUNTIME_ROOT, 'primary-runtime'), { recursive: true, dereference: true })
++      return Promise.resolve()
++    }
++    return packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:primary-runtime',
++      () => preparePrimaryRuntime({ deferSmoke: values['defer-primary-runtime-smoke'] }))
++  }
+   let nodeVersion: string
+   if (target.platform === 'win32') {
+     const [electron, primary] = await Promise.allSettled([prepareElectron(target), preparePrimary()])
 diff --git a/apps/desktop/scripts/render-tray-icon.ts b/apps/desktop/scripts/render-tray-icon.ts
 index 01bacdea5ecdfcf8b578aae95ae251a962964eac..be4c49c4c689bfbff5579c16a3d65a5191202f31 100644
 --- a/apps/desktop/scripts/render-tray-icon.ts
@@ -25563,6 +25852,27 @@ index 01bacdea5ecdfcf8b578aae95ae251a962964eac..be4c49c4c689bfbff5579c16a3d65a51
    })))
  }
  
+diff --git a/apps/desktop/scripts/smoke-packaged-runtime.ts b/apps/desktop/scripts/smoke-packaged-runtime.ts
+index 53c7a277d1556e341531a754bc94bf03923f6c16..cf69dcce4eaff8c9394f2ff0dad872b9430536c4 100644
+--- a/apps/desktop/scripts/smoke-packaged-runtime.ts
++++ b/apps/desktop/scripts/smoke-packaged-runtime.ts
+@@ -6,6 +6,7 @@ import { readDesktopRuntime, verifyDesktopRuntime } from '../src/runtime-tree.ts
+ import { verifyWindowsCode } from './windows-runtime-signature.mjs'
+ import { smokePreparedRuntime } from './smoke-prepared-runtime.ts'
+ import { resolveDesktopPackageTarget } from './package-target.ts'
++import { verifyChromePlatformInstallKit } from '../src/chrome-platform-install-kit.ts'
+ 
+ const paths = resolveDesktopTargetBuildPaths()
+ const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: false }, 'skip-notarization': { type: 'boolean', default: false } }, allowPositionals: false })
+@@ -15,5 +16,8 @@ const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skip
+ const { executable, resources } = unpackedDesktopPaths(artifacts, target)
+ const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
+   resolveDesktopPackageTarget(target))
++if (windows && process.env.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim()) {
++  await verifyChromePlatformInstallKit(join(resources, 'chrome-platform'))
++}
+ if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))
+ await smokePreparedRuntime(join(resources, 'app.asar', 'dsh'), executable, join(resources, 'runtime'), descriptor)
 diff --git a/apps/desktop/scripts/verify-retained-desktop.ts b/apps/desktop/scripts/verify-retained-desktop.ts
 index 2d8681e55d52403c85506f153bd608cd4f485ff1..70f1e48355bc275586fd1ddb959084f8d51f7a3e 100644
 --- a/apps/desktop/scripts/verify-retained-desktop.ts
@@ -25575,6 +25885,188 @@ index 2d8681e55d52403c85506f153bd608cd4f485ff1..70f1e48355bc275586fd1ddb959084f8
 +    verifyMacOSNotarizedApplication(join(extracted, '十禾经智 harness.app'), config.macOS)
    } finally { await rm(extracted, { recursive: true, force: true }) }
  }
+diff --git a/apps/desktop/src/chrome-platform-install-kit.ts b/apps/desktop/src/chrome-platform-install-kit.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3fbabf2949560cb71cc243842bd501f2c0fb1614
+--- /dev/null
++++ b/apps/desktop/src/chrome-platform-install-kit.ts
+@@ -0,0 +1,176 @@
++/** Validation for the unpacked Chrome Platform extension install kit carried by Windows Desktop. */
++
++import { createHash } from 'node:crypto'
++import { lstat, readFile, readdir } from 'node:fs/promises'
++import { join } from 'node:path'
++
++/** Fixed files built into the unpacked extension release. */
++export const CHROME_PLATFORM_EXTENSION_FILES = [
++  'background.js',
++  'bailing/page.js',
++  'manifest.json',
++  'monitor/page.js',
++  'sycm/page.js',
++  'wxt/page.js',
++] as const
++
++const NATIVE_HOST_NAME = 'com.deepseek_harness.chrome_platform_bridge'
++const INSTALL_MANIFEST_FIELDS = [
++  'channel',
++  'extensionId',
++  'nativeHostName',
++  'schemaVersion',
++  'unpackedDirectory',
++  'version',
++] as const
++
++/** Validated metadata from `extension-install.json`. */
++export interface ChromePlatformInstallManifest {
++  readonly schemaVersion: 1
++  readonly channel: 'test' | 'production'
++  readonly extensionId: string
++  readonly version: string
++  readonly unpackedDirectory: 'extension'
++  readonly nativeHostName: typeof NATIVE_HOST_NAME
++}
++
++function isRecord(value: unknown): value is Record<string, unknown> {
++  return typeof value === 'object' && value !== null && !Array.isArray(value)
++}
++
++function validateVersion(value: unknown): asserts value is string {
++  if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){0,3}$/u.test(value)
++    || /^0(\.0){0,3}$/u.test(value)
++    || value.split('.').some(component => Number(component) > 65_535)) {
++    throw new Error('chrome platform install kit: version must be a nonzero Chrome extension version')
++  }
++}
++
++function validatePublicKey(value: unknown): Buffer {
++  if (typeof value !== 'string' || value.length === 0) {
++    throw new Error('chrome platform install kit: extension manifest public key is missing')
++  }
++  const publicKey = Buffer.from(value, 'base64')
++  if (publicKey.length === 0 || publicKey.toString('base64') !== value) {
++    throw new Error('chrome platform install kit: extension manifest public key is invalid')
++  }
++  return publicKey
++}
++
++/**
++ * Derive a Chrome extension ID from the manifest's DER public key.
++ * @param publicKey - Decoded manifest public key.
++ * @returns 32-character Chrome extension ID.
++ */
++export function deriveChromeExtensionId(publicKey: Buffer): string {
++  const digest = createHash('sha256').update(publicKey).digest()
++  let id = ''
++  for (let index = 0; index < 16; index++) {
++    const byte = digest[index] as number
++    id += String.fromCharCode(97 + ((byte >> 4) & 0x0f))
++    id += String.fromCharCode(97 + (byte & 0x0f))
++  }
++  return id
++}
++
++async function listRegularFiles(root: string, directory = root, prefix = ''): Promise<string[]> {
++  const files: string[] = []
++  for (const entry of await readdir(directory, { withFileTypes: true })) {
++    const path = join(directory, entry.name)
++    const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`
++    const info = await lstat(path)
++    if (info.isSymbolicLink()) throw new Error(`chrome platform install kit: symbolic link ${relative} is not allowed`)
++    if (info.isDirectory()) files.push(...await listRegularFiles(root, path, relative))
++    else if (info.isFile()) files.push(relative)
++    else throw new Error(`chrome platform install kit: unsupported entry ${relative}`)
++  }
++  return files.sort()
++}
++
++async function readJsonObject(path: string): Promise<Record<string, unknown>> {
++  let value: unknown
++  try {
++    value = JSON.parse(await readFile(path, 'utf8'))
++  } catch {
++    throw new Error(`chrome platform install kit: invalid JSON at ${path}`)
++  }
++  if (!isRecord(value)) throw new Error(`chrome platform install kit: ${path} must contain a JSON object`)
++  return value
++}
++
++async function validateExtensionDirectory(directory: string, manifest: ChromePlatformInstallManifest): Promise<void> {
++  const actualFiles = await listRegularFiles(directory)
++  if (actualFiles.length !== CHROME_PLATFORM_EXTENSION_FILES.length
++    || actualFiles.some((file, index) => file !== CHROME_PLATFORM_EXTENSION_FILES[index])) {
++    throw new Error('chrome platform install kit: unpacked extension files do not match the fixed release set')
++  }
++  const extensionManifest = await readJsonObject(join(directory, 'manifest.json'))
++  if (extensionManifest.version !== manifest.version) {
++    throw new Error('chrome platform install kit: extension and install manifest versions differ')
++  }
++  const extensionId = deriveChromeExtensionId(validatePublicKey(extensionManifest.key))
++  if (extensionId !== manifest.extensionId) {
++    throw new Error('chrome platform install kit: public key-derived Extension ID does not match')
++  }
++}
++
++/**
++ * Read and validate the build input written by `dsh-chrome-platform`'s install-kit package script.
++ * @param directory - Directory holding `extension-install.json` and `extension/`.
++ * @returns the validated install manifest.
++ */
++export async function readChromePlatformInstallKit(directory: string): Promise<ChromePlatformInstallManifest> {
++  const value = await readJsonObject(join(directory, 'extension-install.json'))
++  const fields = Object.keys(value).sort()
++  if (fields.length !== INSTALL_MANIFEST_FIELDS.length
++    || fields.some((field, index) => field !== INSTALL_MANIFEST_FIELDS[index])) {
++    throw new Error('chrome platform install kit: install manifest has missing or unexpected fields')
++  }
++  if (value.schemaVersion !== 1) throw new Error('chrome platform install kit: schema version is unsupported')
++  if (value.channel !== 'test' && value.channel !== 'production') {
++    throw new Error('chrome platform install kit: channel must be test or production')
++  }
++  if (typeof value.extensionId !== 'string' || !/^[a-p]{32}$/u.test(value.extensionId)) {
++    throw new Error('chrome platform install kit: Extension ID is invalid')
++  }
++  validateVersion(value.version)
++  if (value.unpackedDirectory !== 'extension' || value.nativeHostName !== NATIVE_HOST_NAME) {
++    throw new Error('chrome platform install kit: fixed manifest fields are invalid')
++  }
++  const manifest: ChromePlatformInstallManifest = {
++    schemaVersion: 1,
++    channel: value.channel,
++    extensionId: value.extensionId,
++    version: value.version,
++    unpackedDirectory: 'extension',
++    nativeHostName: NATIVE_HOST_NAME,
++  }
++  await validateExtensionDirectory(join(directory, 'extension'), manifest)
++  return manifest
++}
++
++async function assertRegularNonemptyFile(path: string): Promise<void> {
++  const info = await lstat(path)
++  if (!info.isFile() || info.isSymbolicLink() || info.size === 0) {
++    throw new Error(`chrome platform install kit: ${path} must be a nonempty regular file`)
++  }
++}
++
++/**
++ * Verify a staged install kit that is about to be placed in Desktop resources.
++ * @param directory - Staged `chrome-platform` resource directory.
++ * @returns validated install manifest.
++ */
++export async function verifyChromePlatformInstallKit(directory: string): Promise<ChromePlatformInstallManifest> {
++  const manifest = await readChromePlatformInstallKit(directory)
++  await assertRegularNonemptyFile(join(directory, 'native-host.exe'))
++  await assertRegularNonemptyFile(join(directory, 'register-native-host.ps1'))
++  await assertRegularNonemptyFile(join(directory, 'unregister-native-host.ps1'))
++  const skillPath = join(directory, 'skills', 'dsh-chrome-platform-install', 'SKILL.md')
++  await assertRegularNonemptyFile(skillPath)
++  const skill = await readFile(skillPath, 'utf8')
++  if (!skill.includes('name: dsh-chrome-platform-install') || !skill.includes('## Harness 随包资源路径')) {
++    throw new Error('chrome platform install kit: staged installation skill is invalid')
++  }
++  return manifest
++}
 diff --git a/apps/desktop/tests/background-notice.spec.ts b/apps/desktop/tests/background-notice.spec.ts
 index cfccf81dd3a5f4b0b05766a14d55d7486a076882..b475f84890413fe7889c80f4f833ed8148a1b4ba 100644
 --- a/apps/desktop/tests/background-notice.spec.ts
@@ -25588,6 +26080,103 @@ index cfccf81dd3a5f4b0b05766a14d55d7486a076882..b475f84890413fe7889c80f4f833ed81
      message: '正在运行的任务不会中断，可在系统托盘中重新打开窗口', buttons: ['确认'], defaultId: 0, cancelId: -1 })
    expect(f.focus).toHaveBeenCalledOnce()
    f.response.resolve({ response: 0, checkboxChecked: false })
+diff --git a/apps/desktop/tests/chrome-platform-install-kit.spec.ts b/apps/desktop/tests/chrome-platform-install-kit.spec.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f64683e5add6d2b2c0d56422b48da792c8c63bd7
+--- /dev/null
++++ b/apps/desktop/tests/chrome-platform-install-kit.spec.ts
+@@ -0,0 +1,91 @@
++import { generateKeyPairSync } from 'node:crypto'
++import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { dirname, join } from 'node:path'
++import { describe, expect, it } from 'vitest'
++import {
++  CHROME_PLATFORM_EXTENSION_FILES,
++  deriveChromeExtensionId,
++  readChromePlatformInstallKit,
++  verifyChromePlatformInstallKit,
++} from '../src/chrome-platform-install-kit.ts'
++import { prepareChromePlatformInstallKit } from '../scripts/prepare-chrome-platform.ts'
++
++async function write(path: string, content: string): Promise<void> {
++  await mkdir(dirname(path), { recursive: true })
++  await writeFile(path, content, 'utf8')
++}
++
++async function sourceFixture(root: string, mutateId = ''): Promise<string> {
++  const pair = generateKeyPairSync('rsa', { modulusLength: 2048 })
++  const exported = pair.publicKey.export({ type: 'spki', format: 'der' })
++  if (!Buffer.isBuffer(exported)) throw new Error('fixture public key did not export DER')
++  const key = exported.toString('base64')
++  const extensionId = mutateId || deriveChromeExtensionId(exported)
++  const installKit = join(root, 'apps', 'chrome-extension', 'install-kit')
++  await write(join(installKit, 'extension-install.json'), `${JSON.stringify({
++    schemaVersion: 1,
++    channel: 'test',
++    extensionId,
++    version: '1.2.3',
++    unpackedDirectory: 'extension',
++    nativeHostName: 'com.deepseek_harness.chrome_platform_bridge',
++  }, undefined, 2)}\n`)
++  await write(join(installKit, 'extension', 'manifest.json'), `${JSON.stringify({
++    manifest_version: 3,
++    name: 'Fixture extension',
++    version: '1.2.3',
++    key,
++  }, undefined, 2)}\n`)
++  for (const file of CHROME_PLATFORM_EXTENSION_FILES) {
++    if (file !== 'manifest.json') await write(join(installKit, 'extension', file), `// ${file}\n`)
++  }
++  await write(join(root, 'apps', 'native-host', 'dist', 'native-host.exe'), 'MZfixture')
++  await write(join(root, 'deployment', 'installer', 'windows', 'register-native-host.ps1'), '# register\n')
++  await write(join(root, 'deployment', 'installer', 'windows', 'unregister-native-host.ps1'), '# unregister\n')
++  await write(join(root, 'skills', 'dsh-chrome-platform-install', 'SKILL.md'), [
++    '---',
++    'name: dsh-chrome-platform-install',
++    'description: Fixture install skill',
++    '---',
++    '',
++    '# Install',
++    '',
++    'Use the packaged resources.',
++    '',
++  ].join('\n'))
++  return extensionId
++}
++
++describe('Desktop Chrome Platform install kit', () => {
++  it('stages the validated extension, Native Host, scripts, and skill with relocatable resource paths', async () => {
++    const directory = await mkdtemp(join(tmpdir(), 'dsh-chrome-platform-kit-'))
++    try {
++      const source = join(directory, 'source')
++      const output = join(directory, 'output')
++      const extensionId = await sourceFixture(source)
++      const prepared = await prepareChromePlatformInstallKit(source, output)
++      expect(prepared).toMatchObject({ extensionId, version: '1.2.3', directory: output })
++      await expect(verifyChromePlatformInstallKit(output)).resolves.toMatchObject({ extensionId, version: '1.2.3' })
++      const skill = await readFile(join(output, 'skills', 'dsh-chrome-platform-install', 'SKILL.md'), 'utf8')
++      expect(skill).toContain('## Harness 随包资源路径')
++      expect(skill).toContain('`../../extension-install.json`')
++      expect(skill).toContain('`../../native-host.exe`')
++      expect(skill).not.toContain('deployment/installer/windows/register-native-host.ps1')
++    } finally {
++      await rm(directory, { recursive: true, force: true })
++    }
++  })
++
++  it('rejects a fixed Extension ID that does not match the packaged public key', async () => {
++    const directory = await mkdtemp(join(tmpdir(), 'dsh-chrome-platform-kit-'))
++    try {
++      const source = join(directory, 'source')
++      await sourceFixture(source, 'a'.repeat(32))
++      await expect(readChromePlatformInstallKit(join(source, 'apps', 'chrome-extension', 'install-kit')))
++        .rejects.toThrow('Extension ID does not match')
++    } finally {
++      await rm(directory, { recursive: true, force: true })
++    }
++  })
++})
 diff --git a/apps/desktop/tests/cli-launcher.spec.ts b/apps/desktop/tests/cli-launcher.spec.ts
 index 0099287f0fe43cec20113b37697e512ff942db67..85d7794000002dfed75c11bb7ef4bae1da27c60a 100644
 --- a/apps/desktop/tests/cli-launcher.spec.ts
@@ -25636,6 +26225,18 @@ index ec2f6e755aebc15ed557fd2b3baf87d5e78ba643..f1ed59febf7dd49fcca8b73ec5ef42f3
    expect(text).toContain('--- error ---\nError: wrapper')
    expect(text).toContain("syscall: 'open'")
    expect(text).toContain("path: 'C:\\\\Temp\\\\dsh-subprocess-x\\\\out.log'")
+diff --git a/apps/desktop/tests/desktop-build-paths.spec.ts b/apps/desktop/tests/desktop-build-paths.spec.ts
+index 6987271971cd31ac1b99e98d15437cafee4b0519..7adc1717c774c1852f48a9a12e8286db8ad2d2d9 100644
+--- a/apps/desktop/tests/desktop-build-paths.spec.ts
++++ b/apps/desktop/tests/desktop-build-paths.spec.ts
+@@ -22,6 +22,7 @@ describe('desktop build paths', () => {
+       'unnotarizedArtifacts',
+       'runtime',
+       'packageSet',
++      'chromePlatform',
+       'dsh',
+       'dshPnpm',
+       'electron',
 diff --git a/apps/desktop/tests/desktop-package-environment.spec.ts b/apps/desktop/tests/desktop-package-environment.spec.ts
 index 82789e8bb8fe4ae728f99a6abc2ab4a611406419..fbf323b9ca85259ead58f34fcb8d090aeb730b67 100644
 --- a/apps/desktop/tests/desktop-package-environment.spec.ts

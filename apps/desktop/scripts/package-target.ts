@@ -552,6 +552,12 @@ export async function packageTarget(
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime'], electronBuilderEnv)
   await execute(['run', 'prepare:packages'], targetEnv)
   await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
+  const chromePlatformSource = target.platform === 'win32' ? environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() : undefined
+  if (chromePlatformSource !== undefined && chromePlatformSource !== '') {
+    await execute(['run', 'prepare:chrome-platform'], { ...targetEnv, DSH_CHROME_PLATFORM_SOURCE_DIR: chromePlatformSource })
+  } else {
+    rmSync(buildPaths.chromePlatform, { recursive: true, force: true })
+  }
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)
   if (invocation.prepareOnly) return
   const buildMacArtifact = (artifact: DesktopPrepackagedArtifact) => execute(

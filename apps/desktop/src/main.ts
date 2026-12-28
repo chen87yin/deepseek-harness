@@ -7,6 +7,7 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
 import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { existsSync } from 'node:fs'
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { adoptMovedAppImage, installLinuxAppImageEntry } from './linux-appimage-entry.ts'
@@ -419,6 +420,13 @@ async function main(): Promise<void> {
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
+  const chromePlatformResources = development
+    ? process.env.DSH_CHROME_PLATFORM_RESOURCES_DIR?.trim() || undefined
+    : process.platform === 'win32' ? join(process.resourcesPath, 'chrome-platform') : undefined
+  const chromePlatformSkillRoot = chromePlatformResources === undefined
+    || !existsSync(join(chromePlatformResources, 'extension-install.json'))
+    ? undefined
+    : join(chromePlatformResources, 'skills')
   const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
   const environmentMerchantReportApiBase = process.env.DSH_MERCHANT_REPORT_API_BASE
   const packagedManifest: unknown = development
@@ -469,6 +477,7 @@ async function main(): Promise<void> {
       ...(enterpriseIssuer === undefined ? {} : { DSH_ENTERPRISE_ISSUER: enterpriseIssuer }),
       ...(merchantReportApiBase === undefined ? {} : { DSH_MERCHANT_REPORT_API_BASE: merchantReportApiBase }),
       ...(activeAccountScope === undefined ? {} : { DSH_ACCOUNT_SCOPE: activeAccountScope }),
+      ...(chromePlatformSkillRoot === undefined ? {} : { DSH_CHROME_PLATFORM_SKILL_ROOT: chromePlatformSkillRoot }),
     }
   }
   let quitting = false
