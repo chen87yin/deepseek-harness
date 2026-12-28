@@ -77,7 +77,7 @@
 
 ### Google Chrome 检测
 
-页面检测 Google Chrome 是否安装并读取版本，只列出 Google Chrome 的安装状态和版本，并提供“重新扫描”重复 Host 侧检测。检测不读取 Profile、Cookie、历史记录、扩展或已打开标签页，也不提供浏览器控制能力。
+页面检测 Google Chrome 是否安装并读取版本，只列出 Google Chrome 的安装状态和版本，并提供“重新扫描”重复 Host 侧检测。Windows 和 macOS 上的检测不会执行 Chrome，而是读取可执行文件或应用包元数据。检测不读取 Profile、Cookie、历史记录、扩展或已打开标签页，也不提供浏览器控制能力。
 
 ## 数据与归属
 

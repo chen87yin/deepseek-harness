@@ -40,6 +40,8 @@ The Client reads `getState`, `saveShop`, `deleteShop`, `resolveCollectionPrompt`
 
 The service owns one SQLite-backed storage-domain record, schedule reconciliation, and strict Google Chrome discovery. Collection prompts contain only stable shop IDs, platform and category IDs, and the login skill name. Login inspection is transient and optional; no login state is written back to the durable record.
 
+Chrome discovery never executes `chrome.exe` on Windows or the Chrome executable on macOS: it reads Windows file-version metadata through a hidden non-interactive PowerShell query and macOS `Info.plist` directly. Linux uses `google-chrome --version` only when a candidate file exists.
+
 </details>
 
 <a id="further-exploration"></a>

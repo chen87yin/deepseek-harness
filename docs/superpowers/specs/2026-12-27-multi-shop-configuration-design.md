@@ -77,7 +77,7 @@ If the login skill asks the user to verify an account or does not complete login
 
 ### Google Chrome detection
 
-The page detects whether Google Chrome is installed and reads its version. It lists only Google Chrome with installed and version information and provides `Rescan` to repeat Host-side discovery. Detection reads no profiles, cookies, history, extensions, or open tabs and grants no browser-control capability.
+The page detects whether Google Chrome is installed and reads its version. It lists only Google Chrome with installed and version information and provides `Rescan` to repeat Host-side discovery. Detection never executes Chrome on Windows or macOS; it reads executable/bundle metadata instead. Detection reads no profiles, cookies, history, extensions, or open tabs and grants no browser-control capability.
 
 ## Data and ownership
 

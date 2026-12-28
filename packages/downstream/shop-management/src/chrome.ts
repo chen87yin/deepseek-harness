@@ -1,14 +1,22 @@
 /** Host-only discovery of an installed Google Chrome executable and its version. */
 
 import { delimiter, join } from 'node:path'
-import { stat as statFile } from 'node:fs/promises'
+import { basename as posixBasename, dirname as posixDirname, join as posixJoin } from 'node:path/posix'
+import { readFile, stat as statFile } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { ChromeDetectionResult } from './types.ts'
 
 const execFileAsync = promisify(execFile)
 const VERSION_TIMEOUT_MS = 5_000
-const VERSION_PATTERN = /^Google Chrome\s+(\d+(?:\.\d+){1,3})/u
+const VERSION_PATTERN = /^(?:Google Chrome\s+)?(\d+(?:\.\d+){1,3})$/u
+const WINDOWS_CHROME_PATH_ENV = 'DSH_CHROME_PATH'
+const WINDOWS_VERSION_SCRIPT = [
+  '$version = (Get-Item -LiteralPath $env:DSH_CHROME_PATH).VersionInfo',
+  '$value = $version.ProductVersion',
+  'if ([string]::IsNullOrWhiteSpace($value)) { $value = $version.FileVersion }',
+  '[Console]::Out.Write($value)',
+].join('; ')
 
 export type { ChromeDetectionResult }
 
@@ -30,8 +38,14 @@ export interface ChromeDiscoveryInternals {
   baseCandidates(platform: NodeJS.Platform): readonly string[]
   /** Resolve one candidate; undefined means the executable is absent. */
   stat(candidate: string): Promise<{ isFile(): boolean } | undefined>
-  /** Run one candidate with `--version`; implementations capture failures as non-zero codes. */
-  runVersion(candidate: string): Promise<ChromeVersionResult>
+  /** Read one text metadata file; undefined means it is unavailable. */
+  readTextFile(path: string): Promise<string | undefined>
+  /** Run a metadata helper without invoking the Chrome executable on Windows or macOS. */
+  runMetadataCommand(
+    command: string,
+    args: readonly string[],
+    environment?: Readonly<Record<string, string>>,
+  ): Promise<ChromeVersionResult>
 }
 
 /**
@@ -50,13 +64,21 @@ export function defaultChromeDiscoveryInternals(): ChromeDiscoveryInternals {
         return undefined
       }
     },
-    runVersion: async (candidate) => {
+    readTextFile: async (path) => {
       try {
-        const result = await execFileAsync(candidate, ['--version'], {
+        return await readFile(path, 'utf8')
+      } catch {
+        return undefined
+      }
+    },
+    runMetadataCommand: async (command, args, environment) => {
+      try {
+        const result = await execFileAsync(command, [...args], {
           timeout: VERSION_TIMEOUT_MS,
           windowsHide: true,
           encoding: 'utf8',
           maxBuffer: 1024 * 1024,
+          env: { ...process.env, ...environment },
         })
         return { stdout: result.stdout, code: 0 }
       } catch (error) {
@@ -78,11 +100,66 @@ export async function detectGoogleChrome(internals: ChromeDiscoveryInternals): P
   for (const candidate of chromeCandidates(internals)) {
     const entry = await internals.stat(candidate)
     if (entry === undefined || !entry.isFile()) continue
-    const result = await internals.runVersion(candidate)
-    const match = result.code === 0 ? VERSION_PATTERN.exec(result.stdout.trim()) : null
-    if (match?.[1] !== undefined) return { installed: true, version: match[1] }
+    const version = parseChromeVersion(await candidateVersion(candidate, internals))
+    if (version !== undefined) return { installed: true, version }
   }
   return { installed: false }
+}
+
+async function candidateVersion(
+  candidate: string,
+  internals: ChromeDiscoveryInternals,
+): Promise<string | undefined> {
+  if (internals.platform === 'win32') {
+    return await readWindowsFileVersion(candidate, internals)
+  }
+  if (internals.platform === 'darwin') {
+    const plist = macInfoPlist(candidate)
+    if (plist === undefined) return undefined
+    const metadata = await internals.readTextFile(plist)
+    return metadata === undefined ? undefined : plistVersion(metadata)
+  }
+  if (internals.platform === 'linux') {
+    const result = await internals.runMetadataCommand(candidate, ['--version'])
+    return result.code === 0 ? result.stdout.trim() : undefined
+  }
+  return undefined
+}
+
+/**
+ * Read a Windows executable's version through hidden, non-interactive PowerShell metadata access.
+ * @param candidate - absolute Windows executable path whose metadata is read.
+ * @param internals - injectable command runner.
+ * @returns the version text, or undefined when the helper fails.
+ */
+export async function readWindowsFileVersion(
+  candidate: string,
+  internals: ChromeDiscoveryInternals,
+): Promise<string | undefined> {
+  const result = await internals.runMetadataCommand('powershell.exe', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    WINDOWS_VERSION_SCRIPT,
+  ], { [WINDOWS_CHROME_PATH_ENV]: candidate })
+  return result.code === 0 ? result.stdout.trim() : undefined
+}
+
+function parseChromeVersion(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+  return VERSION_PATTERN.exec(value.trim())?.[1]
+}
+
+function macInfoPlist(candidate: string): string | undefined {
+  const macos = posixDirname(candidate)
+  const contents = posixDirname(macos)
+  return posixBasename(macos) === 'MacOS' && posixBasename(contents) === 'Contents'
+    ? posixJoin(contents, 'Info.plist')
+    : undefined
+}
+
+function plistVersion(value: string): string | undefined {
+  return /<key>\s*CFBundleShortVersionString\s*<\/key>\s*<string>\s*([^<]+?)\s*<\/string>/u.exec(value)?.[1]
 }
 
 function chromeCandidates(internals: ChromeDiscoveryInternals): readonly string[] {

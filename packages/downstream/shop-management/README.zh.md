@@ -40,6 +40,8 @@ Client 读取 `getState`、`saveShop`、`deleteShop`、`resolveCollectionPrompt`
 
 本服务拥有原子本地持久化、计划对账和严格的 Google Chrome 检测。采集提示词只包含稳定的店铺 ID、平台与类别 ID 以及登录 Skill 名称。登录检测是一次性且可选的，不会写回持久化文档。
 
+Chrome 检测在 Windows 上不会执行 `chrome.exe`，在 macOS 上也不会执行 Chrome 可执行文件：它通过隐藏、非交互的 PowerShell 查询读取 Windows 文件版本元数据，并直接读取 macOS `Info.plist`。Linux 只在候选文件存在时使用 `google-chrome --version`。
+
 </details>
 
 <a id="further-exploration"></a>
