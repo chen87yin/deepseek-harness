@@ -560,7 +560,7 @@ index f9bb1549a2395e139e66d2f7e51f1c5df482c97e..6d1e826e43ac823947b912b74b3696de
    ]
  }
 diff --git a/scripts/verify-package-readme-model-experience.ts b/scripts/verify-package-readme-model-experience.ts
-index 16125ad9a783bcf1b8e74f169c72d48567b7b729..85fea6480f876559cc5302a6ae52c05361f12c7c 100644
+index 16125ad9a783bcf1b8e74f169c72d48567b7b729..027eb6401dee8510d6222466ec932e9b54a2766a 100644
 --- a/scripts/verify-package-readme-model-experience.ts
 +++ b/scripts/verify-package-readme-model-experience.ts
 @@ -51,6 +51,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
@@ -587,18 +587,19 @@ index 16125ad9a783bcf1b8e74f169c72d48567b7b729..85fea6480f876559cc5302a6ae52c053
    'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
    'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
    'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },
-@@ -128,6 +138,10 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -128,6 +138,11 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/mcp/mcp-manager': { kind: 'indirect', reason: 'The manager only mounts and disposes dsh-mcp-client instances; those instances own every model-facing tool and schema.' },
    'packages/client/ui-jobs': { kind: 'none', reason: 'Browser-side presentation of host-observed output; touches no prompt, message, schema, stream, or tool result.' },
    'packages/client/ui-session-panel': { kind: 'none', reason: 'Browser-side summary of Session facts the Client already holds; touches no prompt, message, schema, stream, or tool result.' },
 +  'packages/downstream/merchant-report-ui': { kind: 'none', reason: 'Merchant report browsing, generation, and run history remain in Host and Client UI state.' },
++  'packages/downstream/platform-login': { kind: 'indirect', reason: 'The bundled provider delegates model rendering to dsh-tool-skill.' },
 +  'packages/downstream/shop-management': { kind: 'none', reason: 'The service stores non-secret shop configuration and trigger prompts consumed only by the existing Schedule service.' },
 +  'packages/downstream/shop-management-ui': { kind: 'none', reason: 'Multi-shop Settings state and controls remain in Host and Client UI state.' },
-+  'packages/downstream/shop-management-bundle': { kind: 'none', reason: 'The bundle mounts shop-management UI and Host plugins without contributing model context.' },
++  'packages/downstream/shop-management-bundle': { kind: 'indirect', reason: 'The bundle mounts the platform-login provider, which contributes the login skill catalog entry and workflow through dsh-tool-skill.' },
    'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to dsh-tool-bash.' },
    'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed DSH_* facts through the shell tools (dsh-tool-bash/dsh-tool-pwsh); it registers no prompt or schema of its own.' },
    'packages/shell/bash-local': { kind: 'indirect', reason: 'The executor backend delegates model rendering to dsh-tool-bash.' },
-@@ -265,6 +279,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+@@ -265,6 +280,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
    'packages/settings/settings': { kind: 'indirect', reason: 'The seam stores and resolves user settings; consumer plugins own any model-facing content fed by a value.' },
    'packages/credentials/credentials': { kind: 'indirect', reason: 'The seam resolves credential references; the consuming adapter owns every model-facing use a value authorizes.' },
    'packages/credentials/credentials-local': { kind: 'indirect', reason: 'The file/environment provider stores credential values; consumers of ctx.credentials own any model-facing behavior.' },

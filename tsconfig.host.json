@@ -159,6 +159,7 @@
     { "path": "./packages/downstream/enterprise-account" },
     { "path": "./packages/downstream/enterprise-auth-session" },
     { "path": "./packages/downstream/merchant-report/tsconfig.host.json" },
+    { "path": "./packages/downstream/platform-login" },
     { "path": "./packages/downstream/shop-management/tsconfig.host.json" },
     { "path": "./packages/downstream/enterprise-media" },
     { "path": "./packages/downstream/enterprise-model-gateway" },

@@ -1,0 +1,106 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { fileURLToPath } from 'node:url'
+import { Context } from '@deepseek-ai/cordis'
+import SkillRegistry from '@deepseek-ai/dsh-skill'
+import { describe, expect, it } from 'vitest'
+import * as PlatformLogin from '../src/index.ts'
+
+const SKILL_ROOT = fileURLToPath(new URL('../assets/platform-login/', import.meta.url))
+const STORE_SCRIPT = join(SKILL_ROOT, 'scripts', 'shop-store.mjs')
+
+describe('platform-login skill', () => {
+  it('registers and disposes the bundled login workflow', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SkillRegistry)
+    const fiber = await ctx.plugin(PlatformLogin)
+
+    expect(await ctx.skills.list()).toEqual([{
+      name: 'platform-login',
+      description: 'Open or reuse Google Chrome and sign in to the platform data backends required by a query, using accounts stored in multi-shop settings. Use when a platform data tool reports BROWSER_TARGET_REQUIRED or LOGIN_REQUIRED, or when the user explicitly asks to sign in to platform backends.',
+      invocation: { modelInvocable: true, userInvocable: true },
+      provider: 'platform-login',
+      source: 'bundled',
+      resourceBase: { kind: 'directory', path: SKILL_ROOT },
+    }])
+    const loaded = await ctx.skills.get('platform-login')
+    expect(loaded?.content).toContain('Do not open a browser')
+    expect(loaded?.content).toContain('one tab for every requested backend')
+    expect(loaded?.content).not.toContain('name: platform-login')
+    expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: SKILL_ROOT })
+
+    await fiber.dispose()
+    expect(await ctx.skills.list()).toEqual([])
+  })
+
+  it('lists shops without credentials and resolves credentials only for private callers', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-login-'))
+    const databasePath = join(directory, 'shop-management.sqlite')
+    const database = new DatabaseSync(databasePath)
+    database.exec(`
+      CREATE TABLE u_shop_management_state (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      ) STRICT
+    `)
+    database.prepare('INSERT INTO u_shop_management_state (key, value) VALUES (?, ?)').run('current', JSON.stringify({
+      version: 1,
+      shops: [{
+        id: 'shop-one',
+        platformId: 'taobao-tmall',
+        accountTypeId: 'merchant',
+        shopName: '测试店铺',
+        loginAccount: 'fixture-account',
+        password: 'fixture-password',
+        categories: ['trade-customer'],
+        scheduledCollection: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }],
+      schedule: null,
+    }))
+    database.close()
+
+    try {
+      const listed = spawnSync(process.execPath, [STORE_SCRIPT, 'list', databasePath], { encoding: 'utf8' })
+      expect(listed.status, listed.stderr).toBe(0)
+      expect(JSON.parse(listed.stdout)).toEqual([{
+        id: 'shop-one',
+        shopName: '测试店铺',
+        platformId: 'taobao-tmall',
+        accountTypeId: 'merchant',
+        categories: ['trade-customer'],
+        scheduledCollection: true,
+      }])
+      expect(listed.stdout).not.toContain('fixture-account')
+      expect(listed.stdout).not.toContain('fixture-password')
+
+      const resolved = spawnSync(
+        process.execPath,
+        [STORE_SCRIPT, 'resolve', 'shop-one', databasePath],
+        { encoding: 'utf8' },
+      )
+      expect(resolved.status, resolved.stderr).toBe(0)
+      expect(JSON.parse(resolved.stdout)).toMatchObject({
+        id: 'shop-one',
+        shopName: '测试店铺',
+        platformId: 'taobao-tmall',
+        loginAccount: 'fixture-account',
+        password: 'fixture-password',
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('ships the Windows runner with the native helper beside it', async () => {
+    const runner = await readFile(join(SKILL_ROOT, 'scripts', 'platform-login.ps1'), 'utf8')
+    const helper = await readFile(join(SKILL_ROOT, 'scripts', 'PlatformLoginNative.cs'), 'utf8')
+    expect(runner).toContain('Join-Path $PSScriptRoot \'shop-store.mjs\'')
+    expect(runner).toContain('Select-BackendTab -Root $Root -Definition $Definition')
+    expect(helper).toContain('public static int TypeText')
+  })
+})

@@ -1,0 +1,69 @@
+---
+name: platform-login
+description: Open or reuse Google Chrome and sign in to the required platform data backends with credentials stored in multi-shop settings.
+---
+
+# Platform data backend login
+
+Use this skill only after a platform data tool reports `BROWSER_TARGET_REQUIRED` or `LOGIN_REQUIRED`, or when the user explicitly asks to sign in to a platform data backend. Do not open a browser or run this workflow merely because a platform data query may happen later.
+
+This workflow uses the login configuration stored by the multi-shop Settings page. It opens Chrome when needed and ensures there is one tab per required backend, reusing a matching tab already open in the browser. It leaves the tabs open for the separate `dsh-chrome` platform tools. It does not query platform data, save login state, close the user's existing tabs, or create a new shop.
+
+## Credential boundary
+
+The login runner is the only supported credential reader. It reads the selected shop directly from the multi-shop SQLite store and keeps the account and password inside the runner process.
+
+- Never run `shop-store.mjs resolve` directly.
+- Never read the SQLite file, print a password, print the full credential JSON, or copy credentials into commands, files, replies, or test fixtures.
+- Pass only a stable shop ID and backend names to the runner.
+- Use the runner's non-secret JSON result to decide what to tell the user.
+
+## Select the shop and backends
+
+1. Use a shop ID already present in the current task or collection prompt when possible.
+2. Otherwise, run the non-secret catalog command with the `pwsh` tool:
+
+   ```powershell
+   node '<platform-login skill directory>/scripts/shop-store.mjs' list
+   ```
+
+   Match the user's shop name or other non-secret fields. If several shops remain plausible, ask the user which shop to use before opening Chrome.
+3. Map the failed or requested platform tools to backends:
+
+   | Platform tools | Backend name | Chrome tab |
+   | --- | --- | --- |
+   | `sycm_*` | `sycm` | 生意参谋 `https://sycm.taobao.com/` |
+   | `wxt_*` | `wxt` | 万相台无界 `https://one.alimama.com/` |
+   | `bailing_*` | `bailing` | 百灵 `https://branding.alimama.com/` |
+
+   If one request needs several backends, or a collection prompt invokes this skill before selecting individual query tools, pass all supported backends together as `sycm,wxt,bailing` so the runner ensures one tab for each backend. The current backend definitions apply to the `taobao-tmall` platform. If `shop-store.mjs list` reports another platform, explain that the installed `dsh-chrome` platform adapters do not yet support its data backends.
+
+## Run the login workflow
+
+Run the packaged runner once with the selected shop and comma-separated backends:
+
+```powershell
+& '<platform-login skill directory>/scripts/platform-login.ps1' -ShopId '<shop id>' -Backends 'sycm,wxt'
+```
+
+Set the command timeout to at least 180 seconds. The runner:
+
+- verifies Google Chrome is installed and fails clearly when it is not;
+- reuses the foreground Chrome window and the user's normal Chrome profile, so the existing `dsh-chrome` extension and session cookies remain available, and starts Chrome when no browser window is open;
+- reuses a matching tab or opens one tab for every requested backend;
+- reuses an already authenticated tab without entering credentials;
+- fills and submits the selected shop's saved credentials only when a platform login form is present;
+- verifies the expected platform origin after submission;
+- stops immediately and returns `human-verification-required` when it detects a CAPTCHA, slider, SMS code, device confirmation, or other human verification step.
+
+Do not run the login runner through `cua_run_code`, and do not operate the browser concurrently with it.
+
+## Handle the result
+
+The runner prints one JSON object and exits with a stable code.
+
+- `status: "logged-in"` (exit 0): all requested backend tabs are ready and remain open. Continue the original platform query with the `dsh-chrome` tools. Do not close the tabs.
+- `status: "human-verification-required"` (exit 3): stop automated input. Tell the user which named backend tab needs attention and ask them to complete the verification in the open Chrome tab. Do not ask for the code or password, do not bypass the check, and do not continue other automation while waiting. After the user confirms completion, resume the original query; if a platform tool still reports `LOGIN_REQUIRED`, run this skill again.
+- `status: "failed"` (exit 1): report the runner's safe message. If it says the saved credentials were rejected, tell the user to correct the account or password in Settings → 多店配置. Never print the configured account or password in the reply.
+
+The result's `tabs` array contains only backend names, tab positions, and non-secret statuses. Never expand or inspect the runner's internal credential objects after it exits.

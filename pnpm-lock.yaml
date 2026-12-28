@@ -12025,6 +12025,15 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
+  packages/downstream/platform-login:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+
   packages/downstream/profile-connector-sync:
     devDependencies:
       '@deepseek-ai/cordis':
@@ -12067,6 +12076,9 @@ importers:
 
   packages/downstream/shop-management-bundle:
     dependencies:
+      '@deepseek-ai/dsh-platform-login':
+        specifier: workspace:*
+        version: link:../platform-login
       '@deepseek-ai/dsh-shop-management':
         specifier: workspace:*
         version: link:../shop-management

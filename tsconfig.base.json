@@ -563,6 +563,8 @@
       "@deepseek-ai/dsh-app-cast/client": ["./packages/computer-use/app-cast/src/client/index.ts"],
       "@deepseek-ai/dsh-merchant-report/client": ["./packages/downstream/merchant-report/src/client/index.ts"],
       "@deepseek-ai/dsh-merchant-report-ui/client": ["./packages/downstream/merchant-report-ui/src/client/index.ts"],
+      "@deepseek-ai/dsh-shop-management/client": ["./packages/downstream/shop-management/src/client/index.ts"],
+      "@deepseek-ai/dsh-shop-management-ui/client": ["./packages/downstream/shop-management-ui/src/client/index.ts"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],
@@ -672,6 +674,7 @@
       "@deepseek-ai/dsh-permission-presets": ["./packages/interaction/permission-presets/src"],
       "@deepseek-ai/dsh-persona": ["./packages/preset/persona/src"],
       "@deepseek-ai/dsh-plan-mode": ["./packages/plan/plan-mode/src"],
+      "@deepseek-ai/dsh-platform-login": ["./packages/downstream/platform-login/src"],
       "@deepseek-ai/dsh-plugin-detail": ["./packages/util/plugin-detail/src"],
       "@deepseek-ai/dsh-plugin-market": ["./packages/boot/plugin-market/src"],
       "@deepseek-ai/dsh-plugin-market-index": ["./packages/util/plugin-market-index/src"],

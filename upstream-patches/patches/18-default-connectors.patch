@@ -415,7 +415,7 @@ index b02f5c0db3fbc922b48a8554449f49a262da5e89..e176d15118881eac908dd6a0bb462f3d
      const manifests: WorkspaceManifest[] = [experimental, {
        dir: 'packages/core/test-only',
 diff --git a/scripts/check-workspace-constraints.ts b/scripts/check-workspace-constraints.ts
-index e788eb7d8295b86ea1289c9d14858e2e2555446d..3f1fb21a4af614138818ff24765a5da9edc12fcb 100644
+index e788eb7d8295b86ea1289c9d14858e2e2555446d..5a27ca4126f928de4d0a9a9f1b449300f0e76442 100644
 --- a/scripts/check-workspace-constraints.ts
 +++ b/scripts/check-workspace-constraints.ts
 @@ -22,7 +22,7 @@ import { hasTypertRemoteNavigation } from './publication-payload.ts'
@@ -427,7 +427,16 @@ index e788eb7d8295b86ea1289c9d14858e2e2555446d..3f1fb21a4af614138818ff24765a5da9
  import {
    PACKAGE_ASSET_EXPORT,
    PACKAGE_ASSET_EXPORT_TARGET,
-@@ -701,14 +701,16 @@ const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peer
+@@ -268,6 +268,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
+   '@deepseek-ai/dsh-sandbox-windows-acl': ['lib/runner.js', 'lib/types-*.js', 'assets'],
+   '@deepseek-ai/dsh-skill-badge': ['assets'],
+   '@deepseek-ai/dsh-skill-office': ['assets'],
++  // The packaged login workflow loads its instructions, store reader, and Windows runner from assets.
++  '@deepseek-ai/dsh-platform-login': ['assets'],
+   '@deepseek-ai/dsh-subprocess': ['lib/control.js'],
+   // The execution host daemon is copied alone to another machine as its own bundle.
+   '@deepseek-ai/dsh-exec-host': ['lib/daemon.js'],
+@@ -701,14 +703,16 @@ const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peer
  
  /**
   * Prevent an official runtime from requiring an experimental package. The dsh installation's `dependencies`
@@ -445,7 +454,7 @@ index e788eb7d8295b86ea1289c9d14858e2e2555446d..3f1fb21a4af614138818ff24765a5da9
  ): string[] {
    const experimentalNames = new Set(manifests
      .filter(entry => experimentalPackageDirectory.test(entry.dir))
-@@ -717,7 +719,9 @@ export function checkExperimentalDependencyIsolation(
+@@ -717,7 +721,9 @@ export function checkExperimentalDependencyIsolation(
    const errors: string[] = []
    for (const { dir, manifest } of manifests) {
      if (!standardReleaseMemberDirectory.test(dir) && dir !== 'python/sdk-runtime') continue

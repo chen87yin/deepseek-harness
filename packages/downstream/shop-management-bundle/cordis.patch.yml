@@ -15,5 +15,8 @@
       config:
         loginSkillName: !!js "process.env.DSH_SHOP_MANAGEMENT_LOGIN_SKILL ?? 'platform-login'"
 
+    - id: platform-login
+      name: '@deepseek-ai/dsh-platform-login'
+
     - id: shop-management-ui
       name: '@deepseek-ai/dsh-shop-management-ui'

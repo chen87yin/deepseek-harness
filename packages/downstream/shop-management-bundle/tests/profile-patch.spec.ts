@@ -49,6 +49,10 @@ describe('shop management bundle', () => {
       },
     }))
     expect(inserted).toContainEqual(expect.objectContaining({
+      id: 'platform-login',
+      name: '@deepseek-ai/dsh-platform-login',
+    }))
+    expect(inserted).toContainEqual(expect.objectContaining({
       id: 'shop-management-ui',
       name: '@deepseek-ai/dsh-shop-management-ui',
     }))
@@ -59,6 +63,7 @@ describe('shop management bundle', () => {
     expect(manifest).toMatchObject({
       dsh: { bundle: { patch: './cordis.patch.yml' } },
       dependencies: {
+        '@deepseek-ai/dsh-platform-login': 'workspace:*',
         '@deepseek-ai/dsh-shop-management': 'workspace:*',
         '@deepseek-ai/dsh-shop-management-ui': 'workspace:*',
         '@deepseek-ai/dsh-storage-sqlite': 'workspace:*',

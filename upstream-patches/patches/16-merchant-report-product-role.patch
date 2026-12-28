@@ -6,7 +6,7 @@
 # Replaces: No runtime responsibility; the account UI packages remain available only to custom non-enterprise profiles
 # Verify: pnpm run verify-product-use
 diff --git a/scripts/product-package-policy.ts b/scripts/product-package-policy.ts
-index de42763769671b39eaa9be433b1f3bf6f88a5432..b2bae5ada34b2aa0f83157a2b891c809a474ae53 100644
+index de42763769671b39eaa9be433b1f3bf6f88a5432..6101b0bd6278842c71827165a28b2f3c3ac4bf62 100644
 --- a/scripts/product-package-policy.ts
 +++ b/scripts/product-package-policy.ts
 @@ -16,7 +16,6 @@ export interface ProductPackagePolicy {
@@ -17,7 +17,15 @@ index de42763769671b39eaa9be433b1f3bf6f88a5432..b2bae5ada34b2aa0f83157a2b891c809
    'packages/session-query/tool-session-list': { category: 'optional', reason: 'Explicitly grants model callers read access to runtime Workspace and Session metadata.' },
    'packages/host/authentication-desktop': { category: 'optional', reason: 'Mounted by the private Desktop Host with its parent-process credential, outside default Web profiles.' },
    'packages/core/agent-tool-presentation': { category: 'optional', reason: 'Deprecated selector retained for existing executor configurations.' },
-@@ -58,6 +57,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
+@@ -30,7 +29,6 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
+   'packages/ssh/sandbox-ssh': { category: 'optional', reason: 'Remote confinement provider selected in an SSH composition.' },
+   'packages/ssh/subprocess-ssh': { category: 'optional', reason: 'Remote process provider selected in an SSH composition.' },
+   'packages/session/tool-session-control': { category: 'optional', reason: 'Cross-Session messaging enabled explicitly on the disabled dsh-web-app row.' },
+-  'packages/storage/storage-sqlite': { category: 'optional', reason: 'Persistent storage requires an explicit database path and backend selection.' },
+   'packages/session/session-persistence-sqlite': { category: 'optional', reason: 'Selected through global or profile Cordis patches; imports retained JSONL history on first open.' },
+   'packages/subagent/subagent-acp': { category: 'optional', reason: 'Requires a configured external ACP agent command.' },
+   'packages/subagent/subagent-claude-code': { category: 'optional', reason: 'Separately installed native Claude Code agent integration.' },
+@@ -58,6 +56,9 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
    'packages/test-support/session-snapshot': { category: 'test', reason: 'Published Session snapshot replay harness.' },
    'packages/client/web': { category: 'web-distribution', reason: 'Browser boot kernel bundled into the Web distribution.' },
    'packages/client/ui-dockkit': { category: 'web-distribution', reason: 'Dock layout package composed into the Web distribution.' },
