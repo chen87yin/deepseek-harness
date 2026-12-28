@@ -182,4 +182,33 @@ describe('ShopManagementService', () => {
     expect(prompt).toContain('platform-login')
     expect(prompt).not.toContain('saved-password')
   })
+
+  it('drains queued mutations before closing the store', async () => {
+    const storage = emptyStore()
+    let release: (() => void) | undefined
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    let saveCount = 0
+    let closed = false
+    const store: ShopStore = {
+      load: () => storage.store.load(),
+      save: async (document) => {
+        saveCount++
+        if (saveCount === 1) await gate
+        await storage.store.save(document)
+      },
+      close: async () => { closed = true },
+    }
+    const ctx = new Context()
+    const service = new ShopManagementService(ctx, { loginSkillName: 'platform-login' }, store)
+
+    const saving = service.saveShop(storedRequest('drain-password'))
+    const closing = ctx.fiber.dispose()
+    await Promise.resolve()
+    expect(closed).toBe(false)
+    release?.()
+
+    await expect(saving).resolves.toBeDefined()
+    await closing
+    expect(closed).toBe(true)
+  })
 })

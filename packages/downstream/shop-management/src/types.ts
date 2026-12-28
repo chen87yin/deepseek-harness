@@ -52,8 +52,6 @@ export interface ShopRecord {
   readonly createdAt: string
   /** Canonical ISO latest update time. */
   readonly updatedAt: string
-  /** True while a deletion is awaiting credential cleanup. */
-  readonly deleting?: true
 }
 
 /** Complete persisted shop record, including the platform login password. */

@@ -61,6 +61,7 @@ None.
 - Login, verification, browser control, and platform queries remain outside this package.
 - Login status is a one-shot page result and is never persisted.
 - The package does not store query results or reusable browser session state.
+- Platform passwords are stored in the SQLite database file. The backend creates missing directories and files owner-only, so confidentiality depends on operating-system file permissions rather than application-level encryption.
 
 ### Dev Note
 

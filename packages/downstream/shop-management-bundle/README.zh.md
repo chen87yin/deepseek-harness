@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-随包提供的 Desktop 和 Web profile 默认包含本 Bundle。它挂载多店 Host 服务与设置 UI，把 Host 包加入 Typert 注册，并为店铺文档和登录 Skill 提供部署默认值。
+随包提供的 Desktop 和 Web profile 默认包含本 Bundle。它挂载多店 Host 服务与设置 UI，把店铺状态路由到本地 SQLite 数据库，并为登录 Skill 提供部署默认值。
 
 ## 目录
 
@@ -38,7 +38,7 @@ dsh plugin --profile desktop add @deepseek-ai/dsh-shop-management-bundle
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-补丁重述共享 Typert 包列表并追加 `@deepseek-ai/dsh-shop-management`，然后插入 Host 与 Client 行。不挂载报表或登录 Bridge 包。
+补丁注册 SQLite 存储后端，只把 `shop_management` 域路由到该后端，然后插入 Host 与 Client 行。它同时重述共享 `storage-domain` 默认路由，后续部署补丁应负责进一步的共享路由覆盖。不挂载报表或登录 Bridge 包。
 
 </details>
 
@@ -61,7 +61,7 @@ dsh plugin --profile desktop add @deepseek-ai/dsh-shop-management-bundle
 ## 已知限制与后续工作
 
 - Bundle 不实现平台登录或平台查询。
-- Typert 配置替换要求 Bundle 列出共享包集合。
+- 重述共享 storage-domain 路由是 Bundle 拥有的覆盖；需要自定义存储路由的部署应把相应覆盖放在本 Bundle 之后。
 
 ### 开发备注
 

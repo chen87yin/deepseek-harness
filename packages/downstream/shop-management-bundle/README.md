@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The shipped Desktop and Web profiles include this bundle by default. It mounts the multi-shop Host service and Settings UI, adds the Host package to Typert registration, and supplies deployment defaults for the shop document and login skill.
+The shipped Desktop and Web profiles include this bundle by default. It mounts the multi-shop Host service and Settings UI, routes the shop state to a local SQLite database, and supplies the deployment default for the login skill.
 
 ## Table of Contents
 
@@ -38,7 +38,7 @@ Set `DSH_SHOP_MANAGEMENT_LOGIN_SKILL` to the independent login skill name. The b
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The patch restates the shared Typert package list with `@deepseek-ai/dsh-shop-management` appended and inserts the Host and Client rows. No report or login bridge package is mounted.
+The patch registers the SQLite storage backend, routes only the `shop_management` domain to it, and inserts the Host and Client rows. It restates the shared `storage-domain` default route so a later deployment patch should own further shared-route overrides. No report or login bridge package is mounted.
 
 </details>
 
@@ -59,7 +59,7 @@ None.
 ## Known Limitations and Deferred Work
 
 - The bundle does not implement platform login or platform queries.
-- Typert configuration replacement requires the bundle to list the shared package set.
+- Restating the shared storage-domain route is a bundle-owned override; deployments that customize storage routes must place those overrides after this bundle.
 
 ### Dev Note
 

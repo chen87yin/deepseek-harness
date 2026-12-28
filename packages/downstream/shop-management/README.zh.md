@@ -38,7 +38,7 @@ Client 读取 `getState`、`saveShop`、`deleteShop`、`resolveCollectionPrompt`
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-本服务拥有原子本地持久化、凭据协调、计划对账和严格的 Google Chrome 检测。采集提示词只包含稳定的店铺 ID、平台与类别 ID 以及登录 Skill 名称。登录检测是一次性且可选的，不会写回持久化文档。
+本服务拥有原子本地持久化、计划对账和严格的 Google Chrome 检测。采集提示词只包含稳定的店铺 ID、平台与类别 ID 以及登录 Skill 名称。登录检测是一次性且可选的，不会写回持久化文档。
 
 </details>
 
@@ -63,6 +63,7 @@ Client 读取 `getState`、`saveShop`、`deleteShop`、`resolveCollectionPrompt`
 - 登录、人工验证、浏览器控制和平台查询不属于本包。
 - 登录状态是一次性页面结果，不会被持久化。
 - 本包不保存查询结果或可复用的浏览器会话状态。
+- 平台密码保存在 SQLite 数据库文件中。后端以 owner-only 权限创建缺失目录和文件，因此机密性依赖操作系统文件权限，而不是应用层加密。
 
 ### 开发备注
 

@@ -7,7 +7,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
+import { defineDomain, type Domain } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod'
 import { ACCOUNT_TYPE_IDS, COLLECTION_CATEGORY_IDS, SHOP_PLATFORM_IDS } from './catalog.ts'
 import type {
@@ -49,7 +49,6 @@ export const shopStateSchema = z.object({
     scheduledCollection: z.boolean(),
     createdAt: timestampSchema,
     updatedAt: timestampSchema,
-    deleting: z.literal(true).optional(),
   }).strict()),
   schedule: z.object({
     enabled: z.boolean(),
@@ -70,7 +69,7 @@ export const shopManagementDomain = defineDomain({
   name: 'shop_management',
   version: 1,
   tables: {
-    state: domainTable<typeof SHOP_STATE_KEY, StoredShopDocument>(shopStateSchema as unknown as z.ZodType<StoredShopDocument>),
+    state: { valueSchema: shopStateSchema as unknown as z.ZodType<StoredShopDocument> },
   },
 })
 

@@ -72,8 +72,8 @@ export class ShopManagementService extends TypertRemoteService {
   private readonly store: ShopStore
   private readonly loginSkillName: string
   private readonly chromeDetect: typeof detectGoogleChrome
-  private readonly ownsStore: boolean
   private mutationQueue: Promise<unknown> = Promise.resolve()
+  private closing = false
 
   /**
    * @param ctx - Host context with `ctx.storageDomain`.
@@ -91,7 +91,6 @@ export class ShopManagementService extends TypertRemoteService {
     if (config.loginSkillName.trim().length === 0) {
       throw new TypeError('shop-management: loginSkillName must not be empty')
     }
-    this.ownsStore = store === undefined
     this.store = store ?? createShopStore(ctx)
     this.loginSkillName = config.loginSkillName.trim()
     this.chromeDetect = chromeDetect
@@ -101,7 +100,9 @@ export class ShopManagementService extends TypertRemoteService {
         this.ctx.logger.warn(error)
       })
       return async () => {
-        if (this.ownsStore) await this.store.close?.()
+        this.closing = true
+        await this.mutationQueue
+        await this.store.close?.()
       }
     }, 'shop-management: pending-state reconciliation')
   }
@@ -195,7 +196,6 @@ export class ShopManagementService extends TypertRemoteService {
     const inspector = this.ctx.get('shopLoginInspector')
     const result: Record<string, ShopLoginStatus> = {}
     for (const shop of document.shops) {
-      if (shop.deleting === true) continue
       if (inspector === undefined) {
         result[shop.id] = 'unavailable'
         continue
@@ -226,7 +226,7 @@ export class ShopManagementService extends TypertRemoteService {
     const byId = new Map(document.shops.map(shop => [shop.id, shop]))
     const selected = shopIds.map((shopId) => {
       const shop = byId.get(shopId)
-      if (shop === undefined || shop.deleting === true || !shop.scheduledCollection) {
+      if (shop === undefined || !shop.scheduledCollection) {
         throw new ShopManagementError('SHOP_MANAGEMENT_SHOP_NOT_FOUND_OR_DISABLED')
       }
       return shop
@@ -335,7 +335,7 @@ export class ShopManagementService extends TypertRemoteService {
    */
   async resolveLoginAccount(shopId: ShopId): Promise<ResolvedLoginAccount | undefined> {
     const shop = (await this.store.load()).shops.find(item => item.id === shopId)
-    if (shop === undefined || shop.deleting === true) return undefined
+    if (shop === undefined) return undefined
     return {
       shopId: shop.id,
       platformId: shop.platformId,
@@ -355,6 +355,7 @@ export class ShopManagementService extends TypertRemoteService {
   }
 
   private mutate<T>(operation: () => Promise<T>): Promise<T> {
+    if (this.closing) return Promise.reject(new ShopManagementError('多店配置服务正在关闭'))
     const result = this.mutationQueue.then(operation, operation)
     this.mutationQueue = result.then(() => undefined, () => undefined)
     return result
