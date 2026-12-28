@@ -43,10 +43,11 @@ export function listShops(options = {}) {
  * Resolve one shop's complete login data for the packaged runner only.
  * @param shopId - stable configured shop identity.
  * @param options - optional database path.
- * @returns platform and login data for the runner.
+ * @returns platform and login data plus the non-secret same-platform shop count for the runner.
  */
 export function resolveLoginAccount(shopId, options = {}) {
-  const shop = readStoredDocument(options.dbPath).shops.find(item => item.id === shopId)
+  const document = readStoredDocument(options.dbPath)
+  const shop = document.shops.find(item => item.id === shopId)
   if (shop === undefined) throw new Error('Configured shop was not found')
   return {
     id: shop.id,
@@ -55,6 +56,7 @@ export function resolveLoginAccount(shopId, options = {}) {
     accountTypeId: shop.accountTypeId,
     loginAccount: shop.loginAccount,
     password: shop.password,
+    samePlatformShopCount: document.shops.filter(item => item.platformId === shop.platformId).length,
   }
 }
 

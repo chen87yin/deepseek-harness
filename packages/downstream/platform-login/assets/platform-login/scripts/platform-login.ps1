@@ -7,6 +7,8 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$Backends,
 
+  [switch]$ShopSelectionConfirmed,
+
   [ValidateRange(10, 300)]
   [int]$TimeoutSeconds = 45
 )
@@ -61,7 +63,7 @@ $script:loginErrorPattern = '账号或密码错误|账号名或密码错误|用�
 function Write-LoginResult {
   param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('logged-in', 'human-verification-required', 'failed')]
+    [ValidateSet('logged-in', 'human-verification-required', 'shop-selection-required', 'failed')]
     [string]$Status,
     [Parameter(Mandatory = $true)]
     [string]$Message,
@@ -737,6 +739,9 @@ try {
   $script:credentialRecord = (($resolvedLines -join "`n") | ConvertFrom-Json)
   if ($script:credentialRecord.platformId -ne 'taobao-tmall') {
     Write-LoginResult -Status 'failed' -Message '当前登录 Skill 仅支持淘宝天猫平台的数据后台' -ExitCode 1
+  }
+  if ([int]$script:credentialRecord.samePlatformShopCount -gt 1 -and -not $ShopSelectionConfirmed) {
+    Write-LoginResult -Status 'shop-selection-required' -Message "同一平台配置了多个店铺，请先让用户确认本次登录使用的店铺" -ExitCode 4
   }
 
   $chromePath = Find-GoogleChrome

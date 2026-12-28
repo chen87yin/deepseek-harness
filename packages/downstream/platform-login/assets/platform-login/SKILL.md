@@ -20,15 +20,16 @@ The login runner is the only supported credential reader. It reads the selected 
 
 ## Select the shop and backends
 
-1. Use a shop ID already present in the current task or collection prompt when possible.
-2. Otherwise, run the non-secret catalog command with the `pwsh` tool:
+1. Always run the non-secret catalog command with the `pwsh` tool before selecting a shop:
 
    ```powershell
    node '<platform-login skill directory>/scripts/shop-store.mjs' list
    ```
 
-   Match the user's shop name or other non-secret fields. If several shops remain plausible, ask the user which shop to use before opening Chrome.
-3. Map the failed or requested platform tools to backends:
+2. Group the configured shops by `platformId` and inspect only the platforms needed by this login. A shop explicitly selected by the user for the current task counts as confirmation, including an answer to the shop-selection question. A shop ID that appears only in older conversation history, task metadata, or the agent's own inference does not.
+3. When a required platform has more than one configured shop and the user has not explicitly selected one, ask with `ask_user_question` before opening Chrome or running the login runner. Offer every configured shop for that platform as a single-select choice and include the stable shop ID when names are equal. Do not choose the first, newest, scheduled, or otherwise most likely shop, and do not mark one as recommended. If the user skips or cancels the question, stop without opening Chrome.
+4. When a required platform has exactly one configured shop, use it without asking. When several required platforms have multiple shops, collect the choices in the same user interaction when the available question tool supports it.
+5. Map the failed or requested platform tools to backends:
 
    | Platform tools | Backend name | Chrome tab |
    | --- | --- | --- |
@@ -40,15 +41,24 @@ The login runner is the only supported credential reader. It reads the selected 
 
 ## Run the login workflow
 
-Run the packaged runner once with the selected shop and comma-separated backends:
+Run the packaged runner once with the selected shop and comma-separated backends. When the selected platform has one configured shop:
 
 ```powershell
 & '<platform-login skill directory>/scripts/platform-login.ps1' -ShopId '<shop id>' -Backends 'sycm,wxt'
 ```
 
+When the selected platform has multiple configured shops, use only the shop explicitly selected by the user and add `-ShopSelectionConfirmed`:
+
+```powershell
+& '<platform-login skill directory>/scripts/platform-login.ps1' -ShopId '<confirmed shop id>' -Backends 'sycm,wxt' -ShopSelectionConfirmed
+```
+
+The switch means the selected shop came from an explicit user selection for the current task or the user's answer to the shop-selection question. Never use it to bypass a missing or ambiguous user selection.
+
 Set the command timeout to at least 180 seconds. The runner:
 
 - verifies Google Chrome is installed and fails clearly when it is not;
+- returns `shop-selection-required` without opening Chrome when the selected platform has multiple configured shops and `-ShopSelectionConfirmed` is absent;
 - reuses the foreground Chrome window and the user's normal Chrome profile, so the existing `dsh-chrome` extension and session cookies remain available, and starts Chrome when no browser window is open;
 - reuses a matching tab or opens one tab for every requested backend;
 - reuses an already authenticated tab without entering credentials;
@@ -63,6 +73,7 @@ Do not run the login runner through `cua_run_code`, and do not operate the brows
 
 The runner prints one JSON object and exits with a stable code.
 
+- `status: "shop-selection-required"` (exit 4): no browser was opened. Run the non-secret catalog command, ask which shop of the target platform to use, and rerun with that selected shop ID and `-ShopSelectionConfirmed`.
 - `status: "logged-in"` (exit 0): all requested backend tabs are ready and remain open. Continue the original platform query with the `dsh-chrome` tools. Do not close the tabs.
 - `status: "human-verification-required"` (exit 3): this is a terminal result for the current login invocation. Stop all platform automation immediately. Do not try the remaining backends, resubmit the login form, bypass the check, or query platform data.
 

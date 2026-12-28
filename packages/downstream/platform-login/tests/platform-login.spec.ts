@@ -11,6 +11,7 @@ import * as PlatformLogin from '../src/index.ts'
 
 const SKILL_ROOT = fileURLToPath(new URL('../assets/platform-login/', import.meta.url))
 const STORE_SCRIPT = join(SKILL_ROOT, 'scripts', 'shop-store.mjs')
+const LOGIN_SCRIPT = join(SKILL_ROOT, 'scripts', 'platform-login.ps1')
 
 describe('platform-login skill', () => {
   it('registers and disposes the bundled login workflow', async () => {
@@ -32,6 +33,9 @@ describe('platform-login skill', () => {
     expect(loaded?.content).toContain('Stop all platform automation immediately')
     expect(loaded?.content).toContain('notify through connectors already configured and connected')
     expect(loaded?.content).toContain('A connector failure must not delay the pause')
+    expect(loaded?.content).toContain('When a required platform has more than one configured shop')
+    expect(loaded?.content).toContain('ask with `ask_user_question` before opening Chrome')
+    expect(loaded?.content).toContain('`status: "shop-selection-required"` (exit 4)')
     expect(loaded?.content).not.toContain('name: platform-login')
     expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: SKILL_ROOT })
 
@@ -51,18 +55,32 @@ describe('platform-login skill', () => {
     `)
     database.prepare('INSERT INTO u_shop_management_state (key, value) VALUES (?, ?)').run('current', JSON.stringify({
       version: 1,
-      shops: [{
-        id: 'shop-one',
-        platformId: 'taobao-tmall',
-        accountTypeId: 'merchant',
-        shopName: '测试店铺',
-        loginAccount: 'fixture-account',
-        password: 'fixture-password',
-        categories: ['trade-customer'],
-        scheduledCollection: true,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-01T00:00:00.000Z',
-      }],
+      shops: [
+        {
+          id: 'shop-one',
+          platformId: 'taobao-tmall',
+          accountTypeId: 'merchant',
+          shopName: '测试店铺',
+          loginAccount: 'fixture-account',
+          password: 'fixture-password',
+          categories: ['trade-customer'],
+          scheduledCollection: true,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'shop-two',
+          platformId: 'taobao-tmall',
+          accountTypeId: 'merchant',
+          shopName: '第二店铺',
+          loginAccount: 'fixture-account-two',
+          password: 'fixture-password-two',
+          categories: ['trade-customer'],
+          scheduledCollection: false,
+          createdAt: '2026-01-02T00:00:00.000Z',
+          updatedAt: '2026-01-02T00:00:00.000Z',
+        },
+      ],
       schedule: null,
     }))
     database.close()
@@ -70,14 +88,24 @@ describe('platform-login skill', () => {
     try {
       const listed = spawnSync(process.execPath, [STORE_SCRIPT, 'list', databasePath], { encoding: 'utf8' })
       expect(listed.status, listed.stderr).toBe(0)
-      expect(JSON.parse(listed.stdout)).toEqual([{
-        id: 'shop-one',
-        shopName: '测试店铺',
-        platformId: 'taobao-tmall',
-        accountTypeId: 'merchant',
-        categories: ['trade-customer'],
-        scheduledCollection: true,
-      }])
+      expect(JSON.parse(listed.stdout)).toEqual([
+        {
+          id: 'shop-one',
+          shopName: '测试店铺',
+          platformId: 'taobao-tmall',
+          accountTypeId: 'merchant',
+          categories: ['trade-customer'],
+          scheduledCollection: true,
+        },
+        {
+          id: 'shop-two',
+          shopName: '第二店铺',
+          platformId: 'taobao-tmall',
+          accountTypeId: 'merchant',
+          categories: ['trade-customer'],
+          scheduledCollection: false,
+        },
+      ])
       expect(listed.stdout).not.toContain('fixture-account')
       expect(listed.stdout).not.toContain('fixture-password')
 
@@ -93,6 +121,7 @@ describe('platform-login skill', () => {
         platformId: 'taobao-tmall',
         loginAccount: 'fixture-account',
         password: 'fixture-password',
+        samePlatformShopCount: 2,
       })
     } finally {
       await rm(directory, { recursive: true, force: true })
@@ -108,6 +137,60 @@ describe('platform-login skill', () => {
     expect(runner).toContain("Kind = 'slider'")
     expect(runner).toContain("Kind = 'sms'")
     expect(runner).toContain("Kind = 'device-confirmation'")
+    expect(runner).toContain('[switch]$ShopSelectionConfirmed')
+    expect(runner).toContain('samePlatformShopCount')
+    expect(runner).toContain("Status 'shop-selection-required'")
     expect(helper).toContain('public static int TypeText')
+  })
+
+  it.skipIf(process.platform !== 'win32')('requires explicit confirmation before using a same-platform shop selection', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-login-selection-'))
+    const databasePath = join(directory, 'shop-management.sqlite')
+    const database = new DatabaseSync(databasePath)
+    database.exec(`
+      CREATE TABLE u_shop_management_state (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      ) STRICT
+    `)
+    const shop = {
+      platformId: 'taobao-tmall',
+      accountTypeId: 'merchant',
+      loginAccount: 'fixture-account',
+      password: 'fixture-password',
+      categories: ['trade-customer'],
+      scheduledCollection: false,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }
+    database.prepare('INSERT INTO u_shop_management_state (key, value) VALUES (?, ?)').run('current', JSON.stringify({
+      version: 1,
+      shops: [
+        { ...shop, id: 'shop-one', shopName: '测试店铺一' },
+        { ...shop, id: 'shop-two', shopName: '测试店铺二' },
+      ],
+      schedule: null,
+    }))
+    database.close()
+
+    try {
+      const result = spawnSync(
+        'pwsh',
+        ['-NoProfile', '-File', LOGIN_SCRIPT, '-ShopId', 'shop-one', '-Backends', 'sycm'],
+        {
+          encoding: 'utf8',
+          env: { ...process.env, DSH_SHOP_MANAGEMENT_DB: databasePath },
+        },
+      )
+      expect(result.status, result.stderr).toBe(4)
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        status: 'shop-selection-required',
+        shopId: 'shop-one',
+      })
+      expect(result.stdout).not.toContain('fixture-account')
+      expect(result.stdout).not.toContain('fixture-password')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 })
