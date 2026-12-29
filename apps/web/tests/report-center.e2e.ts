@@ -195,6 +195,7 @@ describe('web e2e: merchant report center', () => {
     await page.getByRole('button', { name: 'Report center', exact: true }).click()
     const report = page.getByRole('button', { name: '周报', exact: true })
     await report.waitFor()
+    await expectReportContentCentered(page)
     await captureReportCenter(page, 'catalog-desktop-light')
     await report.click()
     const detail = page.getByLabel('Report details', { exact: true })
@@ -245,4 +246,19 @@ async function captureReportCenter(page: Page, name: string): Promise<void> {
     path: join(directory, `report-center-${name}.png`),
     animations: 'disabled',
   })
+}
+
+async function expectReportContentCentered(page: Page): Promise<void> {
+  const section = page.getByTestId('report-center-page')
+  const heading = page.getByRole('heading', { name: 'Report center', exact: true })
+  const content = heading.locator('xpath=../..')
+  const [sectionBox, contentBox] = await Promise.all([
+    section.boundingBox(),
+    content.boundingBox(),
+  ])
+  expect(sectionBox).not.toBeNull()
+  expect(contentBox).not.toBeNull()
+  const sectionCenter = sectionBox!.x + (sectionBox!.width / 2)
+  const contentCenter = contentBox!.x + (contentBox!.width / 2)
+  expect(Math.abs(contentCenter - sectionCenter)).toBeLessThanOrEqual(2)
 }

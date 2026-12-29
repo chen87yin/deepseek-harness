@@ -54,10 +54,10 @@ index 0000000000000000000000000000000000000000..92d6ceaaeee1caa9eb0b8a1f2c88cec6
 +}
 diff --git a/apps/web/tests/report-center.e2e.ts b/apps/web/tests/report-center.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..48c2fe800edf81c15cddfbc39ca55f14195d9c7b
+index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d19f9d43a
 --- /dev/null
 +++ b/apps/web/tests/report-center.e2e.ts
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,264 @@
 +// Real-composition coverage for the merchant report Host and Client plugins.
 +import { createServer, type Server } from 'node:http'
 +import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -255,6 +255,7 @@ index 0000000000000000000000000000000000000000..48c2fe800edf81c15cddfbc39ca55f14
 +    await page.getByRole('button', { name: 'Report center', exact: true }).click()
 +    const report = page.getByRole('button', { name: '周报', exact: true })
 +    await report.waitFor()
++    await expectReportContentCentered(page)
 +    await captureReportCenter(page, 'catalog-desktop-light')
 +    await report.click()
 +    const detail = page.getByLabel('Report details', { exact: true })
@@ -305,4 +306,19 @@ index 0000000000000000000000000000000000000000..48c2fe800edf81c15cddfbc39ca55f14
 +    path: join(directory, `report-center-${name}.png`),
 +    animations: 'disabled',
 +  })
++}
++
++async function expectReportContentCentered(page: Page): Promise<void> {
++  const section = page.getByTestId('report-center-page')
++  const heading = page.getByRole('heading', { name: 'Report center', exact: true })
++  const content = heading.locator('xpath=../..')
++  const [sectionBox, contentBox] = await Promise.all([
++    section.boundingBox(),
++    content.boundingBox(),
++  ])
++  expect(sectionBox).not.toBeNull()
++  expect(contentBox).not.toBeNull()
++  const sectionCenter = sectionBox!.x + (sectionBox!.width / 2)
++  const contentCenter = contentBox!.x + (contentBox!.width / 2)
++  expect(Math.abs(contentCenter - sectionCenter)).toBeLessThanOrEqual(2)
 +}

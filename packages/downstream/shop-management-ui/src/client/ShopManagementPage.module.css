@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  width: 100%;
   max-width: 760px;
+  margin-inline: auto;
 }
 
 .header,
@@ -213,7 +215,9 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  width: 100%;
   max-width: 720px;
+  margin-inline: auto;
 }
 
 .editorHeader,
