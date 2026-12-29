@@ -51,6 +51,31 @@ describe('Desktop local packaging configuration', () => {
     })
   })
 
+  it('loads the Chrome Platform source checkout from the Windows dotenv', async () => {
+    await withDirectory(async (directory) => {
+      const source = join(directory, 'dsh-chrome-platform')
+      await writeFile(join(directory, '.env.windows'), `DSH_CHROME_PLATFORM_SOURCE_DIR=${source}\n`)
+      expect(loadDesktopPackageEnvironment('win32', {}, directory).DSH_CHROME_PLATFORM_SOURCE_DIR).toBe(source)
+    })
+  })
+
+  it('loads the Chrome Platform source checkout from a Windows machine preset', async () => {
+    await withDirectory(async (directory) => {
+      const preset = join(directory, 'presets')
+      const source = join(directory, 'dsh-chrome-platform')
+      await mkdir(preset)
+      await writeFile(join(preset, 'test.env'), [
+        'DSH_DESKTOP_AUTO_UPDATE_ENV=test',
+        `DSH_CHROME_PLATFORM_SOURCE_DIR=${source}`,
+        '',
+      ].join('\n'))
+      expect(loadDesktopPackageEnvironment('win32', {
+        DSH_PACKAGING_CONFIG_DIR: directory,
+        DSH_PACKAGING_PRESET: 'test',
+      }, directory, { unsigned: true }).DSH_CHROME_PLATFORM_SOURCE_DIR).toBe(source)
+    })
+  })
+
   it.each(['3', '7'])('applies an explicit Windows workflow compression override %s', async (value) => {
     await withDirectory(async (directory) => {
       await writeFile(join(directory, '.env.windows'), 'DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=5\n')
