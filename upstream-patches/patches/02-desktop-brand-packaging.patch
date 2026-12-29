@@ -4414,8 +4414,39 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      const DWORD style = WS_CHILD | WS_VISIBLE;
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
+diff --git a/apps/desktop/installer/uninstall.nsh b/apps/desktop/installer/uninstall.nsh
+index 151d9c7b04033fc0090c6b487c7d85981ca1e9e1..d5a2735464824e5ddc834cec0d06e9812a91fb58 100644
+--- a/apps/desktop/installer/uninstall.nsh
++++ b/apps/desktop/installer/uninstall.nsh
+@@ -174,6 +174,26 @@ Function un.CleanRegistration
+     StrCpy $UnRegistrationEligible 1
+ FunctionEnd
+ 
++Function un.CleanChromePlatformRegistration
++  ${If} ${isUpdated}
++  ${OrIf} $UnDirectoryOnly == 1
++  ${OrIfNot} ${FileExists} "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"
++    Return
++  ${EndIf}
++  Push $0
++  Push $1
++  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"'
++  Pop $0
++  Pop $1
++  ${If} $0 != 0
++    StrCpy $UnCleanupResult 1
++    DetailPrint $1
++    System::Call '$PLUGINSDIR\window-frame.dll::UninstallNote(p $UnSession, w "Chrome Platform Native Host registration cleanup failed. Exit: $0. Verify HKCU\Software\Google\Chrome\NativeMessagingHosts\com.deepseek_harness.chrome_platform_bridge and $LOCALAPPDATA\DeepSeek Harness\NativeMessagingHosts\com.deepseek_harness.chrome_platform_bridge.json.") ?c'
++  ${EndIf}
++  Pop $1
++  Pop $0
++FunctionEnd
++
+ Function un.RunRegistrationCleanup
+   InitPluginsDir
+   File /oname=$PLUGINSDIR\command-path.ps1 "${__FILEDIR__}\..\scripts\command-path.ps1"
 diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
-index 5ed29e3e290800cc582a6273d784020c89757909..9104ca49976cda312d1db123980720cee6279788 100644
+index 5ed29e3e290800cc582a6273d784020c89757909..20afe3426a5edac84bc89dabdea3531f7bb9cc99 100644
 --- a/apps/desktop/packaging/README.i18n.yaml
 +++ b/apps/desktop/packaging/README.i18n.yaml
 @@ -15,14 +15,14 @@
@@ -4424,8 +4455,8 @@ index 5ed29e3e290800cc582a6273d784020c89757909..9104ca49976cda312d1db123980720ce
  /desktop-packaging/choose-a-build-path:
 -  en: e265dc8301fbee0a
 -  zh: 03ca888f5feab3db
-+  en: 21fec4cc84fff3a8
-+  zh: c412710517bf9bf2
++  en: 7d2096d87a805e8c
++  zh: 779455a43d2684da
  /desktop-packaging/release-versions:
    en: bd8a3a8dbb8dc607
    zh: 8ab206905804ee93
@@ -4449,14 +4480,14 @@ index 5ed29e3e290800cc582a6273d784020c89757909..9104ca49976cda312d1db123980720ce
    en: 1146bbc11be43960
    zh: 7c13543a0513c059
 diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
-index 56148ab239469000cd55e232991f5ee1e2387bc3..69cc156cc8f7e22a1fadcca2312b8fc83133a5ac 100644
+index 56148ab239469000cd55e232991f5ee1e2387bc3..546e14863c6036a187cc542cb1c9136c00aa9b30 100644
 --- a/apps/desktop/packaging/README.md
 +++ b/apps/desktop/packaging/README.md
 @@ -40,6 +40,8 @@ For Linux x64 Actions, map the runner name to `dsh-linux-package` and `linux-x64
  
  Set `DSH_DESKTOP_PACKAGE_CACHE_DIR` to an absolute build-cache directory for reuse across checkouts; see [cache configuration and lifecycle](#desktop-runtime-preparation).
  
-+A Windows package that ships Chrome Platform integration sets `DSH_CHROME_PLATFORM_SOURCE_DIR` in the Windows dotenv or machine preset to a `dsh-chrome-platform` checkout with its generated `apps/chrome-extension/install-kit`. `prepare:chrome-platform` rebuilds the six runtime packages and Native Host from that checkout, validates `extension-install.json`, the fixed six-file unpacked extension, its public key and derived Extension ID, the rebuilt Native Host executable, registration scripts, and installation skill before staging them under `resources/chrome-platform`, and then packs and verifies the runtime packages' built entry points and resolved package dependencies. The Desktop package set adds `chrome-platform-bundle` as a runtime root, and the managed Desktop profile appends that bundle only when the runtime contains it, so the Host mounts `chrome-platform-bridge`, `chrome-platform-sycm`, `chrome-platform-wxt`, and `chrome-platform-bailing`. The Bridge creates its runtime configuration under `%LOCALAPPDATA%\DeepSeek Harness\chrome-platform-bridge.json`, and the packaged runtime smoke requires that configuration plus representative tools from the Bridge and all three platform plugins. Desktop passes the install-kit `skills` root to the Host, where the downstream `platform-login` provider exposes `dsh-chrome-platform-install` without accepting another resource path from the model. The packaged resource is verified again before launch. For local offline packaging, the optional `DSH_DESKTOP_ELECTRON_DIR` and `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` settings in the Windows dotenv or machine preset supply already extracted Electron and Primary Runtime directories; their defaults remain the locked release downloads.
++A Windows package that ships Chrome Platform integration sets `DSH_CHROME_PLATFORM_SOURCE_DIR` in the Windows dotenv or machine preset to a `dsh-chrome-platform` checkout with its generated `apps/chrome-extension/install-kit`. `prepare:chrome-platform` rebuilds the six runtime packages and Native Host from that checkout, validates `extension-install.json`, the fixed six-file unpacked extension, its public key and derived Extension ID, the rebuilt Native Host executable, registration scripts, and installation skill before staging them under `resources/chrome-platform`, and then packs and verifies the runtime packages' built entry points and resolved package dependencies. The Desktop package set adds `chrome-platform-bundle` as a runtime root, and the managed Desktop profile appends that bundle only when the runtime contains it, so the Host mounts `chrome-platform-bridge`, `chrome-platform-sycm`, `chrome-platform-wxt`, and `chrome-platform-bailing`. The Bridge creates its runtime configuration under `%LOCALAPPDATA%\DeepSeek Harness\chrome-platform-bridge.json`, and the packaged runtime smoke requires that configuration plus representative tools from the Bridge and all three platform plugins. Desktop passes the install-kit `skills` root to the Host, where the downstream `platform-login` provider exposes `dsh-chrome-platform-install` without accepting another resource path from the model. A real uninstall runs the staged `unregister-native-host.ps1` before removing application files, while application updates and directory-only removals keep the registration for the active installation; the unpacked Chrome extension remains user-managed. The packaged resource is verified again before launch. For local offline packaging, the optional `DSH_DESKTOP_ELECTRON_DIR` and `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` settings in the Windows dotenv or machine preset supply already extracted Electron and Primary Runtime directories; their defaults remain the locked release downloads.
 +
  <a id="release-versions"></a>
  
@@ -4480,14 +4511,14 @@ index 56148ab239469000cd55e232991f5ee1e2387bc3..69cc156cc8f7e22a1fadcca2312b8fc8
  Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
  
 diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
-index c7199da58daf7e093b9bdb5e1a717cdd2e8c1ae6..6662b495eee632b6bebc9f6902427f52b619b2e1 100644
+index c7199da58daf7e093b9bdb5e1a717cdd2e8c1ae6..255455b5b1d7d8735c7dc14cdaef39b787a6c8e4 100644
 --- a/apps/desktop/packaging/README.zh.md
 +++ b/apps/desktop/packaging/README.zh.md
 @@ -40,6 +40,8 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作
  
  将 `DSH_DESKTOP_PACKAGE_CACHE_DIR` 设为绝对构建缓存目录以跨 checkout 复用；详见[缓存配置与生命周期](#desktop-runtime-preparation)。
  
-+需要随包交付 Chrome Platform 集成的 Windows 包会在 Windows dotenv 或机器 preset 中把 `DSH_CHROME_PLATFORM_SOURCE_DIR` 设置为包含已生成 `apps/chrome-extension/install-kit` 的 `dsh-chrome-platform` checkout。`prepare:chrome-platform` 会从该 checkout 重建六个运行包和 Native Host，校验 `extension-install.json`、固定的六文件未打包扩展、其公钥与推导出的 Extension ID、重建后的 Native Host 可执行文件、注册脚本和安装技能，再暂存到 `resources/chrome-platform`，随后打包并校验运行包的构建入口和已解析包依赖。Desktop package set 会把 `chrome-platform-bundle` 作为运行根加入；受管理的 Desktop profile 只在运行时包含该 bundle 时才追加它，因此 Host 会挂载 `chrome-platform-bridge`、`chrome-platform-sycm`、`chrome-platform-wxt` 和 `chrome-platform-bailing`。Bridge 会在 `%LOCALAPPDATA%\DeepSeek Harness\chrome-platform-bridge.json` 创建运行时配置，打包后的 runtime smoke 会要求该配置存在，并要求 Bridge 与三个平台插件至少各注册一个代表性工具。Desktop 会把安装套件的 `skills` 根目录传给 Host，由下游 `platform-login` 提供方暴露 `dsh-chrome-platform-install`，且不接受模型提供的其他资源路径。打包资源会在应用启动前再次验证。本地离线打包时，Windows dotenv 或机器 preset 中可选的 `DSH_DESKTOP_ELECTRON_DIR` 和 `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` 设置可提供已解压的 Electron 和 Primary Runtime 目录；默认仍使用锁定版本的发布下载。
++需要随包交付 Chrome Platform 集成的 Windows 包会在 Windows dotenv 或机器 preset 中把 `DSH_CHROME_PLATFORM_SOURCE_DIR` 设置为包含已生成 `apps/chrome-extension/install-kit` 的 `dsh-chrome-platform` checkout。`prepare:chrome-platform` 会从该 checkout 重建六个运行包和 Native Host，校验 `extension-install.json`、固定的六文件未打包扩展、其公钥与推导出的 Extension ID、重建后的 Native Host 可执行文件、注册脚本和安装技能，再暂存到 `resources/chrome-platform`，随后打包并校验运行包的构建入口和已解析包依赖。Desktop package set 会把 `chrome-platform-bundle` 作为运行根加入；受管理的 Desktop profile 只在运行时包含该 bundle 时才追加它，因此 Host 会挂载 `chrome-platform-bridge`、`chrome-platform-sycm`、`chrome-platform-wxt` 和 `chrome-platform-bailing`。Bridge 会在 `%LOCALAPPDATA%\DeepSeek Harness\chrome-platform-bridge.json` 创建运行时配置，打包后的 runtime smoke 会要求该配置存在，并要求 Bridge 与三个平台插件至少各注册一个代表性工具。Desktop 会把安装套件的 `skills` 根目录传给 Host，由下游 `platform-login` 提供方暴露 `dsh-chrome-platform-install`，且不接受模型提供的其他资源路径。真正卸载时会在删除应用文件前执行随包 `unregister-native-host.ps1`；应用更新和仅移除其他安装目录时则保留当前安装的 Native Host 注册，未打包的 Chrome 扩展仍由用户管理。打包资源会在应用启动前再次验证。本地离线打包时，Windows dotenv 或机器 preset 中可选的 `DSH_DESKTOP_ELECTRON_DIR` 和 `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` 设置可提供已解压的 Electron 和 Primary Runtime 目录；默认仍使用锁定版本的发布下载。
 +
  <a id="release-versions"></a>
  
@@ -25577,6 +25608,18 @@ index 321fae7ee652a39e703cfe5afe1a2c9585e7a622..1baf84f017f8c85d1d946f1eec990c6a
      },
      afterSign: async context => {
        if (windowsSigner !== undefined) {
+diff --git a/apps/desktop/scripts/installer.nsh b/apps/desktop/scripts/installer.nsh
+index 35047710567843527d5f968df414b3787163389c..3586e10f016bf7c2564bfab82f7c8ad3921275a5 100644
+--- a/apps/desktop/scripts/installer.nsh
++++ b/apps/desktop/scripts/installer.nsh
+@@ -96,6 +96,7 @@ ManifestDPIAware true
+ !macro customUnInstall
+   Call un.BeginCleanup
+   Call un.CleanRegistration
++  Call un.CleanChromePlatformRegistration
+   Call un.CleanData
+ !macroend
+ 
 diff --git a/apps/desktop/scripts/package-macos.ts b/apps/desktop/scripts/package-macos.ts
 index 23087c72e6f324e3625db6410773d30619bb0a24..e52ab8b6259bf0cb3d985cffbf44028dabb22902 100644
 --- a/apps/desktop/scripts/package-macos.ts
@@ -27083,6 +27126,35 @@ index 80f75c2cef59f45c3085aa9e764c834d7781d74a..2803d23c2a0fa56dd4a39291fa40e8da
  
  afterEach(() => { vi.restoreAllMocks() })
  
+diff --git a/apps/desktop/tests/installer-chrome-platform.spec.ts b/apps/desktop/tests/installer-chrome-platform.spec.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a26395928445c8fbf2323d75ff8a2a749428aa1b
+--- /dev/null
++++ b/apps/desktop/tests/installer-chrome-platform.spec.ts
+@@ -0,0 +1,23 @@
++/** NSIS lifecycle coverage for the optional Chrome Platform Native Host registration. */
++
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { expect, it } from 'vitest'
++
++const scripts = readFileSync(join(import.meta.dirname, '..', 'scripts', 'installer.nsh'), 'utf8')
++const uninstall = readFileSync(join(import.meta.dirname, '..', 'installer', 'uninstall.nsh'), 'utf8')
++
++it('removes the packaged Chrome Platform Native Host registration during a real uninstall', () => {
++  expect(scripts).toMatch(/Call un\.CleanRegistration\r?\n\s*Call un\.CleanChromePlatformRegistration\r?\n\s*Call un\.CleanData/u)
++  const start = uninstall.indexOf('Function un.CleanChromePlatformRegistration')
++  const end = uninstall.indexOf('FunctionEnd', start)
++  expect(start).toBeGreaterThan(-1)
++  expect(end).toBeGreaterThan(start)
++  const cleanup = uninstall.slice(start, end)
++  expect(cleanup).toContain('${If} ${isUpdated}')
++  expect(cleanup).toContain('${OrIf} $UnDirectoryOnly == 1')
++  expect(cleanup).toContain('${OrIfNot} ${FileExists} "$INSTDIR\\resources\\chrome-platform\\unregister-native-host.ps1"')
++  expect(cleanup).toContain('powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\\resources\\chrome-platform\\unregister-native-host.ps1"')
++  expect(cleanup).toContain('Pop $0')
++  expect(cleanup).toContain('StrCpy $UnCleanupResult 1')
++})
 diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
 index c7f9177ef547f45ff85c6c20ffe3a5131227a21d..e85e49382eee7876f53b6feafad2b18579373a85 100644
 --- a/apps/desktop/tests/installer-packaging.spec.ts

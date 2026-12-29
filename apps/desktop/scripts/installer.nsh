@@ -96,6 +96,7 @@ ManifestDPIAware true
 !macro customUnInstall
   Call un.BeginCleanup
   Call un.CleanRegistration
+  Call un.CleanChromePlatformRegistration
   Call un.CleanData
 !macroend
 

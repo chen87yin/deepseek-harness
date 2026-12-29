@@ -174,6 +174,26 @@ Function un.CleanRegistration
     StrCpy $UnRegistrationEligible 1
 FunctionEnd
 
+Function un.CleanChromePlatformRegistration
+  ${If} ${isUpdated}
+  ${OrIf} $UnDirectoryOnly == 1
+  ${OrIfNot} ${FileExists} "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"
+    Return
+  ${EndIf}
+  Push $0
+  Push $1
+  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"'
+  Pop $0
+  Pop $1
+  ${If} $0 != 0
+    StrCpy $UnCleanupResult 1
+    DetailPrint $1
+    System::Call '$PLUGINSDIR\window-frame.dll::UninstallNote(p $UnSession, w "Chrome Platform Native Host registration cleanup failed. Exit: $0. Verify HKCU\Software\Google\Chrome\NativeMessagingHosts\com.deepseek_harness.chrome_platform_bridge and $LOCALAPPDATA\DeepSeek Harness\NativeMessagingHosts\com.deepseek_harness.chrome_platform_bridge.json.") ?c'
+  ${EndIf}
+  Pop $1
+  Pop $0
+FunctionEnd
+
 Function un.RunRegistrationCleanup
   InitPluginsDir
   File /oname=$PLUGINSDIR\command-path.ps1 "${__FILEDIR__}\..\scripts\command-path.ps1"
