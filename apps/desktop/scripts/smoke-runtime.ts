@@ -9,10 +9,16 @@ import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { readPrimaryRuntime, workspaceDependencyPaths } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
 import { DesktopHostProcess } from '../src/host-process.ts'
-import { createPluginProfile } from '../src/project-manager.ts'
+import { createPluginProfile, ensureDesktopProfileBundles } from '../src/project-manager.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 
 const OFFICE_SKILLS = ['office']
+const CHROME_PLATFORM_SMOKE_TOOLS = [
+  'chrome_platform_connection_status',
+  'bailing_order_query',
+  'sycm_live_overview',
+  'wxt_realtime_report',
+] as const
 
 /**
  * Require the bundled `office` skill to be listed and loaded with a nonempty body.
@@ -56,6 +62,7 @@ export async function smokeDesktopRuntime(
   try {
     writeFileSync(join(home, 'npmrc'), '')
     createPluginProfile(profile)
+    ensureDesktopProfileBundles(profile, root, new Set(runtime.sharedPackages.map(entry => entry.name)))
     const pluginName = 'desktop-runtime-smoke-plugin'
     const plugin = join(home, pluginName)
     mkdirSync(plugin, { recursive: true })
@@ -101,7 +108,9 @@ export function apply(ctx) {
     writeFileSync(join(plugin, 'index.js'), `
 import { Context } from '@deepseek-ai/cordis'
 import { inspect } from 'node:util'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 export function apply(ctx) {
   if (!(ctx instanceof Context)) throw new Error('desktop runtime: external plugin loaded another Cordis instance')
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke',
@@ -125,6 +134,19 @@ export function apply(ctx) {
           return { name, bytes: skill?.content.length ?? 0 }
         }))
         response.end(JSON.stringify(loaded))
+      } catch (error) {
+        response.statusCode = 500
+        response.end(inspect(error, { depth: 5 }))
+      }
+    } }))
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-chrome-platform',
+    async handler(_request, response) {
+      try {
+        const configPath = join(process.env.LOCALAPPDATA ?? '', 'DeepSeek Harness', 'chrome-platform-bridge.json')
+        response.end(JSON.stringify({
+          tools: ctx.tools.getAll().map(tool => tool.name),
+          configPresent: existsSync(configPath),
+        }))
       } catch (error) {
         response.statusCode = 500
         response.end(inspect(error, { depth: 5 }))
@@ -172,7 +194,7 @@ export function apply(ctx) {
   }
 }
 `)
-    writeFileSync(join(plugin, 'bundle.yml'), '- insert:\n    - id: desktop-runtime-smoke-plugin\n      name: desktop-runtime-smoke-plugin\n      inject: [webServer, officeKit, pluginManager, skills]\n')
+    writeFileSync(join(plugin, 'bundle.yml'), '- insert:\n    - id: desktop-runtime-smoke-plugin\n      name: desktop-runtime-smoke-plugin\n      inject: [webServer, officeKit, pluginManager, skills, tools]\n')
     cpSync(plugin, join(profile, 'node_modules', pluginName), { recursive: true })
     const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
       dependencies?: Record<string, string>
@@ -206,6 +228,32 @@ export function apply(ctx) {
     const loadedSkills = await skills.json() as { name: string; bytes: number }[]
     assertOfficeSkillsLoadable(loadedSkills)
     console.log('desktop runtime: packaged Office skills listed and loaded')
+    if (environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim()) {
+      let chromePlatformReady = false
+      let lastStatus: unknown
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const response = await fetch(new URL('/desktop-smoke-chrome-platform', ready.url), {
+          headers: { cookie }, signal: AbortSignal.timeout(30_000),
+        })
+        if (!response.ok) throw new Error(`desktop runtime: Chrome Platform probe failed: ${await response.text()}`)
+        const status: unknown = await response.json()
+        lastStatus = status
+        if (typeof status === 'object' && status !== null && 'tools' in status && 'configPresent' in status) {
+          const tools = status.tools
+          if (Array.isArray(tools) && tools.every((tool: unknown) => typeof tool === 'string')
+            && status.configPresent === true
+            && CHROME_PLATFORM_SMOKE_TOOLS.every(tool => tools.includes(tool))) {
+            chromePlatformReady = true
+            break
+          }
+        }
+        await new Promise(resolve => setTimeout(resolve, 250))
+      }
+      if (!chromePlatformReady) {
+        throw new Error(`desktop runtime: Chrome Platform runtime did not become ready: ${JSON.stringify(lastStatus)}`)
+      }
+      console.log('desktop runtime: Chrome Platform Bridge, runtime config, and platform tools passed')
+    }
     for (const { extension } of inputs) {
       const converted = await fetch(new URL(`/desktop-smoke-office/${extension}`, ready.url), {
         headers: { cookie }, signal: AbortSignal.timeout(120_000),

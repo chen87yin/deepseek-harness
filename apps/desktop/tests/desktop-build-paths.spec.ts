@@ -23,6 +23,7 @@ describe('desktop build paths', () => {
       'runtime',
       'packageSet',
       'chromePlatform',
+      'chromePlatformPackages',
       'dsh',
       'dshPnpm',
       'electron',

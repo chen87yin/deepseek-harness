@@ -433,6 +433,7 @@ export async function packageTarget(
   const packConcurrency = target.platform === 'win32' ? resolveWindowsPackageSettings(environment).packConcurrency : mac?.packConcurrency
   const packArguments = packConcurrency === undefined ? [] : ['--concurrency', String(packConcurrency)]
   const buildPaths = desktopTargetBuildPaths(target.name, environment)
+  const chromePlatformSource = target.platform === 'win32' ? environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() : undefined
   if (!invocation.prepareOnly && !invocation.unsigned && !invocation.skipNotarization) {
     const releaseRecordPath = join(buildPaths.artifacts, desktopBuildRecordFilename(target.name))
     rmSync(releaseRecordPath, { force: true })
@@ -550,14 +551,17 @@ export async function packageTarget(
     await prepareRuntime()
   }
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime'], electronBuilderEnv)
-  await execute(['run', 'prepare:packages'], targetEnv)
-  await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
-  const chromePlatformSource = target.platform === 'win32' ? environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() : undefined
   if (chromePlatformSource !== undefined && chromePlatformSource !== '') {
     await execute(['run', 'prepare:chrome-platform'], { ...targetEnv, DSH_CHROME_PLATFORM_SOURCE_DIR: chromePlatformSource })
   } else {
     rmSync(buildPaths.chromePlatform, { recursive: true, force: true })
+    rmSync(buildPaths.chromePlatformPackages, { recursive: true, force: true })
   }
+  const chromePlatformRuntimeArguments = chromePlatformSource === undefined || chromePlatformSource === ''
+    ? []
+    : ['--extra-from', buildPaths.chromePlatformPackages, '--root', 'chrome-platform-bundle']
+  await execute(['run', 'prepare:packages', ...chromePlatformRuntimeArguments], targetEnv)
+  await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)
   if (invocation.prepareOnly) return
   const buildMacArtifact = (artifact: DesktopPrepackagedArtifact) => execute(

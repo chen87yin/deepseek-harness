@@ -193,6 +193,28 @@ it.each([undefined, '3'])('passes the package cache and selected compression to 
   expect(builder[3].env.ELECTRON_BUILDER_COMPRESSION_LEVEL).toBe(level ?? '0')
 })
 
+it('packs the Chrome Platform runtime bundle before creating the Desktop package set', async () => {
+  const { run, stages } = supervisor()
+  const source = resolve('fixture-chrome-platform')
+  await packageTarget(parseDesktopPackageInvocation(['win-x64', '--unsigned'], 'win32', 'x64'), {
+    ...environment,
+    DSH_CHROME_PLATFORM_SOURCE_DIR: source,
+  }, run)
+  const chromeIndex = stages.indexOf('run prepare:chrome-platform')
+  const packagesIndex = stages.findIndex(stage => stage.startsWith('run prepare:packages'))
+  expect(chromeIndex).toBeGreaterThan(-1)
+  expect(chromeIndex).toBeLessThan(packagesIndex)
+  const chromeCall = run.run.mock.calls.find(([stage]) => stage === 'run prepare:chrome-platform')!
+  expect(chromeCall[3].env.DSH_CHROME_PLATFORM_SOURCE_DIR).toBe(source)
+  const packagesCall = run.run.mock.calls.find(([stage]) => stage.startsWith('run prepare:packages'))!
+  expect(packagesCall[2]).toEqual(expect.arrayContaining([
+    '--extra-from',
+    expect.stringMatching(/chrome-platform-packages$/u),
+    '--root',
+    'chrome-platform-bundle',
+  ]))
+})
+
 it.each([undefined, '2'])('uses bounded Windows packing while retaining signing and smoke (workers=%s)', async (workers) => {
   const { run, stages } = supervisor()
   const settings = workers === undefined ? environment : { ...environment, DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY: workers }

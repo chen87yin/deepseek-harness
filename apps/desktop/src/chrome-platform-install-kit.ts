@@ -1,6 +1,7 @@
 /** Validation for the unpacked Chrome Platform extension install kit carried by Windows Desktop. */
 
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { lstat, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -12,6 +13,16 @@ export const CHROME_PLATFORM_EXTENSION_FILES = [
   'monitor/page.js',
   'sycm/page.js',
   'wxt/page.js',
+] as const
+
+/** Runtime packages required by the Chrome Platform Desktop bundle. */
+export const CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES = [
+  'chrome-platform-bailing',
+  'chrome-platform-bridge',
+  'chrome-platform-bundle',
+  'chrome-platform-contracts',
+  'chrome-platform-sycm',
+  'chrome-platform-wxt',
 ] as const
 
 const NATIVE_HOST_NAME = 'com.deepseek_harness.chrome_platform_bridge'
@@ -32,6 +43,13 @@ export interface ChromePlatformInstallManifest {
   readonly version: string
   readonly unpackedDirectory: 'extension'
   readonly nativeHostName: typeof NATIVE_HOST_NAME
+}
+
+/** One verified Chrome Platform runtime package tarball. */
+export interface ChromePlatformRuntimePackage {
+  readonly name: typeof CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES[number]
+  readonly version: string
+  readonly tarball: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -173,4 +191,105 @@ export async function verifyChromePlatformInstallKit(directory: string): Promise
     throw new Error('chrome platform install kit: staged installation skill is invalid')
   }
   return manifest
+}
+
+function readTarballText(tarball: string, member: string): string {
+  try {
+    return execFileSync('tar', ['-xOzf', tarball, member], {
+      encoding: 'utf8',
+      windowsHide: true,
+    })
+  } catch (error) {
+    throw new Error(`chrome platform runtime packages: cannot read ${member} from ${tarball}`, { cause: error })
+  }
+}
+
+function readTarballFiles(tarball: string): ReadonlySet<string> {
+  try {
+    return new Set(execFileSync('tar', ['-tzf', tarball], {
+      encoding: 'utf8',
+      windowsHide: true,
+    }).split(/\r?\n/u).filter(line => line.length > 0))
+  } catch (error) {
+    throw new Error(`chrome platform runtime packages: cannot list ${tarball}`, { cause: error })
+  }
+}
+
+function validateRuntimeDependencies(manifest: Readonly<Record<string, unknown>>, name: string): void {
+  for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies'] as const) {
+    const value = manifest[section]
+    if (value === undefined) continue
+    if (!isRecord(value)) {
+      throw new Error(`chrome platform runtime packages: ${name} has invalid ${section}`)
+    }
+    for (const [dependency, range] of Object.entries(value)) {
+      if (typeof range !== 'string' || range.length === 0 || range.startsWith('workspace:')) {
+        throw new Error(`chrome platform runtime packages: ${name} has unresolved ${section} entry ${dependency}`)
+      }
+    }
+  }
+}
+
+/**
+ * Verify the six packed runtime packages consumed by the Desktop package set.
+ * @param directory - Directory containing tarballs produced by `pnpm pack` from `dsh-chrome-platform`.
+ * @returns Verified packages sorted by package name.
+ */
+export async function verifyChromePlatformRuntimePackages(
+  directory: string,
+): Promise<ChromePlatformRuntimePackage[]> {
+  const entries = await readdir(directory, { withFileTypes: true })
+  if (entries.some(entry => !entry.isFile() || !entry.name.endsWith('.tgz'))
+    || entries.length !== CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES.length) {
+    throw new Error('chrome platform runtime packages: directory must contain only the six fixed package tarballs')
+  }
+  const expected = new Set<string>(CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES)
+  const packages: ChromePlatformRuntimePackage[] = []
+  let version: string | undefined
+  for (const entry of entries) {
+    const tarball = join(directory, entry.name)
+    let manifest: unknown
+    try {
+      manifest = JSON.parse(readTarballText(tarball, 'package/package.json'))
+    } catch (error) {
+      throw new Error(`chrome platform runtime packages: invalid manifest in ${tarball}`, { cause: error })
+    }
+    if (!isRecord(manifest) || typeof manifest.name !== 'string' || !expected.has(manifest.name)
+      || typeof manifest.version !== 'string' || !/^[0-9A-Za-z][0-9A-Za-z.+_-]*$/u.test(manifest.version)
+      || manifest.type !== 'module' || manifest.main !== './lib/index.js') {
+      throw new Error(`chrome platform runtime packages: invalid package identity in ${tarball}`)
+    }
+    if (version !== undefined && manifest.version !== version) {
+      throw new Error('chrome platform runtime packages: package versions must match')
+    }
+    version = manifest.version
+    validateRuntimeDependencies(manifest, manifest.name)
+    const files = readTarballFiles(tarball)
+    if (!files.has('package/package.json') || !files.has('package/lib/index.js')) {
+      throw new Error(`chrome platform runtime packages: ${manifest.name} is missing its built entry point`)
+    }
+    if (manifest.name === 'chrome-platform-bundle') {
+      const dsh = manifest.dsh
+      const bundle = isRecord(dsh) ? dsh.bundle : undefined
+      if (!files.has('package/cordis.patch.yml') || !isRecord(bundle) || bundle.patch !== './cordis.patch.yml') {
+        throw new Error('chrome platform runtime packages: bundle must contain its declared Cordis patch')
+      }
+      const patch = readTarballText(tarball, 'package/cordis.patch.yml')
+      for (const plugin of ['chrome-platform-bridge', 'chrome-platform-sycm', 'chrome-platform-wxt', 'chrome-platform-bailing']) {
+        if (!patch.includes(plugin)) {
+          throw new Error(`chrome platform runtime packages: bundle patch omits ${plugin}`)
+        }
+      }
+    }
+    packages.push({
+      name: manifest.name as ChromePlatformRuntimePackage['name'],
+      version: manifest.version,
+      tarball,
+    })
+  }
+  packages.sort((left, right) => left.name.localeCompare(right.name))
+  if (packages.some((entry, index) => entry.name !== CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES[index])) {
+    throw new Error('chrome platform runtime packages: package names do not match the fixed runtime set')
+  }
+  return packages
 }

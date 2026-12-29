@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -84,6 +85,60 @@ describe('Desktop Chrome Platform install kit', () => {
       await sourceFixture(source, 'a'.repeat(32))
       await expect(readChromePlatformInstallKit(join(source, 'apps', 'chrome-extension', 'install-kit')))
         .rejects.toThrow('Extension ID does not match')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('verifies the complete Chrome Platform runtime package closure', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-chrome-platform-packages-'))
+    const packages = join(directory, 'packages')
+    await mkdir(packages, { recursive: true })
+    const expected = [
+      'chrome-platform-bailing',
+      'chrome-platform-bridge',
+      'chrome-platform-bundle',
+      'chrome-platform-contracts',
+      'chrome-platform-sycm',
+      'chrome-platform-wxt',
+    ]
+    try {
+      for (const name of expected) {
+        const source = join(directory, `${name}.source`)
+        const packageRoot = join(source, 'package')
+        const dependencies = name === 'chrome-platform-bundle'
+          ? { 'chrome-platform-bridge': '0.0.0', 'chrome-platform-sycm': '0.0.0' }
+          : undefined
+        await write(join(packageRoot, 'package.json'), `${JSON.stringify({
+          name,
+          version: '0.0.0',
+          type: 'module',
+          main: './lib/index.js',
+          ...(dependencies === undefined ? {} : { dependencies }),
+          ...(name === 'chrome-platform-bundle' ? { dsh: { bundle: { patch: './cordis.patch.yml' } } } : {}),
+        })}\n`)
+        await write(join(packageRoot, 'lib', 'index.js'), 'export function apply() {}\n')
+        if (name === 'chrome-platform-bundle') {
+          await write(join(packageRoot, 'cordis.patch.yml'), [
+            '- insert:',
+            '    - { name: chrome-platform-bridge }',
+            '    - { name: chrome-platform-sycm }',
+            '    - { name: chrome-platform-wxt }',
+            '    - { name: chrome-platform-bailing }',
+            '',
+          ].join('\n'))
+        }
+        execFileSync('tar', ['-czf', join(packages, `${name}-0.0.0.tgz`), '-C', source, 'package'])
+      }
+
+      const module = await import('../src/chrome-platform-install-kit.ts')
+      const verify = Reflect.get(module, 'verifyChromePlatformRuntimePackages') as
+        | ((packagesDirectory: string) => Promise<readonly { readonly name: string }[]>)
+        | undefined
+      expect(verify).toBeTypeOf('function')
+      if (verify === undefined) return
+      const verified = await verify(packages)
+      expect(verified.map(({ name }) => name)).toEqual(expected)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

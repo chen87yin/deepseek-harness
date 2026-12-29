@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveDesktopPaths } from '../src/paths.ts'
 import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
 import { readProfileManifest, writeProfileManifest, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
-import { runtimeFixture } from './runtime-fixture.ts'
+import { runtimeFixture, writePackage } from './runtime-fixture.ts'
 
 const roots: string[] = []
 function temporaryRoot(): string {
@@ -36,6 +36,10 @@ function setup(): { root: string; manager: DesktopProjectManager } {
   const root = temporaryRoot()
   const dsh = join(root, 'resources', 'dsh')
   runtimeFixture(dsh)
+  const chromePlatform = writePackage(join(dsh, 'node_modules'), 'chrome-platform-bundle', {
+    dsh: { bundle: { patch: './cordis.patch.yml' } },
+  })
+  writeFileSync(join(chromePlatform, 'cordis.patch.yml'), '[]\n')
   return { root, manager: new DesktopProjectManager(resolveDesktopPaths(join(root, '.dsh')), { dsh }) }
 }
 afterEach(() => {
@@ -215,6 +219,7 @@ describe('desktop external plugin profile', () => {
       '@deepseek-ai/dsh-merchant-report-bundle',
       '@deepseek-ai/dsh-shop-management-bundle',
       '@deepseek-ai/dsh-client-ui-connectors',
+      'chrome-platform-bundle',
       '@deepseek-ai/dsh-desktop-host',
     ])
   })
@@ -249,8 +254,22 @@ describe('desktop external plugin profile', () => {
       '@deepseek-ai/dsh-merchant-report-bundle',
       '@deepseek-ai/dsh-shop-management-bundle',
       '@deepseek-ai/dsh-client-ui-connectors',
+      'chrome-platform-bundle',
       '@deepseek-ai/dsh-desktop-host',
     ])
+  })
+
+  it('omits the Chrome Platform bundle when the runtime does not package it', async () => {
+    const root = temporaryRoot()
+    const dsh = join(root, 'resources', 'dsh')
+    runtimeFixture(dsh)
+    const manager = new DesktopProjectManager(resolveDesktopPaths(join(root, '.dsh')), { dsh })
+
+    await manager.applyRelease()
+
+    expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
+      dsh: { profile: { bundles: string[] } }
+    }).dsh.profile.bundles).not.toContain('chrome-platform-bundle')
   })
 
   it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {

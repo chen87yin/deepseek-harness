@@ -12,6 +12,7 @@ export interface DesktopTargetBuildPaths {
   readonly runtime: string
   readonly packageSet: string
   readonly chromePlatform: string
+  readonly chromePlatformPackages: string
   readonly dsh: string
   readonly dshPnpm: string
   readonly electron: string

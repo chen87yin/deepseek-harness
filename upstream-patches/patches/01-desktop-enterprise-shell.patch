@@ -965,10 +965,10 @@ index 4b011c30d67bcd92d318a2ae24e60c4d624c1a6e..9797d11176f3fdeb5ae722f246cb89b9
      if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)
    },
 diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
-index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f86bcdc7e 100644
+index e8e7d5affe6c10eb8db782874df527bbf5bddad7..82838e0fee0f486c76e96720f0aefc152ad48880 100644
 --- a/apps/desktop/src/project-manager.ts
 +++ b/apps/desktop/src/project-manager.ts
-@@ -22,19 +22,31 @@ import {
+@@ -22,19 +22,32 @@ import {
  import type { DesktopPaths } from './paths.ts'
  import type { DesktopRelease } from './release.ts'
  import { readDesktopRuntime } from './runtime-tree.ts'
@@ -989,6 +989,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f
 +  '@deepseek-ai/dsh-client-ui-connectors',
 +  '@deepseek-ai/dsh-desktop-host',
 +] as const
++const DESKTOP_CHROME_PLATFORM_BUNDLE = 'chrome-platform-bundle'
  const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
  function writeJson(path: string, value: unknown): void {
    writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
@@ -1003,7 +1004,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f
  function workspaceFile(overrides: Readonly<Record<string, string>> = {}): string {
    const entries = Object.entries(overrides).sort(([left], [right]) => left.localeCompare(right))
    const overrideSection = entries.length === 0
-@@ -74,7 +86,7 @@ export class DesktopProjectManager {
+@@ -74,7 +87,7 @@ export class DesktopProjectManager {
     * @returns Backup path after the locked profile write, or undefined if the patch was absent.
     */
    async disableAllPlugins(): Promise<string | undefined> {
@@ -1012,15 +1013,15 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f
    }
  
    /**
-@@ -86,6 +98,7 @@ export class DesktopProjectManager {
+@@ -86,6 +99,7 @@ export class DesktopProjectManager {
        readDesktopRuntime(this.runtime.dsh)
        migrateProfileSettings(this.paths.profile)
        createPluginProfile(this.paths.profile)
-+      ensureDesktopProfileBundles(this.paths.profile)
++      ensureDesktopProfileBundles(this.paths.profile, this.runtime.dsh)
        removeLinkProjections(this.paths.profile)
      })
    }
-@@ -139,7 +152,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
+@@ -139,7 +153,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
      private: true,
      version: '0.0.0',
      dependencies: desktopCorePackageOverrides(packageSet),
@@ -1029,7 +1030,7 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f
    }
    writeJson(join(projectDir, 'package.json'), manifest)
    writeFileSync(
-@@ -164,20 +177,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+@@ -164,20 +178,53 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
        [DSH_PACKAGE]: release.version,
        [DESKTOP_HOST_PACKAGE]: release.version,
      },
@@ -1057,8 +1058,14 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f
 +/**
 + * Add installation-owned bundles to an existing managed Desktop profile.
 + * @param projectDir - reserved Desktop profile directory.
++ * @param runtimeDsh - materialized dsh package tree; its installed bundles determine optional profile rows.
++ * @param installedBundles - verified bundle names when the caller already holds a runtime descriptor; omission probes runtimeDsh.
 + */
-+export function ensureDesktopProfileBundles(projectDir: string): void {
++export function ensureDesktopProfileBundles(
++  projectDir: string,
++  runtimeDsh: string,
++  installedBundles?: ReadonlySet<string>,
++): void {
 +  const path = join(projectDir, 'package.json')
 +  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
 +  const manifestRecord = objectRecord(manifest)
@@ -1070,7 +1077,14 @@ index e8e7d5affe6c10eb8db782874df527bbf5bddad7..161dc2e20925f1f07e8a065e4d03733f
 +  if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
 +    throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile bundle list is invalid')
 +  }
-+  const missing = DESKTOP_INSTALLATION_BUNDLES.filter(bundle => !bundles.includes(bundle))
++  const installationBundles: string[] = [...DESKTOP_INSTALLATION_BUNDLES]
++  const includesChromePlatform = installedBundles === undefined
++    ? existsSync(join(runtimeDsh, 'node_modules', DESKTOP_CHROME_PLATFORM_BUNDLE, 'package.json'))
++    : installedBundles.has(DESKTOP_CHROME_PLATFORM_BUNDLE)
++  if (includesChromePlatform) {
++    installationBundles.splice(installationBundles.length - 1, 0, DESKTOP_CHROME_PLATFORM_BUNDLE)
++  }
++  const missing = installationBundles.filter(bundle => !bundles.includes(bundle))
 +  if (missing.length === 0) return
 +  writeJson(path, {
 +    ...manifestRecord,
@@ -1554,10 +1568,30 @@ index 600ffbc69da26e819d4b0ac65ecafdb91c524bd8..d2c2fd1befd7d523aa5c18a872d821dd
  
    it.each(['http:', 'https:'] as const)('passes the %s Host cookie explicitly and attaches socket credentials only to the owned application origin and window', async (protocol) => {
 diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
-index 91d98166ff953298ba8da77764312613922dc0a5..35fe4feb823dfcb1039ed8db30e67a4b1981eeb1 100644
+index 91d98166ff953298ba8da77764312613922dc0a5..6cebac541ed8888e528d71853aeb33a018709030 100644
 --- a/apps/desktop/tests/project-manager.spec.ts
 +++ b/apps/desktop/tests/project-manager.spec.ts
-@@ -194,6 +194,65 @@ describe('desktop external plugin profile', () => {
+@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { resolveDesktopPaths } from '../src/paths.ts'
+ import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
+ import { readProfileManifest, writeProfileManifest, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
+-import { runtimeFixture } from './runtime-fixture.ts'
++import { runtimeFixture, writePackage } from './runtime-fixture.ts'
+ 
+ const roots: string[] = []
+ function temporaryRoot(): string {
+@@ -36,6 +36,10 @@ function setup(): { root: string; manager: DesktopProjectManager } {
+   const root = temporaryRoot()
+   const dsh = join(root, 'resources', 'dsh')
+   runtimeFixture(dsh)
++  const chromePlatform = writePackage(join(dsh, 'node_modules'), 'chrome-platform-bundle', {
++    dsh: { bundle: { patch: './cordis.patch.yml' } },
++  })
++  writeFileSync(join(chromePlatform, 'cordis.patch.yml'), '[]\n')
+   return { root, manager: new DesktopProjectManager(resolveDesktopPaths(join(root, '.dsh')), { dsh }) }
+ }
+ afterEach(() => {
+@@ -194,6 +198,80 @@ describe('desktop external plugin profile', () => {
      expect(JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8'))).toMatchObject({ dependencies: {} })
    })
  
@@ -1582,6 +1616,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..35fe4feb823dfcb1039ed8db30e67a4b
 +      '@deepseek-ai/dsh-merchant-report-bundle',
 +      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
++      'chrome-platform-bundle',
 +      '@deepseek-ai/dsh-desktop-host',
 +    ])
 +  })
@@ -1616,14 +1651,28 @@ index 91d98166ff953298ba8da77764312613922dc0a5..35fe4feb823dfcb1039ed8db30e67a4b
 +      '@deepseek-ai/dsh-merchant-report-bundle',
 +      '@deepseek-ai/dsh-shop-management-bundle',
 +      '@deepseek-ai/dsh-client-ui-connectors',
++      'chrome-platform-bundle',
 +      '@deepseek-ai/dsh-desktop-host',
 +    ])
++  })
++
++  it('omits the Chrome Platform bundle when the runtime does not package it', async () => {
++    const root = temporaryRoot()
++    const dsh = join(root, 'resources', 'dsh')
++    runtimeFixture(dsh)
++    const manager = new DesktopProjectManager(resolveDesktopPaths(join(root, '.dsh')), { dsh })
++
++    await manager.applyRelease()
++
++    expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
++      dsh: { profile: { bundles: string[] } }
++    }).dsh.profile.bundles).not.toContain('chrome-platform-bundle')
 +  })
 +
    it.skipIf(process.platform !== 'win32')('reuses the profile when the launch path changes only Windows letter casing', async () => {
      const { manager } = setup()
      await manager.applyRelease()
-@@ -332,7 +391,7 @@ describe('desktop link-backend projections', () => {
+@@ -332,7 +410,7 @@ describe('desktop link-backend projections', () => {
  })
  
  
@@ -1632,7 +1681,7 @@ index 91d98166ff953298ba8da77764312613922dc0a5..35fe4feb823dfcb1039ed8db30e67a4b
    const root = temporaryRoot()
    createPluginProfile(root)
    const manifest = readProfileManifest('test', root)
-@@ -340,6 +399,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
+@@ -340,6 +418,6 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
    createPluginProfile(root)
    createPluginProfile(root)
    expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([

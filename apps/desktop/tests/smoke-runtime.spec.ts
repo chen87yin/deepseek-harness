@@ -49,7 +49,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
     }
     await rm(root, { recursive: true, force: true })
   })
-  const runtime = runtimeFixture(join(root, 'payload'))
+  const runtime = runtimeFixture(join(root, 'payload'), '1.0.0', '24.17.0', ['chrome-platform-bundle'])
   const resources = join(root, 'runtime')
   const primary = join(resources, 'primary-runtime')
   mkdirSync(primary, { recursive: true })
@@ -75,6 +75,15 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
       else if (path === '/desktop-smoke-install') response.end('{}')
       else if (path === '/desktop-smoke-installed') response.end('installed plugin ready')
       else if (path === '/desktop-smoke-skills') response.end(JSON.stringify(loadedSkills))
+      else if (path === '/desktop-smoke-chrome-platform') response.end(JSON.stringify({
+        tools: [
+          'chrome_platform_connection_status',
+          'bailing_order_query',
+          'sycm_live_overview',
+          'wxt_realtime_report',
+        ],
+        configPresent: true,
+      }))
       else if (path?.startsWith('/desktop-smoke-office/')) response.end('%PDF-1.7\nfixture\n%%EOF')
       else if (path?.startsWith('/desktop-smoke-office-operations/')) response.end(JSON.stringify({
         images: ['89504e470d0a1a0a'], converted: '504b0304', recalculated: path.endsWith('/xlsx') ? '504b0304' : null,
@@ -84,6 +93,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
   }))
   boundary.start.mockResolvedValue({ url: ctx.webServer.getOrigin(), injections: [], authenticationCookie: cookie })
   let smokeHome: string | undefined
+  let profileBundles: string[] | undefined
   // Only package-manager and Office subprocess work is substituted; HTTP admission is real.
   boundary.run.mockImplementation(async (_executable, args, options) => {
     if (options.cwd === undefined) {
@@ -98,15 +108,21 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
         if (!args.includes('remove') || !isAbsolute(home) || dirname(home) !== resolve(tmpdir())
           || !basename(home).startsWith('dsh-desktop-smoke-')) throw new Error('unexpected package-manager fixture operation')
         expect(readFileSync(join(installed, 'index.js'), 'utf8')).toContain('installed plugin ready')
+        profileBundles = (JSON.parse(readFileSync(join(home, 'profiles', 'desktop', 'package.json'), 'utf8')) as {
+          dsh: { profile: { bundles: string[] } }
+        }).dsh.profile.bundles
         rmSync(installed, { recursive: true })
       }
     }
     return { stdout: '', stderr: '' }
   })
   vi.spyOn(console, 'log').mockImplementation(() => {})
-  await smokeDesktopRuntime(join(root, 'payload'), process.execPath, runtime, {}, resources)
+  await smokeDesktopRuntime(join(root, 'app.asar', 'dsh'), process.execPath, runtime, {
+    DSH_CHROME_PLATFORM_SOURCE_DIR: 'fixture',
+  }, resources)
   expect(requests.map(request => request.path)).toEqual([
     '/', '/desktop-smoke', '/desktop-smoke-install', '/desktop-smoke-installed', '/desktop-smoke-skills',
+    '/desktop-smoke-chrome-platform',
     '/desktop-smoke-office/docx', '/desktop-smoke-office/xlsx', '/desktop-smoke-office/pptx',
     '/desktop-smoke-office-operations/docx', '/desktop-smoke-office-operations/xlsx', '/desktop-smoke-office-operations/pptx',
   ])
@@ -114,6 +130,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
   expect(boundary.stop).toHaveBeenCalledOnce()
   expect(smokeHome).toBeDefined()
   expect(existsSync(smokeHome!)).toBe(false)
+  expect(profileBundles).toContain('chrome-platform-bundle')
 })
 
 describe('assertOfficeSkillsLoadable', () => {

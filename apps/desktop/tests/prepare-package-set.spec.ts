@@ -52,6 +52,33 @@ describe('desktop package-set selection', () => {
     ])
   })
 
+  it('includes an explicitly requested runtime bundle and its dependency closure', () => {
+    const available = new Map<string, PackedDesktopPackage>([
+      ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh')],
+      ['@deepseek-ai/dsh-desktop-host', packed('@deepseek-ai/dsh-desktop-host', {
+        dependencies: { '@deepseek-ai/dsh': '1.0.0' },
+      })],
+      ['chrome-platform-bundle', packed('chrome-platform-bundle', {
+        dependencies: { 'chrome-platform-bridge': '0.0.0', 'chrome-platform-sycm': '0.0.0' },
+      })],
+      ['chrome-platform-bridge', packed('chrome-platform-bridge')],
+      ['chrome-platform-sycm', packed('chrome-platform-sycm', {
+        dependencies: { 'chrome-platform-bridge': '0.0.0' },
+      })],
+    ])
+    expect(selectDesktopPackageClosure(
+      available,
+      { platform: 'win32', arch: 'x64' },
+      ['chrome-platform-bundle'],
+    ).map(entry => entry.manifest.name)).toEqual([
+      '@deepseek-ai/dsh',
+      '@deepseek-ai/dsh-desktop-host',
+      'chrome-platform-bridge',
+      'chrome-platform-bundle',
+      'chrome-platform-sycm',
+    ])
+  })
+
   it.each([
     '@deepseek-ai/dsh-base', '@deepseek-ai/cordis', '@deepseek-ai/node-addon-system',
   ])('rejects required prepared package %s absent from the packed release inputs', (dependency) => {

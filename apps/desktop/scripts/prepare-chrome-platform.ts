@@ -1,14 +1,18 @@
 /** Stage the versioned Chrome Platform extension install kit into the Windows Desktop target resources. */
 
+import { execFile } from 'node:child_process'
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
+import { parseArgs, promisify } from 'node:util'
 import {
   CHROME_PLATFORM_EXTENSION_FILES,
+  CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES,
   readChromePlatformInstallKit,
   verifyChromePlatformInstallKit,
+  verifyChromePlatformRuntimePackages,
 } from '../src/chrome-platform-install-kit.ts'
 import { resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
+import { pnpmInvocation } from '../../../scripts/pnpm-invocation.ts'
 
 const SOURCE_ENV = 'DSH_CHROME_PLATFORM_SOURCE_DIR'
 const RESOURCE_GUIDE = [
@@ -87,11 +91,55 @@ export async function prepareChromePlatformInstallKit(
   return { ...metadata, directory: output }
 }
 
+function pnpmFailure(action: string, error: unknown): Error {
+  if (!(error instanceof Error)) return new Error(`desktop chrome platform: pnpm ${action} failed`)
+  const output = 'stdout' in error && typeof error.stdout === 'string' ? error.stdout.trim() : ''
+  const diagnostics = 'stderr' in error && typeof error.stderr === 'string' ? error.stderr.trim() : ''
+  const detail = [output, diagnostics].filter(value => value.length > 0).join('\n')
+  return new Error(`desktop chrome platform: pnpm ${action} failed${detail.length === 0 ? '' : `:\n${detail}`}`, { cause: error })
+}
+
+async function runPnpm(sourceRoot: string, args: readonly string[], action: string): Promise<void> {
+  const invocation = pnpmInvocation(args)
+  try {
+    await promisify(execFile)(invocation.command, invocation.args, {
+      cwd: sourceRoot,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      windowsHide: true,
+    })
+  } catch (error) {
+    throw pnpmFailure(action, error)
+  }
+}
+
+async function buildRuntimeInputs(sourceRoot: string): Promise<void> {
+  await runPnpm(sourceRoot, ['run', 'build:packages'], 'build:packages')
+  await runPnpm(sourceRoot, ['run', 'build:native-host'], 'build:native-host')
+}
+
+async function packRuntimePackages(sourceRoot: string, outputRoot: string) {
+  const source = resolve(sourceRoot)
+  const output = resolve(outputRoot)
+  await rm(output, { recursive: true, force: true })
+  await mkdir(output, { recursive: true })
+  await runPnpm(source, [
+    'pack',
+    '--recursive',
+    '--workspace-concurrency=2',
+    ...CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES.map(name => `--filter=${name}`),
+    '--pack-destination',
+    output,
+  ], 'pack')
+  return await verifyChromePlatformRuntimePackages(output)
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       source: { type: 'string' },
       out: { type: 'string' },
+      'packages-out': { type: 'string' },
     },
     allowPositionals: false,
   })
@@ -99,9 +147,17 @@ async function main(): Promise<void> {
   if (source === undefined || source.trim() === '') {
     throw new Error(`desktop chrome platform: set ${SOURCE_ENV} or pass --source`)
   }
+  const sourceRoot = resolve(source)
   const output = values.out ?? resolveDesktopTargetBuildPaths().chromePlatform
-  const metadata = await prepareChromePlatformInstallKit(source, output)
-  process.stdout.write(`${JSON.stringify(metadata)}\n`)
+  const packagesOutput = values['packages-out'] ?? resolveDesktopTargetBuildPaths().chromePlatformPackages
+  await buildRuntimeInputs(sourceRoot)
+  const metadata = await prepareChromePlatformInstallKit(sourceRoot, output)
+  const packages = await packRuntimePackages(sourceRoot, packagesOutput)
+  process.stdout.write(`${JSON.stringify({
+    ...metadata,
+    packagesDirectory: resolve(packagesOutput),
+    packages: packages.map(entry => ({ name: entry.name, version: entry.version })),
+  })}\n`)
 }
 
 if (import.meta.main) await main()

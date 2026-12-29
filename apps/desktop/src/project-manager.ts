@@ -36,6 +36,7 @@ const DESKTOP_INSTALLATION_BUNDLES = [
   '@deepseek-ai/dsh-client-ui-connectors',
   '@deepseek-ai/dsh-desktop-host',
 ] as const
+const DESKTOP_CHROME_PLATFORM_BUNDLE = 'chrome-platform-bundle'
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 function writeJson(path: string, value: unknown): void {
   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
@@ -98,7 +99,7 @@ export class DesktopProjectManager {
       readDesktopRuntime(this.runtime.dsh)
       migrateProfileSettings(this.paths.profile)
       createPluginProfile(this.paths.profile)
-      ensureDesktopProfileBundles(this.paths.profile)
+      ensureDesktopProfileBundles(this.paths.profile, this.runtime.dsh)
       removeLinkProjections(this.paths.profile)
     })
   }
@@ -191,8 +192,14 @@ export function createPluginProfile(projectDir: string): void {
 /**
  * Add installation-owned bundles to an existing managed Desktop profile.
  * @param projectDir - reserved Desktop profile directory.
+ * @param runtimeDsh - materialized dsh package tree; its installed bundles determine optional profile rows.
+ * @param installedBundles - verified bundle names when the caller already holds a runtime descriptor; omission probes runtimeDsh.
  */
-export function ensureDesktopProfileBundles(projectDir: string): void {
+export function ensureDesktopProfileBundles(
+  projectDir: string,
+  runtimeDsh: string,
+  installedBundles?: ReadonlySet<string>,
+): void {
   const path = join(projectDir, 'package.json')
   const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
   const manifestRecord = objectRecord(manifest)
@@ -204,7 +211,14 @@ export function ensureDesktopProfileBundles(projectDir: string): void {
   if (!Array.isArray(bundles) || !bundles.every(bundle => typeof bundle === 'string')) {
     throw /* plain-error: Invalid packaged profile manifests fail closed before workspace startup. */ new Error('desktop project: profile bundle list is invalid')
   }
-  const missing = DESKTOP_INSTALLATION_BUNDLES.filter(bundle => !bundles.includes(bundle))
+  const installationBundles: string[] = [...DESKTOP_INSTALLATION_BUNDLES]
+  const includesChromePlatform = installedBundles === undefined
+    ? existsSync(join(runtimeDsh, 'node_modules', DESKTOP_CHROME_PLATFORM_BUNDLE, 'package.json'))
+    : installedBundles.has(DESKTOP_CHROME_PLATFORM_BUNDLE)
+  if (includesChromePlatform) {
+    installationBundles.splice(installationBundles.length - 1, 0, DESKTOP_CHROME_PLATFORM_BUNDLE)
+  }
+  const missing = installationBundles.filter(bundle => !bundles.includes(bundle))
   if (missing.length === 0) return
   writeJson(path, {
     ...manifestRecord,

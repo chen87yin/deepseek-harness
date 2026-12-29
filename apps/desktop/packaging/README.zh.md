@@ -40,7 +40,7 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作�
 
 将 `DSH_DESKTOP_PACKAGE_CACHE_DIR` 设为绝对构建缓存目录以跨 checkout 复用；详见[缓存配置与生命周期](#desktop-runtime-preparation)。
 
-需要随包交付 Chrome Platform 扩展安装套件的 Windows 包会在运行打包命令前把 `DSH_CHROME_PLATFORM_SOURCE_DIR` 设置为 `dsh-chrome-platform` checkout。`prepare:chrome-platform` 会先校验 `extension-install.json`、固定的六文件未打包扩展、其公钥与推导出的 Extension ID、Native Host 可执行文件、注册脚本和安装技能，再暂存到 `resources/chrome-platform`。Desktop 会把该目录的 `skills` 根目录传给 Host，由下游 `platform-login` 提供方暴露 `dsh-chrome-platform-install`，且不接受模型提供的其他资源路径。打包资源会在应用启动前再次验证。本地离线打包时，可选的 `DSH_DESKTOP_ELECTRON_DIR` 和 `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` 变量可提供已解压的 Electron 和 Primary Runtime 目录；默认仍使用锁定版本的发布下载。
+需要随包交付 Chrome Platform 集成的 Windows 包会在运行打包命令前把 `DSH_CHROME_PLATFORM_SOURCE_DIR` 设置为包含已生成 `apps/chrome-extension/install-kit` 的 `dsh-chrome-platform` checkout。`prepare:chrome-platform` 会从该 checkout 重建六个运行包和 Native Host，校验 `extension-install.json`、固定的六文件未打包扩展、其公钥与推导出的 Extension ID、重建后的 Native Host 可执行文件、注册脚本和安装技能，再暂存到 `resources/chrome-platform`，随后打包并校验运行包的构建入口和已解析包依赖。Desktop package set 会把 `chrome-platform-bundle` 作为运行根加入；受管理的 Desktop profile 只在运行时包含该 bundle 时才追加它，因此 Host 会挂载 `chrome-platform-bridge`、`chrome-platform-sycm`、`chrome-platform-wxt` 和 `chrome-platform-bailing`。Bridge 会在 `%LOCALAPPDATA%\DeepSeek Harness\chrome-platform-bridge.json` 创建运行时配置，打包后的 runtime smoke 会要求该配置存在，并要求 Bridge 与三个平台插件至少各注册一个代表性工具。Desktop 会把安装套件的 `skills` 根目录传给 Host，由下游 `platform-login` 提供方暴露 `dsh-chrome-platform-install`，且不接受模型提供的其他资源路径。打包资源会在应用启动前再次验证。本地离线打包时，可选的 `DSH_DESKTOP_ELECTRON_DIR` 和 `DSH_DESKTOP_PRIMARY_RUNTIME_DIR` 变量可提供已解压的 Electron 和 Primary Runtime 目录；默认仍使用锁定版本的发布下载。
 
 <a id="release-versions"></a>
 
