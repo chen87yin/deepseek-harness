@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
+import { join } from 'node:path'
 
-const { verifyDesktopRuntime } = vi.hoisted(() => ({
+const { verifyDesktopRuntime, verifyChromePlatformInstallKit } = vi.hoisted(() => ({
   verifyDesktopRuntime: vi.fn<(root: string, expected: string) => Promise<void>>(async () => undefined),
+  verifyChromePlatformInstallKit: vi.fn<(directory: string) => Promise<void>>(async () => undefined),
 }))
 // The hook imports the built tree, which a clean checkout has not produced; this is the path it resolves.
 vi.mock('/apps/desktop/lib/types/runtime-tree.js', () => ({ verifyDesktopRuntime }))
+vi.mock('/apps/desktop/lib/types/chrome-platform-install-kit.js', () => ({ verifyChromePlatformInstallKit }))
 vi.mock('../scripts/windows-asar-unpack.mjs', async importOriginal => ({
   ...await importOriginal<typeof import('../scripts/windows-asar-unpack.mjs')>(),
   verifyWindowsAsarUnpack: async () => undefined,
@@ -29,9 +32,11 @@ const CONTEXT = { appOutDir: 'out', packager: { getResourcesDir: () => 'out/reso
  */
 async function requiredRuntimeVersion(): Promise<unknown> {
   verifyDesktopRuntime.mockClear()
+  verifyChromePlatformInstallKit.mockClear()
   const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
   const config = createElectronBuilderConfig(ENVIRONMENT, 'win32', 'x64')
   await config.afterPack(CONTEXT as never)
+  expect(verifyChromePlatformInstallKit).toHaveBeenCalledWith(join('out/resources', 'chrome-platform'))
   return verifyDesktopRuntime.mock.calls[0]?.[1]
 }
 

@@ -26,6 +26,11 @@ import { desktopBuildCommitEnvironment, readDesktopBuildCommit, resolveDesktopBu
 import { requireDesktopToolchain } from './desktop-toolchain-preflight.ts'
 import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from '../src/chrome-platform-package-manifest.ts'
+import {
+  resolveChromePlatformSourceDirectory,
+  verifyChromePlatformSourceDirectory,
+} from './chrome-platform-package-source.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -344,6 +349,15 @@ async function resolveRequestedBuildVersion(
   })
 }
 
+function validateSelectedEnvironment(
+  environment: NodeJS.ProcessEnv,
+  target: DesktopPackageTarget,
+  invocation: DesktopPackageInvocation,
+): void {
+  validateDesktopPackageEnvironment(environment, target, invocation)
+  if (target.platform === 'win32') verifyChromePlatformSourceDirectory(environment)
+}
+
 async function main(): Promise<void> {
   const invocation = parseDesktopPackageInvocation(process.argv.slice(2))
   const { target } = invocation
@@ -361,7 +375,7 @@ async function main(): Promise<void> {
   const buildVersion = await resolveRequestedBuildVersion(invocation, productVersion, environment)
   environment[DESKTOP_BUILD_VERSION_ENV] = buildVersion
   if (invocation.check) {
-    validateDesktopPackageEnvironment(environment, target, invocation)
+    validateSelectedEnvironment(environment, target, invocation)
     await requireDesktopToolchain(target.platform, environment)
     process.stdout.write(`desktop package: ${target.name} would build ${buildVersion}; local configuration and toolchain valid, signing and notarization were not attempted\n`)
     return
@@ -382,7 +396,9 @@ async function main(): Promise<void> {
   process.env.DSH_DESKTOP_PACKAGING_RUN_DIR = run.directory
   let success = false
   try {
-    await packagingStep(run.directory, 'configuration', async () => { validateDesktopPackageEnvironment(environment, target, invocation) }, secrets)
+    await packagingStep(run.directory, 'configuration', async () => {
+      validateSelectedEnvironment(environment, target, invocation)
+    }, secrets)
     await packagingStep(run.directory, 'toolchain', () => requireDesktopToolchain(target.platform, environment), secrets)
     if (target.platform === 'darwin') {
       const settings = resolveMacOSPackageSettings(environment)
@@ -433,7 +449,9 @@ export async function packageTarget(
   const packConcurrency = target.platform === 'win32' ? resolveWindowsPackageSettings(environment).packConcurrency : mac?.packConcurrency
   const packArguments = packConcurrency === undefined ? [] : ['--concurrency', String(packConcurrency)]
   const buildPaths = desktopTargetBuildPaths(target.name, environment)
-  const chromePlatformSource = target.platform === 'win32' ? environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() : undefined
+  const chromePlatformSource = target.platform === 'win32'
+    ? resolveChromePlatformSourceDirectory(environment)
+    : undefined
   if (!invocation.prepareOnly && !invocation.unsigned && !invocation.skipNotarization) {
     const releaseRecordPath = join(buildPaths.artifacts, desktopBuildRecordFilename(target.name))
     rmSync(releaseRecordPath, { force: true })
@@ -551,15 +569,12 @@ export async function packageTarget(
     await prepareRuntime()
   }
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime'], electronBuilderEnv)
-  if (chromePlatformSource !== undefined && chromePlatformSource !== '') {
+  if (chromePlatformSource !== undefined) {
     await execute(['run', 'prepare:chrome-platform'], { ...targetEnv, DSH_CHROME_PLATFORM_SOURCE_DIR: chromePlatformSource })
-  } else {
-    rmSync(buildPaths.chromePlatform, { recursive: true, force: true })
-    rmSync(buildPaths.chromePlatformPackages, { recursive: true, force: true })
   }
-  const chromePlatformRuntimeArguments = chromePlatformSource === undefined || chromePlatformSource === ''
+  const chromePlatformRuntimeArguments = chromePlatformSource === undefined
     ? []
-    : ['--extra-from', buildPaths.chromePlatformPackages, '--root', 'chrome-platform-bundle']
+    : ['--extra-from', buildPaths.chromePlatformPackages, '--root', CHROME_PLATFORM_WINDOWS_PACKAGE.runtimeRoot]
   await execute(['run', 'prepare:packages', ...chromePlatformRuntimeArguments], targetEnv)
   await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)

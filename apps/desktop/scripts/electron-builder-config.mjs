@@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
 import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
 import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
 import { X509Certificate } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -103,9 +103,6 @@ export function createElectronBuilderConfig(
   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
   const buildPaths = desktopTargetBuildPaths(resolveDesktopBuildTarget(env, hostPlatform, hostArch), env)
   const includesChromePlatformInstallKit = packagesWindows
-    && env.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() !== undefined
-    && env.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim() !== ''
-    && existsSync(join(buildPaths.chromePlatform, 'extension-install.json'))
   const output = desktopArtifactOutput(buildPaths, { unsigned, skipNotarization })
   let primaryRuntimeDestination
   let dshDestination

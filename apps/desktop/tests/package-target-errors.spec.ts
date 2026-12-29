@@ -9,6 +9,10 @@ vi.mock('../scripts/desktop-package-environment.mjs', () => ({
   loadDesktopPackageEnvironment: () => ({ DSH_DESKTOP_WINDOWS_TOKEN_PIN: 'credential-sentinel' }),
   validateDesktopPackageEnvironment: () => {},
 }))
+vi.mock('../scripts/chrome-platform-package-source.ts', () => ({
+  resolveChromePlatformSourceDirectory: () => 'fixture-chrome-platform',
+  verifyChromePlatformSourceDirectory: () => 'fixture-chrome-platform',
+}))
 vi.mock('../scripts/macos-signing-keychain.mjs', () => ({
   withMacOSSigningKeychain: async (_environment: object, action: (environment: object) => Promise<unknown>) => action({}),
 }))

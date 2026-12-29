@@ -29,6 +29,7 @@ vi.mock('../scripts/native-package-builds.mjs', () => ({
 
 const buildHelper = '--dir packages/computer-use/cua-windows run build:native:x64'
 const buildCaptureHelper = '--dir packages/computer-use/app-cast run build:native --arch x64'
+const CHROME_PLATFORM_SOURCE = resolve('fixture-chrome-platform')
 
 // Keep the real orchestration and manifest reads; this suite owns no release directories or subprocesses.
 vi.mock('node:fs', async importOriginal => ({
@@ -40,7 +41,8 @@ afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks() })
 
 const environment = { DSH_DESKTOP_APP_ID: 'com.example.test', DSH_DESKTOP_AUTO_UPDATE_ENV: 'test',
   DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com', DOWNLOAD_TEST_RELEASE_ID: '0123456789abcdef0123456789abcdef',
-  DSH_DESKTOP_WINDOWS_TOKEN_PIN: 'fixture-pin', DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY: '2' }
+  DSH_DESKTOP_WINDOWS_TOKEN_PIN: 'fixture-pin', DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY: '2',
+  DSH_CHROME_PLATFORM_SOURCE_DIR: CHROME_PLATFORM_SOURCE }
 
 function supervisor(failure?: string) {
   vi.stubEnv('npm_execpath', 'fixture-pnpm.cjs')
@@ -195,17 +197,16 @@ it.each([undefined, '3'])('passes the package cache and selected compression to 
 
 it('packs the Chrome Platform runtime bundle before creating the Desktop package set', async () => {
   const { run, stages } = supervisor()
-  const source = resolve('fixture-chrome-platform')
   await packageTarget(parseDesktopPackageInvocation(['win-x64', '--unsigned'], 'win32', 'x64'), {
     ...environment,
-    DSH_CHROME_PLATFORM_SOURCE_DIR: source,
+    DSH_CHROME_PLATFORM_SOURCE_DIR: CHROME_PLATFORM_SOURCE,
   }, run)
   const chromeIndex = stages.indexOf('run prepare:chrome-platform')
   const packagesIndex = stages.findIndex(stage => stage.startsWith('run prepare:packages'))
   expect(chromeIndex).toBeGreaterThan(-1)
   expect(chromeIndex).toBeLessThan(packagesIndex)
   const chromeCall = run.run.mock.calls.find(([stage]) => stage === 'run prepare:chrome-platform')!
-  expect(chromeCall[3].env.DSH_CHROME_PLATFORM_SOURCE_DIR).toBe(source)
+  expect(chromeCall[3].env.DSH_CHROME_PLATFORM_SOURCE_DIR).toBe(CHROME_PLATFORM_SOURCE)
   const packagesCall = run.run.mock.calls.find(([stage]) => stage.startsWith('run prepare:packages'))!
   expect(packagesCall[2]).toEqual(expect.arrayContaining([
     '--extra-from',
@@ -213,6 +214,15 @@ it('packs the Chrome Platform runtime bundle before creating the Desktop package
     '--root',
     'chrome-platform-bundle',
   ]))
+})
+
+it('refuses to start a Windows package without the Chrome Platform package source', async () => {
+  const { run, stages } = supervisor()
+  const withoutChromePlatform: NodeJS.ProcessEnv = { ...environment }
+  delete withoutChromePlatform.DSH_CHROME_PLATFORM_SOURCE_DIR
+  await expect(packageTarget(parseDesktopPackageInvocation(['win-x64', '--unsigned'], 'win32', 'x64'),
+    withoutChromePlatform, run)).rejects.toThrow('DSH_CHROME_PLATFORM_SOURCE_DIR is required for win-x64 packages')
+  expect(stages).toEqual([])
 })
 
 it.each([undefined, '2'])('uses bounded Windows packing while retaining signing and smoke (workers=%s)', async (workers) => {

@@ -7,6 +7,7 @@ import { verifyWindowsCode } from './windows-runtime-signature.mjs'
 import { smokePreparedRuntime } from './smoke-prepared-runtime.ts'
 import { resolveDesktopPackageTarget } from './package-target.ts'
 import { verifyChromePlatformInstallKit } from '../src/chrome-platform-install-kit.ts'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from '../src/chrome-platform-package-manifest.ts'
 
 const paths = resolveDesktopTargetBuildPaths()
 const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: false }, 'skip-notarization': { type: 'boolean', default: false } }, allowPositionals: false })
@@ -16,8 +17,8 @@ const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skip
 const { executable, resources } = unpackedDesktopPaths(artifacts, target)
 const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
   resolveDesktopPackageTarget(target))
-if (windows && process.env.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim()) {
-  await verifyChromePlatformInstallKit(join(resources, 'chrome-platform'))
+if (windows) {
+  await verifyChromePlatformInstallKit(join(resources, CHROME_PLATFORM_WINDOWS_PACKAGE.resourcesDirectory))
 }
 if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))
 await smokePreparedRuntime(join(resources, 'app.asar', 'dsh'), executable, join(resources, 'runtime'), descriptor)

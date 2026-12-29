@@ -5,26 +5,26 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs, promisify } from 'node:util'
 import {
-  CHROME_PLATFORM_EXTENSION_FILES,
-  CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES,
   readChromePlatformInstallKit,
   verifyChromePlatformInstallKit,
   verifyChromePlatformRuntimePackages,
 } from '../src/chrome-platform-install-kit.ts'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from '../src/chrome-platform-package-manifest.ts'
 import { resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
+import { resolveChromePlatformSourceDirectory } from './chrome-platform-package-source.ts'
 import { pnpmInvocation } from '../../../scripts/pnpm-invocation.ts'
 
-const SOURCE_ENV = 'DSH_CHROME_PLATFORM_SOURCE_DIR'
+const installKitManifest = CHROME_PLATFORM_WINDOWS_PACKAGE.installKit
 const RESOURCE_GUIDE = [
   '## Harness 随包资源路径',
   '',
   '执行时以本 Skill 的 `resourceBase` 为起点，只使用以下随包文件：',
   '',
-  '- 安装清单：`../../extension-install.json`',
-  '- 未打包扩展：`../../extension/`',
-  '- Native Host：`../../native-host.exe`',
-  '- Native Host 注册脚本：`../../register-native-host.ps1`',
-  '- Native Host 卸载脚本：`../../unregister-native-host.ps1`',
+  `- 安装清单：\`../../${installKitManifest.manifest}\``,
+  `- 未打包扩展：\`../../${CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory}/\``,
+  `- Native Host：\`../../${installKitManifest.nativeHost}\``,
+  `- Native Host 注册脚本：\`../../${installKitManifest.registrationScript}\``,
+  `- Native Host 卸载脚本：\`../../${installKitManifest.unregistrationScript}\``,
   '',
   '将上述相对路径解析为绝对路径；下文的 `$installManifest`、`$nativeHost` 和 `$registerNativeHost` 分别指这里的安装清单、Native Host 和注册脚本。不要搜索其他安装目录。',
 ].join('\n')
@@ -32,8 +32,8 @@ const RESOURCE_GUIDE = [
 /** Insert the installation resource locations into the copied skill without changing its source frontmatter. */
 function addResourceGuide(skill: string): string {
   const packaged = skill.replaceAll(
-    '`deployment/installer/windows/register-native-host.ps1`',
-    '`register-native-host.ps1`',
+    `\`deployment/installer/windows/${installKitManifest.registrationScript}\``,
+    `\`${installKitManifest.registrationScript}\``,
   )
   const heading = /^# .+$/mu.exec(packaged)
   if (heading === null) throw new Error('chrome platform install skill has no level-one heading')
@@ -63,24 +63,30 @@ export async function prepareChromePlatformInstallKit(
   const metadata = await readChromePlatformInstallKit(installKit)
 
   await rm(output, { recursive: true, force: true })
-  await mkdir(join(output, 'extension'), { recursive: true })
-  await copyFileFromSource(join(installKit, 'extension-install.json'), join(output, 'extension-install.json'))
-  for (const file of CHROME_PLATFORM_EXTENSION_FILES) {
-    await copyFileFromSource(join(installKit, 'extension', file), join(output, 'extension', file))
+  await mkdir(join(output, CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory), { recursive: true })
+  await copyFileFromSource(
+    join(installKit, installKitManifest.manifest),
+    join(output, installKitManifest.manifest),
+  )
+  for (const file of CHROME_PLATFORM_WINDOWS_PACKAGE.extension.files) {
+    await copyFileFromSource(
+      join(installKit, CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory, file),
+      join(output, CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory, file),
+    )
   }
-  const nativeHost = join(source, 'apps', 'native-host', 'dist', 'native-host.exe')
-  await copyFileFromSource(nativeHost, join(output, 'native-host.exe'))
-  for (const script of ['register-native-host.ps1', 'unregister-native-host.ps1']) {
+  const nativeHost = join(source, 'apps', 'native-host', 'dist', installKitManifest.nativeHost)
+  await copyFileFromSource(nativeHost, join(output, installKitManifest.nativeHost))
+  for (const script of [installKitManifest.registrationScript, installKitManifest.unregistrationScript]) {
     await copyFileFromSource(
       join(source, 'deployment', 'installer', 'windows', script),
       join(output, script),
     )
   }
   const sourceSkill = await readFile(
-    join(source, 'skills', 'dsh-chrome-platform-install', 'SKILL.md'),
+    join(source, installKitManifest.skillFile),
     'utf8',
   )
-  const stagedSkill = join(output, 'skills', 'dsh-chrome-platform-install', 'SKILL.md')
+  const stagedSkill = join(output, installKitManifest.skillFile)
   await mkdir(dirname(stagedSkill), { recursive: true })
   await writeFile(
     stagedSkill,
@@ -127,7 +133,7 @@ async function packRuntimePackages(sourceRoot: string, outputRoot: string) {
     'pack',
     '--recursive',
     '--workspace-concurrency=2',
-    ...CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES.map(name => `--filter=${name}`),
+    ...CHROME_PLATFORM_WINDOWS_PACKAGE.runtimePackages.map(name => `--filter=${name}`),
     '--pack-destination',
     output,
   ], 'pack')
@@ -143,11 +149,9 @@ async function main(): Promise<void> {
     },
     allowPositionals: false,
   })
-  const source = values.source ?? process.env[SOURCE_ENV]
-  if (source === undefined || source.trim() === '') {
-    throw new Error(`desktop chrome platform: set ${SOURCE_ENV} or pass --source`)
-  }
-  const sourceRoot = resolve(source)
+  const sourceRoot = values.source === undefined
+    ? resolveChromePlatformSourceDirectory(process.env)
+    : resolve(values.source)
   const output = values.out ?? resolveDesktopTargetBuildPaths().chromePlatform
   const packagesOutput = values['packages-out'] ?? resolveDesktopTargetBuildPaths().chromePlatformPackages
   await buildRuntimeInputs(sourceRoot)

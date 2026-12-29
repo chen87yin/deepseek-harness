@@ -10,6 +10,7 @@ import {
   readChromePlatformInstallKit,
   verifyChromePlatformInstallKit,
 } from '../src/chrome-platform-install-kit.ts'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from '../src/chrome-platform-package-manifest.ts'
 import { prepareChromePlatformInstallKit } from '../scripts/prepare-chrome-platform.ts'
 
 async function write(path: string, content: string): Promise<void> {
@@ -59,6 +60,63 @@ async function sourceFixture(root: string, mutateId = ''): Promise<string> {
 }
 
 describe('Desktop Chrome Platform install kit', () => {
+  it('keeps the Windows package list complete', () => {
+    expect(CHROME_PLATFORM_WINDOWS_PACKAGE).toEqual({
+      schemaVersion: 1,
+      target: 'win-x64',
+      resourcesDirectory: 'chrome-platform',
+      runtimeRoot: 'chrome-platform-bundle',
+      runtimePackages: [
+        'chrome-platform-bailing',
+        'chrome-platform-bridge',
+        'chrome-platform-bundle',
+        'chrome-platform-contracts',
+        'chrome-platform-sycm',
+        'chrome-platform-wxt',
+      ],
+      extension: {
+        directory: 'extension',
+        files: [
+          'background.js',
+          'bailing/page.js',
+          'manifest.json',
+          'monitor/page.js',
+          'sycm/page.js',
+          'wxt/page.js',
+        ],
+      },
+      installKit: {
+        manifest: 'extension-install.json',
+        nativeHost: 'native-host.exe',
+        registrationScript: 'register-native-host.ps1',
+        unregistrationScript: 'unregister-native-host.ps1',
+        skillsDirectory: 'skills',
+        skillFile: 'skills/dsh-chrome-platform-install/SKILL.md',
+      },
+      nativeHostName: 'com.deepseek_harness.chrome_platform_bridge',
+      bridgeConfigPath: ['DeepSeek Harness', 'chrome-platform-bridge.json'],
+      smokeTools: [
+        'chrome_platform_connection_status',
+        'bailing_order_query',
+        'sycm_live_overview',
+        'wxt_realtime_report',
+      ],
+    })
+  })
+
+  it('attaches the listed resource directory to every Windows package', async () => {
+    const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
+    const config = createElectronBuilderConfig({
+      DSH_DESKTOP_APP_ID: 'com.example.chrome-platform',
+      DSH_DESKTOP_UNSIGNED: '1',
+      DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
+      DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
+    }, 'win32', 'x64')
+    expect(config.extraResources).toContainEqual(expect.objectContaining({
+      to: CHROME_PLATFORM_WINDOWS_PACKAGE.resourcesDirectory,
+    }))
+  })
+
   it('stages the validated extension, Native Host, scripts, and skill with relocatable resource paths', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'dsh-chrome-platform-kit-'))
     try {

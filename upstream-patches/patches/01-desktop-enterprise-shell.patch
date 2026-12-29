@@ -18,15 +18,16 @@ index 7d2336d546f2ce50e01a6bb6f1bdd1cc5302a2c9..7f975c629aa691c542f983b8d15e26f8
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
-index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..2563c647aae8e6d6b34f5971e7e9dc97abfccee5 100644
+index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..7e060f2ae8409c201fd7eaa1c69e95a4e80b30ca 100644
 --- a/apps/desktop/.env.windows.example
 +++ b/apps/desktop/.env.windows.example
-@@ -1,6 +1,13 @@
+@@ -1,6 +1,14 @@
  # Copy to .env.windows (Git ignored). Use UTF-8 and quote secrets containing # or spaces.
  # Credential file paths may be absolute or relative to apps/desktop. Values are not shell-expanded.
  DSH_DESKTOP_APP_ID=com.deepseek.dsh
-+# Optional local dsh-chrome-platform checkout for the Windows runtime bundle and extension install kit.
-+# DSH_CHROME_PLATFORM_SOURCE_DIR=C:/workspace/dsh-chrome-platform
++# Required for every Windows package: local dsh-chrome-platform checkout containing
++# apps/chrome-extension/install-kit and the runtime package sources.
++DSH_CHROME_PLATFORM_SOURCE_DIR=C:/workspace/dsh-chrome-platform
 +# Optional local offline Electron and Primary Runtime directories matching the locked release versions.
 +# DSH_DESKTOP_ELECTRON_DIR=C:/workspace/deepseek-harness-custom/apps/desktop/node_modules/electron/dist
 +# DSH_DESKTOP_PRIMARY_RUNTIME_DIR=C:/workspace/dsh-runtimes/dsh-primary-runtime
@@ -681,7 +682,7 @@ index db280ba3ee31f797bafe7ead78586dc7299ed582..af2a651ac057bcd748df36132abb5bf9
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803b3662ace 100644
+index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..8dd734204bc0e15d1f30a7ab9114d5d09d4f186f 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -7,6 +7,7 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
@@ -700,17 +701,27 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
  import { DesktopUpdateJournal } from './update-journal.ts'
  import { DesktopUpdatePreparationError } from './update-error.ts'
  import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
-@@ -418,6 +420,39 @@ async function main(): Promise<void> {
+@@ -74,6 +76,7 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
+ import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
+ import { DesktopTray } from './tray.ts'
+ import { DesktopBackgroundNotice } from './background-notice.ts'
++import { CHROME_PLATFORM_WINDOWS_PACKAGE } from './chrome-platform-package-manifest.ts'
+ 
+ let appImageWork = Promise.resolve()
+ let canMoveImage = (): boolean => true
+@@ -418,6 +421,41 @@ async function main(): Promise<void> {
    const resources = runtimeResources()
    const paths = resolveDesktopPaths()
    const development = !app.isPackaged
 +  const chromePlatformResources = development
 +    ? process.env.DSH_CHROME_PLATFORM_RESOURCES_DIR?.trim() || undefined
-+    : process.platform === 'win32' ? join(process.resourcesPath, 'chrome-platform') : undefined
++    : process.platform === 'win32'
++      ? join(process.resourcesPath, CHROME_PLATFORM_WINDOWS_PACKAGE.resourcesDirectory)
++      : undefined
 +  const chromePlatformSkillRoot = chromePlatformResources === undefined
-+    || !existsSync(join(chromePlatformResources, 'extension-install.json'))
++    || !existsSync(join(chromePlatformResources, CHROME_PLATFORM_WINDOWS_PACKAGE.installKit.manifest))
 +    ? undefined
-+    : join(chromePlatformResources, 'skills')
++    : join(chromePlatformResources, CHROME_PLATFORM_WINDOWS_PACKAGE.installKit.skillsDirectory)
 +  const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
 +  const environmentMerchantReportApiBase = process.env.DSH_MERCHANT_REPORT_API_BASE
 +  const packagedManifest: unknown = development
@@ -740,7 +751,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
    const primaryRuntime = development
      ? developmentPrimaryRuntime()
      : join(process.resourcesPath, 'runtime', 'primary-runtime')
-@@ -434,7 +469,17 @@ async function main(): Promise<void> {
+@@ -434,7 +472,17 @@ async function main(): Promise<void> {
      return result.environment
    })
    let hostEnvironment: NodeJS.ProcessEnv = process.env
@@ -759,7 +770,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
    let quitting = false
    let startup: Promise<void> | undefined
    let workspaceRecovery: Promise<void> | undefined
-@@ -539,6 +584,44 @@ async function main(): Promise<void> {
+@@ -539,6 +587,44 @@ async function main(): Promise<void> {
    let returnedAttempt: string | undefined
    let pendingWelcomeNotice: WelcomeNotice | undefined
    let previousAccountStatus: string | undefined
@@ -804,7 +815,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
    const assertProductSender = (event: IpcMainInvokeEvent): BrowserWindow => {
      assertDesktopSender(event, ['app'])
      if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
-@@ -607,38 +690,11 @@ async function main(): Promise<void> {
+@@ -607,38 +693,11 @@ async function main(): Promise<void> {
          if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
          stopAccount?.()
          const accountBackend = welcomeBackend.account
@@ -845,7 +856,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
              pendingWelcomeNotice = 'session-expired'
              if (enteredWorkspace) {
                enteredWorkspace = false
-@@ -671,6 +727,18 @@ async function main(): Promise<void> {
+@@ -671,6 +730,18 @@ async function main(): Promise<void> {
      if (state.phase === 'error') reportFatal(state.failure, 'host')
      else if (!shuttingDown) backendReady = state.phase === 'ready'
    })
@@ -864,7 +875,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
  
    const updateErrors = new WeakMap<DesktopUpdateState, Promise<void>>()
    const showUpdateFailure = (state: DesktopUpdateState): Promise<void> => {
-@@ -1276,7 +1344,7 @@ async function main(): Promise<void> {
+@@ -1276,7 +1347,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -873,7 +884,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1333,9 +1401,6 @@ async function main(): Promise<void> {
+@@ -1333,9 +1404,6 @@ async function main(): Promise<void> {
          click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
        : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
      { type: 'separator' },
@@ -883,7 +894,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
      { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
      ...process.platform === 'darwin' || process.platform === 'win32'
        || (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE && process.getuid?.() !== 0)
-@@ -1578,9 +1643,13 @@ async function main(): Promise<void> {
+@@ -1578,9 +1646,13 @@ async function main(): Promise<void> {
      })
      return window
    }
@@ -898,7 +909,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
      await navigateMain(applicationUrl)
      if (isQuitting() || recovery.active || window.isDestroyed()) return
      if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
-@@ -1614,6 +1683,7 @@ async function main(): Promise<void> {
+@@ -1614,6 +1686,7 @@ async function main(): Promise<void> {
      }
      openingWelcome ??= (async () => {
        welcomeWindow = await openWelcomeWindow(locale, {
@@ -906,7 +917,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
          analytics: track,
          analyticsEnabled: () => Promise.resolve(analyticsEnabled),
          takeNotice: () => {
-@@ -1623,10 +1693,30 @@ async function main(): Promise<void> {
+@@ -1623,10 +1696,30 @@ async function main(): Promise<void> {
          },
          startSignIn: async () => {
            if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
@@ -939,7 +950,7 @@ index 67f9487135bdf9ea1cb1fc3ef64f1dd9734b8152..af980e606d44469844dced54560d2803
            return welcomeBackend.account.cancel(id)
          },
          copySignInLink: async (id) => {
-@@ -1675,11 +1765,13 @@ async function main(): Promise<void> {
+@@ -1675,11 +1768,13 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()

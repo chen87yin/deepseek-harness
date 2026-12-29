@@ -76,6 +76,7 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from './chrome-platform-package-manifest.ts'
 
 let appImageWork = Promise.resolve()
 let canMoveImage = (): boolean => true
@@ -422,11 +423,13 @@ async function main(): Promise<void> {
   const development = !app.isPackaged
   const chromePlatformResources = development
     ? process.env.DSH_CHROME_PLATFORM_RESOURCES_DIR?.trim() || undefined
-    : process.platform === 'win32' ? join(process.resourcesPath, 'chrome-platform') : undefined
+    : process.platform === 'win32'
+      ? join(process.resourcesPath, CHROME_PLATFORM_WINDOWS_PACKAGE.resourcesDirectory)
+      : undefined
   const chromePlatformSkillRoot = chromePlatformResources === undefined
-    || !existsSync(join(chromePlatformResources, 'extension-install.json'))
+    || !existsSync(join(chromePlatformResources, CHROME_PLATFORM_WINDOWS_PACKAGE.installKit.manifest))
     ? undefined
-    : join(chromePlatformResources, 'skills')
+    : join(chromePlatformResources, CHROME_PLATFORM_WINDOWS_PACKAGE.installKit.skillsDirectory)
   const environmentIssuer = process.env.DSH_ENTERPRISE_ISSUER
   const environmentMerchantReportApiBase = process.env.DSH_MERCHANT_REPORT_API_BASE
   const packagedManifest: unknown = development

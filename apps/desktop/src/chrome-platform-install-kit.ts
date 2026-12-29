@@ -4,28 +4,16 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { lstat, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from './chrome-platform-package-manifest.ts'
 
 /** Fixed files built into the unpacked extension release. */
-export const CHROME_PLATFORM_EXTENSION_FILES = [
-  'background.js',
-  'bailing/page.js',
-  'manifest.json',
-  'monitor/page.js',
-  'sycm/page.js',
-  'wxt/page.js',
-] as const
+export const CHROME_PLATFORM_EXTENSION_FILES = CHROME_PLATFORM_WINDOWS_PACKAGE.extension.files
 
 /** Runtime packages required by the Chrome Platform Desktop bundle. */
-export const CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES = [
-  'chrome-platform-bailing',
-  'chrome-platform-bridge',
-  'chrome-platform-bundle',
-  'chrome-platform-contracts',
-  'chrome-platform-sycm',
-  'chrome-platform-wxt',
-] as const
+export const CHROME_PLATFORM_RUNTIME_PACKAGE_NAMES = CHROME_PLATFORM_WINDOWS_PACKAGE.runtimePackages
 
-const NATIVE_HOST_NAME = 'com.deepseek_harness.chrome_platform_bridge'
+const NATIVE_HOST_NAME = CHROME_PLATFORM_WINDOWS_PACKAGE.nativeHostName
+const INSTALL_KIT = CHROME_PLATFORM_WINDOWS_PACKAGE.installKit
 const INSTALL_MANIFEST_FIELDS = [
   'channel',
   'extensionId',
@@ -41,7 +29,7 @@ export interface ChromePlatformInstallManifest {
   readonly channel: 'test' | 'production'
   readonly extensionId: string
   readonly version: string
-  readonly unpackedDirectory: 'extension'
+  readonly unpackedDirectory: typeof CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory
   readonly nativeHostName: typeof NATIVE_HOST_NAME
 }
 
@@ -138,7 +126,7 @@ async function validateExtensionDirectory(directory: string, manifest: ChromePla
  * @returns the validated install manifest.
  */
 export async function readChromePlatformInstallKit(directory: string): Promise<ChromePlatformInstallManifest> {
-  const value = await readJsonObject(join(directory, 'extension-install.json'))
+  const value = await readJsonObject(join(directory, INSTALL_KIT.manifest))
   const fields = Object.keys(value).sort()
   if (fields.length !== INSTALL_MANIFEST_FIELDS.length
     || fields.some((field, index) => field !== INSTALL_MANIFEST_FIELDS[index])) {
@@ -152,7 +140,8 @@ export async function readChromePlatformInstallKit(directory: string): Promise<C
     throw new Error('chrome platform install kit: Extension ID is invalid')
   }
   validateVersion(value.version)
-  if (value.unpackedDirectory !== 'extension' || value.nativeHostName !== NATIVE_HOST_NAME) {
+  if (value.unpackedDirectory !== CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory
+    || value.nativeHostName !== NATIVE_HOST_NAME) {
     throw new Error('chrome platform install kit: fixed manifest fields are invalid')
   }
   const manifest: ChromePlatformInstallManifest = {
@@ -160,10 +149,10 @@ export async function readChromePlatformInstallKit(directory: string): Promise<C
     channel: value.channel,
     extensionId: value.extensionId,
     version: value.version,
-    unpackedDirectory: 'extension',
+    unpackedDirectory: CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory,
     nativeHostName: NATIVE_HOST_NAME,
   }
-  await validateExtensionDirectory(join(directory, 'extension'), manifest)
+  await validateExtensionDirectory(join(directory, CHROME_PLATFORM_WINDOWS_PACKAGE.extension.directory), manifest)
   return manifest
 }
 
@@ -181,10 +170,10 @@ async function assertRegularNonemptyFile(path: string): Promise<void> {
  */
 export async function verifyChromePlatformInstallKit(directory: string): Promise<ChromePlatformInstallManifest> {
   const manifest = await readChromePlatformInstallKit(directory)
-  await assertRegularNonemptyFile(join(directory, 'native-host.exe'))
-  await assertRegularNonemptyFile(join(directory, 'register-native-host.ps1'))
-  await assertRegularNonemptyFile(join(directory, 'unregister-native-host.ps1'))
-  const skillPath = join(directory, 'skills', 'dsh-chrome-platform-install', 'SKILL.md')
+  await assertRegularNonemptyFile(join(directory, INSTALL_KIT.nativeHost))
+  await assertRegularNonemptyFile(join(directory, INSTALL_KIT.registrationScript))
+  await assertRegularNonemptyFile(join(directory, INSTALL_KIT.unregistrationScript))
+  const skillPath = join(directory, INSTALL_KIT.skillFile)
   await assertRegularNonemptyFile(skillPath)
   const skill = await readFile(skillPath, 'utf8')
   if (!skill.includes('name: dsh-chrome-platform-install') || !skill.includes('## Harness 随包资源路径')) {

@@ -118,7 +118,8 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
   })
   vi.spyOn(console, 'log').mockImplementation(() => {})
   await smokeDesktopRuntime(join(root, 'app.asar', 'dsh'), process.execPath, runtime, {
-    DSH_CHROME_PLATFORM_SOURCE_DIR: 'fixture',
+    DSH_DESKTOP_TARGET_PLATFORM: 'win32',
+    DSH_DESKTOP_TARGET_ARCH: 'x64',
   }, resources)
   expect(requests.map(request => request.path)).toEqual([
     '/', '/desktop-smoke', '/desktop-smoke-install', '/desktop-smoke-installed', '/desktop-smoke-skills',

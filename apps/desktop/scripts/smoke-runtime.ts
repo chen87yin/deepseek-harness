@@ -11,14 +11,10 @@ import { readPrimaryRuntime, workspaceDependencyPaths } from '../../../packages/
 import { DesktopHostProcess } from '../src/host-process.ts'
 import { createPluginProfile, ensureDesktopProfileBundles } from '../src/project-manager.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
+import { CHROME_PLATFORM_WINDOWS_PACKAGE } from '../src/chrome-platform-package-manifest.ts'
+import { desktopTargetPlatform, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 
 const OFFICE_SKILLS = ['office']
-const CHROME_PLATFORM_SMOKE_TOOLS = [
-  'chrome_platform_connection_status',
-  'bailing_order_query',
-  'sycm_live_overview',
-  'wxt_realtime_report',
-] as const
 
 /**
  * Require the bundled `office` skill to be listed and loaded with a nonempty body.
@@ -44,6 +40,7 @@ export function assertOfficeSkillsLoadable(results: ReadonlyArray<{ readonly nam
 export async function smokeDesktopRuntime(
   root: string, node: string, runtime: DesktopRuntimeDescriptor, environment: NodeJS.ProcessEnv, resourcesRuntime: string,
 ): Promise<void> {
+  const packagesChromePlatform = desktopTargetPlatform(resolveDesktopBuildTarget(environment)).platform === 'win32'
   const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-smoke-'))
   const profile = join(home, 'profiles', 'desktop')
   const hostEnvironment = {
@@ -142,7 +139,7 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-chrome-platform',
     async handler(_request, response) {
       try {
-        const configPath = join(process.env.LOCALAPPDATA ?? '', 'DeepSeek Harness', 'chrome-platform-bridge.json')
+        const configPath = join(process.env.LOCALAPPDATA ?? '', ...${JSON.stringify(CHROME_PLATFORM_WINDOWS_PACKAGE.bridgeConfigPath)})
         response.end(JSON.stringify({
           tools: ctx.tools.getAll().map(tool => tool.name),
           configPresent: existsSync(configPath),
@@ -228,7 +225,7 @@ export function apply(ctx) {
     const loadedSkills = await skills.json() as { name: string; bytes: number }[]
     assertOfficeSkillsLoadable(loadedSkills)
     console.log('desktop runtime: packaged Office skills listed and loaded')
-    if (environment.DSH_CHROME_PLATFORM_SOURCE_DIR?.trim()) {
+    if (packagesChromePlatform) {
       let chromePlatformReady = false
       let lastStatus: unknown
       for (let attempt = 0; attempt < 20; attempt++) {
@@ -242,7 +239,7 @@ export function apply(ctx) {
           const tools = status.tools
           if (Array.isArray(tools) && tools.every((tool: unknown) => typeof tool === 'string')
             && status.configPresent === true
-            && CHROME_PLATFORM_SMOKE_TOOLS.every(tool => tools.includes(tool))) {
+            && CHROME_PLATFORM_WINDOWS_PACKAGE.smokeTools.every(tool => tools.includes(tool))) {
             chromePlatformReady = true
             break
           }
