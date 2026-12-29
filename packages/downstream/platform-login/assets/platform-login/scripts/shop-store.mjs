@@ -40,23 +40,50 @@ export function listShops(options = {}) {
 }
 
 /**
- * Resolve one shop's complete login data for the packaged runner only.
- * @param shopId - stable configured shop identity.
+ * Select the configured login for a platform or report that manual login is required.
+ * @param platformId - platform whose backends the runner will open.
+ * @param shopId - optional configured shop identity explicitly chosen for this login.
  * @param options - optional database path.
- * @returns platform and login data plus the non-secret same-platform shop count for the runner.
+ * @returns configured credentials, a manual-login result, or a credential-free selection requirement.
  */
-export function resolveLoginAccount(shopId, options = {}) {
+export function resolvePlatformLogin(platformId, shopId, options = {}) {
   const document = readStoredDocument(options.dbPath)
+  const matching = document.shops.filter(item => item.platformId === platformId)
+  if (shopId === undefined) {
+    if (matching.length === 0) {
+      return {
+        kind: 'manual-login',
+        platformId,
+        samePlatformShopCount: 0,
+      }
+    }
+    if (matching.length > 1) {
+      return {
+        kind: 'selection-required',
+        platformId,
+        samePlatformShopCount: matching.length,
+      }
+    }
+    return configuredLogin(matching[0], 1)
+  }
   const shop = document.shops.find(item => item.id === shopId)
   if (shop === undefined) throw new Error('Configured shop was not found')
+  if (shop.platformId !== platformId) {
+    throw new Error('Configured shop belongs to a different platform')
+  }
+  return configuredLogin(shop, matching.length)
+}
+
+function configuredLogin(shop, samePlatformShopCount) {
   return {
+    kind: 'configured',
     id: shop.id,
     shopName: shop.shopName,
     platformId: shop.platformId,
     accountTypeId: shop.accountTypeId,
     loginAccount: shop.loginAccount,
     password: shop.password,
-    samePlatformShopCount: document.shops.filter(item => item.platformId === shop.platformId).length,
+    samePlatformShopCount,
   }
 }
 
@@ -66,7 +93,7 @@ export function resolveLoginAccount(shopId, options = {}) {
  * @returns validated stored shop document.
  */
 function readStoredDocument(dbPath = resolveDatabasePath()) {
-  if (!existsSync(dbPath)) throw new Error('Multi-shop database was not found')
+  if (!existsSync(dbPath)) return { version: 1, shops: [], schedule: null }
   const database = new DatabaseSync(dbPath, { readOnly: true })
   try {
     const row = database.prepare(`SELECT value FROM "${STORE_TABLE}" WHERE key = ?`).get(STORE_KEY)
@@ -104,16 +131,17 @@ function isRecord(value) {
 }
 
 async function main(argv) {
-  const [command, shopId, explicitPath] = argv
+  const [command, first, second] = argv
   if (command === 'list') {
-    process.stdout.write(`${JSON.stringify(listShops(shopId === undefined ? {} : { dbPath: shopId }))}\n`)
+    process.stdout.write(`${JSON.stringify(listShops(first === undefined ? {} : { dbPath: first }))}\n`)
     return
   }
-  if (command === 'resolve' && shopId !== undefined) {
-    process.stdout.write(`${JSON.stringify(resolveLoginAccount(shopId, explicitPath === undefined ? {} : { dbPath: explicitPath }))}\n`)
+  if (command === 'resolve' && first !== undefined) {
+    const shopId = second === undefined || second.trim() === '' ? undefined : second.trim()
+    process.stdout.write(`${JSON.stringify(resolvePlatformLogin(first, shopId))}\n`)
     return
   }
-  process.stderr.write('Usage: shop-store.mjs list [database-path] | resolve <shop-id> [database-path]\n')
+  process.stderr.write('Usage: shop-store.mjs list [database-path] | resolve <platform-id> [shop-id]\n')
   process.exitCode = 2
 }
 

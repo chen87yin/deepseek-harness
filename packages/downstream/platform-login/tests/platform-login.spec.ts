@@ -13,6 +13,38 @@ const SKILL_ROOT = fileURLToPath(new URL('../assets/platform-login/', import.met
 const STORE_SCRIPT = join(SKILL_ROOT, 'scripts', 'shop-store.mjs')
 const LOGIN_SCRIPT = join(SKILL_ROOT, 'scripts', 'platform-login.ps1')
 
+function writeShopDatabase(databasePath: string, shops: readonly Record<string, unknown>[]): void {
+  const database = new DatabaseSync(databasePath)
+  database.exec(`
+    CREATE TABLE u_shop_management_state (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    ) STRICT
+  `)
+  database.prepare('INSERT INTO u_shop_management_state (key, value) VALUES (?, ?)').run('current', JSON.stringify({
+    version: 1,
+    shops,
+    schedule: null,
+  }))
+  database.close()
+}
+
+function shopFixture(id: string, overrides: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
+  return {
+    id,
+    platformId: 'taobao-tmall',
+    accountTypeId: 'merchant',
+    shopName: `店铺 ${id}`,
+    loginAccount: `account-${id}`,
+    password: `password-${id}`,
+    categories: ['trade-customer'],
+    scheduledCollection: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
 describe('platform-login skill', () => {
   it('registers and disposes the bundled login workflow', async () => {
     const ctx = new Context()
@@ -21,7 +53,7 @@ describe('platform-login skill', () => {
 
     expect(await ctx.skills.list()).toEqual([{
       name: 'platform-login',
-      description: 'Open or reuse Google Chrome and sign in to the platform data backends required by a query, using accounts stored in multi-shop settings. Use when a platform data tool reports BROWSER_TARGET_REQUIRED or LOGIN_REQUIRED, or when the user explicitly asks to sign in to platform backends.',
+      description: 'Use when a platform data tool reports BROWSER_TARGET_REQUIRED or LOGIN_REQUIRED, or when the user explicitly asks to open or sign in to a platform data backend.',
       invocation: { modelInvocable: true, userInvocable: true },
       provider: 'platform-login',
       source: 'bundled',
@@ -33,9 +65,13 @@ describe('platform-login skill', () => {
     expect(loaded?.content).toContain('Stop all platform automation immediately')
     expect(loaded?.content).toContain('notify through connectors already configured and connected')
     expect(loaded?.content).toContain('A connector failure must not delay the pause')
-    expect(loaded?.content).toContain('When a required platform has more than one configured shop')
+    expect(loaded?.content).toContain('When `taobao-tmall` has no configured shop')
+    expect(loaded?.content).toContain('opens the backend tabs and enters manual login')
+    expect(loaded?.content).toContain('automatically uses the saved account and password when exactly one shop is configured')
+    expect(loaded?.content).toContain('When `taobao-tmall` has more than one configured shop')
     expect(loaded?.content).toContain('ask with `ask_user_question` before opening Chrome')
     expect(loaded?.content).toContain('`status: "shop-selection-required"` (exit 4)')
+    expect(loaded?.content).toContain('`status: "manual-login-required"` (exit 5)')
     expect(loaded?.content).not.toContain('name: platform-login')
     expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: SKILL_ROOT })
 
@@ -157,11 +193,12 @@ describe('platform-login skill', () => {
 
       const resolved = spawnSync(
         process.execPath,
-        [STORE_SCRIPT, 'resolve', 'shop-one', databasePath],
-        { encoding: 'utf8' },
+        [STORE_SCRIPT, 'resolve', 'taobao-tmall', 'shop-one'],
+        { encoding: 'utf8', env: { ...process.env, DSH_SHOP_MANAGEMENT_DB: databasePath } },
       )
       expect(resolved.status, resolved.stderr).toBe(0)
       expect(JSON.parse(resolved.stdout)).toMatchObject({
+        kind: 'configured',
         id: 'shop-one',
         shopName: '测试店铺',
         platformId: 'taobao-tmall',
@@ -169,6 +206,97 @@ describe('platform-login skill', () => {
         password: 'fixture-password',
         samePlatformShopCount: 2,
       })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('returns manual-login when the selected platform has no configured shop', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-login-manual-'))
+    const databasePath = join(directory, 'missing.sqlite')
+    try {
+      const resolved = spawnSync(
+        process.execPath,
+        [STORE_SCRIPT, 'resolve', 'taobao-tmall'],
+        { encoding: 'utf8', env: { ...process.env, DSH_SHOP_MANAGEMENT_DB: databasePath } },
+      )
+      expect(resolved.status, resolved.stderr).toBe(0)
+      expect(JSON.parse(resolved.stdout)).toEqual({
+        kind: 'manual-login',
+        platformId: 'taobao-tmall',
+        samePlatformShopCount: 0,
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('lists an empty catalog and selects manual login for an initialized empty store', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-login-empty-'))
+    const databasePath = join(directory, 'shop-management.sqlite')
+    writeShopDatabase(databasePath, [])
+    try {
+      const listed = spawnSync(process.execPath, [STORE_SCRIPT, 'list', databasePath], { encoding: 'utf8' })
+      expect(listed.status, listed.stderr).toBe(0)
+      expect(JSON.parse(listed.stdout)).toEqual([])
+
+      const resolved = spawnSync(
+        process.execPath,
+        [STORE_SCRIPT, 'resolve', 'taobao-tmall'],
+        { encoding: 'utf8', env: { ...process.env, DSH_SHOP_MANAGEMENT_DB: databasePath } },
+      )
+      expect(resolved.status, resolved.stderr).toBe(0)
+      expect(JSON.parse(resolved.stdout)).toEqual({
+        kind: 'manual-login',
+        platformId: 'taobao-tmall',
+        samePlatformShopCount: 0,
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('selects the only configured shop without requiring its id', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-login-single-'))
+    const databasePath = join(directory, 'shop-management.sqlite')
+    writeShopDatabase(databasePath, [shopFixture('shop-one')])
+    try {
+      const resolved = spawnSync(
+        process.execPath,
+        [STORE_SCRIPT, 'resolve', 'taobao-tmall'],
+        { encoding: 'utf8', env: { ...process.env, DSH_SHOP_MANAGEMENT_DB: databasePath } },
+      )
+      expect(resolved.status, resolved.stderr).toBe(0)
+      expect(JSON.parse(resolved.stdout)).toMatchObject({
+        kind: 'configured',
+        id: 'shop-one',
+        loginAccount: 'account-shop-one',
+        password: 'password-shop-one',
+        samePlatformShopCount: 1,
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('requires selection without returning credentials when several shops match', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'dsh-platform-login-multiple-'))
+    const databasePath = join(directory, 'shop-management.sqlite')
+    writeShopDatabase(databasePath, [shopFixture('shop-one'), shopFixture('shop-two')])
+    try {
+      const resolved = spawnSync(
+        process.execPath,
+        [STORE_SCRIPT, 'resolve', 'taobao-tmall'],
+        { encoding: 'utf8', env: { ...process.env, DSH_SHOP_MANAGEMENT_DB: databasePath } },
+      )
+      expect(resolved.status, resolved.stderr).toBe(0)
+      expect(JSON.parse(resolved.stdout)).toEqual({
+        kind: 'selection-required',
+        platformId: 'taobao-tmall',
+        samePlatformShopCount: 2,
+      })
+      expect(resolved.stdout).not.toContain('account-shop-')
+      expect(resolved.stdout).not.toContain('password-shop-')
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -186,6 +314,9 @@ describe('platform-login skill', () => {
     expect(runner).toContain('[switch]$ShopSelectionConfirmed')
     expect(runner).toContain('samePlatformShopCount')
     expect(runner).toContain("Status 'shop-selection-required'")
+    expect(runner).toContain("Status 'manual-login-required'")
+    expect(runner).toContain('function Test-LoginPage')
+    expect(runner).not.toMatch(/\[Parameter\(Mandatory = \$true\)\]\s+\[ValidatePattern[^\]]+\]\s+\[string\]\$ShopId/u)
     expect(helper).toContain('public static int TypeText')
     expect(helper).toContain('public static void SmoothMove(int targetX, int targetY)')
     expect(helper).toContain('public static int PostText(IntPtr window, string text, int minDelayMs, int maxDelayMs)')

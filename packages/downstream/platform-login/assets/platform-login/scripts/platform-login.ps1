@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory = $true)]
-  [ValidatePattern('^[A-Za-z0-9._:-]+$')]
-  [string]$ShopId,
+  [AllowEmptyString()]
+  [string]$ShopId = '',
 
   [Parameter(Mandatory = $true)]
   [string]$Backends,
@@ -16,6 +15,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $script:credentialRecord = $null
+$script:loginMode = 'unresolved'
 $script:windowHandle = [IntPtr]::Zero
 $script:backendDefinitions = [ordered]@{
   sycm = [pscustomobject]@{
@@ -63,16 +63,17 @@ $script:loginErrorPattern = '账号或密码错误|账号名或密码错误|用�
 function Write-LoginResult {
   param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('logged-in', 'human-verification-required', 'shop-selection-required', 'failed')]
+    [ValidateSet('logged-in', 'human-verification-required', 'manual-login-required', 'shop-selection-required', 'failed')]
     [string]$Status,
     [Parameter(Mandatory = $true)]
     [string]$Message,
     [object[]]$Tabs = @(),
     [int]$ExitCode = 0
   )
+  $resultShopId = if ([string]::IsNullOrWhiteSpace($ShopId)) { $null } else { $ShopId }
   $payload = [ordered]@{
     status = $Status
-    shopId = $ShopId
+    shopId = $resultShopId
     message = $Message
     tabs = @($Tabs)
   }
@@ -390,6 +391,23 @@ function Test-BackendUrl {
   return $false
 }
 
+function Test-LoginPage {
+  param(
+    [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Url,
+    [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Title
+  )
+  if ($Title -match '登录|login') {
+    return $true
+  }
+  $decoded = $Url
+  try {
+    $decoded = [Uri]::UnescapeDataString([Uri]::UnescapeDataString($Url))
+  } catch {
+    $decoded = $Url
+  }
+  return $decoded -match '(?:^|/)(?:custom/)?login(?:\.|/|$)'
+}
+
 function Select-BackendTab {
   param(
     [Parameter(Mandatory = $true)][System.Windows.Automation.AutomationElement]$Root,
@@ -579,6 +597,9 @@ function Wait-BackendReady {
 
     $url = Get-AddressValue -Root $Root
     $title = [string]$Root.Current.Name
+    if ($script:loginMode -eq 'manual' -and (Test-LoginPage -Url $url -Title $title)) {
+      return [pscustomobject]@{ State = 'manual-login-required'; Form = $null; Verification = $null }
+    }
     if ((Test-SuccessPage -Definition $Definition -Url $url -Title $title) -or
       (Test-SuccessContent -Root $Root -Definition $Definition -Title $title)) {
       if ($null -eq $successSince) {
@@ -687,12 +708,28 @@ function Invoke-BackendLogin {
       status = 'credentials-rejected'
     }
   }
+  if ($ready.State -eq 'manual-login-required') {
+    return [pscustomobject]@{
+      backend = $Definition.Name
+      label = $Definition.Label
+      tabIndex = $tabIndex
+      status = 'manual-login-required'
+    }
+  }
   if ($ready.State -ne 'login-form') {
     return [pscustomobject]@{
       backend = $Definition.Name
       label = $Definition.Label
       tabIndex = $tabIndex
       status = 'timeout'
+    }
+  }
+  if ($script:loginMode -eq 'manual') {
+    return [pscustomobject]@{
+      backend = $Definition.Name
+      label = $Definition.Label
+      tabIndex = $tabIndex
+      status = 'manual-login-required'
     }
   }
 
@@ -734,22 +771,45 @@ try {
   if ($requestedNames.Count -eq 0) {
     Write-LoginResult -Status 'failed' -Message '至少需要一个后台名称' -ExitCode 1
   }
+  $ShopId = $ShopId.Trim()
+  if ($ShopId.Length -gt 0 -and $ShopId -notmatch '^[A-Za-z0-9._:-]+$') {
+    Write-LoginResult -Status 'failed' -Message '店铺标识格式无效' -ExitCode 1
+  }
 
   $nodeCommand = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($null -eq $nodeCommand) {
     throw '未找到 Node.js，无法读取多店配置'
   }
   $storeScript = Join-Path $PSScriptRoot 'shop-store.mjs'
-  $resolvedLines = @(& $nodeCommand.Source $storeScript resolve $ShopId 2>$null)
+  $storeArguments = @($storeScript, 'resolve', 'taobao-tmall')
+  if ($ShopId.Length -gt 0) {
+    $storeArguments += $ShopId
+  }
+  $resolvedLines = @(& $nodeCommand.Source @storeArguments 2>$null)
   if ($LASTEXITCODE -ne 0 -or $resolvedLines.Count -eq 0) {
-    throw '无法读取多店配置中的店铺账号'
+    throw '无法读取多店配置'
   }
-  $script:credentialRecord = (($resolvedLines -join "`n") | ConvertFrom-Json)
-  if ($script:credentialRecord.platformId -ne 'taobao-tmall') {
-    Write-LoginResult -Status 'failed' -Message '当前登录 Skill 仅支持淘宝天猫平台的数据后台' -ExitCode 1
-  }
-  if ([int]$script:credentialRecord.samePlatformShopCount -gt 1 -and -not $ShopSelectionConfirmed) {
-    Write-LoginResult -Status 'shop-selection-required' -Message "同一平台配置了多个店铺，请先让用户确认本次登录使用的店铺" -ExitCode 4
+  $resolution = (($resolvedLines -join "`n") | ConvertFrom-Json)
+  switch ([string]$resolution.kind) {
+    'manual-login' {
+      $script:loginMode = 'manual'
+    }
+    'selection-required' {
+      Write-LoginResult -Status 'shop-selection-required' -Message "同一平台配置了多个店铺，请先让用户确认本次登录使用的店铺" -ExitCode 4
+    }
+    'configured' {
+      if ($resolution.platformId -ne 'taobao-tmall') {
+        Write-LoginResult -Status 'failed' -Message '当前登录 Skill 仅支持淘宝天猫平台的数据后台' -ExitCode 1
+      }
+      if ([int]$resolution.samePlatformShopCount -gt 1 -and -not $ShopSelectionConfirmed) {
+        Write-LoginResult -Status 'shop-selection-required' -Message "同一平台配置了多个店铺，请先让用户确认本次登录使用的店铺" -ExitCode 4
+      }
+      $script:loginMode = 'configured'
+      $script:credentialRecord = $resolution
+    }
+    default {
+      throw '多店配置返回了不支持的登录方式'
+    }
   }
 
   $chromePath = Find-GoogleChrome
@@ -789,6 +849,11 @@ try {
       [PlatformLoginNative]::Focus($script:windowHandle) | Out-Null
       $verificationLabel = Get-HumanVerificationLabel -Kind $result.verification
       Write-LoginResult -Status 'human-verification-required' -Message "请在 Chrome 的$($definition.Label)标签页完成$verificationLabel后继续" -Tabs $results -ExitCode 3
+    }
+    if ($result.status -ieq 'manual-login-required') {
+      Select-Tab -Root $root -Index $result.tabIndex
+      [PlatformLoginNative]::Focus($script:windowHandle) | Out-Null
+      Write-LoginResult -Status 'manual-login-required' -Message "未找到多店配置，请在 Chrome 的$($definition.Label)标签页手动登录后继续" -Tabs $results -ExitCode 5
     }
     if ($result.status -ieq 'credentials-rejected') {
       Write-LoginResult -Status 'failed' -Message '多店配置中的账号或密码被平台拒绝，请检查后重试' -Tabs $results -ExitCode 1
