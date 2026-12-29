@@ -76,6 +76,21 @@ describe('Desktop local packaging configuration', () => {
     })
   })
 
+  it('loads local offline Electron and Primary Runtime directories from the Windows dotenv', async () => {
+    await withDirectory(async (directory) => {
+      const electron = join(directory, 'electron')
+      const primary = join(directory, 'primary-runtime')
+      await writeFile(join(directory, '.env.windows'), [
+        `DSH_DESKTOP_ELECTRON_DIR=${electron}`,
+        `DSH_DESKTOP_PRIMARY_RUNTIME_DIR=${primary}`,
+        '',
+      ].join('\n'))
+      const selected = loadDesktopPackageEnvironment('win32', {}, directory)
+      expect(selected.DSH_DESKTOP_ELECTRON_DIR).toBe(electron)
+      expect(selected.DSH_DESKTOP_PRIMARY_RUNTIME_DIR).toBe(primary)
+    })
+  })
+
   it.each(['3', '7'])('applies an explicit Windows workflow compression override %s', async (value) => {
     await withDirectory(async (directory) => {
       await writeFile(join(directory, '.env.windows'), 'DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=5\n')

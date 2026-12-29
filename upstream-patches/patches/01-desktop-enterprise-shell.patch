@@ -18,15 +18,18 @@ index 7d2336d546f2ce50e01a6bb6f1bdd1cc5302a2c9..7f975c629aa691c542f983b8d15e26f8
  DOWNLOAD_TEST_ORIGIN=
  # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
 diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
-index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..c42dc2858f9dc2f3c4fa7e8576b3ee363a1a6271 100644
+index fd45f0cb3292f6e47a3feab4284c78fd4e95b5db..2563c647aae8e6d6b34f5971e7e9dc97abfccee5 100644
 --- a/apps/desktop/.env.windows.example
 +++ b/apps/desktop/.env.windows.example
-@@ -1,6 +1,10 @@
+@@ -1,6 +1,13 @@
  # Copy to .env.windows (Git ignored). Use UTF-8 and quote secrets containing # or spaces.
  # Credential file paths may be absolute or relative to apps/desktop. Values are not shell-expanded.
  DSH_DESKTOP_APP_ID=com.deepseek.dsh
 +# Optional local dsh-chrome-platform checkout for the Windows runtime bundle and extension install kit.
 +# DSH_CHROME_PLATFORM_SOURCE_DIR=C:/workspace/dsh-chrome-platform
++# Optional local offline Electron and Primary Runtime directories matching the locked release versions.
++# DSH_DESKTOP_ELECTRON_DIR=C:/workspace/deepseek-harness-custom/apps/desktop/node_modules/electron/dist
++# DSH_DESKTOP_PRIMARY_RUNTIME_DIR=C:/workspace/dsh-runtimes/dsh-primary-runtime
 +DSH_ENTERPRISE_ISSUER=https://auth.example.com
 +DSH_MERCHANT_REPORT_API_BASE=https://auth.example.com/api/v1
  DSH_DESKTOP_AUTO_UPDATE_ENV=test
