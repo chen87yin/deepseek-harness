@@ -69,6 +69,8 @@ Function un.BeginCleanup
       StrCpy $UnDirectoryOnly 1
     ${EndIf}
   ${EndIf}
+  IfFileExists "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1" 0 +2
+    CopyFiles /SILENT "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1" "$PLUGINSDIR\unregister-native-host.ps1"
   SetOutPath $TEMP
   cleanupRetry:
   System::Call '$PLUGINSDIR\window-frame.dll::UninstallPayload(p $UnSession, w "$INSTDIR", w "${APP_EXECUTABLE_FILENAME}", w "${UNINSTALL_FILENAME}") i.r0 ?c'
@@ -177,12 +179,12 @@ FunctionEnd
 Function un.CleanChromePlatformRegistration
   ${If} ${isUpdated}
   ${OrIf} $UnDirectoryOnly == 1
-  ${OrIfNot} ${FileExists} "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"
+  ${OrIfNot} ${FileExists} "$PLUGINSDIR\unregister-native-host.ps1"
     Return
   ${EndIf}
   Push $0
   Push $1
-  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"'
+  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\unregister-native-host.ps1"'
   Pop $0
   Pop $1
   ${If} $0 != 0

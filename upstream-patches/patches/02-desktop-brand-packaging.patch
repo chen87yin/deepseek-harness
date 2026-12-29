@@ -4415,22 +4415,31 @@ index d19ea79921ed5b81d1495ac7f057d005a4f43fd7..715760a5edea86d3691fbd4f93940676
      HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
          reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
 diff --git a/apps/desktop/installer/uninstall.nsh b/apps/desktop/installer/uninstall.nsh
-index 151d9c7b04033fc0090c6b487c7d85981ca1e9e1..d5a2735464824e5ddc834cec0d06e9812a91fb58 100644
+index 151d9c7b04033fc0090c6b487c7d85981ca1e9e1..e670e75774fb156af54ef7b9151854df901d3736 100644
 --- a/apps/desktop/installer/uninstall.nsh
 +++ b/apps/desktop/installer/uninstall.nsh
-@@ -174,6 +174,26 @@ Function un.CleanRegistration
+@@ -69,6 +69,8 @@ Function un.BeginCleanup
+       StrCpy $UnDirectoryOnly 1
+     ${EndIf}
+   ${EndIf}
++  IfFileExists "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1" 0 +2
++    CopyFiles /SILENT "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1" "$PLUGINSDIR\unregister-native-host.ps1"
+   SetOutPath $TEMP
+   cleanupRetry:
+   System::Call '$PLUGINSDIR\window-frame.dll::UninstallPayload(p $UnSession, w "$INSTDIR", w "${APP_EXECUTABLE_FILENAME}", w "${UNINSTALL_FILENAME}") i.r0 ?c'
+@@ -174,6 +176,26 @@ Function un.CleanRegistration
      StrCpy $UnRegistrationEligible 1
  FunctionEnd
  
 +Function un.CleanChromePlatformRegistration
 +  ${If} ${isUpdated}
 +  ${OrIf} $UnDirectoryOnly == 1
-+  ${OrIfNot} ${FileExists} "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"
++  ${OrIfNot} ${FileExists} "$PLUGINSDIR\unregister-native-host.ps1"
 +    Return
 +  ${EndIf}
 +  Push $0
 +  Push $1
-+  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\chrome-platform\unregister-native-host.ps1"'
++  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\unregister-native-host.ps1"'
 +  Pop $0
 +  Pop $1
 +  ${If} $0 != 0
@@ -27128,10 +27137,10 @@ index 80f75c2cef59f45c3085aa9e764c834d7781d74a..2803d23c2a0fa56dd4a39291fa40e8da
  
 diff --git a/apps/desktop/tests/installer-chrome-platform.spec.ts b/apps/desktop/tests/installer-chrome-platform.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a26395928445c8fbf2323d75ff8a2a749428aa1b
+index 0000000000000000000000000000000000000000..da2de780fb9b94f242e6b9a199229dcd0b22a0b8
 --- /dev/null
 +++ b/apps/desktop/tests/installer-chrome-platform.spec.ts
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,29 @@
 +/** NSIS lifecycle coverage for the optional Chrome Platform Native Host registration. */
 +
 +import { readFileSync } from 'node:fs'
@@ -27150,10 +27159,16 @@ index 0000000000000000000000000000000000000000..a26395928445c8fbf2323d75ff8a2a74
 +  const cleanup = uninstall.slice(start, end)
 +  expect(cleanup).toContain('${If} ${isUpdated}')
 +  expect(cleanup).toContain('${OrIf} $UnDirectoryOnly == 1')
-+  expect(cleanup).toContain('${OrIfNot} ${FileExists} "$INSTDIR\\resources\\chrome-platform\\unregister-native-host.ps1"')
-+  expect(cleanup).toContain('powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\\resources\\chrome-platform\\unregister-native-host.ps1"')
++  expect(cleanup).toContain('${OrIfNot} ${FileExists} "$PLUGINSDIR\\unregister-native-host.ps1"')
++  expect(cleanup).toContain('powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\\unregister-native-host.ps1"')
 +  expect(cleanup).toContain('Pop $0')
 +  expect(cleanup).toContain('StrCpy $UnCleanupResult 1')
++
++  const cleanupStart = uninstall.indexOf('Function un.BeginCleanup')
++  const cleanupEnd = uninstall.indexOf('Function un.FinishCleanup', cleanupStart)
++  const beginCleanup = uninstall.slice(cleanupStart, cleanupEnd)
++  expect(beginCleanup).toContain('CopyFiles /SILENT "$INSTDIR\\resources\\chrome-platform\\unregister-native-host.ps1" "$PLUGINSDIR\\unregister-native-host.ps1"')
++  expect(beginCleanup.indexOf('CopyFiles /SILENT')).toBeLessThan(beginCleanup.indexOf('window-frame.dll::UninstallPayload'))
 +})
 diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
 index c7f9177ef547f45ff85c6c20ffe3a5131227a21d..e85e49382eee7876f53b6feafad2b18579373a85 100644
