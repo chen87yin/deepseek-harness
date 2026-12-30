@@ -82,7 +82,7 @@ describe('report job list', () => {
     expect(within(rows).queryByText('FAILED')).toBeNull()
   })
 
-  it('formats submission time and temporarily hides elapsed duration', () => {
+  it('formats submission time and elapsed duration', () => {
     list()
     const rows = screen.getByRole('table', { name: en['tab.jobs'] })
     const submitted = new Intl.DateTimeFormat(undefined, {
@@ -95,8 +95,9 @@ describe('report job list', () => {
     }).format(new Date(records[0].createdAt))
     expect(within(rows).getByText(submitted)).not.toBeNull()
     expect(within(rows).queryByText(records[0].createdAt)).toBeNull()
-    expect(within(rows).queryByRole('columnheader', { name: en['jobs.duration'] })).toBeNull()
-    expect(within(rows).queryByText('1m 12s')).toBeNull()
+    expect(within(rows).getByRole('columnheader', { name: en['jobs.duration'] })).toBeTruthy()
+    expect(within(screen.getByRole('row', { name: '周报' })).getByText('1m 12s')).toBeTruthy()
+    expect(within(screen.getByRole('row', { name: '月报' })).getByText(en['jobs.durationMissing'])).toBeTruthy()
   })
 
   it('renders and filters canceled runs', async () => {
@@ -130,8 +131,26 @@ describe('report job list', () => {
     const user = userEvent.setup()
     const onPageChange = vi.fn()
     list({ onPageChange })
-    expect(screen.getByText(en['jobs.page'].replace('{page}', '1').replace('{pages}', '2'))).not.toBeNull()
+    expect(screen.getByText(en['jobs.total'].replace('{total}', '24'))).toBeTruthy()
+    expect(screen.getByText(en['jobs.page'].replace('{page}', '1').replace('{pages}', '2'))).toBeTruthy()
     await user.click(screen.getByRole('button', { name: en['jobs.next'] }))
     expect(onPageChange).toHaveBeenCalledWith(2)
+  })
+
+  it('shows a filtered empty state inside the table', () => {
+    list({
+      status: 'FAILED',
+      jobs: {
+        phase: 'ready',
+        records: [],
+        total: 0,
+        pageNumber: 1,
+        pageSize: 10,
+        error: null,
+      },
+    })
+    expect(screen.getByText(
+      en['list.jobsEmptyFiltered'].replace('{status}', en['status.failed']),
+    )).toBeTruthy()
   })
 })

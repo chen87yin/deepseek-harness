@@ -6,7 +6,7 @@
 # Replaces: Downstream enterprise-brand Client plugin for runtime browser surfaces
 # Verify: pnpm --filter @deepseek-ai/dsh-desktop test
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
-index 017e4e650357aef65f7648a3b8e9eecc1a8ed0b7..4214a8f2002a535ba4015a25a5743b77dbf775ba 100644
+index 017e4e650357aef65f7648a3b8e9eecc1a8ed0b7..516c240a979035d7c8e1b343ad4aff4a4874b77a 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -5,75 +5,75 @@
@@ -42,8 +42,8 @@ index 017e4e650357aef65f7648a3b8e9eecc1a8ed0b7..4214a8f2002a535ba4015a25a5743b77
 -  zh: 2552371863b8e2b4
 -/deepseek-harness-desktop/key-technical-decisions:
 +/harness-desktop/closing-the-window-and-quitting:
-+  en: 4bd08024161dfbfb
-+  zh: 721275f5a6aaf068
++  en: ba2a667fd3f0e37a
++  zh: c480ce1d28e9be55
 +/harness-desktop/key-technical-decisions:
    en: c4352414bfb711ae
    zh: 7ecdc0cf2a308505
@@ -116,7 +116,7 @@ index 017e4e650357aef65f7648a3b8e9eecc1a8ed0b7..4214a8f2002a535ba4015a25a5743b77
    en: 8e26b460ba31f21b
    zh: fbcd0307b3867125
 diff --git a/apps/desktop/README.md b/apps/desktop/README.md
-index 5b02a1684d42045dd378aafe778c73ba23f89e25..64263b9945f6eeab7d9e36f269e14452a1102442 100644
+index 5b02a1684d42045dd378aafe778c73ba23f89e25..4bf0cd80f6b6c8bf19814bbc3ca1535a8383b35b 100644
 --- a/apps/desktop/README.md
 +++ b/apps/desktop/README.md
 @@ -2,7 +2,7 @@
@@ -142,7 +142,7 @@ index 5b02a1684d42045dd378aafe778c73ba23f89e25..64263b9945f6eeab7d9e36f269e14452
  On Linux, the welcome window has minimize and close controls. In dark mode, the welcome and workspace windows have a 1 px inset border unless maximized or fullscreen. The workspace adds maximize and restore and shows separate **Application** and **Edit** buttons, as on Windows. When Ctrl+W reaches the workspace window instead of closing a focused page, it acts like ×. The × button hides either window when its tray indicator is available and minimizes it otherwise. Set `linuxTrayEnabled` to `false` in `desktop/settings.json` and restart to always minimize (default `true`). Dock Quit, Alt+F4, Ctrl+Q and Quit in the Application or tray menu request application exit. While an ordinary dialog such as About or Check for Updates is open, Dock Quit and Alt+F4 focus it. Close the dialog before requesting exit again. Canceling the task confirmation leaves the window and tasks running.
  
 -Windows keeps a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open DeepSeek Harness and Quit DeepSeek Harness in the shell locale. Before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from `resources/icon-windows.svg` at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. macOS ships no menu bar icon.
-+Windows keeps a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open 十禾经智 harness and Quit 十禾经智 harness in the shell locale. Before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from `resources/icon-windows.svg` at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. macOS ships no menu bar icon.
++Windows keeps a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open 十禾经智 harness and Quit 十禾经智 harness in the shell locale. Before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from the packaged desktop logo `resources/icon-windows.png` with its transparent padding removed at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. macOS ships no menu bar icon.
  
 -Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. On Linux, the confirmation shows the application icon without a separate window title and is modal to the visible welcome or workspace window. Hidden and minimized windows stay in the background. The native confirmation shows **Quit DeepSeek Harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling quit recreates a destroyed welcome window. On Linux, an existing welcome window stays hidden or minimized if it was already in that state.
 +Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. On Linux, the confirmation shows the application icon without a separate window title and is modal to the visible welcome or workspace window. Hidden and minimized windows stay in the background. The native confirmation shows **Quit 十禾经智 harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling quit recreates a destroyed welcome window. On Linux, an existing welcome window stays hidden or minimized if it was already in that state.
@@ -150,7 +150,7 @@ index 5b02a1684d42045dd378aafe778c73ba23f89e25..64263b9945f6eeab7d9e36f269e14452
  The mandatory update confirmation includes the installation wait notice on Windows; macOS uses the shorter restart explanation.
  
 diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
-index d2f94e0056162a6472a2e55c3449ea450b82a100..ff8465fb3c2d6f632bda9afe838b4de025e13633 100644
+index d2f94e0056162a6472a2e55c3449ea450b82a100..c1e205b290700f4b7d94196a05365b2065333950 100644
 --- a/apps/desktop/README.zh.md
 +++ b/apps/desktop/README.zh.md
 @@ -2,7 +2,7 @@
@@ -176,7 +176,7 @@ index d2f94e0056162a6472a2e55c3449ea450b82a100..ff8465fb3c2d6f632bda9afe838b4de0
  Linux 欢迎页提供最小化和关闭按钮。暗色模式下，欢迎页和工作区窗口均有 1 像素内描边，最大化或全屏时不显示描边。工作区另有最大化与还原按钮，与 Windows 一样分别显示「应用」和「编辑」按钮。Ctrl+W 未关闭聚焦的页面而转交工作区窗口处理时，效果与点击 × 相同。点击 × 时，若托盘已显示本应用的图标，窗口会隐藏，否则最小化。将 `desktop/settings.json` 的 `linuxTrayEnabled` 设为 `false` 并重启即可始终最小化，默认值为 `true`。Dock 退出、Alt+F4、Ctrl+Q 和「应用」菜单或托盘菜单中的「退出」均请求退出整个应用。若「关于」或检查更新等普通弹窗已打开，Dock 退出和 Alt+F4 会先聚焦弹窗，关闭弹窗后可再次请求退出。取消任务确认后，窗口和任务继续保留。
  
 -Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 DeepSeek Harness"和"退出 DeepSeek Harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
-+Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 十禾经智 harness"和"退出 十禾经智 harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
++Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 十禾经智 harness"和"退出 十禾经智 harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从打包时使用的桌面 logo `resources/icon-windows.png` 裁去透明留白后按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
  
 -所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。Linux 上，退出确认框显示应用图标，不另设窗口标题。确认框会阻止操作当前可见的欢迎页或工作区，已隐藏或最小化的窗口保持原状态。原生确认框的标题为**退出 DeepSeek Harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消退出时，已销毁的欢迎窗口会重新创建。Linux 上仍存在的欢迎窗口会保留原有的隐藏或最小化状态。
 +所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。Linux 上，退出确认框显示应用图标，不另设窗口标题。确认框会阻止操作当前可见的欢迎页或工作区，已隐藏或最小化的窗口保持原状态。原生确认框的标题为**退出 十禾经智 harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消退出时，已销毁的欢迎窗口会重新创建。Linux 上仍存在的欢迎窗口会保留原有的隐藏或最小化状态。
@@ -25019,88 +25019,267 @@ index ae3e8c2c2cc8ad04a5ecd3c367d0dfbae10f5b1b..e5a67d580ebd3f3030c37002d982fa77
 +</svg>
 \ No newline at end of file
 diff --git a/apps/desktop/resources/tray-windows.ico b/apps/desktop/resources/tray-windows.ico
-index e60f1cb885b78eb6f20d449b2c453b27a26907f9..a185f801b172f890a8a6f12f328105b0bb35fe0e 100644
+index e60f1cb885b78eb6f20d449b2c453b27a26907f9..367c4ff00b290cf91cf008cd895a65d3691055a3 100644
 GIT binary patch
-delta 4082
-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
-QvL(L49xdcd|G$#|53D|EA^-pY
+literal 13640
+zcmajGRd5`^vIRI|W@gD2TRgIudBn`jOe1DyS<GlLqs7d!7%XNci<#H&-i`g*7cZha
+zs!wM{)z8VyQ<>cW00aOIfQ}CMH<AO~Aprn4004lE{a;)R1pu7?dxwwzUu+Hy03^Z!
+z0OaKV#ozutKOq7Dw6y=l1MmRAR}27vh2_8a{h#fS000mY`Y$&7x6d9W01&AtFNuOk
+z_|FPJ0ZEA|{~P~V0O;`l)&r2;ej5E75FDknzyJW$@&DWqP2S2j001N%NK9CjE7rs?
+zA69YW?!I_2%3+AS+4tQa7dGruHof8l7*_K#jcmN)(i7d1ee=wuD{XVIB+__NoArKL
+zD`T}_U^HNsAb!az|N4H<K&r;fpqnK?oiEki)TMe&|9Qhjd48Kyw%k%qUhnn#&R{ic
+zp(*_LDw*@QKxp1&2fH8N@uIgl{G{tAf$!<Gqqx~edv?;(r@wx0?JbK%Fp9CEp>*Vv
+z6E*ke=Vxz}fkqWi+*SX6Z$9bi(bG%|0l`HcDUN0j2sXNsf3Z^C|3cCHt%PUf`gQGT
+zW*V(uW$Pf|;Iuvz3tvdqKE;E#US{{`)2-Z~XRYbuvzGmRIlz`cUC{w83IaCF?f23!
+z|CgRmcSPU!EsCcTjnavp&)8Fk4Pj@i;ZH3D!WqWv)n6L>)1Rn2%>KNg-5=+PZ}&a&
+z_pt<n0IB?4=+B?}mUy1PLWBLwPl4H<&#Yqo>9A2&7UPyS(%ssbKaZg6zC3%=)~-mX
+z>yE)qZ4T+~U$FH^w)&E#UjFSEB##^<T4=-`vg^a7%C~#A+8>{v85n|!1sKpb?|x*{
+za?hWFY>$s-uP^U>$h7&S#+lxe9X_Ay(+UNcf~LVw`G8;;ZQG}giJ9cu$1eJA0hcq+
+z;=qC}kHaH5b>BSdpp|=zR{Rf>M;q;T0;bFMaOuOwO%Cho7x)K6{A0#vpADD85fpTd
+zPm94^sShBl5HRWCChqz4Okk_u9N{+rpbz~jfyI!{@Q+CVkhr{9jfi2;{}1i{5gma2
+zAKJx6lA!!Aw1d+4FYTIC?W9zUu)9^x^5XR^G9^+4abd)zC{wevW8N&=c5>R~WTbCx
+zfb(Y7o-#J`Z{*+L&m_gflEnk>OCut_NHff{n~7Hz+klVVx=tsEX*N5&T?gX)#Ne17
+z*B^a1kNA(ck93h=$(ncSyL24$yrO(C5d5Gay72)HbbNp-bm|He_590YnI8{jl|SOZ
+z0kP+M)6JVtX3<?-t-1Vt11uL>$%#kLxJ!z0yLUg}^y7~Ymy8hF^B5yjOsLpmztf4{
+znl(M{c;+c)J^!Zhr#xTOO1@^?;+%%-(^l2T!}5|wQIl4MFg=7SQ{C$lFL!W)J;SIL
+znI$5hCb>*VfuKAC49b~E%U5uVNC1%s*w{HD+3<u?4qYmW0mW=OeA+bP+meaf!EcZm
+zi~=-R0bIu}B~}p13M&uZ&W`lJ7BW?$C%Czjk3vj<+`5PR?1KVVi$db`JE1Y@OQrY&
+z(kXU;s5HQn$&P$1mI6un;ZJEiOIVqE)`R+mqm5?El&)gS;-)80&}r?a6pDtOWEyu3
+z33WG>sYO;l?rEnK3}_-Jm+6o8Iw9mtKb(fjRh0}Gsv={)WL&gYKLH&+K`NCf`J5!B
+zGm=lP;L1Wwhfv%+@ILVF683|c3rm=2O%Vfhwd10<xm+S{|5f0=hAx6?@FZh6UyG~d
+zhhO*u{BF&qLE*si!?tn_8Y#D12HH%_bbBVGUL&3;g!Na6Cd=vAK(oxejnT1}kfYxd
+z{XzSe5Xf{}>NO)H$X?wWjvN!(fs4{&!)l?JNi57@meJcPjZ9g>@4kUzObfo62#%Dq
+zo1Vr?;{bV$J8}b}+p!)^_J<NF#C%01-?;{~zFcDcq(m=sO4e#fq1=P)scC4%@r~G6
+z_5(yk3Ra{A%s+1`^HE;_&-Dqas6a9bq)k!ODo|DCQ??(mPy&!Op4oNlg4?Tjx4ZW*
+za=Sqanou^hRC%!sUd-l{`YpB5fFtJ3kgKT8qnfta+%DOU%m?v}tWk)$RHiCxh1`se
+zw#k})h!?2!{NYYxhcTcPH`<%&vfwJMD&IS2fxUYHz3t%eE`GbubcEP=o@AuUZi#Mu
+z>f2&9GQ~<u;<x^S_udEkw32+^U63i<y&v71;0hVjSu07e8%6d1;iUhv4*>r^PP*;R
+z|Mb5&DK!57IH^?Rq?(PaiUqzvQ-S<ZUNe*y8%NL{oO~$uK|!H3EcU*>LR-!HFYzex
+z#DqTLTsdlfEb1Ev%Ty}hd=<E1@|fJ7RVHE${<khHrWOR99x+?~`AMkqcw@GHtBdY?
+z{onUn-!1Ox$FAwy&LeL$;Ws>tb=Ld)%B^&=VSN(M+53Qg*dTH)n>Cala0*4rTlTSU
+z9;Yo43b7>7<Uh~N?FQY2CQ!mmmx^F@HAu(0oL0!c>v9C*NpkQZ$}2+Ea%TA%ghY2f
+zjL7uMV0pqZ9}^}`KU}7cuf5SmX+JymSH}+_c(1+<R-<v2F1grESCFn|X}tzqiiVhp
+zpkM#8?|J&QlIj*UOR9$7aVtZbHo3BGgCvYDIX+@)wV<*Ax*vuM{}bkokmqWzLpUuB
+z&4nQM*kY!t1q-GR;EWEO)6LRjnw6MZgFywgpC=tyKVqk@+9^}TYavC@jiW;ZK}{^}
+z8^pk)6Ww4R=0%$df!Y_;GayxqWldXE!|v^!V{@Tt*hU&;sDPv2>a>0%k{1qp`5$<B
+za^T{AP%)3^hDjrr?UuA#8+SB&gW`+AWFjx@%aJ~>Vbs?5)6~j)olgGF2Vufdj*X0Y
+z7FUXik6Eg!b>>$6=pHdyitTInMG^Kl@Ma!;8t<S`@pbKx9d<7Oq>MVgdZY@pusd*>
+zFNpe{7r=8Sq3M(UD1n+RiG~nL>H(*sx=iGvxaBiVnAWTbqI1OEGyaWovubswcw2sc
+zCK+bdh6%_Vk)7weRmmLT`V$D`YMd`CjJmKl`j<mH>~Z+}Nqfu#+d3jI0h1Ql>|4nH
+zW=+5HUVVHE(>JVc*`U!>PlhL2@oWre^Gi_cwJ6a8c~HN?_~)}OFJJUW)g`FCO?>B~
+z!AJj&#L$cjF*E4SrSk+Jv8-PTk0I5M(9uANx`lI3vp7q%Hh$I1I}Ya!6Z>UYpu)(4
+zTn;sS$qvmQ<=%Md`%&aUc`bHvoU4X*k1Jj92k!t^C&w96F@nY~Kg3R_3wg)*#C(;$
+zyQ_`u0%UQ3kxx6qlVwoAtg}Npv0*BIxVD&Agd^maYo|>Ck*t+;V&8m`=`qqWXc9@2
+z6u66A*;NM}udeN<m)ixa>kuu^ZPHG`jj~U>o&5VRaHObk7AeDX#Q9oikaf;J?RNk%
+zRlK_0Yyz28u8B8cV6m#lD%iNt-op9ZR5EO=D20BQ9+&P;X`&gYe0?U*Z;U5X)q%A~
+zIF4A?@=;gJfRH)DiglB_YH_G7srqLg1H7`RowPOa5AK-?!In!b-%}fnCJ3Z0tex{k
+zL9|~`;Y>izv<8#5^w%WMzp>A6AoHh3p<_9jtuKbl_mQbx8u&JU4xFAFY03FKjC2eP
+zk2NL?M;QmIUC%!aMg$!L357tsZodCVlp+6TC;v~B0egAf{V!1lX5)XNjArP$y0@%~
+z20k<P#@7{H4|ts`j9{!S6*d=@GTMfq11*Q2eB+gTgHg(}vKt3-O88))lOFb@n3G!e
+zN{N$Y$&@W?7I@_llZ5$z0!o|q*RM^HR~`GcGsMxV-4Cq?s?wu}+^t97o=c}Geul+Q
+z<CGP=)gthe)vwKay`e+A0H`x91O!PhZMvSU=D!izjdx-eJ6sd%4&QS&(*lM{%U`ph
+zTKH^nXc!j_AqD^Vwmi_*y_7Zk5}S7yl=>Jk7C)2|%)OGdUphQEPy^t+sNrGO^!?d4
+zt85lp91XccE)*AQwhHZ#XfKxq<Ri(k|Eh(5I(nb&;rf4$b&Lc_XDvk^+~AFb7)xpm
+zn?%qLA%XS}j)sh%ll^Ccp@e&h%@ob>;&jA}f>q~<>&>=DVztJi`+uo_?13~F;Xz<c
+zO??9>_q5ZO_WnSFH?#MpepC{#$m@YGzY(NmH0NYh>9RfNeyaPCl8<r_?#&xvMoPpJ
+zuHl>Mw_uVKTQA6=e-DKRk_L>z^xw#R?KC#@ZF~5E@~8Xo$2#AYiVG}x%sde$JPFky
+z6v58B!N&%X34*3nG5o81R3acyN>beH1jR_1+*D($){VRAJ82U4Onf{t<&CSV^)Y%1
+z7Nk_r9|IQrL>NgJB-=#SmB{^G&|fI9@4RP4m<wb?^nyx|DSwj_5_&>ym$f?@#-h|N
+zrcS6;J+*1r0PRkHGM-_;U=LlQe$wkY{(>y!xUve}(Gh3E5-L5A6F)(|H#r&JWSu&o
+zr<ieQv6%!CIM41EP5!O*arZD_6KQUt8UxqD5gG}VYBP2mRQqG%u~U`zVWNk5t*z+j
+zkJ}bS@gKBNgg=$@{a)P)QR?3ZOMeZmki1(GR2n`jyyW_~d6*wvvnlXDctPR-<>DtH
+zqK^9RF1|n&IiLzGH<wuD5R4mp9ndML1p(Ha;R7d&YTv#eM8@$2AmVK}wndwVkQQI8
+z?(`F^!ijJ8P8C<kuurX%sp~D8hW?WHlC|>WcHn}@W^o=dA#Re`X4w~mi8d+qOl<fV
+zlpBm32;wylxp48?<kU;iI7ggOTH`5|%&0UM<3OUlQpWkTfv(V1Tci0R)U(D5MeEmP
+zvIe9Ps$(eCZIX=kPpO1BU|QXorD7388#hNTbTsk~sGiy<#zF+&I&nD~qn7#Fk2S(g
+zXw49&QzvuVpuF-2G_1TE%;FP{@94T2XFi>Dn%ph^d=%hM^U`yzbUYI<IJX{zt6@>=
+z=)ddkz@W<A!21o8>J1&7Gn&f3NpifkykD|Cn7%o`Temq)sXM+|va~O7L+5Q^hd}Rs
+zNuSu}j+5ru?ED)hsyt?|+D4m;TX?Mf&e5z(Y8l(w=C)o$v&T9iv1Bxz0ZI(SVg?`Z
+z7sYGuFkgbHOCs;x<UZY9=iMJ^6lI3M*&`r5fEC0JX=H8_Gt^8H3(~g1%@w@*{tm*4
+zxKs6s`7yQ+rS%ia0w1{#Qs>%{b{VnqdcC)s2gDLj%p*o6c2=gzik<^}irvs6uZ9+J
+zL(@f=hAUvZQ*|kriYG=Y!U#UHWi13+P{dEF<o%9;#zY{YlAS@p(h?d}zrS?jq9);{
+z%x>j&&n^6{Wo}I)REHPa?~}3(VpT$>r2I7`pDbPCVx=_s_QwNjSH%$1v>!hO4*KYf
+zH=+V*3Re>A0+B1m7nSK)_UK%7D`NEglY*y1^zMmWdvRBVXAgR}`z#^xW3A6qRBwF_
+z16s}Pc0vrtP%v>YDl-eLaiKx7^Y^SAKAEnBe|05EPa1-YQqBKkjF;-M|Gi?(MuW8T
+zfQVK@)_Xt4ai#QqNrM<}kr<XMMK8s?nX-gUB5%KPSodghx=!rOVE*Jt1z4u1S^5gr
+z_tog*Di*i+ejaTTh%*wfkVkt)T4K{+EcaOP&bg8LN9FNQ58_aN-tEVL=aTy%g8=tT
+z%bVqv-PVA6>MFg0b`{Of$MPD?+D7ZWs<4X!3*)qVgZLgm6oQFr)P8c*|B)*Gl{)~m
+z|49`wAFX!(OR9i({eM%1rnjPs1umRR3$Vl9qEwh@D?%Nql6H5yaN#KgurrAg2u%sC
+zVmKgrrKHqWMhiX2RDEXXy0}!c5nBy(wbiKZsHyyQy4dGd6riTH1eYoakFcH<zyIOZ
+z9ir37u30y?BKVTk1_sh>xldj4b&s@>k_zr{_dVMBE++$D4y{U8d(x{bv-Z&Eu5R$<
+z0lE8BtKQmNm%W9zjd7=BaNSGk$GO{{@8{(ffF59P)g!N<qZ*5Dz6-wa=6D5}y|xb^
+z{gJ6|JEDB$eEX#I&fw(}2c8Q7n$)NUBO{`lWe()b716IEW<vRlqp~V3sS5F}GLXvQ
+zOc2cL(_F*kamYF_5(pQ|8Dzu5E4E<3NbdZy#y+4z*)J6}$K6RvZ%L>xFT#ZSXh!=p
+zUzllS=Aol*cX3Sdyomsc3tGXiKheEgxAoU)U-67yEJ(Hff-18_^5M}h;;wTYB<}56
+zNUTMeY>!DtsPCf}a^V+`tB(-DNk}SL1JsTDea4j*e?RFIdU$w4kq`pbeS3KsQVOje
+z>EE*D#Z#WU`F%52^Q|DN*?+JTth`Mwll0ecFe%12uAlbhrnN3M?4j&lNLQd$428=R
+zH(yaZzQR(G$EP5#CWblO)YbP(%FuGT2)WnS)(A#7?{r+vpXY7D23Ol(xt6QA5UeY{
+zGmGKj*Nz-PBG5N$q>im7n#nq3B9F#rW-cki={v`evLwoTa)`%icdaf{D!}am@nt3)
+zw6ZAknnE04)p6YQT{BpY8=jjZu-HkC%(R4*5p7gPHH(HC6(t%TCZupz=EA{wxZ?UX
+zk(It`Al4tx4cI_TRr5j9#^&Q#A&-O|6%7km6lJ9Soa_}(zVA?qQW^SY3{WW{^_8L%
+zZj)oAV0+78lcqNGyCVMWA;H&$r;M*biP7LCsehX^C{i|LGc3q{Ss^k24BE2fIyZ4b
+z2TiSl^i;@FQ;h@Zb49(lY^HUsn(Z`Uuo>+5`@H2nk0sDWpu}0+hu)QA@fF2cx++Zw
+zI`|TrXz0$f8N!2I>_j^&yD0hz9$Zc@GGof7IONJ;+GOOK-<EXb=a6hh;y+zT75GYn
+zD-DV){yf{F+1`B1^#!(CUYswx_Qid)x?z|sL}>0u^qEO$ai{!&3@wmh*4UbKYPyvb
+z+KQTr>0&jvGo24Y`IhzO;ZQE%TwJ@3yty;)Y`j)9<xM4^M>5nMmRmiKvfiBGW}5?5
+z!xGVi*J&<174-`DeXf0}0qg9j@*pqHHTDKg#Gi^X$7j+uZ#`aLpwD!LAC(qQyN&H9
+zO!1zkZPuXUP&fZ#!O2D{BRIhIR%hBr;~Lx<5igZEiqYWHb)J1Qv>R0)BYtLgI0h|Y
+z)7ERsjD_FE=76Q~(h#}EQBS1f>s_^G0htwaVV1y6=roTchL)FM1fftTvi!WGvl)=2
+z%lRV68%kYcYK$g1ZCJ-$rzCsGcg8JXd6nfnv_CI$eq1Ao1Bpa2+V)lIOPdK_u(3g5
+zljVbdkX{ZE#}zCpJlV6F2T`mxL^NCAZ+_vx$TjX%@kj-YY5C7@AA*R&0zqn6Q*pKE
+z_+-3axmfzxeiE#ey0lzm`@fkjJqsfK-Z0^rN+e{!OJ83kPtb^gk}f?JJjvqD-rokP
+zv%JWoekn)a#Mba^oI%9rrPzxpiUf<v8~#f11UBD9s@vwdN%mi6{en9`SZ~gyS@A=R
+zgz!sR{L!Y;I<gkSzq$PjGIbu&OX#%0n!R=GT0L3TZu2cfx99!N^KbB*UrLUzk!sD`
+zP0W46+1}F{>I<@UsN9bB<>IQda9a69N2U9crRZZ#{gy7{tyP2@x>F4JR7+A12X}Cx
+zJCoG)SwlYY!eKQS5(MW-WAR=2cR7jse3`weRD1g0x>vYcv2efl!B#jr+37J5Ua9I2
+zhs>U%6q|1L^PTwHgelw;i34WeR%Y+epE`^uVQk&+xor2T1<c5z3Y=tqC#&sd$|yE+
+z>JZKZ<HaKnt2f4g*wzEu+HB`P`=5jqP0~!5olwsOaNmhU0%V<P8Tm60<`TJRRlB67
+zs?fkqoR(J>b`x1Sl9-4P(nFew$`iU#$@Sj~wV1vYl+y6t9I|U1gkVz));bG7iDMj%
+z95G#9czqp|y+~^Q105!l+L&6zAe4Fbw<p|(Y#+_}_u^FC=p-j~bdwT2FcI6FmUgk`
+zhe<+;5A(6r=IxE#AMww>io+#|EbFISxHptQQ>&`jIe?RA*mN%4q>m_x{#-@uCal<D
+zUFx#zq6FQFz9(Y7tU2j^ksk56BL8;Z*3#N&T-TF??c>HBbif^Z!$K9K5sFFdBpl^g
+z`{}~#LJvMA$RjZ|iO;8&o~egLSl6}{M-Hk!v`)pdsBte}adXmF`_AJk4JzeMUP8M9
+zB?{RwQfqtnrdPZMZcu#q;kbc^Y-Ib=VD_Ew7)aV(=;pkfn(B*j##<|XbTU2W>@d<!
+zB1oRShh3qQpzQiO;>7*pFOKWti_=`LqaffOqT0lzy-Yqg5TENqUhu*GejDnYHILV`
+zaQ#p*CSd^<*sl2;=w_g$kNZ#-G04PLc2i)iX#YG(^yP%ivCb=S-`olBz$1pk?Lz7(
+z%WMi)^<i{7e<Gn0G8&xGSWj~4m^v6Y0ZlF;9i3m=BJkNh9aTN9eqcHl#M$~ocRG0B
+zJC06GR<i=5AE3tlKJ$mmt?+B4$Sru!aei&BWWtgF7htm?-=-ku1=)Nq+@>4^EIZiG
+z*wG#FQ(^pJ^=sRDW_LWdS~86wvZvrq?`YnpAXWZN{;+>*S*r&M+9F>qx$0)z()cRO
+z{2cK|KXEDaa0rhjKd0o9ap$)j{`~;ErSkIQx4(@%A&0kM-`*$sCk$KyF{yWVwc`IF
+zVg7Y!04)EJFdC50;s1+-L9G2B31b;}uH~uvPr}4WuK_K1EX*tNo0wp5uwn3|7jS7J
+z$RYYMw-e&)WQ5==X`{<(zr2270XC`I=;)jW@ibdh0BbyWs;g0f)j#a)O3l#Y^%NUA
+z8JI6QkGd#(>xT;p-uC#9s5~z>F8v<ed%Q0nH;70tS@}!qzlJA;A925R-TqlOdC$3x
+z`-L66FUQ`K*-L~5+3IQFwI{tk*Wy*%Mta;`*SS-brREntPf~iA4R=Ty?6(6lJb9g*
+z{R=LDNb-nFm%_}xhE^-hG4PU;>uQB_^e1!lFa4CM3?^21Y?*q8Pv6R4Y9)qU-z2Ic
+zb^!F@q^VakeK%AKRqtp(y;}CITsS2^3j0)J<UwE%K+Jg^33w&yBFoI(14Z{riifON
+zCWOk72Cf16Q1N}~2|U#N4J=*b^99b!so-=lHy$>syqz4T4b(3PkMC<<SA%^ykpWm9
+zl+>8e)EHs|P_@WbsY7G?rdiDC?}GHN<3kukJ&$<y_P1Dx8hoQWt({OAa2X-j9{wIp
+zR^NNtyM{{lOKp{&JAeUsaJRu#$ewBSVkp<&g2<`07G?<nZYNKsg($+ipofI~Loa<H
+zM)GAo4<LE%=h}Ac2F(ClE!mg3RqG;xJjONy^i<ZwbtEKlqE-6PtXi@g@8a{lrXj|W
+z&Zv~UTX#41Yn!-_9|t>kJL+$w#<Og~Qun1lf+j13jY!e6p{V(Y&`X08=m1thbLd!L
+z?rVKvWV$>rIyPNasn8=xif6+R9SGrs*<&4)s`As%DBJy&bcyxJ(;jxMuUpiX^Rb^{
+zwg54@WD41upF`J#+F$063yYC=i|JjZC!CgMgUCUNdy&zvXM8K|eGrkv@N$dC!Sl4*
+z>BYtG&U883IK38<m!)6BHkbie&PwWA++U!`G3m51D??>V#DArW$d*aui2&$!HpH`?
+zebO1ta~SO7DbLoE(V@g7tnPN98T%7|!7Eu(Of1gzGX{{Yc-l_@&`*|rNR$8)HKS5N
+zO%YVIgVD5<u-3>YB0>~@{Y;9S3n9qS?8;N311;;rQYEY?ek^@q&_Z&f3c3l%56Z>*
+z>e4C*Nc~+@zTr9x3Sdw!v`A5aFCj<EkMC5k-r7boeRgvo8$xtENpS4$rwYICxA9gM
+z6Uvs7lay366c(ej#K@FA8Q_2@2+Deuu)(f0y*@cELi%Q6{3nbnNW!O1f*EZFfAO{K
+z{zM;{!=oaFTfhP@cAv&GUFybA^ok|&-A)UX-g66u`k}w$yH~0zXqclYIudG)JZl_F
+z!4~ze`9YW-flM-(#Z=7-;nCYQT%fAE-(qzp0vBu5CluB@y6*wCQfYtU%wIEz`c1AO
+zYKuF*FRPBOY?l+}+te*s|AHrN(jvZHTdo!lAK#5?-<ZW#b`<kZe9?QnO{Pzbn?F*-
+zpNQLW<+rtpdEZr3^J|@PBni#UqE5Pj<hHkQyKt4;)M_x#qg~e0D+PDY;}h=D8Qv}4
+zgDVch0{*Q5`xkKAYWh%V!Ub?S4RhI#E7H=JMt@Ezt@UFZ=j#zMuz`BU*z>`CqhMYo
+z`dmkVHn-Tc!W<%{F(7J1sGPsfgh_~Jj#e|D^{}nt&hrA<neU}%9PMe)sK}ci`#=)$
+z@YZO6ZZaI@EH5<@R2o;3Hud*odg>@(uH4$Byn0O0x{^J48D(y0n*O99gFf?@2CL3d
+zdHNd+y~z$6>@(?><H$WFCtu$%(l>90DUC-dY5)$92W?3nYK;1u>p@bA?6WBjgT@Lr
+zj&w<dBD*LIYDgh&79L6&l16UEB*-H^=Rr7PJEKbN`pwMmK=pfN)wSC}I1}z5J5H2&
+zMT|HYADij#%g?dW)1^Jc0J)UE?gw{2ZoG8zeH!K*B@Y<C8C8m0yHM#FquGMnuVE0z
+zXFak3nhY9t?t4<_*i*j89T0}KiRIGmwj6b?o3Tk>lgY>cxZ`Ro4`d|Y0Ug5a#<+F9
+z_G?ORRSUj*N{Ud^za}qznk!5E#+W<My;D}{P*NHLjYlqcfPgF~I7Pv|sC@G%T(cy#
+zLPrW5J&v`20+_AWMw690ZhL^li+!x#bR^GIEbP5{u*Xe)_X~Ia;Lq9w$seMCBuXo$
+zL%A$eZ$a$Qhf?B7JGhz!lp)A7`E^dckC-{dkC;_OAPQ}cZ)M@&J@^715`1mH+RMO3
+zw#)Q(TdE6ZbPUk2`z$vJ)f*ACwu>#xgET+FHas%TpTd=$WdAB{-fY0&%yZfQn~3$o
+z&CBvAKfMSD#x$MG+Bd3his~h6ya_2a&)7sG+s|Cr_b+fBZYe<QICDr_bK^{vJLlJU
+zuzlq<d(epV5`I@97WBRXrln?eD#$AstYz20+iqo0T2GC~=Qt6npo_wItfol)Zii44
+zAtq1jErW+qet&rd`Y^+4JzbcqMUThq|Gs}IRiN(a;ne}q1{vy-K@5WIm6fiys)(@A
+zaUn2PEO5gu%2anLg)rq#R(8Lt7tPk9LC?LzzH%V`m}b3hR3C!o;Ek1yD|wZ8@C%|c
+zpM$=f8olmZ$UQ-!e66@g2qYAhO_v}e84{viI{t!_SM6hnp6V>0yro2tI_`!>OQO>u
+zZKgd~=jv1^F@no=(qAL;jp|_9O)GjL)<%0C?9-c494Uh6^aW7~GYS~53K0Q((I@)t
+zpJysU_N)5c(NUl^h?ft91j@!`qYK3sG0`N0Eeg5+OLA_Cn`<j9qZdXNkDp(HC5COh
+z+|HF*9Zi>c7GQe+ejYeqWybb-&fgK#3=x=-ESy{clTZe;q#s#y=S&yRa6)JDyv)v}
+zopC~u0~3W#&Lmc7p`k)uD4P>W8HG9t8^qz}$GSe&seqok`^9j?%;EFg>&bx~9}3vy
+zrGzLRUR!vV$OVOkRme&?#K}nJYcf7qNIumuijYFBE-OmEa7^WdO+sCIj1D6XcL0F!
+zgkl`bBg*Zz08p|dDD;P&OFGA@f`JR}I$)<>H`qR%-UyDM$Whp@pzq|;A0`*?&A5BT
+z8aT7{*ae9YPW0(@vgDRf_@BC87wwg-MaQNYS+28`FDxmyhPl=+%r7CMm|o#*FJ8#G
+zT3&4}-5w!8i%a^C6>sO{rjc@$gEv#}J60qX!HwQbh+v22SKJDhkEQ?zH64g?U`wuN
+z)E0b}();Z0{i&5k+-i+TZRX*A(|43<WQcn8KXFFhIhN$q7^VaB!uw7Zmx(swx!?7w
+zZ9ZHAWlBYFx2n6koeh#^eB+cKZv<F!J0PaVF8r~)C&`z==r#~w^i6Qb8X|^!qKW$A
+z*+Q*)?Xqv-St$Rx_r{|;HWT*~N}mH|HBFQm*@K?$3+Z;VPN~j^Wbo9jYj5etDeMCY
+z9@fAei+ns5!^Idin#JuW7IWu9<JLR=_6vr~6itAqq)uy$yQDMs+}f#gKwlzf(=eXf
+znJe=p44?a_q8a3sB@&unp;b4I!(&2CI7F$a*JQRrz%vcpS{16cOPO8TxRv3K@Yk+=
+zK%Gwy>YH9#*NVH?K;iik`eA^p_b2a30akCe3CnUG9P!kHULDV9$IqP>BvkjmT5rNz
+zlV+C>&8<D2->=g?)4VL%1K-J?`G`sjtG~-j!X~4Rcro+)KiJq$d&<T|a&p}Hr<%R2
+zVQh8&UkzoUe|lHwKjOE-%4zd|5x?ko|08}qvd?vpR8<dFNq>FF=iD;$3L2}@)9uFX
+zQc>YJP>km6a11#17=-aU<EWZSvapnekTP3orG_4)li0Z4C8xG68XW#+pJ%&H&6Fx}
+z${61q=;r%;F@L~EhxvkEbI`bGK5hK)*me2pbNTA``nu^rnfTfo_wTZ=``i{ByME1#
+z<9(}qUISfbGu&z&-Nrwqr0nYh4ClZX-@-*Kx;>u-=QnKy_}|Zy%n)Pud%Wy;jV=>n
+zt|bGU$bwrwTYBYQu+v{2PI&6~j1nnOLnVOO>v+{$N9Q-vyt$qz>DTSO+&ySqoY^%O
+zO;E2;at3j)@O4`zrZgAkS|fVBzx3?nkO&DsHZwLTkjD6=Nbfb81v)Ss%S&S$mx#2E
+z(jd|_9Q2Qyx&}5YE&d7us4p(Isn1P4OG)^0{RZ;Ep6547kI)c^>3qEkuJ=PjO}+hu
+zVOn)jC+Quenyn{kz^>-J0xMOy5B&5yRIXB3(s})(Py(I%?8nqci^NO1gq@#=p~JF5
+zj?W7VeU$(*oN2F$KJO1G$I4G@ty+>+OI_03_PvRca);B^lAeO^Q|rTZV0TC)10D_W
+zZuiX~I5{Wtn-Gdal$=f#eaD;o-rd8Txw*5B&T)I<D-{xjLfYST-L8<43vaIBwtRmy
+zM%wK+?<YD@j+U5~mkS;%1c~jvN}}-$(<{&V;B@Ku@>$xp$P*zoF$ly`#dAUCoNa?L
+zNJxTjHfSVw!kki7?f8};dZIY0_9dGgCEp8_^3$&x#oGLk`zxd&wAhETeDN&dn`A`W
+zZCzKjsagR6@upwG(P_dYwjk0Y$VoDJzCfz$t(@qfc__h7Sv)t{%*|zm2SwHXO~&zQ
+z(MoXtDWBlYF2GT_`l1mE2a7G9@uFNIBQY8sCl1Rj*dn35*!sKnW@22wX~f{RtaEi+
+zy^weNp}(!rkBDPADi)SWgHBBS{g32(*Lds|)5-R`3^X(&jOkE70eZw}FnR(^NGXSb
+zoFZu|3N}KjKml0bF7bd}FBu1-?;AOED%2ceuLg|AB4YLkkKt@)>RxX(R}10QK4yd0
+zEA5uqlEV`oQv4ySt|7-js3}VoUy3;nh@B`^2t11*q}!=3CEp6hWUw;<K6r<ew#-H`
+zkkbb5K!WkrGe_$D#3dFxl8yMs@P`WtHFd!sSl|JOymG@YLQuc2@{0w1F;t<U&4Aeq
+zIl`9o!F80d7*5Cq1q5P}gv%lD<Wx5=D~Xsx@G571R1)B<zqY?c>mw&e3X>qj6Mu@<
+zn4%~4k<*3;vTwm}8Gr3eW6f5;+17IP6tpstABI9r*F>RfZKL@GfCq6p4nAFp!6wur
+z7Zl<ThRjEx6(^wEZqM!WH4G?>y;R0iC79Fr?IobwiJ4+Eq9+buP8MNdLV{zcF@2)&
+zr+Of-%K3U)dTzWzi&Z=~%k6gBge=(x!f03`VvNv9guki_e-)PaN*5u~&=WY02t8+p
+zM>`iLo0PZ)P1URvmOBQD1sD%lGVvsGBy6NW!+ty?<JDop7ZE<XEV>Hq&`&|{w8ef#
+zjKTKr5iHvB1#_{TQm`jNSrxs^D|!*N>Kc%b)Yf-4vc6N0GhPiQ#wd~t57&k4A4?tL
+zA~+|61Q3TI(Zh&H*RUfKLLk=9KdmE;rL&W>WgZ$wTq6=j_WfJSlGfL%$a7Z8eF^+b
+z$`@5+5&T*iKlgkbyq}BV_|W#3oSZJeJTiPpOR6p;I8oRUc5*Bg@}}V%Rj>qLFoV3&
+zGR02USVqMb8=Yp!iF&V?UD?;N$a`+oajD)jIzZ%+s5Ck$@uLF`G!x~c04g&|h8|!?
+zL@w2x+$@=u3bXM3xbsZqj6b#6hW{N&@dZKYaIjK}&GCkv^yckhF{A-DeCiSf3N<u6
+z9doZcM&?IB0z+^-!*|DW0a&ID(P=ZLIk0Dq&}_e3^Wgg}ppi|ll+w6JBxq;<!#gBi
+zFrRWDD)-%9Ete=9nG;H3RPOrw6(|svLtwdgD2$-Bj5ae`3Ysiu@+;rtU}Ek*3Zx-s
+zJnprbsr6NpjTVGZ4ReT(0(@vRG&X}}yXNUj#;*>xL#2;uXUP^W!PX&B{(?o5Gpy<9
+zt({-}2kDY0e;rbBrrTcb=RAp>k7j)y8evUa&z@x+<VO)9=MIFdxk8HY$*DhHCR-=I
+zmYY+!TRBNYhT({D#7w|HaZpcx7PZe*DyeNh$fax7n~AyaMSANT-s6=Jr)zz$uWvB!
+z4}Cw_^W)YM*hvE(pfaYZ^K5o@8{a4(e_x2WDGf9OLSyp~J-u<m?oR=)p6wyo_#Je|
+zl5;mQG29BM`QKdZoMlanm1a5C1kEz!-!FEd)%9XI{ne-aOnzCf54BYOU2W6m%{ONV
+z$*d0;lNTx`iHmY#7(0*E+{r&m<2`Lnq|^30ap6ZaKYcE~4JZ)T*wpxzOzqq;P7*Vu
+zktejCX{yU+mLN0Ht-cXk>$=XV^1b<FE^}5Wg>h1C#d?Kahp`Q;7H9K3M)T|K*5ub4
+z*iHMVPp3XDc*dlykd#VZ`==>v^zI60rUrBu&oCRWOA6=U17&-AmzeU&U22!t#B`ea
+z3M75j!w+ksYDJ)OxK3Iu>O!GQnU`+(QQn`Q##N|)xcJq1j_W6sMiL$W9X58%=F%#;
+zc-Q}ZnaI{u=)bP=h_7f@eXgi;cIAynA#$INnxcS?c}GiDO0(0eCJQrW?wd8Yg;ya6
+zgBZz8{jcWgsAE<s8r$?kL&wH{=}Ct&1{>s|9DX!>8j`YyqRHKcQsD`={_#h%M=#zp
+zcYVRcZ&}j;>W^j%xQk$G1xt!cHD(d<4;SG#>SjVUuwaJB%WJTE_)mm;lcnwoB80N)
+zwdZb3p_<bXDS;V890dX;j-PruZCBN-?*{5yW<sjYJ-4YCl~p>-)y;?b&5N6)5F9+J
+z0yQ}F=R9?D-S=r!HTQ8*U0b}+Z{U|^$w}zC7CFFgn3U#okp)dsoQI=KT8kse3j#<U
+zlcvd7EZ0Sm9{92byCXG|z^F*M5#IA7oedRG-NiN1+NtEGKIU5rfU&X}ik^nUq2mZM
+zUxLzbBfS<<AK!{{o_r~exK~4PsK9!xK7Pt~Qw2b&&b-V{Mya3QY;W=^9bm1>tHVpE
+z7~Au}Ee;}WrP<4CsDk?YIH_wgzbIlJOnCO74=N*FnNk<r3_LCU<<&I*(=+FlFskm$
+zH^K4UqSr+1g5Amyzr!9c)942noB4077E=h?-NV}7G?|*3QmaYJ4@NV8ddYqhmE*=-
+z48GRecQx?YP@|QtE$(6tXRPlq|4TE~RG9grrfEmf0VPm2uCj{Y+E~c~>gNRlX~nFD
+ze07G8qp<rPDDOD9vjb9k9XviY<tLTlvMxv9^yQnL6WdpXhu?3($!Aa-j|c3#tA;rW
+z527{_WYMaEZk`IUlTF{gf7NMPDAaCRXr9ziD`fW1_dBh8Vw@V2<nfL>X>6SrZT_A5
+zM3UPm=0(p)v#+Y2x?5MO49dvuv7uBf$ZyStvR6V7%#DfT_(Fv#qD>pZUJjAbEl5m<
+zydqfHp=`>|8)w)p^D)o_Y!<jK7>`!4cj6$LonOp2xMiD0E8TDVxUzaMCUJfvH-!<E
+zN+C!<cRG-DzA@_Q5P_sZgdcwu?76z*pymm+jRW%0X;X&G=oTdJG!_ZfJWe)$Iq7cO
+zNC^@%78fa?(cn0Tm+{j%;v~52cGnI(o1TP;4s<~a(|DQDRR&BBh0gehV51Y&?wQP?
+zNg^{LuzbVqq5M!1-@I@9sU>8Y7#JI20<B!nx&((TlGxMzbv({C`NJdm&;8&q|1c9p
+zzpO-@%6j!DPOF}P<}qvotF`Pc2Rz-!p|)6dzhQ;A1U01631{sPW35*Mcodlydlv#q
+z{G_G62p%Kb$`tf75t~LTl$N?*7mqz<_|1}OEl=EUlrHb1X3rtE`!ek|jbRSK)P`?z
+zJU~^D5ERJ1d+-ZHoj{T*)tJC7<kGj2EzBGXQ_a=L;SpNSGm+SkTrNcDP=h>@xLcM@
+zYq`x993cBVbWqalu1NUpMj$2S5~j#=j+iw!c}prZV)P4Jq^&sOWGEv<KiJ>LcLpK8
+zhOaS_SRQ^9*dV-uEETDnFhO2`gaFILh^-iwQ{Acp>0C^61AYgYMI6cwf0nQf3Z+Vb
+zi;SyjZG9Zj5x6XsX#?7mX?#(y7>n8hs3f2*Fkspf(Xr&gbQnTzcSEBe^rluxUmcRo
+zq3fiOS*}`Q;@%cKFvEm1*zuI1p|K74Os)CwBjYiT?gLKGu{yu4uK7rNKH=bdU?F56
+zn@R%_cCKNWcwnU>?Ao-`yRB3|lM>rd%9-g!?X%?&VT^ISnvYIdCgG9+e#MNXi|094
+zaFLIw!jTg%YCbBb1}IO-H`)FW1JYoEA2C6)pvEZd+&H<tgk<M0_wt-<jCLtXlKn{q
+zR)b=q5fQ~Jbz+%GrE|LfgaC~Be5b#_<ZCMYm6lVZc=HPhuhNQ<JKruMN?0^p5l_99
+z`C{$v8e3k99SOvN&<q<q#Sl6+C2FJgy;6q3k(=Mclp!@g-G_&Ws)&q^3(r3}8c4~n
+z1%a-K{KR;$qqaJ`qxYMl^)Nc0cT2dWeJK89biFo4n~y@Q$y>TN3Q4VReEL&G-N&z`
+zbGv^mq`;jR_9H!8O5~8&E#YJ<EzCl1or>9V9Zz@pF2lv@?6G^?;nas-YqNv&s_fYb
+z&vWsfoRlT}{2Uc>0;Q9~Hm|PkBWj}XVRScrA#}HVe5<?oJ)s{ea!UtOMJG9qmj3%*
+z5l;9)bS3k-t3he_(u;{w&ulR9{iO|4X2-L~P_`W7L=YYYU&mC0c#|BB@8aJ)qtxXU
+ztTLn2y^2(u8C04(^4js^sNuF+-c&Y!aJ1Xz@Z~t313g*oO8zsExY8k+^j#<*?c9KR
+zdKH1I2ib2i40XzkalG9gdi~5#AVt+i;F`7Q$3!qg_~amZ3(aTd=MBt)F3QziW&7gE
+zngfTNRjZTJ*pvf3jg8os4|w3#$I0ypZ$N1aq1MqPgSo>o`eD_%q23bGmA1E(d~Vx2
+zxWyeV`6(JVPGc*ZXAh^^&l+mGC~*6UlxsvZU@uptLZ3II`Rs<fv?ai*mf+tpO$!~<
+zyxO7-CJQ2N5^kQi2OEVuA~z$?;89SaN1l`S9Gcj@K6{{p<nNPj@8`wqflsY3SC{vR
+zUMU)&l#?fBUXBv~IU|dE>VOLNg4wq{o^SqH>|rJ-Bf#$Z+CQVjs)NglbNk93&f+sS
+zp@kP9`&5P|nBlZ}-IoozY_UN=NOHgG{{!pT=my19o9!>-%q)Z)T+Z9013V#T`PhQA
+zcw}uY{Q<Ejz@xKPDp1np?bt^-xe#a3xv|c(H+hzp>v`@HE0Xlgd42XX3E&+D5~QQ@
+zHQmj<T;jTD_uDX<j?Mck@Zy&uvUhWpSH14LKH@7ChW$Zig&52ydir<pU)|vU`?ci%
+E0bG6X-~a#s
 
 literal 15698
 zcmaL8Wl&r}w*@-D0D}+iFi5cA?l8CocL}aRgA-(M4-yCjcL)+RKyY_=cXtiJAK!Q1
@@ -25403,21 +25582,6 @@ z)Q^hvx0~{@URa}I?{Fe1-%U>y*$BHDaw|sGenaBui&1M0P6bK1`<EcSX)@OD7}<8O
 zt~m547Ue24eM`I~XLiIS%CJ@1Zs32rem2xV?g_Qu_J76_I%cJ?%)o1XQ_226dF}rJ
 DgHpq{
 
-diff --git a/apps/desktop/resources/tray-windows.svg b/apps/desktop/resources/tray-windows.svg
-new file mode 100644
-index 0000000000000000000000000000000000000000..db65b049a86a166e68d4c54184d2c8bd51ff8ddd
---- /dev/null
-+++ b/apps/desktop/resources/tray-windows.svg
-@@ -0,0 +1,8 @@
-+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
-+<g fill="#7B16E0" stroke="#7B16E0" stroke-width="3.6" stroke-linecap="round">
-+<line x1="12" y1="12" x2="6.7" y2="6.7"/><line x1="12" y1="12" x2="17.3" y2="6.7"/>
-+<line x1="12" y1="12" x2="6.7" y2="17.3"/><line x1="12" y1="12" x2="17.3" y2="17.3"/>
-+<circle cx="12" cy="12" r="4" stroke="none"/>
-+<circle cx="6.7" cy="6.7" r="3.3" stroke="none"/><circle cx="17.3" cy="6.7" r="3.3" stroke="none"/>
-+<circle cx="6.7" cy="17.3" r="3.3" stroke="none"/><circle cx="17.3" cy="17.3" r="3.3" stroke="none"/>
-+</g></svg>
-\ No newline at end of file
 diff --git a/apps/desktop/scripts/chrome-platform-package-source.ts b/apps/desktop/scripts/chrome-platform-package-source.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..9ffc70387fb3cc0d3e9ae691ffd58fe80c519344
@@ -26093,54 +26257,94 @@ index 26a1d34b1c149606738b4639981e1e712962a7dd..90f815511a8cb37aecaa45b92eb4807c
    if (target.platform === 'win32') {
      const [electron, primary] = await Promise.allSettled([prepareElectron(target), preparePrimary()])
 diff --git a/apps/desktop/scripts/render-tray-icon.ts b/apps/desktop/scripts/render-tray-icon.ts
-index 01bacdea5ecdfcf8b578aae95ae251a962964eac..be4c49c4c689bfbff5579c16a3d65a5191202f31 100644
+index 01bacdea5ecdfcf8b578aae95ae251a962964eac..899b5a13e7c2256387dc0836028b2b3db4742279 100644
 --- a/apps/desktop/scripts/render-tray-icon.ts
 +++ b/apps/desktop/scripts/render-tray-icon.ts
-@@ -1,5 +1,5 @@
+@@ -1,11 +1,12 @@
  /**
 - * Render the Windows tray icon with an enlarged whale from `resources/icon-windows.svg`.
-+ * Render the Windows tray icon from `resources/tray-windows.svg`.
++ * Render the Windows tray icon from the packaged desktop logo
++ * `resources/icon-windows.png`.
   *
   * The tray shows the icon at 16 logical pixels, so Windows picks one of the
-  * bundled bitmaps by display scale. Each size is rasterized from the vector
-@@ -18,12 +18,12 @@ export const TRAY_ICON_SIZES = [16, 20, 24, 32, 40, 48, 64] as const
+- * bundled bitmaps by display scale. Each size is rasterized from the vector
+- * source separately instead of downscaling one large bitmap, which keeps edges
+- * crisp at every scale. The committed `resources/tray-windows.ico` is the output;
+- * rerun `pnpm run render:tray-icon` in `apps/desktop` after changing the vector source.
++ * bundled bitmaps by display scale. Each size trims the logo's transparent
++ * padding and is rendered separately with a small optical margin. The committed
++ * `resources/tray-windows.ico` is the output; rerun
++ * `pnpm run render:tray-icon` in `apps/desktop` after changing the logo.
+  */
  
- /** Vector source and committed output of the tray icon. */
+ import { readFile, writeFile } from 'node:fs/promises'
+@@ -16,15 +17,14 @@ import sharp from 'sharp'
+ /** Bitmap edge lengths bundled in the tray icon: 16 px at 100 % through 400 % display scale. */
+ export const TRAY_ICON_SIZES = [16, 20, 24, 32, 40, 48, 64] as const
+ 
+-/** Vector source and committed output of the tray icon. */
++/** Desktop logo source and committed output of the tray icon. */
  export const TRAY_ICON_PATHS = {
 -  source: fileURLToPath(new URL('../resources/icon-windows.svg', import.meta.url)),
-+  source: fileURLToPath(new URL('../resources/tray-windows.svg', import.meta.url)),
++  source: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
    output: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)),
  } as const
  
 -/** Coordinate space of the vector source; sharp's SVG density is scaled against it. */
 -const SOURCE_EDGE = 1024
-+/** Coordinate space of the tray-only vector source; sharp's SVG density is scaled against it. */
-+const SOURCE_EDGE = 24
- const SOURCE_DENSITY = 72
+-const SOURCE_DENSITY = 72
++/** Share of the tray bitmap occupied by the logo's visible bounds. */
++const LOGO_SIZE_RATIO = 0.88
  const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
  const ICON_DIRECTORY_BYTES = 6
-@@ -93,19 +93,14 @@ export function unpackIco(ico: Buffer): IcoEntry[] {
+ const ICON_ENTRY_BYTES = 16
+@@ -92,21 +92,34 @@ export function unpackIco(ico: Buffer): IcoEntry[] {
+ }
  
  /**
-  * Rasterize the vector source at each tray size.
+- * Rasterize the vector source at each tray size.
 - * @param svg - SVG document with a 1024-unit square viewBox and a `tray-glyph` group.
-+ * @param svg - SVG document with a 24-unit square viewBox.
++ * Rasterize the desktop logo at each tray size.
++ * @param source - PNG desktop logo with transparent padding around the mark.
   * @param sizes - Bitmap edges to render.
   * @returns PNG entries in the given order.
   */
- export async function renderTrayIconEntries(svg: Buffer, sizes: readonly number[] = TRAY_ICON_SIZES): Promise<IcoEntry[]> {
+-export async function renderTrayIconEntries(svg: Buffer, sizes: readonly number[] = TRAY_ICON_SIZES): Promise<IcoEntry[]> {
 -  const source = svg.toString('utf8')
 -  const glyph = '<g id="tray-glyph"'
 -  if (!source.includes(glyph)) throw new Error('tray icon: SVG requires a tray-glyph group')
 -  // Scale around the application tile center, retaining its background and the whale's aspect ratio.
 -  const tray = Buffer.from(source.replace(glyph, `${glyph} transform="translate(552 544) scale(1.2) translate(-552 -544)"`))
-   return Promise.all(sizes.map(async size => ({
-     size,
+-  return Promise.all(sizes.map(async size => ({
+-    size,
 -    png: await sharp(tray, { density: SOURCE_DENSITY * size / SOURCE_EDGE }).resize(size, size).png().toBuffer(),
-+    png: await sharp(svg, { density: SOURCE_DENSITY * size / SOURCE_EDGE }).resize(size, size).png().toBuffer(),
-   })))
+-  })))
++export async function renderTrayIconEntries(source: Buffer, sizes: readonly number[] = TRAY_ICON_SIZES): Promise<IcoEntry[]> {
++  return Promise.all(sizes.map(async size => ({ size, png: await renderTrayBitmap(source, size) })))
++}
++
++async function renderTrayBitmap(source: Buffer, size: number): Promise<Buffer> {
++  const contentSize = Math.max(1, Math.round(size * LOGO_SIZE_RATIO))
++  const content = await sharp(source)
++    .trim({ threshold: 1 })
++    .resize(contentSize, contentSize, {
++      fit: 'contain',
++      background: { r: 0, g: 0, b: 0, alpha: 0 },
++    })
++    .png()
++    .toBuffer()
++  const offset = Math.floor((size - contentSize) / 2)
++  return sharp({
++    create: {
++      width: size,
++      height: size,
++      channels: 4,
++      background: { r: 0, g: 0, b: 0, alpha: 0 },
++    },
++  }).composite([{ input: content, left: offset, top: offset }]).png().toBuffer()
  }
  
+ function pngDimensions(png: Buffer): { width: number; height: number } {
 diff --git a/apps/desktop/scripts/smoke-packaged-runtime.ts b/apps/desktop/scripts/smoke-packaged-runtime.ts
 index 53c7a277d1556e341531a754bc94bf03923f6c16..94cfc4a2813b095359e8d0fccec19ef2c68bb8b8 100644
 --- a/apps/desktop/scripts/smoke-packaged-runtime.ts
@@ -27788,6 +27992,48 @@ index dc318c4424a645b0c18a6508aa49eaf574f53320..ca6988fbad6320d223fc6c5cda1ed1c5
  })
  
  describe('assertOfficeSkillsLoadable', () => {
+diff --git a/apps/desktop/tests/tray-icon.spec.ts b/apps/desktop/tests/tray-icon.spec.ts
+index 6247c13ce6b5e47be53a156553f43c3e6d153366..3060c7eabf5acbb65f8fbe65baacf1e2a81460fd 100644
+--- a/apps/desktop/tests/tray-icon.spec.ts
++++ b/apps/desktop/tests/tray-icon.spec.ts
+@@ -1,6 +1,7 @@
+ import { readFileSync } from 'node:fs'
++import sharp from 'sharp'
+ import { describe, expect, it } from 'vitest'
+-import { packIco, TRAY_ICON_PATHS, TRAY_ICON_SIZES, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
++import { packIco, renderTrayIconEntries, TRAY_ICON_PATHS, TRAY_ICON_SIZES, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
+ 
+ /** Smallest valid-looking PNG stream: signature plus an IHDR chunk declaring the given edge. */
+ function pngStub(width: number, height = width): Buffer {
+@@ -40,4 +41,28 @@ describe('tray icon packaging', () => {
+     expect(entries.map(entry => entry.size)).toEqual([...TRAY_ICON_SIZES])
+     for (const entry of entries) expect(entry.png.length).toBeGreaterThan(100)
+   })
++
++  it('renders the committed tray icon from the packaged desktop logo', async () => {
++    const expected = await renderTrayIconEntries(readFileSync(TRAY_ICON_PATHS.source))
++    const committed = unpackIco(readFileSync(TRAY_ICON_PATHS.output))
++    expect(committed.map(entry => entry.size)).toEqual(expected.map(entry => entry.size))
++    for (const [index, actual] of committed.entries()) {
++      const rendered = expected[index]
++      if (rendered === undefined) throw new Error(`missing rendered tray icon entry ${String(index)}`)
++      const [actualPixels, renderedPixels] = await Promise.all([
++        sharp(actual.png).raw().toBuffer(),
++        sharp(rendered.png).raw().toBuffer(),
++      ])
++      expect(actualPixels.length).toBe(renderedPixels.length)
++      expect(maxChannelDelta(actualPixels, renderedPixels)).toBeLessThanOrEqual(2)
++    }
++  })
+ })
++
++function maxChannelDelta(left: Buffer, right: Buffer): number {
++  let maximum = 0
++  for (let index = 0; index < left.length; index += 1) {
++    maximum = Math.max(maximum, Math.abs(left[index]! - right[index]!))
++  }
++  return maximum
++}
 diff --git a/apps/desktop/tests/tray.spec.ts b/apps/desktop/tests/tray.spec.ts
 index 11c3a48865919d6a53b6cb8a1f70c123ef2f0a63..db46808ed0ae5ecbe2a3cfb35f4cc5413fa64a90 100644
 --- a/apps/desktop/tests/tray.spec.ts

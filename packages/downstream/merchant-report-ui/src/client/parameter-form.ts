@@ -31,7 +31,12 @@ export type ParameterFieldValue = string | boolean | { readonly from: string; re
 export type ParameterFormState = Record<string, ParameterFieldValue>
 
 /** Local validation keys rendered through report-center copy. */
-export type ParameterErrorKey = 'required' | 'invalidJson' | 'invalidNumber'
+export type ParameterErrorKey =
+  | 'required'
+  | 'invalidJson'
+  | 'invalidNumber'
+  | 'dateIncomplete'
+  | 'dateOrder'
 
 /** Successful built parameters or field-local validation errors. */
 export type ParameterBuildResult =
@@ -89,8 +94,11 @@ export function validateParameterState(
     if (field.kind === 'dateRange') {
       const range = dateRange(value)
       if (range.from === '' || range.to === '') {
-        if (field.required) errors[field.key] = 'required'
+        if (field.required || range.from !== '' || range.to !== '') errors[field.key] = 'dateIncomplete'
         continue
+      }
+      if (range.from > range.to) {
+        errors[field.key] = 'dateOrder'
       }
       continue
     }

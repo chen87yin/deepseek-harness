@@ -54,10 +54,10 @@ index 0000000000000000000000000000000000000000..92d6ceaaeee1caa9eb0b8a1f2c88cec6
 +}
 diff --git a/apps/web/tests/report-center.e2e.ts b/apps/web/tests/report-center.e2e.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d19f9d43a
+index 0000000000000000000000000000000000000000..3897b89af31d667873ab309d58467003f2aaed76
 --- /dev/null
 +++ b/apps/web/tests/report-center.e2e.ts
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,348 @@
 +// Real-composition coverage for the merchant report Host and Client plugins.
 +import { createServer, type Server } from 'node:http'
 +import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -121,6 +121,32 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +            },
 +            sort_order: 10,
 +            selected,
++          }, {
++            id: 'report-2',
++            report_name: '百灵品牌特秀日报',
++            description: '按订单查看品牌特秀消耗',
++            parameter_schema: {
++              type: 'object',
++              required: ['date_period', 'keyword'],
++              properties: {
++                date_period: {
++                  type: 'object',
++                  title: '统计周期',
++                  required: ['from', 'to'],
++                  properties: {
++                    from: { type: 'string', format: 'date' },
++                    to: { type: 'string', format: 'date' },
++                  },
++                },
++                keyword: {
++                  type: 'string',
++                  title: '订单 ID',
++                  description: '例如 92362008',
++                },
++              },
++            },
++            sort_order: 20,
++            selected: true,
 +          }],
 +        })
 +        return
@@ -140,8 +166,13 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +              shop_name: '测试店铺',
 +              status: 'ENABLED',
 +              platform_accounts: [{ platform: 'TAOBAO' }],
++            }, {
++              shop_id: 'shop-2',
++              shop_name: '停用店铺',
++              status: 'DISABLED',
++              platform_accounts: [{ platform: 'DOUYIN' }],
 +            }],
-+            total: 1,
++            total: 2,
 +            page_number: 1,
 +            page_size: 10,
 +          },
@@ -171,7 +202,7 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +        send(200, {
 +          code: '00000',
 +          message: '成功',
-+          data: { records, total: records.length, page_number: 1, page_size: 20 },
++          data: { records, total: records.length, page_number: 1, page_size: 10 },
 +        })
 +        return
 +      }
@@ -238,6 +269,7 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +    })
 +    browser = await chromium.launch()
 +    page = await newEnglishPage(browser)
++    await page.setViewportSize({ width: 1280, height: 800 })
 +    tripwire = watchConsole(page)
 +    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
 +    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
@@ -250,26 +282,55 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +    await new Promise<void>((resolve) => { server?.close(() => { resolve() }) })
 +  })
 +
-+  it('selects, generates, refreshes, and exposes downloadable artifacts', async () => {
++  it('matches the report center design across catalog, schedule, generation, and run handoff', async () => {
 +    onTestFailed(() => saveFailureShot(page, 'web-e2e-report-center'))
 +    await page.getByRole('button', { name: 'Report center', exact: true }).click()
-+    const report = page.getByRole('button', { name: '周报', exact: true })
++    const report = page.getByRole('button', { name: 'View report details: 周报', exact: true })
 +    await report.waitFor()
-+    await expectReportContentCentered(page)
-+    await captureReportCenter(page, 'catalog-desktop-light')
-+    await report.click()
 +    const detail = page.getByLabel('Report details', { exact: true })
++    await detail.waitFor()
++    await expectReportContentCentered(page)
 +    await captureReportCenter(page, 'reports-desktop-light')
 +    const usage = detail.getByRole('switch', { name: 'Enable this report', exact: true })
 +    await usage.click()
-+    await expect.poll(() => detail.getByText('Enabled', { exact: true }).count()).toBe(1)
++    await expect.poll(() => detail.getByText('Enabled', { exact: true }).count()).toBe(2)
++    await captureReportCenter(page, 'report-enabled-desktop-light')
++    await detail.getByRole('button', { name: 'Close report details', exact: true }).click()
++    await captureReportCenter(page, 'catalog-desktop-light')
++
++    await page.getByRole('button', { name: 'Show create report options', exact: true }).click()
++    await page.getByRole('menuitem', { name: 'Schedule generation', exact: true }).click()
++    await page.getByRole('heading', { name: 'Set execution schedule', exact: true }).waitFor()
++    await page.getByRole('radio', { name: 'Weekly', exact: true }).waitFor()
++    await captureReportCenter(page, 'schedule-desktop-light')
++    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
++
++    await page.getByRole('button', { name: 'Create in chat: 周报', exact: true }).click()
++    const composer = page.locator('[data-composer-input][contenteditable="true"]').last()
++    await composer.waitFor({ timeout: 30_000 })
++    await expect.poll(() => composer.innerText()).toContain('Report: 周报 (ID: report-1)')
++    await captureReportCenter(page, 'chat-prompt-desktop-light')
++    expect(await composer.innerText()).toContain('- 取数周期 (required): date range (start, end)')
++    expect(await composer.innerText()).not.toContain('parameterSchema')
++    const activeSessionKey = await page.locator('[data-row-key^="session:"][aria-selected="true"]')
++      .first().getAttribute('data-row-key')
++    expect(activeSessionKey).not.toBeNull()
++    if (activeSessionKey === null) throw new Error('report center chat draft has no active session row')
++    await page.getByRole('button', { name: 'Report center', exact: true }).click()
++    await report.waitFor()
++    await detail.waitFor()
 +    await detail.getByRole('button', { name: 'Generate report', exact: true }).click()
++    await page.getByRole('heading', { name: 'Prepare this generation', exact: true }).waitFor()
 +    await page.getByRole('radio', { name: '测试店铺', exact: true }).check()
++    expect(await page.getByRole('radio', { name: '停用店铺', exact: true }).isDisabled()).toBe(true)
 +    await page.getByLabel('From', { exact: true }).fill('2026-12-01')
 +    await page.getByLabel('To', { exact: true }).fill('2026-12-07')
-+    await page.getByRole('button', { name: 'Generate', exact: true }).click()
++    const generationSummary = page.getByRole('status', { name: 'This generation', exact: true })
++    await expect.poll(() => generationSummary.innerText()).toContain('2026-12-01 to 2026-12-07')
++    await captureReportCenter(page, 'generate-desktop-light')
++    await page.getByRole('button', { name: 'Generate report', exact: true }).click()
 +    await page.getByLabel('Run details', { exact: true }).waitFor()
-+    expect(await page.getByRole('button', { name: 'Download', exact: true }).count()).toBe(3)
++    await expect.poll(() => page.getByRole('button', { name: /^Download /u }).count()).toBe(3)
 +    await captureReportCenter(page, 'run-detail-desktop-light')
 +    await page.emulateMedia({ colorScheme: 'dark' })
 +    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(true)
@@ -278,7 +339,16 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +    await page.getByRole('button', { name: 'Close run details', exact: true }).click()
 +    await page.getByRole('tab', { name: /^Reports / }).click()
 +    await captureReportCenter(page, 'catalog-narrow-dark')
++    const narrowList = page.getByRole('list', { name: 'Report catalog', exact: true })
++    const narrowCreate = page.getByRole('button', { name: 'Create in chat: 周报', exact: true })
++    await expect.poll(async () => {
++      const [listBox, buttonBox] = await Promise.all([narrowList.boundingBox(), narrowCreate.boundingBox()])
++      if (listBox === null || buttonBox === null) return false
++      return buttonBox.x >= listBox.x - 1
++        && buttonBox.x + buttonBox.width <= listBox.x + listBox.width + 1
++    }).toBe(true)
 +    await report.click()
++    await detail.waitFor()
 +    await expect.poll(() => page.evaluate(() =>
 +      document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 +    await captureReportCenter(page, 'reports-narrow-dark')
@@ -289,11 +359,25 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +    await captureReportCenter(page, 'generate-narrow-light')
 +    await page.setViewportSize({ width: 1280, height: 900 })
 +    await page.getByRole('tab', { name: /^Run history / }).click()
-+    await page.getByRole('row', { name: '周报', exact: true }).click()
++    const jobRow = page.getByRole('row', { name: '周报', exact: true })
++    await jobRow.waitFor()
++    await jobRow.click()
++    await page.getByLabel('Run details', { exact: true }).waitFor()
++    await expect.poll(() => page.getByRole('button', { name: 'Add to chat', exact: true }).count()).toBe(3)
 +    await page.getByRole('button', { name: 'Add to chat', exact: true }).first().click()
-+    await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(1)
-+    await expect.poll(() => page.locator('[title="report.html"]').count()).toBe(1)
++    await expect.poll(() => page.getByRole('button', { name: 'Added to chat', exact: true }).count()).toBe(1)
 +    await expect.poll(() => existsSync(join(scaffold.workspaceCwd, 'workspace', '.dsh', 'reports', 'report.html'))).toBe(true)
++    await page.getByRole('button', { name: 'Add all to chat', exact: true }).click()
++    await expect.poll(() => page.getByText('3 / 3 added', { exact: true }).count()).toBe(1)
++    await expect.poll(() => existsSync(join(scaffold.workspaceCwd, 'workspace', '.dsh', 'reports', 'data.md'))).toBe(true)
++    await expect.poll(() => existsSync(join(scaffold.workspaceCwd, 'workspace', '.dsh', 'reports', 'data.json'))).toBe(true)
++    const allAdded = page.getByRole('button', { name: 'All artifacts have been added to chat', exact: true })
++    expect(await allAdded.isDisabled()).toBe(true)
++    await page.locator(`[data-row-key="${activeSessionKey}"]`).click()
++    await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(1)
++    await expect.poll(() => page.locator('[title="report.html"]').count()).toBeGreaterThan(0)
++    await expect.poll(() => page.locator('[title="data.md"]').count()).toBeGreaterThan(0)
++    await expect.poll(() => page.locator('[title="data.json"]').count()).toBeGreaterThan(0)
 +    expect(tripwire.pageErrors).toEqual([])
 +  })
 +})
@@ -310,7 +394,7 @@ index 0000000000000000000000000000000000000000..9ef26628707d216dcce48e5dbef1b43d
 +
 +async function expectReportContentCentered(page: Page): Promise<void> {
 +  const section = page.getByTestId('report-center-page')
-+  const heading = page.getByRole('heading', { name: 'Report center', exact: true })
++  const heading = page.getByRole('heading', { name: /Report center/u })
 +  const content = heading.locator('xpath=../..')
 +  const [sectionBox, contentBox] = await Promise.all([
 +    section.boundingBox(),

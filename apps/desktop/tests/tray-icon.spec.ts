@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
+import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { packIco, TRAY_ICON_PATHS, TRAY_ICON_SIZES, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
+import { packIco, renderTrayIconEntries, TRAY_ICON_PATHS, TRAY_ICON_SIZES, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
 
 /** Smallest valid-looking PNG stream: signature plus an IHDR chunk declaring the given edge. */
 function pngStub(width: number, height = width): Buffer {
@@ -40,4 +41,28 @@ describe('tray icon packaging', () => {
     expect(entries.map(entry => entry.size)).toEqual([...TRAY_ICON_SIZES])
     for (const entry of entries) expect(entry.png.length).toBeGreaterThan(100)
   })
+
+  it('renders the committed tray icon from the packaged desktop logo', async () => {
+    const expected = await renderTrayIconEntries(readFileSync(TRAY_ICON_PATHS.source))
+    const committed = unpackIco(readFileSync(TRAY_ICON_PATHS.output))
+    expect(committed.map(entry => entry.size)).toEqual(expected.map(entry => entry.size))
+    for (const [index, actual] of committed.entries()) {
+      const rendered = expected[index]
+      if (rendered === undefined) throw new Error(`missing rendered tray icon entry ${String(index)}`)
+      const [actualPixels, renderedPixels] = await Promise.all([
+        sharp(actual.png).raw().toBuffer(),
+        sharp(rendered.png).raw().toBuffer(),
+      ])
+      expect(actualPixels.length).toBe(renderedPixels.length)
+      expect(maxChannelDelta(actualPixels, renderedPixels)).toBeLessThanOrEqual(2)
+    }
+  })
 })
+
+function maxChannelDelta(left: Buffer, right: Buffer): number {
+  let maximum = 0
+  for (let index = 0; index < left.length; index += 1) {
+    maximum = Math.max(maximum, Math.abs(left[index]! - right[index]!))
+  }
+  return maximum
+}

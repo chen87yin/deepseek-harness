@@ -2,7 +2,9 @@ import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   MerchantReport,
+  MerchantReportJob,
   MerchantReportJobAccepted,
+  MerchantReportJobDetail,
   MerchantReportResult,
   MerchantShop,
 } from '../src/types.ts'
@@ -34,10 +36,82 @@ const SHOP: MerchantShop = {
   platforms: ['online'],
 }
 
+const DATE_RANGE_REPORT: MerchantReport = {
+  id: 'weekly',
+  name: '店铺周报',
+  description: '每周店铺经营数据。',
+  parameterSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      date_period: {
+        type: 'object',
+        title: '取数周期',
+        required: ['from', 'to'],
+        properties: {
+          from: { type: 'string', format: 'date' },
+          to: { type: 'string', format: 'date' },
+        },
+      },
+    },
+    required: ['date_period'],
+  },
+  sortOrder: 2,
+  selected: true,
+}
+
+const MIXED_REPORT: MerchantReport = {
+  id: 'mixed',
+  name: 'Mixed report',
+  parameterSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      keyword: { type: 'string', title: 'Keyword' },
+      include_refund: { type: 'boolean', title: 'Include refund' },
+      limit: { type: 'integer', title: 'Limit' },
+      order_id: { type: 'string' },
+    },
+    required: [],
+  },
+  sortOrder: 3,
+  selected: true,
+}
+
 const ACCEPTED: MerchantReportJobAccepted = {
   taskId: 'job-1',
   status: 'QUEUED',
   createdAt: '2026-12-20T01:00:00.000Z',
+}
+
+const JOB_ROW: MerchantReportJob = {
+  id: 'job-1',
+  reportId: 'sales',
+  reportName: 'Daily sales',
+  status: 'FAILED',
+  errorCode: 'REPORT_TIMEOUT',
+  errorMessage: 'Report service timed out',
+  createdAt: '2026-12-20T01:00:00.000Z',
+  finishedAt: '2026-12-20T01:01:12.000Z',
+}
+
+const JOB_DETAIL: MerchantReportJobDetail = {
+  id: 'job-2',
+  reportId: 'sales',
+  reportName: 'Daily sales',
+  status: 'SUCCEEDED',
+  createdAt: '2026-12-20T02:00:00.000Z',
+  startedAt: '2026-12-20T02:00:05.000Z',
+  finishedAt: '2026-12-20T02:01:00.000Z',
+  parameterValues: { from: '2026-12-01' },
+  shopIds: ['shop-1'],
+  artifacts: [{
+    type: 'HTML',
+    fileName: 'report.html',
+    contentType: 'text/html',
+    sizeBytes: 1024,
+    downloadUrl: 'https://files.example/report.html',
+  }],
 }
 
 type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
@@ -50,6 +124,7 @@ interface CapturedTool {
 
 interface ApprovalCall {
   readonly toolName: string
+  readonly reason: string
   readonly displayReason: {
     readonly en: string
     readonly zh: string
@@ -102,8 +177,16 @@ function setup(options: {
   })
   const listReports = vi.fn(async () => ({ ok: true as const, value: options.reports ?? [REPORT] }))
   const listShops = vi.fn(async () => ({ ok: true as const, value: options.shops ?? [SHOP] }))
+  const listJobs = vi.fn<MerchantReportToolBackend['listJobs']>(async () => ({
+    ok: true,
+    value: { records: [], total: 0, pageNumber: 1, pageSize: 10 },
+  }))
+  const getJob = vi.fn<MerchantReportToolBackend['getJob']>(async () => ({
+    ok: true,
+    value: JOB_DETAIL,
+  }))
   const submitJob = vi.fn(async () => options.submitted ?? { ok: true as const, value: ACCEPTED })
-  const backend: MerchantReportToolBackend = { listReports, listShops, submitJob }
+  const backend: MerchantReportToolBackend = { listReports, listShops, listJobs, getJob, submitJob }
   const dispose = registerMerchantReportTools(ctx, backend, {
     preparedRequestTtlMs: options.ttlMs ?? 600_000,
     maxPreparedRequests: options.maxRequests ?? 20,
@@ -136,7 +219,18 @@ function setup(options: {
       },
     })
   }
-  return { approvalRequest, scheduleCreate, listReports, listShops, submitJob, call, definitions, dispose }
+  return {
+    approvalRequest,
+    scheduleCreate,
+    listReports,
+    listShops,
+    listJobs,
+    getJob,
+    submitJob,
+    call,
+    definitions,
+    dispose,
+  }
 }
 
 async function prepare(call: ReturnType<typeof setup>['call']) {
@@ -161,6 +255,105 @@ describe('merchant report model tools', () => {
         parameterSchema: REPORT.parameterSchema,
       }],
       shops: [{ id: SHOP.id, name: SHOP.name }],
+    })
+  })
+
+  it('lists report runs with status and pagination filters', async () => {
+    const { call, listJobs } = setup()
+    listJobs.mockResolvedValueOnce({
+      ok: true,
+      value: { records: [JOB_ROW], total: 7, pageNumber: 2, pageSize: 5 },
+    })
+
+    await expect(call('report_jobs', {
+      status: 'FAILED',
+      pageNumber: 2,
+      pageSize: 5,
+    })).resolves.toEqual({
+      records: [{
+        jobId: 'job-1',
+        reportId: 'sales',
+        reportName: 'Daily sales',
+        status: 'FAILED',
+        errorCode: 'REPORT_TIMEOUT',
+        errorMessage: 'Report service timed out',
+        createdAt: '2026-12-20T01:00:00.000Z',
+        finishedAt: '2026-12-20T01:01:12.000Z',
+      }],
+      total: 7,
+      pageNumber: 2,
+      pageSize: 5,
+    })
+    expect(listJobs).toHaveBeenCalledWith({ status: 'FAILED', pageNumber: 2, pageSize: 5 })
+  })
+
+  it('uses bounded defaults when listing report runs without filters', async () => {
+    const { call, listJobs } = setup()
+    await expect(call('report_jobs', {})).resolves.toEqual({
+      records: [],
+      total: 0,
+      pageNumber: 1,
+      pageSize: 10,
+    })
+    expect(listJobs).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 10 })
+  })
+
+  it('reads one report run with frozen inputs and artifact metadata', async () => {
+    const { call, getJob } = setup()
+    getJob.mockResolvedValueOnce({ ok: true, value: JOB_DETAIL })
+
+    await expect(call('report_job', { jobId: ' job-2 ' })).resolves.toEqual({
+      jobId: 'job-2',
+      reportId: 'sales',
+      reportName: 'Daily sales',
+      status: 'SUCCEEDED',
+      createdAt: '2026-12-20T02:00:00.000Z',
+      startedAt: '2026-12-20T02:00:05.000Z',
+      finishedAt: '2026-12-20T02:01:00.000Z',
+      parameters: { from: '2026-12-01' },
+      shopIds: ['shop-1'],
+      artifacts: [{
+        type: 'HTML',
+        fileName: 'report.html',
+        contentType: 'text/html',
+        sizeBytes: 1024,
+        downloadUrl: 'https://files.example/report.html',
+      }],
+    })
+    expect(getJob).toHaveBeenCalledWith('job-2')
+  })
+
+  it('rejects invalid run query arguments without calling the backend', async () => {
+    const { call, listJobs, getJob } = setup()
+    await expect(call('report_jobs', { pageNumber: 0 }))
+      .rejects.toMatchObject({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+    await expect(call('report_jobs', { pageSize: 101 }))
+      .rejects.toMatchObject({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+    await expect(call('report_job', { jobId: '   ' }))
+      .rejects.toMatchObject({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+    expect(listJobs).not.toHaveBeenCalled()
+    expect(getJob).not.toHaveBeenCalled()
+  })
+
+  it('surfaces run query failures with stable tool errors', async () => {
+    const { call, listJobs, getJob } = setup()
+    listJobs.mockResolvedValueOnce({
+      ok: false,
+      code: 'merchant-report/http-error',
+      message: 'backend unavailable',
+    })
+    getJob.mockResolvedValueOnce({
+      ok: false,
+      code: 'merchant-report/http-error',
+      message: 'missing',
+      status: 404,
+    })
+
+    await expect(call('report_jobs', {})).rejects.toMatchObject({
+      code: 'REPORT_SERVICE_UNAVAILABLE',
+    })
+    await expect(call('report_job', { jobId: 'job-9' })).rejects.toMatchObject({
+      code: 'REPORT_JOB_NOT_FOUND',
     })
   })
 
@@ -204,6 +397,53 @@ describe('merchant report model tools', () => {
     })
     await expect(call('report_generate', { requestId: prepared.requestId })).resolves.toEqual(ACCEPTED)
     expect(submitJob).toHaveBeenCalledOnce()
+  })
+
+  it('describes date ranges in readable approval text while keeping exact audit details', async () => {
+    const { approvalRequest, call } = setup({ reports: [DATE_RANGE_REPORT] })
+    const prepared = await call('report_prepare', {
+      reportId: DATE_RANGE_REPORT.id,
+      shopId: SHOP.id,
+      parameters: { date_period: { from: '2026-12-21', to: '2026-12-27' } },
+    }) as { readonly requestId: string }
+
+    await call('report_generate', { requestId: prepared.requestId })
+
+    const approval = approvalRequest.mock.calls[0]?.[0]
+    expect(approval?.displayReason.zh)
+      .toBe('确认生成报表“店铺周报”（店铺：Main shop）？取数周期：2026-12-21 至 2026-12-27')
+    expect(approval?.displayReason.en)
+      .toBe('Generate “店铺周报” for Main shop? 取数周期: 2026-12-21 to 2026-12-27')
+    expect(approval?.displayReason.zh).not.toContain('date_period')
+    expect(approval?.displayReason.zh).not.toContain('{"from"')
+    expect(approval?.displayReason.en).not.toContain('date_period')
+    expect(approval?.reason)
+      .toContain('{"date_period":{"from":"2026-12-21","to":"2026-12-27"}}')
+  })
+
+  it('formats scalar, boolean, and untitled parameters as readable approval text', async () => {
+    const { approvalRequest, call } = setup({ reports: [MIXED_REPORT] })
+    const prepared = await call('report_prepare', {
+      reportId: MIXED_REPORT.id,
+      shopId: SHOP.id,
+      parameters: {
+        keyword: '香水',
+        include_refund: true,
+        limit: 10,
+        order_id: 'A-1',
+      },
+    }) as { readonly requestId: string }
+
+    await call('report_generate', { requestId: prepared.requestId })
+
+    const approval = approvalRequest.mock.calls[0]?.[0]
+    expect(approval?.displayReason.zh).toBe(
+      '确认生成报表“Mixed report”（店铺：Main shop）？Keyword：香水；Include refund：是；Limit：10；order id：A-1',
+    )
+    expect(approval?.displayReason.en).toBe(
+      'Generate “Mixed report” for Main shop? Keyword: 香水; Include refund: Yes; Limit: 10; order id: A-1',
+    )
+    expect(approval?.displayReason.zh).not.toContain('order_id')
   })
 
   it('does not submit when the user rejects approval', async () => {
@@ -320,9 +560,14 @@ describe('merchant report model tools', () => {
     const dispose = registerMerchantReportTools(ctx, {
       listReports: vi.fn(async () => ({ ok: true as const, value: [REPORT] })),
       listShops: vi.fn(async () => ({ ok: true as const, value: [SHOP] })),
+      listJobs: vi.fn(async () => ({
+        ok: true as const,
+        value: { records: [], total: 0, pageNumber: 1, pageSize: 10 },
+      })),
+      getJob: vi.fn(async () => ({ ok: true as const, value: JOB_DETAIL })),
       submitJob: vi.fn(async () => ({ ok: true as const, value: ACCEPTED })),
     }, { preparedRequestTtlMs: 60_000, maxPreparedRequests: 2 })
-    expect(registered).toHaveBeenCalledTimes(4)
+    expect(registered).toHaveBeenCalledTimes(6)
     dispose()
   })
 })

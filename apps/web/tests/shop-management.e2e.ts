@@ -120,4 +120,29 @@ describe('web e2e: multi-shop configuration settings', () => {
     await assertSingleLine(addAccount)
     await zhPage.close()
   })
+
+  it('returns to the shop list after saving a new account', async () => {
+    const flowPage = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'en-US' })
+    const flowTripwire = watchConsole(flowPage)
+    await flowPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await flowPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    try {
+      const dialog = await openShopSection(flowPage, 'Light')
+      await dialog.getByRole('button', { name: 'Add account', exact: true }).click()
+      await dialog.getByRole('heading', { name: 'Add account', exact: true }).waitFor({ timeout: 15_000 })
+      await dialog.getByLabel('Shop name', { exact: true }).fill('南窗物香')
+      await dialog.getByLabel('Login account', { exact: true }).fill('login-account')
+      await dialog.getByLabel('Password', { exact: true }).fill('secret-value')
+      await dialog.getByRole('button', { name: 'Save account', exact: true }).click()
+
+      await expect.poll(() => dialog.getByText('南窗物香', { exact: true }).count(), { timeout: 15_000 }).toBe(1)
+      expect(await dialog.getByText('login-account', { exact: true }).count()).toBe(1)
+      expect(await dialog.getByRole('heading', { name: 'Add account', exact: true }).count()).toBe(0)
+      expect(await dialog.getByRole('button', { name: 'Add account', exact: true }).count()).toBe(1)
+      expect(flowTripwire.warnings).toEqual([])
+      expect(flowTripwire.pageErrors).toEqual([])
+    } finally {
+      await flowPage.close()
+    }
+  })
 })

@@ -90,4 +90,10 @@ describe('report detail', () => {
     detail()
     expect(screen.queryByText(en['detail.latestRun'])).toBeNull()
   })
+
+  it('shows the catalog position, requirement count, and shared-state note', () => {
+    detail({ position: 1, total: 2 })
+    expect(screen.getByText('01 / 02 · 1 ITEMS')).toBeTruthy()
+    expect(screen.getByText(en['detail.note'])).toBeTruthy()
+  })
 })

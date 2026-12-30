@@ -1,11 +1,12 @@
 /**
- * Render the Windows tray icon from `resources/tray-windows.svg`.
+ * Render the Windows tray icon from the packaged desktop logo
+ * `resources/icon-windows.png`.
  *
  * The tray shows the icon at 16 logical pixels, so Windows picks one of the
- * bundled bitmaps by display scale. Each size is rasterized from the vector
- * source separately instead of downscaling one large bitmap, which keeps edges
- * crisp at every scale. The committed `resources/tray-windows.ico` is the output;
- * rerun `pnpm run render:tray-icon` in `apps/desktop` after changing the vector source.
+ * bundled bitmaps by display scale. Each size trims the logo's transparent
+ * padding and is rendered separately with a small optical margin. The committed
+ * `resources/tray-windows.ico` is the output; rerun
+ * `pnpm run render:tray-icon` in `apps/desktop` after changing the logo.
  */
 
 import { readFile, writeFile } from 'node:fs/promises'
@@ -16,15 +17,14 @@ import sharp from 'sharp'
 /** Bitmap edge lengths bundled in the tray icon: 16 px at 100 % through 400 % display scale. */
 export const TRAY_ICON_SIZES = [16, 20, 24, 32, 40, 48, 64] as const
 
-/** Vector source and committed output of the tray icon. */
+/** Desktop logo source and committed output of the tray icon. */
 export const TRAY_ICON_PATHS = {
-  source: fileURLToPath(new URL('../resources/tray-windows.svg', import.meta.url)),
+  source: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
   output: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)),
 } as const
 
-/** Coordinate space of the tray-only vector source; sharp's SVG density is scaled against it. */
-const SOURCE_EDGE = 24
-const SOURCE_DENSITY = 72
+/** Share of the tray bitmap occupied by the logo's visible bounds. */
+const LOGO_SIZE_RATIO = 0.88
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const ICON_DIRECTORY_BYTES = 6
 const ICON_ENTRY_BYTES = 16
@@ -92,16 +92,34 @@ export function unpackIco(ico: Buffer): IcoEntry[] {
 }
 
 /**
- * Rasterize the vector source at each tray size.
- * @param svg - SVG document with a 24-unit square viewBox.
+ * Rasterize the desktop logo at each tray size.
+ * @param source - PNG desktop logo with transparent padding around the mark.
  * @param sizes - Bitmap edges to render.
  * @returns PNG entries in the given order.
  */
-export async function renderTrayIconEntries(svg: Buffer, sizes: readonly number[] = TRAY_ICON_SIZES): Promise<IcoEntry[]> {
-  return Promise.all(sizes.map(async size => ({
-    size,
-    png: await sharp(svg, { density: SOURCE_DENSITY * size / SOURCE_EDGE }).resize(size, size).png().toBuffer(),
-  })))
+export async function renderTrayIconEntries(source: Buffer, sizes: readonly number[] = TRAY_ICON_SIZES): Promise<IcoEntry[]> {
+  return Promise.all(sizes.map(async size => ({ size, png: await renderTrayBitmap(source, size) })))
+}
+
+async function renderTrayBitmap(source: Buffer, size: number): Promise<Buffer> {
+  const contentSize = Math.max(1, Math.round(size * LOGO_SIZE_RATIO))
+  const content = await sharp(source)
+    .trim({ threshold: 1 })
+    .resize(contentSize, contentSize, {
+      fit: 'contain',
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .png()
+    .toBuffer()
+  const offset = Math.floor((size - contentSize) / 2)
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  }).composite([{ input: content, left: offset, top: offset }]).png().toBuffer()
 }
 
 function pngDimensions(png: Buffer): { width: number; height: number } {

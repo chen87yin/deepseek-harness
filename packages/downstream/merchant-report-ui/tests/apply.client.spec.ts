@@ -1,5 +1,6 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { MerchantReport } from '@deepseek-ai/dsh-merchant-report/types'
 import { describe, expect, it, vi } from 'vitest'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { apply as applyLocale, inject as localeInject } from '@deepseek-ai/dsh-client-locale/client'
@@ -67,7 +68,7 @@ describe('report center plugin', () => {
       const injected = ctx.slots.entries('main')[0]?.inject?.()
       if (injected === undefined) throw new Error('missing report center actions')
       const actions = injected as {
-        onCreateByChat?: () => void
+        onCreateByChat?: (report?: MerchantReport) => void
         onCreateSchedule?: (request: object) => Promise<{ ok: boolean; scheduleId?: string }>
       }
       expect(actions.onCreateByChat).toBeTypeOf('function')
@@ -84,6 +85,38 @@ describe('report center plugin', () => {
       actions.onCreateByChat()
       expect(startSession).toHaveBeenLastCalledWith(undefined, {
         prompt: '请帮我创建一份报表。需求：',
+        whenDraftExists: 'append',
+      })
+      const report: MerchantReport = {
+        id: 'report-1',
+        name: '店铺周报',
+        description: '汇总经营数据',
+        parameterSchema: {
+          type: 'object',
+          required: ['date_period'],
+          properties: {
+            date_period: {
+              type: 'object',
+              title: '取数周期',
+              properties: {
+                from: { type: 'string', format: 'date' },
+                to: { type: 'string', format: 'date' },
+              },
+            },
+          },
+        },
+        sortOrder: 10,
+        selected: true,
+      }
+      actions.onCreateByChat(report)
+      expect(startSession).toHaveBeenLastCalledWith(undefined, {
+        prompt: [
+          '请通过对话帮我创建这份报表。请先向我确认缺失的店铺和参数。',
+          '报表：店铺周报（编号：report-1）',
+          '说明：汇总经营数据',
+          '参数：',
+          '- 取数周期（必填）：日期范围（开始、结束）',
+        ].join('\n'),
         whenDraftExists: 'append',
       })
       await expect(actions.onCreateSchedule({

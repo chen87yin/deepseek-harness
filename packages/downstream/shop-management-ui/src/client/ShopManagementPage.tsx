@@ -85,6 +85,12 @@ export function ShopManagementPage({
   const toggleFor = (shop: ShopRecord): boolean => toggles[shop.id] ?? shop.scheduledCollection
   const dirty = page.shops.some(shop => toggleFor(shop) !== shop.scheduledCollection)
 
+  const saveEditedShop = async (request: ShopSaveRequest): Promise<ShopRecord> => {
+    const saved = await saveShop(request)
+    if (request.id === undefined) setEditing(null)
+    return saved
+  }
+
   const saveAll = async (): Promise<void> => {
     setSaving(true)
     setError(false)
@@ -111,7 +117,7 @@ export function ShopManagementPage({
       <ShopEditor
         initial={editing === 'new' ? undefined : editing}
         t={t}
-        onSave={saveShop}
+        onSave={saveEditedShop}
         onClose={() => { setEditing(null) }}
       />
     )

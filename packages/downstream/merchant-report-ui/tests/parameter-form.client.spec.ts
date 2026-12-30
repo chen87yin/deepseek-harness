@@ -39,6 +39,12 @@ describe('report parameter form mapping', () => {
       ok: true,
       value: { date_period: { from: '2026-12-01', to: '2026-12-07' } },
     })
+    expect(validateParameterState(fields, {
+      date_period: { from: '2026-12-01', to: '' },
+    })).toEqual({ date_period: 'dateIncomplete' })
+    expect(validateParameterState(fields, {
+      date_period: { from: '2026-12-08', to: '2026-12-07' },
+    })).toEqual({ date_period: 'dateOrder' })
   })
 
   it('maps scalar, enum, and unknown schema nodes', () => {

@@ -1,12 +1,17 @@
-/** Report run history list with status filters and pagination. */
+/** Report run history table with status filters and pagination. */
 
 import { useCallback, type KeyboardEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, Pill, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  Button,
+  IconChevronLeftOutlineRegular,
+  IconChevronRightOutlineRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MerchantReportJob, MerchantReportJobStatus } from '@deepseek-ai/dsh-merchant-report/types'
+import { formatCopy, formatJobDurationLabel, formatReportJobTime } from './copy.ts'
 import type { ReportCenterCopyKey } from './locales.ts'
 import type { ReportJobsSnapshot } from './report-center-model.ts'
-import { formatJobTime, jobStatusKey, jobStatusTone } from './job-list.ts'
+import { jobStatusKey, jobStatusTone } from './job-list.ts'
 import css from './ReportCenterPage.module.css'
 
 /** Inputs for the report run list. */
@@ -30,7 +35,19 @@ const statuses = [
   ['CANCELED', 'status.canceled'],
 ] as const
 
-/** Render run status filters, rows, and page controls. */
+const toneClass = {
+  warning: css.stateWarning,
+  info: css.stateInfo,
+  success: css.stateSuccess,
+  danger: css.stateDanger,
+  neutral: css.stateNeutral,
+} as const
+
+/**
+ * Render run status filters, rows, and page controls.
+ * @param props - run snapshot, selection, and navigation callbacks.
+ * @returns the run-history list.
+ */
 export function JobList({
   t,
   jobs,
@@ -44,59 +61,82 @@ export function JobList({
   const hasNext = jobs.pageNumber < totalPages
   const previous = useCallback((): void => { onPageChange(jobs.pageNumber - 1) }, [jobs.pageNumber, onPageChange])
   const next = useCallback((): void => { onPageChange(jobs.pageNumber + 1) }, [jobs.pageNumber, onPageChange])
-  return <>
-    <div className={css.jobFilters} aria-label={t('tab.jobs')}>
-      {statuses.map(([value, key]) => <StatusFilter
-        key={value}
-        status={value}
-        label={t(key)}
-        active={(value === 'ALL' && status === undefined) || value === status}
-        onStatusChange={onStatusChange}
-      />)}
-    </div>
-    <table className={css.jobTable} aria-label={t('tab.jobs')}>
-      <thead>
-        <tr>
-          <th>{t('jobs.report')}</th>
-          <th>{t('jobs.createdAt')}</th>
-          <th>{t('jobs.status')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {jobs.records.map(job => <JobRow
-          key={job.id}
-          job={job}
-          t={t}
-          selected={selectedJobId === job.id}
-          onSelect={onSelect}
-        />)}
-      </tbody>
-    </table>
-    {jobs.phase === 'ready' && jobs.records.length === 0 && (
-      <div className={css.empty} role="status">{t('list.jobsEmpty')}</div>
-    )}
-    {totalPages > 1 && <div className={css.pagination}>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={jobs.pageNumber <= 1}
-        onClick={previous}
-      >
-        {t('jobs.previous')}
-      </Button>
-      <span className={css.muted}>{t('jobs.page')
-        .replace('{page}', String(jobs.pageNumber))
-        .replace('{pages}', String(totalPages))}</span>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!hasNext}
-        onClick={next}
-      >
-        {t('jobs.next')}
-      </Button>
-    </div>}
-  </>
+  const showEmpty = jobs.phase === 'ready' && jobs.records.length === 0
+  const emptyText = status === undefined
+    ? t('list.jobsEmpty')
+    : formatCopy(t, 'list.jobsEmptyFiltered', { status: t(jobStatusKey(status)) })
+  return (
+    <>
+      <div className={css.filters} role="group" aria-label={t('tab.jobs')}>
+        {statuses.map(([value, key]) => (
+          <StatusFilter
+            key={value}
+            status={value}
+            label={t(key)}
+            active={(value === 'ALL' && status === undefined) || value === status}
+            onStatusChange={onStatusChange}
+          />
+        ))}
+      </div>
+      <div className={css.tableWrap}>
+        <table className={css.table} aria-label={t('tab.jobs')}>
+          <thead>
+            <tr>
+              <th>{t('jobs.report')}</th>
+              <th>{t('jobs.createdAt')}</th>
+              <th>{t('jobs.duration')}</th>
+              <th>{t('jobs.status')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jobs.records.map(job => (
+              <JobRow
+                key={job.id}
+                job={job}
+                t={t}
+                selected={selectedJobId === job.id}
+                onSelect={onSelect}
+              />
+            ))}
+            {showEmpty && (
+              <tr className={css.emptyRow}>
+                <td colSpan={4}>{emptyText}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className={css.pager}>
+        <div className={css.pagerInfo} aria-live="polite">
+          <span>{formatCopy(t, 'jobs.total', { total: String(jobs.total) })}</span>
+          <span>{formatCopy(t, 'jobs.page', {
+            page: String(jobs.pageNumber),
+            pages: String(totalPages),
+          })}</span>
+        </div>
+        <div className={css.pagerButtons}>
+          <Button
+            variant="outline"
+            size="sm"
+            className={css.pagerButton}
+            aria-label={t('jobs.previous')}
+            icon={<IconChevronLeftOutlineRegular size={14} />}
+            disabled={jobs.pageNumber <= 1}
+            onClick={previous}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            className={css.pagerButton}
+            aria-label={t('jobs.next')}
+            icon={<IconChevronRightOutlineRegular size={14} />}
+            disabled={!hasNext}
+            onClick={next}
+          />
+        </div>
+      </div>
+    </>
+  )
 }
 
 function StatusFilter({ status, label, active, onStatusChange }: {
@@ -108,7 +148,16 @@ function StatusFilter({ status, label, active, onStatusChange }: {
   const select = useCallback((): void => {
     onStatusChange(status === 'ALL' ? undefined : status)
   }, [onStatusChange, status])
-  return <Pill active={active} onClick={select}>{label}</Pill>
+  return (
+    <button
+      type="button"
+      className={clsx(css.pill, active && css.pillActive)}
+      aria-pressed={active}
+      onClick={select}
+    >
+      {label}
+    </button>
+  )
 }
 
 function JobRow({ job, t, selected, onSelect }: {
@@ -124,23 +173,30 @@ function JobRow({ job, t, selected, onSelect }: {
     select()
   }, [select])
   const name = job.reportName ?? job.reportId
-  const submitted = formatJobTime(
-    job.createdAt,
-    t('jobs.timeMissing'),
-    document.documentElement.lang === '' ? undefined : document.documentElement.lang,
+  const locale = document.documentElement.lang === '' ? undefined : document.documentElement.lang
+  const submitted = formatReportJobTime(job.createdAt, t('jobs.timeMissing'), locale)
+  const duration = formatJobDurationLabel(job.createdAt, job.finishedAt, t)
+  return (
+    <tr
+      className={clsx(css.jobRow, selected && css.jobRowSelected)}
+      tabIndex={0}
+      aria-label={name}
+      aria-selected={selected}
+      onClick={select}
+      onKeyDown={keyDown}
+    >
+      <td><span className={css.jobName}>{name}</span></td>
+      <td><time dateTime={job.createdAt}>{submitted}</time></td>
+      <td>
+        <span className={clsx(css.duration, job.finishedAt === undefined && css.durationMissing)}>
+          {duration}
+        </span>
+      </td>
+      <td>
+        <span className={clsx(css.state, toneClass[jobStatusTone(job.status)])}>
+          {t(jobStatusKey(job.status))}
+        </span>
+      </td>
+    </tr>
   )
-  return <tr
-    className={clsx(css.jobRow, selected && css.jobRowSelected)}
-    tabIndex={0}
-    aria-label={name}
-    aria-expanded={selected}
-    onClick={select}
-    onKeyDown={keyDown}
-  >
-    <td>
-      <span className={css.jobName}>{name}</span>
-    </td>
-    <td><time dateTime={job.createdAt}>{submitted}</time></td>
-    <td><Tag tone={jobStatusTone(job.status)}>{t(jobStatusKey(job.status))}</Tag></td>
-  </tr>
 }

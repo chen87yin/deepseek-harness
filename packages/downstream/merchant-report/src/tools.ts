@@ -11,7 +11,11 @@ import type {} from '@deepseek-ai/dsh-user-approval'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type {
   MerchantReport,
+  MerchantReportJob,
   MerchantReportJobAccepted,
+  MerchantReportJobDetail,
+  MerchantReportJobListRequest,
+  MerchantReportJobPage,
   MerchantReportJsonObject,
   MerchantReportJsonValue,
   MerchantReportResult,
@@ -24,6 +28,7 @@ export type MerchantReportToolErrorCode =
   | 'REPORT_APPROVAL_CANCELLED'
   | 'REPORT_APPROVAL_REJECTED'
   | 'REPORT_APPROVAL_UNAVAILABLE'
+  | 'REPORT_JOB_NOT_FOUND'
   | 'REPORT_PARAMETERS_INVALID'
   | 'REPORT_PARAMETER_SCHEMA_INVALID'
   | 'REPORT_REQUEST_EXPIRED'
@@ -53,6 +58,10 @@ export interface MerchantReportToolBackend {
   listReports(): Promise<MerchantReportResult<readonly MerchantReport[]>>
   /** Load the tenant's shops. */
   listShops(): Promise<MerchantReportResult<readonly MerchantShop[]>>
+  /** Load one page of tenant report runs. */
+  listJobs(request: MerchantReportJobListRequest): Promise<MerchantReportResult<MerchantReportJobPage>>
+  /** Load one tenant report run with frozen inputs and artifacts. */
+  getJob(id: string): Promise<MerchantReportResult<MerchantReportJobDetail>>
   /** Submit one validated single-shop report request. */
   submitJob(request: MerchantReportSubmit): Promise<MerchantReportResult<MerchantReportJobAccepted>>
 }
@@ -127,6 +136,58 @@ const CATALOG_OUTPUT_SCHEMA = {
   properties: {
     reports: { type: 'array', required: true, items: REPORT_SCHEMA },
     shops: { type: 'array', required: true, items: SHOP_SCHEMA },
+  },
+} as const
+
+const JOB_STATUSES = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELED'] as const
+
+const JOB_SUMMARY_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    jobId: { type: 'string', required: true },
+    reportId: { type: 'string', required: true },
+    reportName: { type: 'string' },
+    status: { type: 'string', required: true, enum: JOB_STATUSES },
+    errorCode: { type: 'string' },
+    errorMessage: { type: 'string' },
+    createdAt: { type: 'string', required: true },
+    finishedAt: { type: 'string' },
+  },
+} as const
+
+const JOB_ARTIFACT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    type: { type: 'string', required: true, enum: ['HTML', 'MARKDOWN', 'JSON'] },
+    fileName: { type: 'string', required: true },
+    contentType: { type: 'string', required: true },
+    sizeBytes: { type: 'number', required: true },
+    downloadUrl: { type: 'string', required: true },
+  },
+} as const
+
+const JOBS_OUTPUT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    records: { type: 'array', required: true, items: JOB_SUMMARY_SCHEMA },
+    total: { type: 'integer', required: true },
+    pageNumber: { type: 'integer', required: true },
+    pageSize: { type: 'integer', required: true },
+  },
+} as const
+
+const JOB_DETAIL_OUTPUT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    ...JOB_SUMMARY_SCHEMA.properties,
+    parameters: { type: 'object', additionalProperties: true, required: true },
+    shopIds: { type: 'array', required: true, items: { type: 'string' } },
+    startedAt: { type: 'string' },
+    artifacts: { type: 'array', required: true, items: JOB_ARTIFACT_SCHEMA },
   },
 } as const
 
@@ -227,6 +288,72 @@ function requireResult<T>(
     'REPORT_SERVICE_UNAVAILABLE',
     `Could not ${action}: ${result.message}`,
   )
+}
+
+function requireJobDetail(
+  result: MerchantReportResult<MerchantReportJobDetail>,
+  jobId: string,
+): MerchantReportJobDetail {
+  if (result.ok) return result.value
+  if (result.status === 404) {
+    throw new MerchantReportToolError(
+      'REPORT_JOB_NOT_FOUND',
+      `Report run "${jobId}" was not found for this account. Use report_jobs to check available run IDs.`,
+    )
+  }
+  throw new MerchantReportToolError(
+    'REPORT_SERVICE_UNAVAILABLE',
+    `Could not load report run "${jobId}": ${result.message}`,
+  )
+}
+
+function jobPageArgument(
+  value: number | undefined,
+  field: 'pageNumber' | 'pageSize',
+  fallback: number,
+  max?: number,
+): number {
+  if (value === undefined) return fallback
+  const valid = Number.isInteger(value)
+    && value >= 1
+    && (max === undefined || value <= max)
+  if (!valid) {
+    throw new ToolArgsError([
+      max === undefined
+        ? `${field} must be a positive integer`
+        : `${field} must be an integer from 1 through ${String(max)}`,
+    ])
+  }
+  return value
+}
+
+function jobSummary(job: MerchantReportJob) {
+  return {
+    jobId: job.id,
+    reportId: job.reportId,
+    ...(job.reportName === undefined ? {} : { reportName: job.reportName }),
+    status: job.status,
+    ...(job.errorCode === undefined ? {} : { errorCode: job.errorCode }),
+    ...(job.errorMessage === undefined ? {} : { errorMessage: job.errorMessage }),
+    createdAt: job.createdAt,
+    ...(job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt }),
+  }
+}
+
+function jobDetail(job: MerchantReportJobDetail) {
+  return {
+    ...jobSummary(job),
+    parameters: mutableJsonObject(job.parameterValues),
+    shopIds: [...job.shopIds],
+    ...(job.startedAt === undefined ? {} : { startedAt: job.startedAt }),
+    artifacts: job.artifacts.map(artifact => ({
+      type: artifact.type,
+      fileName: artifact.fileName,
+      contentType: artifact.contentType,
+      sizeBytes: artifact.sizeBytes,
+      downloadUrl: artifact.downloadUrl,
+    })),
+  }
 }
 
 async function backendData(
@@ -334,17 +461,99 @@ function triggeredBySchedule(exec: ToolRunContext): boolean {
   return source.kind === 'schedule'
 }
 
+interface ApprovalParameterCopy {
+  readonly yes: string
+  readonly no: string
+  readonly none: string
+  readonly listSeparator: string
+  readonly rangeSeparator: string
+  readonly keyValueSeparator: string
+  readonly entrySeparator: string
+}
+
+const APPROVAL_PARAMETER_COPY: { readonly en: ApprovalParameterCopy; readonly zh: ApprovalParameterCopy } = {
+  en: {
+    yes: 'Yes',
+    no: 'No',
+    none: 'None',
+    listSeparator: ', ',
+    rangeSeparator: ' to ',
+    keyValueSeparator: ': ',
+    entrySeparator: '; ',
+  },
+  zh: {
+    yes: '是',
+    no: '否',
+    none: '无',
+    listSeparator: '、',
+    rangeSeparator: ' 至 ',
+    keyValueSeparator: '：',
+    entrySeparator: '；',
+  },
+}
+
+const MAX_APPROVAL_DISPLAY_LENGTH = 600
+
+function approvalJsonObject(value: MerchantReportJsonValue | undefined): MerchantReportJsonObject | undefined {
+  if (value === undefined || value === null || typeof value !== 'object' || jsonArray(value)) return undefined
+  return value
+}
+
+function approvalParameterLabel(key: string, schema: MerchantReportJsonObject | undefined): string {
+  const title = schema?.title
+  if (typeof title === 'string' && title.trim() !== '') return title.trim()
+  return key.replace(/[_-]+/gu, ' ').trim() || key
+}
+
+function approvalParameterValue(value: MerchantReportJsonValue, copy: ApprovalParameterCopy): string {
+  if (value === null) return copy.none
+  if (typeof value === 'boolean') return value ? copy.yes : copy.no
+  if (typeof value === 'string' || typeof value === 'number') return String(value)
+  if (jsonArray(value)) return value.map(item => approvalParameterValue(item, copy)).join(copy.listSeparator)
+  const from = value.from
+  const to = value.to
+  if (typeof from === 'string' && typeof to === 'string' && Object.keys(value).length === 2) {
+    return `${from}${copy.rangeSeparator}${to}`
+  }
+  return JSON.stringify(value)
+}
+
+function approvalParameterSummary(
+  report: MerchantReport,
+  parameters: MerchantReportJsonObject,
+  copy: ApprovalParameterCopy,
+): string {
+  const root = approvalJsonObject(report.parameterSchema)
+  const properties = approvalJsonObject(root?.properties)
+  const entries = Object.entries(parameters)
+  return entries.map(([key, value]) => {
+    const schema = properties !== undefined && Object.hasOwn(properties, key)
+      ? approvalJsonObject(properties[key])
+      : undefined
+    const label = approvalParameterLabel(key, schema)
+    return `${label}${copy.keyValueSeparator}${approvalParameterValue(value, copy)}`
+  }).join(copy.entrySeparator)
+}
+
+function limitedApprovalDisplay(text: string): string {
+  if (text.length <= MAX_APPROVAL_DISPLAY_LENGTH) return text
+  return `${text.slice(0, MAX_APPROVAL_DISPLAY_LENGTH - 1)}…`
+}
+
 function approvalText(report: MerchantReport, shop: MerchantShop, parameters: MerchantReportJsonObject): {
   readonly reason: string
   readonly displayReason: { readonly en: string; readonly zh: string }
 } {
   const compact = JSON.stringify(parameters)
-  const parameterText = compact.length <= 600 ? compact : `${compact.slice(0, 599)}…`
+  const enSummary = approvalParameterSummary(report, parameters, APPROVAL_PARAMETER_COPY.en)
+  const zhSummary = approvalParameterSummary(report, parameters, APPROVAL_PARAMETER_COPY.zh)
+  let en = `Generate “${report.name}” for ${shop.name}?`
+  if (enSummary !== '') en = `${en} ${enSummary}`
   return {
     reason: `Generate merchant report "${report.name}" (${report.id}) for shop "${shop.name}" (${shop.id}) with parameters ${compact}`,
     displayReason: {
-      en: `Generate “${report.name}” for ${shop.name}? Parameters: ${parameterText}`,
-      zh: `确认生成报表“${report.name}”（店铺：${shop.name}）？参数：${parameterText}`,
+      en: limitedApprovalDisplay(en),
+      zh: limitedApprovalDisplay(`确认生成报表“${report.name}”（店铺：${shop.name}）？${zhSummary}`),
     },
   }
 }
@@ -434,6 +643,78 @@ export function registerMerchantReportTools(
         }
       },
       presentCall: () => ({ card: 'generic', title: 'Find merchant reports', kind: 'read' }),
+    })),
+    ctx.tools.register(defineTool({
+      name: 'report_jobs',
+      description: 'List merchant report runs for this account, newest first. This read-only query returns current status, timestamps, and failure details for each run. Use it when the user asks for recent runs or current task status, optionally filtering by exact status. This is how to observe a task after report_generate; report_generate only returns the original submission receipt and does not refresh status. Call on demand and do not poll automatically.',
+      parameters: {
+        status: {
+          type: 'string',
+          enum: JOB_STATUSES,
+          description: 'Optional exact run status filter.',
+        },
+        pageNumber: {
+          type: 'integer',
+          description: 'Optional one-based page number; defaults to 1.',
+        },
+        pageSize: {
+          type: 'integer',
+          description: 'Optional page size from 1 through 100; defaults to 10.',
+        },
+      },
+      output: { schema: JOBS_OUTPUT_SCHEMA, render: jsonText },
+      isConcurrencySafe: () => true,
+      async execute(args, exec) {
+        const request: MerchantReportJobListRequest = {
+          ...(args.status === undefined ? {} : { status: args.status }),
+          pageNumber: jobPageArgument(args.pageNumber, 'pageNumber', 1),
+          pageSize: jobPageArgument(args.pageSize, 'pageSize', 10, 100),
+        }
+        const result = await withAbort(backend.listJobs(request), exec.signal)
+        exec.signal.throwIfAborted()
+        const page = requireResult(result, 'load report runs')
+        return {
+          records: page.records.map(jobSummary),
+          total: page.total,
+          pageNumber: page.pageNumber,
+          pageSize: page.pageSize,
+        }
+      },
+      presentCall: args => ({
+        card: 'generic',
+        title: 'List merchant report runs',
+        kind: 'read',
+        rawInput: {
+          ...(args.status === undefined ? {} : { status: args.status }),
+          ...(args.pageNumber === undefined ? {} : { pageNumber: args.pageNumber }),
+          ...(args.pageSize === undefined ? {} : { pageSize: args.pageSize }),
+        },
+      }),
+    })),
+    ctx.tools.register(defineTool({
+      name: 'report_job',
+      description: 'Read one merchant report run by job ID, including current status, frozen parameters, shop IDs, failure details, timestamps, and downloadable artifact metadata. Use the jobId from report_jobs or the taskId returned by report_generate. This is the supported way to refresh one submitted task; report_generate only returns its original acceptance receipt. Call on demand and do not poll automatically.',
+      parameters: {
+        jobId: {
+          type: 'string',
+          required: true,
+          description: 'Run ID from report_jobs or taskId returned by report_generate.',
+        },
+      },
+      output: { schema: JOB_DETAIL_OUTPUT_SCHEMA, render: jsonText },
+      isConcurrencySafe: () => true,
+      async execute(args, exec) {
+        const jobId = nonEmptyId(args.jobId, 'jobId')
+        const result = await withAbort(backend.getJob(jobId), exec.signal)
+        exec.signal.throwIfAborted()
+        return jobDetail(requireJobDetail(result, jobId))
+      },
+      presentCall: args => ({
+        card: 'generic',
+        title: 'Read merchant report run',
+        kind: 'read',
+        rawInput: args.jobId,
+      }),
     })),
     ctx.tools.register(defineTool({
       name: 'report_schedule',
@@ -573,7 +854,7 @@ export function registerMerchantReportTools(
     })),
     ctx.tools.register(defineTool({
       name: 'report_generate',
-      description: 'Create the exact report request validated by report_prepare in this conversation. In an interactive turn, calling this tool displays the app confirmation prompt for the exact prepared request; do not claim creation until the call succeeds. A request prepared and submitted during a scheduled message is already authorized by the scheduled task and submits without another prompt. Reuse the same requestId only to retry an uncertain submission; it returns the original task instead of creating a duplicate. Never change report, shop, or parameters after preparing.',
+      description: 'Create the exact report request validated by report_prepare in this conversation. In an interactive turn, calling this tool displays the app confirmation prompt for the exact prepared request; do not claim creation until the call succeeds. A request prepared and submitted during a scheduled message is already authorized by the scheduled task and submits without another prompt. Reuse the same requestId only to retry an uncertain submission; it returns the original task instead of creating a duplicate. This tool only returns the acceptance receipt and does not refresh run status; call report_jobs or report_job to query current status and artifacts. Never change report, shop, or parameters after preparing.',
       parameters: {
         requestId: { type: 'string', required: true, description: 'requestId returned by report_prepare in this conversation.' },
       },

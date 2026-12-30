@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用本包加载商户报表、管理租户选择、运行或定时生成报表、检查产物，并将产物落地以供对话引用。Host 注册 `report_catalog`、`report_schedule`、`report_prepare` 和 `report_generate`，让对话选择一个已启用报表和店铺、校验参数、创建循环任务、确认立即请求并幂等提交。企业 Token 只保留在 Host，结果均经过类型化校验。循环存储归 Schedule 服务所有，RPA 执行不属于本包。
+使用本包加载商户报表、管理租户选择、运行或定时生成报表、检查产物，并将产物落地以供对话引用。Host 注册 `report_catalog`、`report_jobs`、`report_job`、`report_schedule`、`report_prepare` 和 `report_generate`，让对话选择一个已启用报表和店铺、校验参数、查询运行状态与产物、创建循环任务、确认立即请求并幂等提交。企业 Token 只保留在 Host，结果均经过类型化校验。循环存储归 Schedule 服务所有，RPA 执行不属于本包。
 
 ## 目录
 
@@ -48,7 +48,7 @@ API origin 必须与企业账号 issuer origin 一致，Host 才能解析并刷�
 
 Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTTP 401 时使用刷新后的 Token 重试一次。它拒绝超过 2 MiB 的响应正文，并用 Zod 校验每个接受的载荷。报表样例按 `sort_order` 升序返回；外部 snake_case 字段会映射为 Remote 可序列化的 JSON 数据。产物落地会重新读取任务详情，下载权威 HTTP(S) 产物地址，并写入 Session 工作目录下的 `.dsh/reports`。预期 API 失败以类型化结果返回，不会逃逸为传输异常。
 
-模型工具只暴露后端 `selected` 标志已为租户启用的报表，以及状态为 `ENABLED` 的店铺。`report_schedule` 校验相同的精确报表、单一店铺、参数对象、本地时间、重复方式和 IANA 时区，再通过 Schedule 服务创建一个 `new_once` 任务，其指令要求在每次触发时准备并提交该报表。`report_prepare` 使用 Ajv 按报表 JSON Schema 校验传入参数对象，并在与会话绑定的 `requestId` 下保存精确的单店铺请求。`report_generate` 提交前重新读取目录，通过交互式审批服务确认该精确请求，并在重试时复用同一个幂等键。成功结果会按相同 `requestId` 保留，因此重复调用返回原任务，不会创建第二个任务。
+模型工具只暴露后端 `selected` 标志已为租户启用的报表，以及状态为 `ENABLED` 的店铺。`report_jobs` 把 `listJobs` 的有界分页结果映射为当前运行摘要，`report_job` 把单个 `getJob` 详情映射为冻结参数、店铺标识、失败原因和产物元数据；两者都是只读且并发安全。`report_schedule` 校验相同的精确报表、单一店铺、参数对象、本地时间、重复方式和 IANA 时区，再通过 Schedule 服务创建一个 `new_once` 任务，其指令要求在每次触发时准备并提交该报表。`report_prepare` 使用 Ajv 按报表 JSON Schema 校验传入参数对象，并在与会话绑定的 `requestId` 下保存精确的单店铺请求。`report_generate` 提交前重新读取目录，通过交互式审批服务确认该精确请求，并在重试时复用同一个幂等键。成功结果会按相同 `requestId` 保留，因此重复调用返回原提交回执，不会创建第二个任务，也不会刷新状态。展示给用户的审批提示会按参数 Schema 标题和可读值（例如日期范围）归纳参数，而审批原因仍保留精确序列化参数以便审计。
 
 </details>
 
@@ -62,15 +62,15 @@ Host 服务为目标 origin 解析 Token，发送一次认证请求，并在 HTT
 <a id="model-experience"></a>
 ## 模型体验
 
-### `report_catalog`、`report_schedule`、`report_prepare` 和 `report_generate` 工具
+### `report_catalog`、`report_jobs`、`report_job`、`report_schedule`、`report_prepare` 和 `report_generate` 工具
 
 #### 模型看到什么
 
-四个工具的生成 Schema。`report_catalog` 返回已启用报表及其 JSON 参数 Schema 和已启用店铺。`report_schedule` 返回已创建任务的 ID、标题、下次执行时间及每日或每周重复方式。`report_prepare` 返回短期 `requestId` 及精确的报表、店铺和参数。`report_generate` 返回已接受任务的 `taskId`、`QUEUED` 状态和创建时间。工具说明要求使用精确报表和单一店铺、创建定时任务前取得用户授权、交互提交前取得用户确认，并为每次新运行重新准备。
+六个工具的生成 Schema。`report_catalog` 返回已启用报表及其 JSON 参数 Schema 和已启用店铺。`report_jobs` 返回一页支持可选状态筛选的运行摘要，包含当前状态、时间戳和失败字段。`report_job` 返回单条运行的当前状态、冻结参数、店铺 ID、失败原因和产物元数据。`report_schedule` 返回已创建任务的 ID、标题、下次执行时间及每日或每周重复方式。`report_prepare` 返回短期 `requestId` 及精确的报表、店铺和参数。`report_generate` 返回已接受任务的 `taskId`、`QUEUED` 状态和创建时间。工具说明要求使用精确报表和单一店铺、创建定时任务前取得用户授权、交互提交前取得用户确认、为每次新运行重新准备，并通过 `report_jobs` 或 `report_job` 按需查询状态而不是自动轮询。
 
 #### Token 影响
 
-只要挂载商户报表服务，四个工具 Schema 就会在对应 Agent 作用域中消耗提示词 Token。每次调用都会把参数和规范 JSON 结果追加到模型历史。
+只要挂载商户报表服务，六个工具 Schema 就会在对应 Agent 作用域中消耗提示词 Token。每次调用都会把参数和规范 JSON 结果追加到模型历史。
 
 #### KV Cache 影响
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -28,6 +28,12 @@ const zh = {
   'page.unsavedChanges': '有未保存修改',
   'page.collectionFailed': '无法开始采集，请重试。',
   'editor.cancel': '取消',
+  'editor.title.create': '新增账号',
+  'editor.shopName': '店铺名',
+  'editor.loginAccount': '登录账号',
+  'editor.password': '密码',
+  'editor.save': '保存账号',
+  'editor.saveFailed': '保存失败，请重试。',
   'status.logged-in': '已登录',
   'status.login-required': '未登录',
   'status.unavailable': '无法检测',
@@ -127,6 +133,47 @@ describe('ShopManagementPage', () => {
     render(<ShopManagementPage {...props(state(), { startCollection })} />)
     await userEvent.setup().click(screen.getByRole('button', { name: '立即采集' }))
     expect(await screen.findByText('无法开始采集，请重试。')).toBeTruthy()
+  })
+
+  it('returns to the shop list after saving a new account', async () => {
+    const saveShop = vi.fn(async () => ({
+      ...state().shops[0]!,
+      id: 'shop-2',
+      shopName: '南窗物香',
+      loginAccount: 'login-account',
+    }))
+    render(<ShopManagementPage {...props(state(), { saveShop })} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '新增账号' }))
+    await user.type(screen.getByLabelText('店铺名'), '南窗物香')
+    await user.type(screen.getByLabelText('登录账号'), 'login-account')
+    await user.type(screen.getByLabelText('密码'), 'secret-value')
+    await user.click(screen.getByRole('button', { name: '保存账号' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: '新增账号' })).toBeNull()
+    })
+    expect(screen.getByRole('button', { name: '新增账号' })).toBeTruthy()
+    expect(screen.getByText('测试店铺')).toBeTruthy()
+    expect(saveShop).toHaveBeenCalledWith(expect.objectContaining({
+      shopName: '南窗物香',
+      loginAccount: 'login-account',
+      password: 'secret-value',
+    }))
+  })
+
+  it('keeps the editor open and reports failure when saving a new account fails', async () => {
+    const saveShop = vi.fn(async () => { throw new Error('save failed') })
+    render(<ShopManagementPage {...props(state(), { saveShop })} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '新增账号' }))
+    await user.type(screen.getByLabelText('店铺名'), '南窗物香')
+    await user.type(screen.getByLabelText('登录账号'), 'login-account')
+    await user.type(screen.getByLabelText('密码'), 'secret-value')
+    await user.click(screen.getByRole('button', { name: '保存账号' }))
+
+    expect(await screen.findByText('保存失败，请重试。')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '新增账号' })).toBeTruthy()
   })
 
   it('does not re-enter when the projection supplies a new enter function', () => {

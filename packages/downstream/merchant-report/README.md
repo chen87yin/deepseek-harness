@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to load merchant reports, manage tenant selection, run or schedule reports, inspect artifacts, and materialize artifacts for conversation references. The Host registers `report_catalog`, `report_schedule`, `report_prepare`, and `report_generate` so a conversation can select one enabled report and shop, validate parameters, create recurring tasks, confirm immediate requests, and submit idempotently. Enterprise tokens stay in the Host; results are typed and validated. Recurring storage belongs to the Schedule service, and RPA execution remains outside this package.
+Use this package to load merchant reports, manage tenant selection, run or schedule reports, inspect artifacts, and materialize artifacts for conversation references. The Host registers `report_catalog`, `report_jobs`, `report_job`, `report_schedule`, `report_prepare`, and `report_generate` so a conversation can select one enabled report and shop, validate parameters, query run status and artifacts, create recurring tasks, confirm immediate requests, and submit idempotently. Enterprise tokens stay in the Host; results are typed and validated. Recurring storage belongs to the Schedule service, and RPA execution remains outside this package.
 
 ## Table of Contents
 
@@ -48,7 +48,7 @@ Catalog and generation require `enterpriseAccount` and `tools`. Interactive mode
 
 The Host service resolves a token for the configured origin, sends one authenticated request, and retries one HTTP 401 with a renewed token. It rejects response bodies above 2 MiB and validates every accepted payload with Zod. Report samples are returned in ascending `sort_order`; external snake-case fields become Remote-safe JSON data. Artifact materialization reloads the job detail, downloads the authoritative HTTP(S) artifact URL, and writes it under `.dsh/reports` in the Session working directory. Expected API failures remain typed results rather than escaping as transport failures.
 
-The model tools expose only reports whose backend `selected` flag enables them for the tenant and shops whose status is `ENABLED`. `report_schedule` validates the same exact report, single shop, parameter object, local time, recurrence, and IANA time zone, then creates a `new_once` task through the Schedule service with an instruction that prepares and submits that report at every occurrence. `report_prepare` validates the supplied parameter object against the report's JSON Schema with Ajv and stores the exact single-shop request under a session-bound `requestId`. `report_generate` re-reads the catalog before submission, asks the interactive approval service for that exact request, and reuses the same idempotency key for retries. A successful result is retained for the same `requestId`, so a repeated call returns the original task instead of creating another job.
+The model tools expose only reports whose backend `selected` flag enables them for the tenant and shops whose status is `ENABLED`. `report_jobs` maps a bounded page of `listJobs` results to current run summaries, and `report_job` maps one `getJob` detail with frozen parameters, shop identities, failure details, and artifact metadata; both are read-only and concurrency-safe. `report_schedule` validates the same exact report, single shop, parameter object, local time, recurrence, and IANA time zone, then creates a `new_once` task through the Schedule service with an instruction that prepares and submits that report at every occurrence. `report_prepare` validates the supplied parameter object against the report's JSON Schema with Ajv and stores the exact single-shop request under a session-bound `requestId`. `report_generate` re-reads the catalog before submission, asks the interactive approval service for that exact request, and reuses the same idempotency key for retries. A successful result is retained for the same `requestId`, so a repeated call returns the original acceptance receipt instead of creating another job or refreshing its status. The approval prompt shown to the user summarizes parameters with their schema titles and readable values such as date ranges, while the approval reason keeps the exact serialized parameters for auditing.
 
 </details>
 
@@ -62,15 +62,15 @@ The model tools expose only reports whose backend `selected` flag enables them f
 <a id="model-experience"></a>
 ## Model Experience
 
-### `report_catalog`, `report_schedule`, `report_prepare`, and `report_generate`
+### `report_catalog`, `report_jobs`, `report_job`, `report_schedule`, `report_prepare`, and `report_generate`
 
 #### What the model sees
 
-The generated schemas for the four tools. `report_catalog` returns enabled reports with their JSON parameter schemas and enabled shops. `report_schedule` returns the created schedule ID, title, next occurrence, and daily or weekly recurrence. `report_prepare` returns a short-lived `requestId` plus the exact report, shop, and parameters. `report_generate` returns the accepted `taskId`, `QUEUED` status, and creation time. The model instructions require an exact report and single shop, user authorization before creating a schedule, user confirmation for interactive submission, and a fresh preparation for every new run.
+The generated schemas for the six tools. `report_catalog` returns enabled reports with their JSON parameter schemas and enabled shops. `report_jobs` returns one page of run summaries with optional status filtering, including current status, timestamps, and failure fields. `report_job` returns one run's current status, frozen parameters, shop IDs, failure details, and artifact metadata. `report_schedule` returns the created schedule ID, title, next occurrence, and daily or weekly recurrence. `report_prepare` returns a short-lived `requestId` plus the exact report, shop, and parameters. `report_generate` returns the accepted `taskId`, `QUEUED` status, and creation time. The model instructions require an exact report and single shop, user authorization before creating a schedule, user confirmation for interactive submission, a fresh preparation for every new run, and on-demand status queries through `report_jobs` or `report_job` without automatic polling.
 
 #### Token effect
 
-The four tool schemas consume prompt tokens in every Agent scope where the merchant report service is mounted. Each invoked tool appends its arguments and canonical JSON result to model history.
+The six tool schemas consume prompt tokens in every Agent scope where the merchant report service is mounted. Each invoked tool appends its arguments and canonical JSON result to model history.
 
 #### KV Cache effect
 

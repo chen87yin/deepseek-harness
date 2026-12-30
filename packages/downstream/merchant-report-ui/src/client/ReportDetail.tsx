@@ -1,19 +1,21 @@
-/** Right-hand detail panel for one report sample. */
+/** Right-hand detail sheet for one report definition. */
 
 import type { ReactNode } from 'react'
+import clsx from 'clsx'
 import {
   Button,
-  IconChevronLeftOutlineRegular,
+  IconChevronRightOutlineRegular,
+  IconCloseOutlineRegular,
   Switch,
-  Tag,
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MerchantReport } from '@deepseek-ai/dsh-merchant-report/types'
+import { formatCopy, parameterKindKey } from './copy.ts'
 import type { ReportCenterCopyKey } from './locales.ts'
 import { parameterFields } from './parameter-form.ts'
 import css from './ReportCenterPage.module.css'
 
-/** Inputs for the report detail panel. */
+/** Inputs for the report detail sheet. */
 export interface ReportDetailProps {
   readonly report: MerchantReport
   readonly t: (key: ReportCenterCopyKey) => string
@@ -21,9 +23,15 @@ export interface ReportDetailProps {
   readonly onToggleUsed: (selected: boolean) => void
   readonly onGenerate: () => void
   readonly onClose: () => void
+  readonly position?: number | undefined
+  readonly total?: number | undefined
 }
 
-/** Render report metadata, shared usage state, and generation entry. */
+/**
+ * Render one report's metadata, shared enable state, requirements, and generation entry.
+ * @param props - report definition, localized copy, and actions.
+ * @returns the report detail sheet.
+ */
 export function ReportDetail({
   report,
   t,
@@ -31,69 +39,100 @@ export function ReportDetail({
   onToggleUsed,
   onGenerate,
   onClose,
+  position = 1,
+  total = 1,
 }: ReportDetailProps): ReactNode {
   const parameters = parameterFields(report.parameterSchema)
+  const enabled = report.selected
+  const positionText = String(position).padStart(2, '0')
+  const totalText = String(total).padStart(2, '0')
   return (
-    <aside className={css.detail} aria-label={t('detail.title')}>
-      <div className={css.detailHeader}>
-        <div className={css.detailTitleGroup}>
-          <h2>{report.name}</h2>
-          {report.description !== undefined && <p>{report.description}</p>}
+    <aside className={css.sheet} aria-label={t('detail.title')}>
+      <header className={css.sheetHead}>
+        <div>
+          <div className={css.sheetEyebrow}>
+            <span>{t('detail.eyebrow')}</span>
+            <b>{t('detail.eyebrowMicro')}</b>
+          </div>
+          <div className={css.sheetTitleline}>
+            <h2 className={css.sheetTitle}>{report.name}</h2>
+            <span className={clsx(css.tag, enabled ? css.tagOn : css.tagOff)}>
+              {t(enabled ? 'status.used' : 'status.unused')}
+            </span>
+          </div>
+          {report.description !== undefined && <p className={css.sheetDesc}>{report.description}</p>}
         </div>
         <Tooltip label={t('detail.close')} side="bottom" portal>
           <Button
             variant="ghost"
             size="sm"
-            className={css.closeDetail}
+            className={css.iconButton}
             aria-label={t('detail.close')}
-            icon={<IconChevronLeftOutlineRegular size={16} />}
+            icon={<IconCloseOutlineRegular size={16} />}
             onClick={onClose}
           />
         </Tooltip>
-      </div>
+      </header>
 
-      <div className={css.usageLine}>
-        <div>
-          <strong>{t(report.selected ? 'status.used' : 'status.unused')}</strong>
-          <span>{t(report.selected ? 'detail.usedHint' : 'detail.unusedHint')}</span>
-        </div>
-        <Switch
-          checked={report.selected}
-          disabled={pending}
-          label={t('detail.useReport')}
-          onChange={onToggleUsed}
-        />
-      </div>
-
-      <div className={css.detailSection}>
-        <span className={css.sectionLabel}>{t('detail.requirements')}</span>
-        <dl className={css.requirementList}>
-          <div className={css.requirementRow}>
-            <dt>{t('form.shops')}</dt>
-            <dd>{t('detail.shopRequirement')}</dd>
+      <div className={css.sheetBody}>
+        <section className={clsx(css.enable, !enabled && css.enableOff)}>
+          <div>
+            <strong>{t(enabled ? 'status.used' : 'status.unused')}</strong>
+            <p>{t(enabled ? 'detail.usedHint' : 'detail.unusedHint')}</p>
           </div>
-          {parameters.map(field => <div key={field.key} className={css.requirementRow}>
-            <dt>{field.label}</dt>
-            <dd>
-              {field.description !== undefined && <span>{field.description}</span>}
-              <Tag tone={field.required ? 'warning' : 'neutral'}>
-                {t(field.required ? 'detail.required' : 'detail.optional')}
-              </Tag>
-            </dd>
-          </div>)}
-        </dl>
+          <Switch
+            checked={enabled}
+            disabled={pending}
+            label={t('detail.useReport')}
+            onChange={onToggleUsed}
+          />
+        </section>
+
+        <section className={css.requires} aria-label={t('detail.requirements')}>
+          <div className={css.requiresHead}>
+            <h3>{t('detail.requirements')}</h3>
+            <span>{formatCopy(t, 'detail.items', {
+              position: positionText,
+              total: totalText,
+              count: String(parameters.length + 1),
+            })}</span>
+          </div>
+          <dl className={css.reqList}>
+            <div className={css.reqRow}>
+              <dt>{t('form.shops')}</dt>
+              <dd>{t('detail.shopRequirement')}</dd>
+              <span />
+            </div>
+            {parameters.map(field => (
+              <div key={field.key} className={css.reqRow}>
+                <dt>{field.label}</dt>
+                <dd>
+                  {t(parameterKindKey(field.kind))}
+                  {field.description !== undefined && <span className={css.reqHint}>{field.description}</span>}
+                </dd>
+                <span className={clsx(css.tag, field.required ? css.tagRequired : css.tagOff)}>
+                  {t(field.required ? 'detail.required' : 'detail.optional')}
+                </span>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <p className={css.sheetNote}>{t('detail.note')}</p>
       </div>
 
-      <div className={css.detailActions}>
+      <footer className={clsx(css.sheetFoot, css.sheetFootStack)}>
         <Button
           variant="primary"
-          disabled={!report.selected || pending}
+          className={css.wideButton}
+          disabled={!enabled || pending}
           onClick={onGenerate}
         >
           {t('detail.generate')}
+          <IconChevronRightOutlineRegular size={14} />
         </Button>
-        {!report.selected && <span className={css.muted}>{t('detail.useFirst')}</span>}
-      </div>
+        {!enabled && <p className={css.footnote}>{t('detail.useFirst')}</p>}
+      </footer>
     </aside>
   )
 }

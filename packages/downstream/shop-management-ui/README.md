@@ -32,7 +32,7 @@ Mount the package beside the shop-management Host service, locale, settings shel
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The page model loads state, login status, and Chrome once on entry and keeps statuses only in page memory. Password input is component-local and excluded from the model snapshot. All product copy is locale-owned.
+The page model loads state, login status, and Chrome once on entry and keeps statuses only in page memory. Password input is component-local and excluded from the model snapshot. Saving a new account reloads the page state and returns to the shop list. All product copy is locale-owned.
 
 </details>
 

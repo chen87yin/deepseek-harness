@@ -1,15 +1,29 @@
 /** Report-specific scheduling sheet over the existing Host Schedule service. */
 
-import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode, type SyntheticEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Ref,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react'
+import clsx from 'clsx'
 import {
   Button,
-  Checkbox,
-  IconChevronDownOutlineRegular,
+  IconClockOutlineRegular,
+  IconCloseOutlineRegular,
+  IconCopyOutlineRegular,
   Input,
-  Menu,
+  Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MerchantReport, MerchantShop } from '@deepseek-ai/dsh-merchant-report/types'
 import type { ScheduleCreateRequest } from '@deepseek-ai/dsh-schedule/client'
+import { formatCopy, parameterFormSummaryValue } from './copy.ts'
 import type { ReportCenterCopyKey } from './locales.ts'
 import {
   buildParameterValues,
@@ -28,131 +42,161 @@ import {
 import css from './ReportCenterPage.module.css'
 
 const WEEKDAYS = [
-  [1, 'schedule.weekday.mon'],
-  [2, 'schedule.weekday.tue'],
-  [3, 'schedule.weekday.wed'],
-  [4, 'schedule.weekday.thu'],
-  [5, 'schedule.weekday.fri'],
-  [6, 'schedule.weekday.sat'],
-  [7, 'schedule.weekday.sun'],
-] as const satisfies readonly (readonly [number, ReportCenterCopyKey])[]
+  [1, 'schedule.weekday.mon', 'schedule.weekdayShort.mon'],
+  [2, 'schedule.weekday.tue', 'schedule.weekdayShort.tue'],
+  [3, 'schedule.weekday.wed', 'schedule.weekdayShort.wed'],
+  [4, 'schedule.weekday.thu', 'schedule.weekdayShort.thu'],
+  [5, 'schedule.weekday.fri', 'schedule.weekdayShort.fri'],
+  [6, 'schedule.weekday.sat', 'schedule.weekdayShort.sat'],
+  [7, 'schedule.weekday.sun', 'schedule.weekdayShort.sun'],
+] as const satisfies readonly (readonly [number, ReportCenterCopyKey, ReportCenterCopyKey])[]
+
+interface ScheduleParameterState {
+  readonly reportId: string | undefined
+  readonly values: ParameterFormState
+  readonly errors: Readonly<Record<string, ParameterErrorKey>>
+}
 
 /** Inputs for the report scheduling sheet. */
 export interface ScheduleReportProps {
-  /** Complete report catalog; only enabled reports can be scheduled. */
-  readonly reports: readonly MerchantReport[]
+  /** Selected enabled report, or undefined when the catalog has no enabled report. */
+  readonly report?: MerchantReport | undefined
   /** Complete shop catalog; only enabled shops can be selected. */
   readonly shops: readonly MerchantShop[]
-  /** Selected report from the page, when it is enabled. */
-  readonly initialReportId?: string | undefined
   readonly t: (key: ReportCenterCopyKey) => string
   readonly onSubmit: (request: ScheduleCreateRequest) => Promise<ReportScheduleOutcome>
   readonly onCancel: () => void
   readonly onCreated?: (() => void) | undefined
 }
 
-/** Render report, one-shop, parameter, and recurrence controls for one scheduled report. */
+/**
+ * Render shop, parameter, and recurrence controls for one scheduled report.
+ * @param props - selected report, shops, localized copy, and save actions.
+ * @returns the scheduling sheet.
+ */
 export function ScheduleReport({
-  reports,
+  report,
   shops,
-  initialReportId,
   t,
   onSubmit,
   onCancel,
   onCreated,
 }: ScheduleReportProps): ReactNode {
-  const enabledReports = useMemo(() => reports.filter(report => report.selected), [reports])
-  const initialReport = enabledReports.find(report => report.id === initialReportId)
-  const [selectedReportId, setSelectedReportId] = useState<string | undefined>(initialReport?.id)
+  const fields = useMemo(
+    () => report === undefined ? [] : parameterFields(report.parameterSchema),
+    [report],
+  )
+  const shopGroup = useId()
+  const frequencyName = useId()
+  const frequencyLabelId = useId()
+  const shopsStepId = useId()
+  const parametersStepId = useId()
+  const timingStepId = useId()
+  const firstEnabledShopRef = useRef<HTMLInputElement>(null)
+  const timeRef = useRef<HTMLInputElement>(null)
+  const firstWeekdayRef = useRef<HTMLInputElement>(null)
+  const firstEnabledShopId = shops.find(shop => shop.status === 'ENABLED')?.id
   const [selectedShopId, setSelectedShopId] = useState<string>()
-  const report = enabledReports.find(item => item.id === selectedReportId)
-  const fields = useMemo(() => report === undefined ? [] : parameterFields(report.parameterSchema), [report])
-  const [values, setValues] = useState<ParameterFormState>(() =>
-    initialReport === undefined ? {} : initialParameterState(parameterFields(initialReport.parameterSchema)))
-  const [errors, setErrors] = useState<Readonly<Record<string, ParameterErrorKey>>>({})
-  const [reportError, setReportError] = useState(false)
-  const [shopError, setShopError] = useState(false)
-  const [frequency, setFrequency] = useState<ReportScheduleFrequency>('daily')
-  const [frequencyOpen, setFrequencyOpen] = useState(false)
+  const [parameterState, setParameterState] = useState<ScheduleParameterState>(() => ({
+    reportId: report?.id,
+    values: initialParameterState(fields),
+    errors: {},
+  }))
+  const activeParameterState: ScheduleParameterState = parameterState.reportId === report?.id
+    ? parameterState
+    : { reportId: report?.id, values: initialParameterState(fields), errors: {} }
+  const values = activeParameterState.values
+  const errors = activeParameterState.errors
+  const [frequency, setFrequency] = useState<ReportScheduleFrequency>('weekly')
   const [time, setTime] = useState('09:00')
   const [weekdays, setWeekdays] = useState<readonly number[]>([1])
-  const [scheduleError, setScheduleError] = useState<string>()
+  const [shopError, setShopError] = useState(false)
+  const [timeError, setTimeError] = useState(false)
+  const [weekdayError, setWeekdayError] = useState(false)
   const [submitError, setSubmitError] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
-  const resetResult = useCallback((): void => {
-    setErrors({})
-    setReportError(false)
-    setShopError(false)
-    setScheduleError(undefined)
+  useEffect(() => {
+    if (parameterState.reportId === report?.id) return
+    setParameterState({ reportId: report?.id, values: initialParameterState(fields), errors: {} })
+  }, [fields, parameterState.reportId, report?.id])
+
+  const clearSubmitError = useCallback((): void => {
     setSubmitError(undefined)
   }, [])
 
-  const selectReport = useCallback((id: string): void => {
-    const next = enabledReports.find(item => item.id === id)
-    setSelectedReportId(id)
-    setValues(next === undefined ? {} : initialParameterState(parameterFields(next.parameterSchema)))
-    resetResult()
-  }, [enabledReports, resetResult])
-
   const selectShop = useCallback((id: string): void => {
     setSelectedShopId(id)
-    resetResult()
-  }, [resetResult])
+    setShopError(false)
+    clearSubmitError()
+  }, [clearSubmitError])
 
   const changeParameter = useCallback((key: string, value: ParameterFormState[string]): void => {
-    setValues(current => ({ ...current, [key]: value }))
-    resetResult()
-  }, [resetResult])
+    setParameterState((current) => {
+      const base = current.reportId === report?.id
+        ? current
+        : { reportId: report?.id, values: initialParameterState(fields), errors: {} }
+      return {
+        reportId: base.reportId,
+        values: { ...base.values, [key]: value },
+        errors: {},
+      }
+    })
+    clearSubmitError()
+  }, [clearSubmitError, fields, report?.id])
 
   const changeTime = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     setTime(event.target.value)
-    resetResult()
-  }, [resetResult])
+    setTimeError(false)
+    clearSubmitError()
+  }, [clearSubmitError])
 
-  const selectFrequency = useCallback((value: string): void => {
-    setFrequency(value === 'weekly' ? 'weekly' : 'daily')
-    setFrequencyOpen(false)
-    resetResult()
-  }, [resetResult])
-  const closeFrequency = useCallback((): void => { setFrequencyOpen(false) }, [])
-  const toggleFrequency = useCallback((): void => { setFrequencyOpen(current => !current) }, [])
+  const selectFrequency = useCallback((value: ReportScheduleFrequency): void => {
+    setFrequency(value)
+    setWeekdayError(false)
+    clearSubmitError()
+  }, [clearSubmitError])
 
   const changeWeekday = useCallback((day: number, checked: boolean): void => {
     setWeekdays(current => checked
       ? [...new Set([...current, day])].sort((left, right) => left - right)
       : current.filter(value => value !== day))
-    resetResult()
-  }, [resetResult])
+    setWeekdayError(false)
+    clearSubmitError()
+  }, [clearSubmitError])
 
   const submit = useCallback((event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    if (submitting) return
-    const built = report === undefined ? undefined : buildParameterValues(fields, values)
+    if (submitting || report === undefined) return
+    const built = buildParameterValues(fields, values)
+    const enabledShop = selectedShopId === undefined
+      ? undefined
+      : shops.find(shop => shop.id === selectedShopId && shop.status === 'ENABLED')
+    const missingShop = enabledShop === undefined
     const invalidTime = !validScheduleTime(time)
     const missingWeekday = frequency === 'weekly' && weekdays.length === 0
-    setReportError(report === undefined)
-    setShopError(selectedShopId === undefined)
-    if (built !== undefined && !built.ok) setErrors(built.errors)
-    setScheduleError(invalidTime ? 'time' : missingWeekday ? 'weekday' : undefined)
-    if (report === undefined || selectedShopId === undefined || built === undefined || !built.ok || invalidTime || missingWeekday) {
-      return
+    setShopError(missingShop)
+    setTimeError(invalidTime)
+    setWeekdayError(missingWeekday)
+    if (!built.ok) {
+      setParameterState({ reportId: report.id, values: { ...values }, errors: built.errors })
     }
-    const shop = shops.find(item => item.id === selectedShopId && item.status === 'ENABLED')
-    if (shop === undefined) {
-      setShopError(true)
+    if (missingShop || !built.ok || invalidTime || missingWeekday) {
+      if (missingShop) firstEnabledShopRef.current?.focus()
+      else if (invalidTime) timeRef.current?.focus()
+      else if (missingWeekday) firstWeekdayRef.current?.focus()
       return
     }
     const request = buildScheduledReportRequest({
       report,
-      shop,
+      shop: enabledShop,
       parameters: built.value,
       timing: { frequency, time, weekdays, timeZone },
-      title: `${t('schedule.taskTitle')} · ${report.name} · ${shop.name}`,
+      title: `${t('schedule.taskTitle')} · ${report.name} · ${enabledShop.name}`,
     })
     setSubmitting(true)
-    setSubmitError(undefined)
+    clearSubmitError()
     void onSubmit(request).then((result) => {
       if (result.ok) {
         onCreated?.()
@@ -161,179 +205,293 @@ export function ScheduleReport({
       setSubmitError(result.message)
     }).finally(() => { setSubmitting(false) })
   }, [
-    fields, frequency, onCreated, onSubmit, report, selectedShopId, shops, submitting, t, time, timeZone, values, weekdays,
+    clearSubmitError,
+    fields,
+    frequency,
+    onCreated,
+    onSubmit,
+    report,
+    selectedShopId,
+    shops,
+    submitting,
+    t,
+    time,
+    timeZone,
+    values,
+    weekdays,
   ])
 
-  const frequencyLabel = t(frequency === 'daily' ? 'schedule.daily' : 'schedule.weekly')
   const selectedShop = shops.find(shop => shop.id === selectedShopId)
-  const timingText = frequency === 'daily'
-    ? `${frequencyLabel} ${time}`
-    : `${frequencyLabel} ${weekdays.map(day => t(weekdayKey(day))).join(t('schedule.weekdaySeparator'))} ${time}`
-  const summaryParts = [
-    ...report === undefined ? [] : [report.name],
-    ...selectedShop === undefined ? [] : [selectedShop.name],
-    timingText,
-    timeZone,
-  ]
+  const parameterSummary = fields.map((field) => {
+    const value = parameterFormSummaryValue(field, values[field.key], t)
+    return formatCopy(t, 'schedule.parameterPair', {
+      label: field.label,
+      value: value ?? t('form.summary.parameterMissing'),
+    })
+  }).join(t('schedule.parameterSeparator'))
+  const weekdayText = [...weekdays]
+    .sort((left, right) => left - right)
+    .map(day => t(weekdayKey(day)))
+    .join(t('schedule.weekdaySeparator'))
+  const executionText = frequency === 'daily'
+    ? formatCopy(t, 'schedule.summaryDaily', { time, timeZone })
+    : formatCopy(t, 'schedule.summaryWeekly', {
+      days: weekdayText === '' ? t('schedule.weekdayMissing') : weekdayText,
+      time,
+      timeZone,
+    })
 
   return (
-    <aside className={css.detail} aria-label={t('schedule.title')}>
-      <div className={css.detailHeader}>
-        <div className={css.detailTitleGroup}>
-          <h2>{t('schedule.title')}</h2>
-          <p>{t('schedule.description')}</p>
+    <aside className={clsx(css.sheet, css.sheetSchedule)} aria-label={t('schedule.title')}>
+      <header className={css.sheetHead}>
+        <div>
+          <div className={css.sheetEyebrow}>
+            <span>{t('schedule.eyebrow')}</span>
+            <b>{t('schedule.eyebrowMicro')}</b>
+          </div>
+          <h2 className={css.sheetTitle}>{t('schedule.title')}</h2>
+          <p className={css.sheetDesc}>
+            {report === undefined
+              ? t('schedule.descriptionEmpty')
+              : formatCopy(t, 'schedule.description', { report: report.name })}
+          </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={onCancel}>{t('form.cancel')}</Button>
-      </div>
-
-      <form className={css.form} onSubmit={submit}>
-        <fieldset className={css.fieldGroup} disabled={submitting}>
-          <legend className={css.sectionLabel}>{t('schedule.report')}</legend>
-          <div className={css.reportChoiceList}>
-            {enabledReports.map(item => <label
-              key={item.id}
-              className={item.id === selectedReportId
-                ? `${css.reportChoice} ${css.shopOptionSelected}`
-                : css.reportChoice}
-            >
-              <input
-                className={css.shopRadio}
-                type="radio"
-                name="scheduled-report"
-                value={item.id}
-                aria-label={item.name}
-                checked={item.id === selectedReportId}
-                onChange={() => { selectReport(item.id) }}
-              />
-              <span className={css.reportChoiceText}>
-                <span className={css.reportChoiceName}>{item.name}</span>
-                {item.description !== undefined && <span className={css.reportChoiceDescription}>{item.description}</span>}
-              </span>
-            </label>)}
-          </div>
-          {reportError && <span className={css.fieldError}>{t('schedule.selectReport')}</span>}
-          {enabledReports.length === 0 && <span className={css.muted}>{t('schedule.noReports')}</span>}
-        </fieldset>
-
-        <fieldset className={css.fieldGroup} disabled={submitting}>
-          <legend className={css.sectionLabel}>{t('form.shops')}</legend>
-          <div className={css.shopList}>
-            {shops.map((shop) => {
-              const enabled = shop.status === 'ENABLED'
-              return <label
-                key={shop.id}
-                className={shop.id === selectedShopId
-                  ? `${css.shopOption} ${css.shopOptionSelected}`
-                  : enabled ? css.shopOption : `${css.shopOption} ${css.shopOptionDisabled}`}
-              >
-                <input
-                  className={css.shopRadio}
-                  type="radio"
-                  name="scheduled-shop"
-                  value={shop.id}
-                  aria-label={shop.name}
-                  checked={shop.id === selectedShopId}
-                  disabled={!enabled}
-                  onChange={() => { selectShop(shop.id) }}
-                />
-                <span className={css.shopName}>{shop.name}</span>
-                <span className={css.shopStatus} data-enabled={enabled || undefined}>
-                  {t(enabled ? 'form.shopAvailable' : 'form.shopUnavailable')}
-                </span>
-              </label>
-            })}
-          </div>
-          {shopError && <span className={css.fieldError}>{t('form.selectShop')}</span>}
-        </fieldset>
-
-        <fieldset className={css.fieldGroup} disabled={submitting || report === undefined}>
-          <legend className={css.sectionLabel}>{t('form.parameters')}</legend>
-          <ReportParameterFields
-            fields={fields}
-            values={values}
-            errors={errors}
-            t={t}
-            onChange={changeParameter}
+        <Tooltip label={t('form.close')} side="bottom" portal>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={css.iconButton}
+            aria-label={t('form.close')}
+            icon={<IconCloseOutlineRegular size={16} />}
+            onClick={onCancel}
           />
-        </fieldset>
+        </Tooltip>
+      </header>
 
-        <fieldset className={css.fieldGroup} disabled={submitting}>
-          <legend className={css.sectionLabel}>{t('schedule.timing')}</legend>
-          <div className={css.scheduleTiming}>
-            <Menu
-              open={frequencyOpen}
-              onClose={closeFrequency}
-              items={[
-                { id: 'daily', label: t('schedule.daily') },
-                { id: 'weekly', label: t('schedule.weekly') },
-              ]}
-              onSelect={selectFrequency}
-              anchor={<Button
-                variant="outline"
-                className={css.scheduleSelect}
-                aria-label={t('schedule.frequency')}
-                aria-haspopup="listbox"
-                aria-expanded={frequencyOpen}
-                onClick={toggleFrequency}
-              >
-                <span>{frequencyLabel}</span>
-                <IconChevronDownOutlineRegular size={12} />
-              </Button>}
-            />
-            {frequency === 'weekly' && <div className={css.weekdayList} role="group" aria-label={t('schedule.weekdays')}>
-              {WEEKDAYS.map(([day, key]) => <WeekdayChoice
-                key={day}
-                day={day}
-                label={t(key)}
-                checked={weekdays.includes(day)}
+      {report === undefined
+        ? (
+          <>
+            <div className={css.sheetBody}>
+              <p className={css.emptyDetails}>{t('schedule.noReports')}</p>
+            </div>
+            <footer className={css.sheetFoot}>
+              <Button variant="outline" onClick={onCancel}>{t('form.cancel')}</Button>
+            </footer>
+          </>
+        )
+        : (
+          <form className={css.form} onSubmit={submit} aria-busy={submitting || undefined}>
+            <div className={clsx(css.sheetBody, css.sheetBodyForm)}>
+              <section className={css.step} aria-labelledby={shopsStepId}>
+                <div className={css.stepBar}>
+                  <span className={css.stepNo}>01</span>
+                  <h3 id={shopsStepId}>{t('form.step.shops')}</h3>
+                  <span className={css.stepHint}>{t('form.step.shopsHint')}</span>
+                </div>
+                {shops.length === 0
+                  ? <p className={css.muted}>{t('form.noShops')}</p>
+                  : (
+                    <div
+                      className={clsx(css.shopList, css.shopListGrid)}
+                      role="radiogroup"
+                      aria-labelledby={shopsStepId}
+                    >
+                      {shops.map(shop => (
+                        <ShopOption
+                          key={shop.id}
+                          shop={shop}
+                          group={shopGroup}
+                          checked={selectedShopId === shop.id}
+                          disabled={submitting}
+                          inputRef={shop.id === firstEnabledShopId ? firstEnabledShopRef : undefined}
+                          onSelect={selectShop}
+                          t={t}
+                        />
+                      ))}
+                    </div>
+                  )}
+                {shopError && <p className={css.error} role="alert">{t('form.selectShop')}</p>}
+              </section>
+
+              <section className={css.step} aria-labelledby={parametersStepId}>
+                <div className={css.stepBar}>
+                  <span className={css.stepNo}>02</span>
+                  <h3 id={parametersStepId}>{t('form.step.parameters')}</h3>
+                  <span className={css.stepHint}>
+                    <b aria-hidden="true">*</b> {t('form.step.parametersHint')}
+                  </span>
+                </div>
+                <ReportParameterFields
+                  fields={fields}
+                  values={values}
+                  errors={errors}
+                  disabled={submitting}
+                  t={t}
+                  onChange={changeParameter}
+                />
+              </section>
+
+              <section className={css.step} aria-labelledby={timingStepId}>
+                <div className={css.stepBar}>
+                  <span className={css.stepNo}>03</span>
+                  <h3 id={timingStepId}>{t('schedule.timing')}</h3>
+                  <span className={css.stepHint}>{t('schedule.step.timingHint')}</span>
+                </div>
+                <div className={css.timingGrid}>
+                  <div className={css.parameterField}>
+                    <span className={css.fieldLabel} id={frequencyLabelId}>{t('schedule.frequency')}</span>
+                    <div className={css.segmented} role="radiogroup" aria-labelledby={frequencyLabelId}>
+                      {(['daily', 'weekly'] as const).map(value => (
+                        <label key={value} className={css.segmentedChoice}>
+                          <input
+                            className={css.segmentedInput}
+                            type="radio"
+                            name={frequencyName}
+                            value={value}
+                            checked={frequency === value}
+                            disabled={submitting}
+                            onChange={() => { selectFrequency(value) }}
+                          />
+                          <span className={css.segmentedOption}>
+                            {t(value === 'daily' ? 'schedule.daily' : 'schedule.weekly')}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={css.parameterField}>
+                    <span className={css.fieldLabel}>
+                      {t('schedule.time')}
+                      <b aria-hidden="true"> *</b>
+                    </span>
+                    <Input
+                      ref={timeRef}
+                      className={css.input ?? ''}
+                      type="time"
+                      step={60}
+                      aria-label={t('schedule.time')}
+                      value={time}
+                      disabled={submitting}
+                      onChange={changeTime}
+                    />
+                    {timeError && <p className={css.error} role="alert">{t('schedule.invalidTime')}</p>}
+                  </div>
+                </div>
+                {frequency === 'weekly' && (
+                  <div className={css.weekdayField}>
+                    <span className={css.fieldLabel}>
+                      {t('schedule.weekdays')}
+                      <b aria-hidden="true"> *</b>
+                    </span>
+                    <div className={css.weekdays} role="group" aria-label={t('schedule.weekdays')}>
+                      {WEEKDAYS.map(([day, fullKey, shortKey]) => (
+                        <label key={day} className={css.weekday}>
+                          <input
+                            ref={day === 1 ? firstWeekdayRef : undefined}
+                            className={css.weekdayInput}
+                            type="checkbox"
+                            aria-label={t(fullKey)}
+                            checked={weekdays.includes(day)}
+                            disabled={submitting}
+                            onChange={(event) => { changeWeekday(day, event.target.checked) }}
+                          />
+                          <span className={css.weekdayBox}>{t(shortKey)}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {weekdayError && <p className={css.error} role="alert">{t('schedule.selectWeekday')}</p>}
+                  </div>
+                )}
+                <div className={css.tzLine}>
+                  <IconClockOutlineRegular size={14} />
+                  <span>{t('schedule.timeZone')}</span>
+                  <strong>{timeZone}</strong>
+                  <em>{t('schedule.timeZoneSystem')}</em>
+                </div>
+              </section>
+
+              <div className={css.summary} role="status" aria-label={t('schedule.summaryTitle')}>
+                <div className={css.summaryHead}>
+                  <span><IconCopyOutlineRegular size={13} />{t('schedule.summaryTitle')}</span>
+                  <em>{t('schedule.summaryMicro')}</em>
+                </div>
+                <dl>
+                  <div>
+                    <dt>{t('schedule.summary.shop')}</dt>
+                    <dd className={clsx(selectedShop === undefined && css.summaryPlaceholder)}>
+                      {selectedShop?.name ?? t('form.summary.shopMissing')}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t('schedule.summary.parameters')}</dt>
+                    <dd>{parameterSummary === '' ? t('form.noParameters') : parameterSummary}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('schedule.summary.execution')}</dt>
+                    <dd>{executionText}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {submitError !== undefined && (
+                <div className={css.errorBox} role="alert">{submitError}</div>
+              )}
+            </div>
+
+            <footer className={css.sheetFoot}>
+              <Button variant="outline" onClick={onCancel} disabled={submitting}>{t('form.cancel')}</Button>
+              <Button
+                variant="primary"
+                type="submit"
                 disabled={submitting}
-                onToggle={changeWeekday}
-              />)}
-            </div>}
-            <label className={css.scheduleField}>
-              <span className={css.fieldLabel}>{t('schedule.time')}</span>
-              <Input
-                type="time"
-                aria-label={t('schedule.time')}
-                value={time}
-                onChange={changeTime}
-              />
-            </label>
-            <span className={css.muted}>{t('schedule.timeZone')}: {timeZone}</span>
-          </div>
-          {scheduleError !== undefined && <span className={css.fieldError}>
-            {t(scheduleError === 'weekday' ? 'schedule.selectWeekday' : 'schedule.invalidTime')}
-          </span>}
-        </fieldset>
-
-        <div className={css.generationSummary} role="status" aria-label={t('schedule.summaryTitle')}>
-          <strong>{t('schedule.summaryTitle')}</strong>
-          <span>{summaryParts.join(' · ')}</span>
-          <span>{t('schedule.targetHint')}</span>
-        </div>
-
-        {submitError !== undefined && <div className={css.error} role="alert">{submitError}</div>}
-
-        <div className={css.formActions}>
-          <Button variant="outline" onClick={onCancel} disabled={submitting}>{t('form.cancel')}</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {t(submitting ? 'schedule.saving' : 'schedule.save')}
-          </Button>
-        </div>
-      </form>
+                icon={submitting
+                  ? <span className={css.spinner} aria-hidden="true" />
+                  : <IconClockOutlineRegular size={14} />}
+              >
+                {t(submitting ? 'schedule.saving' : 'schedule.save')}
+              </Button>
+            </footer>
+          </form>
+        )}
     </aside>
   )
 }
 
-function WeekdayChoice({ day, label, checked, disabled, onToggle }: {
-  readonly day: number
-  readonly label: string
+function ShopOption({ shop, group, checked, disabled, inputRef, onSelect, t }: {
+  readonly shop: MerchantShop
+  readonly group: string
   readonly checked: boolean
   readonly disabled: boolean
-  readonly onToggle: (day: number, checked: boolean) => void
+  readonly inputRef?: Ref<HTMLInputElement> | undefined
+  readonly onSelect: (id: string) => void
+  readonly t: (key: ReportCenterCopyKey) => string
 }): ReactNode {
-  const change = useCallback((next: boolean): void => { onToggle(day, next) }, [day, onToggle])
-  return <Checkbox label={label} checked={checked} disabled={disabled} onChange={change} />
+  const select = useCallback((): void => { onSelect(shop.id) }, [onSelect, shop.id])
+  const enabled = shop.status === 'ENABLED'
+  return (
+    <label className={clsx(
+      css.shop,
+      checked && css.shopSelected,
+      !enabled && css.shopDisabled,
+    )}>
+      <input
+        ref={inputRef}
+        className={css.shopInput}
+        type="radio"
+        name={group}
+        value={shop.id}
+        aria-label={shop.name}
+        checked={checked}
+        disabled={!enabled || disabled}
+        onChange={select}
+      />
+      <span className={css.shopRadio} aria-hidden="true" />
+      <span className={css.shopName}>{shop.name}</span>
+      <span className={css.shopState} data-enabled={enabled || undefined}>
+        {t(enabled ? 'form.shopAvailable' : 'form.shopUnavailable')}
+      </span>
+    </label>
+  )
 }
 
 function weekdayKey(day: number): ReportCenterCopyKey {

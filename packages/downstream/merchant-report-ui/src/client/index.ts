@@ -8,13 +8,14 @@ import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { MerchantReportSessionId } from '@deepseek-ai/dsh-merchant-report/types'
+import type { MerchantReport, MerchantReportSessionId } from '@deepseek-ai/dsh-merchant-report/types'
 import type {} from '@deepseek-ai/dsh-merchant-report/remote'
 import type { ScheduleCatalogEntry, ScheduleCreateRequest } from '@deepseek-ai/dsh-schedule/client'
-import { en, NS, zh } from './locales.ts'
+import { en, NS, zh, type ReportCenterCopyKey } from './locales.ts'
 import { ReportCenterIcon } from './ReportCenterIcon.tsx'
 import { ReportCenterPage, type ReportCenterInjected } from './ReportCenterPage.tsx'
 import { ReportCenterModel } from './report-center-model.ts'
+import { parameterFields, type ParameterField } from './parameter-form.ts'
 
 /** Stable sidebar and main-panel identity. */
 const PANEL_ID = 'report-center'
@@ -114,6 +115,11 @@ export function apply(ctx: Context): void {
       if (summary === undefined) return false
       const binding = sessions.binding(summary.id)
       if (binding === undefined) return false
+      const input = conversation.input.for(binding.ctx)
+      if (!input.canInsertReferences()) {
+        input.notify('error', t('artifact.addFailed'))
+        return false
+      }
       const materialized = await ctx.remote.merchantReport.materializeArtifact({
         sessionId: summary.id,
         jobId,
@@ -121,21 +127,15 @@ export function apply(ctx: Context): void {
         fileName: artifact.fileName,
       })
       if (!materialized.ok) {
-        conversation.input.for(binding.ctx).notify('error', materialized.error.message)
+        input.notify('error', materialized.error.message)
         return false
       }
       if (!materialized.value.ok) {
-        conversation.input.for(binding.ctx).notify('error', materialized.value.message)
+        input.notify('error', materialized.value.message)
         return false
       }
       const mention = artifactMention(materialized.value.value.path)
       if (mention === undefined) {
-        conversation.input.for(binding.ctx).notify('error', t('artifact.addFailed'))
-        return false
-      }
-      ctx.layout.selectPanel(null)
-      const input = conversation.input.for(binding.ctx)
-      if (!input.canInsertReferences()) {
         input.notify('error', t('artifact.addFailed'))
         return false
       }
@@ -150,13 +150,14 @@ export function apply(ctx: Context): void {
         input.notify('error', t('artifact.addFailed'))
         return false
       }
-      input.focus()
       return true
     },
-    onCreateByChat: () => {
+    onCreateByChat: (report) => {
       const uiWorkspace = ctx.get('uiWorkspace') as ReportUiWorkspace | undefined
       uiWorkspace?.startSession(undefined, {
-        prompt: t('create.chatPrompt'),
+        prompt: report === undefined
+          ? t('create.chatPrompt')
+          : reportChatPrompt(report, t),
         whenDraftExists: 'append',
       })
     },
@@ -196,4 +197,58 @@ export function apply(ctx: Context): void {
 function artifactMention(path: string): string | undefined {
   if (/[\u0000-\u001f\u007f-\u009f"]/u.test(path)) return undefined
   return /\s/u.test(path) ? `@"${path}"` : `@${path}`
+}
+
+function reportChatPrompt(report: MerchantReport, t: (key: ReportCenterCopyKey) => string): string {
+  const fields = parameterFields(report.parameterSchema)
+  const lines = [
+    t('create.reportPrompt'),
+    promptText(t, 'create.prompt.report', { name: report.name, id: report.id }),
+  ]
+  if (report.description !== undefined) {
+    lines.push(promptText(t, 'create.prompt.description', { description: report.description }))
+  }
+  lines.push(t('create.prompt.parameters'))
+  if (fields.length === 0) {
+    lines.push(t('create.prompt.none'))
+  } else {
+    for (const field of fields) {
+      const line = promptText(t, 'create.prompt.parameter', {
+        label: field.label,
+        requirement: t(field.required ? 'create.prompt.required' : 'create.prompt.optional'),
+        kind: parameterKindPrompt(field, t),
+      })
+      lines.push(field.description === undefined ? line : `${line} — ${field.description}`)
+    }
+  }
+  return lines.join('\n')
+}
+
+function parameterKindPrompt(field: ParameterField, t: (key: ReportCenterCopyKey) => string): string {
+  switch (field.kind) {
+    case 'text':
+      return t('create.prompt.kind.text')
+    case 'integer':
+      return t('create.prompt.kind.integer')
+    case 'number':
+      return t('create.prompt.kind.number')
+    case 'date':
+      return t('create.prompt.kind.date')
+    case 'dateRange':
+      return t('create.prompt.kind.dateRange')
+    case 'boolean':
+      return t('create.prompt.kind.boolean')
+    case 'enum':
+      return promptText(t, 'create.prompt.kind.enum', { values: field.options?.join(', ') ?? '' })
+    case 'json':
+      return t('create.prompt.kind.json')
+  }
+}
+
+function promptText(
+  t: (key: ReportCenterCopyKey) => string,
+  key: ReportCenterCopyKey,
+  values: Readonly<Record<string, string>> = {},
+): string {
+  return t(key).replace(/\{([a-zA-Z]+)\}/gu, (placeholder, name: string) => values[name] ?? placeholder)
 }

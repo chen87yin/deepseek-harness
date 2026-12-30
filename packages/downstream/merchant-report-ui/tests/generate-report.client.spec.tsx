@@ -67,6 +67,7 @@ describe('generate report form', () => {
     await user.click(screen.getByRole('button', { name: en['form.submit'] }))
     expect(screen.getByText(en['form.selectShop'])).not.toBeNull()
     expect(onSubmit).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
   })
 
   it('submits selected shops and the nested date range', async () => {
@@ -135,5 +136,43 @@ describe('generate report form', () => {
 
     expect(onSubmit.mock.calls[0]?.[0].requestId).toBe('request-1')
     expect(onSubmit.mock.calls[1]?.[0].requestId).toBe('request-1')
+  })
+
+  it('shows summary placeholders until values are filled', () => {
+    form()
+    const summary = screen.getByRole('status', { name: en['form.summaryTitle'] })
+    expect(summary.textContent).toContain('周报')
+    expect(summary.textContent).toContain(en['form.summary.shopMissing'])
+    expect(summary.textContent).toContain(en['form.summary.parameterMissing'])
+  })
+
+  it('rejects an incomplete or reversed date range before submission', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn(async () => ({ ok: true as const, taskId: 'job-1' }))
+    form({ onSubmit })
+
+    await user.click(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
+    await user.type(screen.getByLabelText(en['form.from']), '2026-12-08')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+    expect(screen.getByText(en['form.dateIncomplete'])).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+    expect(screen.getByText(en['form.dateOrder'])).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('reports the accepted task after a successful submission', async () => {
+    const user = userEvent.setup()
+    const onSubmitted = vi.fn()
+    form({ onSubmitted })
+
+    await user.click(screen.getByRole('radio', { name: '南窗物香氛旗舰店' }))
+    await user.type(screen.getByLabelText(en['form.from']), '2026-12-01')
+    await user.type(screen.getByLabelText(en['form.to']), '2026-12-07')
+    await user.click(screen.getByRole('button', { name: en['form.submit'] }))
+
+    await vi.waitFor(() => { expect(onSubmitted).toHaveBeenCalledWith('job-1') })
   })
 })

@@ -30,6 +30,29 @@ const succeeded = {
   ],
 } as const
 
+const report = {
+  id: 'report-1',
+  name: '周报',
+  description: '汇总每周经营数据',
+  parameterSchema: {
+    type: 'object',
+    required: ['date_period'],
+    properties: {
+      date_period: {
+        type: 'object',
+        title: '取数周期',
+        required: ['from', 'to'],
+        properties: {
+          from: { type: 'string', format: 'date' },
+          to: { type: 'string', format: 'date' },
+        },
+      },
+    },
+  },
+  sortOrder: 10,
+  selected: true,
+} as const
+
 afterEach(cleanup)
 beforeEach(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -42,6 +65,7 @@ beforeEach(() => {
 function detail(overrides: Partial<ComponentProps<typeof JobDetail>> = {}) {
   const props: ComponentProps<typeof JobDetail> = {
     job: succeeded,
+    report,
     shops,
     t: key => en[key],
     loading: false,
@@ -57,10 +81,15 @@ function detail(overrides: Partial<ComponentProps<typeof JobDetail>> = {}) {
 describe('report job detail', () => {
   it('renders frozen shops, parameters, and three artifacts', () => {
     detail()
+    expect(screen.getByText(en['jobs.jobId'])).toBeTruthy()
+    expect(screen.getByText('job-1')).toBeTruthy()
     expect(screen.getByText('南窗物香氛旗舰店')).not.toBeNull()
-    expect(screen.getByText((_content, element) =>
-      element?.textContent === 'date_period: 2026-12-01 to 2026-12-07')).not.toBeNull()
-    expect(screen.getAllByRole('button', { name: en['artifact.download'] })).toHaveLength(3)
+    expect(screen.getByText('取数周期')).toBeTruthy()
+    expect(screen.getByText('2026-12-01 to 2026-12-07')).toBeTruthy()
+    expect(screen.getByRole('button', { name: downloadName('report.html') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: downloadName('data.md') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: downloadName('data.json') })).toBeTruthy()
+    expect(screen.getByText('1m 0s')).toBeTruthy()
     expect(screen.getByText(en['status.succeeded'])).not.toBeNull()
     expect(screen.queryByText('SUCCEEDED')).toBeNull()
   })
@@ -161,6 +190,101 @@ describe('report job detail', () => {
         ],
       },
     })
-    expect(screen.getAllByRole('button', { name: en['artifact.download'] })).toHaveLength(3)
+    expect(screen.getByRole('button', { name: downloadName('report.html') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: downloadName('data.md') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: downloadName('data.json') })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /unsafe\.html/u })).toBeNull()
+  })
+
+  it('shows a queued notice instead of an empty artifact list', () => {
+    detail({
+      job: {
+        id: succeeded.id,
+        reportId: succeeded.reportId,
+        reportName: succeeded.reportName,
+        status: 'QUEUED',
+        createdAt: succeeded.createdAt,
+        parameterValues: succeeded.parameterValues,
+        shopIds: succeeded.shopIds,
+        artifacts: [],
+      },
+    })
+    expect(screen.getByText(en['jobs.queuedNotice'])).toBeTruthy()
+    expect(screen.queryByText(en['jobs.artifacts'])).toBeNull()
+  })
+
+  it('reports when a succeeded run has no downloadable artifacts', () => {
+    detail({
+      job: {
+        ...succeeded,
+        artifacts: [],
+      },
+    })
+    expect(screen.getByText(en['jobs.noArtifacts'])).toBeTruthy()
+    expect(screen.queryByText(en['jobs.artifacts'])).toBeNull()
+  })
+
+  it('adds all pending artifacts in order and marks them added', async () => {
+    const user = userEvent.setup()
+    const onAddToConversation = vi.fn<ComponentProps<typeof JobDetail>['onAddToConversation']>(async () => true)
+    detail({ onAddToConversation })
+
+    await user.click(screen.getByRole('button', { name: en['jobs.addAll'] }))
+
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole('button', { name: en['artifact.added'] })).toHaveLength(3)
+    })
+    expect(onAddToConversation.mock.calls.map(call => call[1].fileName))
+      .toEqual(['report.html', 'data.md', 'data.json'])
+    expect(screen.getByText('3 / 3 added')).toBeTruthy()
+    const done = screen.getByRole<HTMLButtonElement>('button', { name: en['jobs.addAllDoneLabel'] })
+    expect(done.disabled).toBe(true)
+  })
+
+  it('keeps successful artifacts after a partial batch failure and allows retry', async () => {
+    const user = userEvent.setup()
+    const onAddToConversation = vi.fn<ComponentProps<typeof JobDetail>['onAddToConversation']>()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(true)
+    detail({ onAddToConversation })
+
+    await user.click(screen.getByRole('button', { name: en['jobs.addAll'] }))
+
+    await vi.waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Added 1 of 3 files')
+    })
+    expect(onAddToConversation).toHaveBeenCalledTimes(2)
+    expect(screen.getAllByRole('button', { name: en['artifact.added'] })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: en['artifact.addToChat'] })).toHaveLength(2)
+    expect(screen.getByText('1 / 3 added')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: en['jobs.addAll'] }))
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole('button', { name: en['artifact.added'] })).toHaveLength(3)
+    })
+    expect(onAddToConversation.mock.calls.map(call => call[1].fileName))
+      .toEqual(['report.html', 'data.md', 'data.md', 'data.json'])
+  })
+
+  it('only reports that an artifact is already added without adding it again', async () => {
+    const user = userEvent.setup()
+    const onAddToConversation = vi.fn(async () => true)
+    detail({ onAddToConversation })
+
+    const add = screen.getAllByRole('button', { name: en['artifact.addToChat'] })[0]!
+    await user.click(add)
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole('button', { name: en['artifact.added'] })).toHaveLength(1)
+    })
+    await user.click(screen.getByRole('button', { name: en['artifact.added'] }))
+
+    expect(await screen.findByText(en['artifact.alreadyAdded'])).toBeTruthy()
+    expect(onAddToConversation).toHaveBeenCalledTimes(1)
   })
 })
+
+function downloadName(fileName: string): string {
+  return en['artifact.downloadNamed'].replace('{fileName}', fileName)
+}
